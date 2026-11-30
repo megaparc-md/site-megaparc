@@ -221,6 +221,16 @@
 .mca-photo { display: block; max-width: 100%; max-height: 14rem; border-radius: 2px; }
 
 /* who receives the messages — said before the first one; the details and the erase control behind one toggle */
+/* the contact step before the first message (name · telephone · e-mail) */
+.mca-contact { flex: none; display: grid; gap: .45rem; min-width: 0; margin: 0; padding: .7rem 1.25rem .45rem; border: 0; border-top: 1px solid var(--mca-line); background: var(--mca-white); }
+.mca-contact__legend { float: left; width: 100%; margin: 0 0 .1rem; padding: 0; color: var(--mca-ink); font-size: .78rem; font-weight: 600; letter-spacing: .01em; }
+.mca-contact__row { display: grid; gap: .2rem; min-width: 0; }
+.mca-contact__label { color: var(--mca-graphite); font-size: .72rem; font-weight: 600; }
+.mca-contact__input { width: 100%; min-width: 0; min-height: 2.5rem; padding: .45rem .75rem; border: 1px solid var(--mca-field); border-radius: 4px; background: var(--mca-white); color: var(--mca-ink); font: inherit; font-size: .9rem; transition: border-color .2s ease, box-shadow .2s ease; }
+.mca-contact__input:focus { outline: none; border-color: var(--mca-ink); box-shadow: 0 0 0 3px rgba(34, 34, 34, .1); }
+.mca-contact__input[aria-invalid="true"] { border-color: var(--mca-red); }
+.mca-contact__error { color: var(--mca-red); font-size: .72rem; font-weight: 600; line-height: 1.35; }
+.mca-contact + .mca-privacy { padding-top: .1rem; border-top: 0; }
 .mca-privacy { flex: none; max-height: 42%; overflow-y: auto; padding: .6rem 1.25rem .5rem; border-top: 1px solid var(--mca-line); background: var(--mca-white); color: var(--mca-graphite); font-size: .78rem; line-height: 1.45; }
 .mca-privacy p { margin: 0; }
 .mca-privacy__more, .mca-privacy__erase button { min-height: 1.6rem; padding: 0; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--mca-line-strong); text-underline-offset: .2em; cursor: pointer; }
@@ -233,7 +243,7 @@
 
 .mca-form__attach { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-left: -.6rem; padding: 0; border: 0; border-radius: 2px; background: transparent; color: var(--mca-graphite); cursor: pointer; }
 .mca-foot__telegram { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: .5rem; justify-self: start; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--mca-line-strong); text-underline-offset: .22em; }
-.mca-msg__retry:focus-visible, .mca-file:focus-visible, .mca-privacy button:focus-visible, .mca-form__attach:focus-visible, .mca-foot__telegram:focus-visible { outline: 2px solid var(--mca-ink); outline-offset: 2px; }
+.mca-msg__retry:focus-visible, .mca-file:focus-visible, .mca-privacy button:focus-visible, .mca-privacy a:focus-visible, .mca-form__attach:focus-visible, .mca-foot__telegram:focus-visible { outline: 2px solid var(--mca-ink); outline-offset: 2px; }
 @media (hover: hover) {
   .mca-form__attach:hover { color: var(--mca-ink); }
   .mca-foot__telegram:hover, .mca-privacy__more:hover { text-decoration-color: var(--mca-red); }

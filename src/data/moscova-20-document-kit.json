@@ -1,10 +1,10 @@
 {
-  "version": "M20-CO-2026-11 B2",
-  "updated": "23.11.2026",
+  "version": "M20-CO-2026-11 B4",
+  "updated": "26.11.2026",
   "kits": {
     "ro": {
       "href": "/assets/leasing/moscova-20/pack/MEGAPARC-Moscova-20-RO.zip",
-      "bytes": 8573695,
+      "bytes": 8569832,
       "size": "8,2 MB",
       "files": [
         "00_Continut.txt",
@@ -16,7 +16,7 @@
     },
     "ru": {
       "href": "/assets/leasing/moscova-20/pack/MEGAPARC-Moscova-20-RU.zip",
-      "bytes": 8475210,
+      "bytes": 8472050,
       "size": "8,1 МБ",
       "files": [
         "00_Soderzhanie.txt",
@@ -28,7 +28,7 @@
     },
     "en": {
       "href": "/assets/leasing/moscova-20/pack/MEGAPARC-Moscova-20-EN.zip",
-      "bytes": 8539803,
+      "bytes": 8536631,
       "size": "8.1 MB",
       "files": [
         "00_Contents.txt",

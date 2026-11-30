@@ -1,6 +1,6 @@
 import { ViewTransition, type ReactNode } from "react";
-import { Assistant } from "@/components/assistant/assistant";
 import { ExperienceMotion } from "@/components/experience-motion";
+import { Assistant } from "@/components/assistant/assistant";
 import { PreviewMarker } from "@/components/experience";
 import { MotionController } from "@/components/motion-controller";
 import { DatedDownloadNames } from "@/components/leasing-toolkit/dated-downloads";
@@ -46,7 +46,7 @@ export function PageShell({
       </ViewTransition>
       <SiteFooter locale={locale} statement={footerStatement} />
       <PreviewMarker locale={locale} />
-      {/* the commercial assistant — OWNER preview only: the production edition resolves it to an empty stub (next.config.ts) */}
+      {/* the commercial assistant — the interface in test mode: nothing is sent; a real enquiry goes by the visitor's own mail or telephone */}
       <Assistant locale={locale} />
       {/* last in the shell: it renders nothing, and the ids of the header menus above stay as they were */}
       <DatedDownloadNames />

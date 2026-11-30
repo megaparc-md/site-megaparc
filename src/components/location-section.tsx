@@ -11,6 +11,7 @@ const copy = {
   route: { ro: "Planificați traseul", ru: "Построить маршрут", en: "Get directions" },
   newTab: { ro: "se deschide într-o filă nouă", ru: "откроется в\u00a0новой вкладке", en: "opens in a new tab" },
   stops: { ro: "Stații de transport public", ru: "Остановки транспорта", en: "Public transport stops" },
+  approximate: { ro: "Zonă orientativă · fără punct sau limite confirmate", ru: "Ориентировочный район · без подтверждённой точки и границ", en: "Approximate area · no confirmed point or boundary" },
   // OWNER Moscova 20 micro-fix (2026-11-09), applied by the leasing template to every map: a straight-line radius — never walking minutes until real routes are calculated
   walk: { ro: "Rază de {m} m în linie dreaptă", ru: "Радиус {m}\u00a0м по\u00a0прямой", en: "{m} m straight-line radius" },
   map: { ro: "Hartă: amplasarea imobilului", ru: "Карта: расположение объекта", en: "Map: where the property is" },
@@ -20,8 +21,8 @@ const copy = {
  * Premium location module (OWNER brief 2026-10-08, "LOCATION / ACCESSIBILITY MAP
  * CORRECTION" — reusable on every property page). A light editorial map built
  * from OpenStreetMap data (scripts/location-maps.mjs): warm ground, thin streets,
- * the property as the only red element, street names, transit stops, a 300 m
- * walking ring and a scale. Navigation is handed to Google Maps through deep
+ * the property as the only red element where its point is confirmed, street
+ * names, transit stops, a straight-line ring and a scale. Navigation is handed to Google Maps through deep
  * links built only from confirmed addresses. Without map data (a project whose
  * location is not public) the slot shows the property photograph instead.
  */
@@ -109,9 +110,10 @@ export function LocationMap({ locale, mapKey, name, place, className = "" }: { l
   const data = locationMaps[mapKey];
   if (!data) return null;
   const unit = locale === "ru" ? "м" : "m";
+  const isApproximate = data.approximate === true;
   return (
     <figure className={`loc__figure ${className}`.trim()} data-reveal>
-      <div className="loc__map" role="img" aria-label={`${copy.map[locale]} — ${name}, ${place}`}>
+      <div className="loc__map" role="img" aria-label={`${isApproximate ? copy.approximate[locale] : copy.map[locale]} — ${name}, ${place}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={publicAsset(data.src)} alt="" loading="lazy" decoding="async" />
         {data.labels.map((label) => (
@@ -119,16 +121,19 @@ export function LocationMap({ locale, mapKey, name, place, className = "" }: { l
             {label.text}
           </span>
         ))}
-        <span className="loc__ring-label" style={{ "--x": `${data.ring.label.x}%`, "--y": `${data.ring.label.y}%` } as CSSProperties} aria-hidden="true">{data.ring.meters}{NB}{unit}</span>
-        <span className="loc__pin" aria-hidden="true" />
-        <span className="loc__name" aria-hidden="true">{name}</span>
-        <span className="loc__scale" style={{ "--w": `${data.scale.width}%` } as CSSProperties} aria-hidden="true"><i />{data.scale.meters}{NB}{unit}</span>
+        {isApproximate ? <span className="loc__approx" aria-hidden="true">{copy.approximate[locale]}</span> : null}
+        {!isApproximate && data.ring ? <span className="loc__ring-label" style={{ "--x": `${data.ring.label.x}%`, "--y": `${data.ring.label.y}%` } as CSSProperties} aria-hidden="true">{data.ring.meters}{NB}{unit}</span> : null}
+        {!isApproximate ? <span className="loc__pin" aria-hidden="true" /> : null}
+        {!isApproximate ? <span className="loc__name" aria-hidden="true">{name}</span> : null}
+        {!isApproximate && data.scale ? <span className="loc__scale" style={{ "--w": `${data.scale.width}%` } as CSSProperties} aria-hidden="true"><i />{data.scale.meters}{NB}{unit}</span> : null}
         <span className="loc__credit">© OpenStreetMap</span>
       </div>
-      <figcaption className="loc__legend">
-        {data.stops ? <span className="loc__key loc__key--stop">{copy.stops[locale]}</span> : null}
-        <span className="loc__key loc__key--ring">{copy.walk[locale].replace("{m}", data.ring.meters >= 1000 && locale !== "en" ? data.ring.meters.toLocaleString(numberLocale(locale)).replace(/\s/g, "\u00a0") : data.ring.meters.toLocaleString("en-GB"))}</span>
-      </figcaption>
+      {!isApproximate ? (
+        <figcaption className="loc__legend">
+          {data.stops ? <span className="loc__key loc__key--stop">{copy.stops[locale]}</span> : null}
+          {data.ring ? <span className="loc__key loc__key--ring">{copy.walk[locale].replace("{m}", data.ring.meters >= 1000 && locale !== "en" ? data.ring.meters.toLocaleString(numberLocale(locale)).replace(/\s/g, "\u00a0") : data.ring.meters.toLocaleString("en-GB"))}</span> : null}
+        </figcaption>
+      ) : null}
     </figure>
   );
 }

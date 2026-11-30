@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // QA scratch: headless Chrome profiles and screenshots (gitignored).
     ".qa/**",
+    // The assistant server (a Cloudflare Worker with its own package, tsconfig and tools).
+    "server/**",
   ]),
   // Node CommonJS tooling (tools/release/*.cjs, 2026-11-15): `require` is how a .cjs file imports — the rule is for the ES-module code
   { files: ["**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },

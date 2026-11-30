@@ -6,6 +6,7 @@ import { developmentPortfolio, itemHref, landPortfolio, leasingProjects, portfol
 import { company, contactLinks } from "@/data/demo-content";
 import { businessStatement } from "@/lib/business";
 import { brand, localePath, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
+import { showSitePrivacy, sitePrivacyCopy, sitePrivacyPath } from "@/lib/site-privacy";
 
 /**
  * INSTITUTIONAL FOOTER (OWNER "SITEWIDE R3" §14): a dark architectural ending — the company positioning,
@@ -25,6 +26,12 @@ const copy = {
     ro: "Informațiile juridice și politica de confidențialitate — la cerere.",
     ru: "Юридическая информация и\u00a0политика конфиденциальности\u00a0— по\u00a0запросу.",
     en: "Legal information and privacy policy — on request.",
+  },
+  // where the site's privacy policy is shown (the OWNER preview; production once approved): the legal line keeps «on request» for the rest
+  legalShort: {
+    ro: "Informațiile juridice — la cerere.",
+    ru: "Юридическая информация — по запросу.",
+    en: "Legal information — on request.",
   },
   // OWNER «REGISTERED TRADEMARK» (2026-11-16): the trademark line — the ® appears with the logo and here, never in running text
   trademark: {
@@ -128,7 +135,9 @@ export function SiteFooter({ locale, statement = true }: { locale: SiteLocale; s
       {/* secondary service entry for existing tenants (OWNER «TENANT CABINET ENTRY», 2026-11-11) — renders nothing until the cabinet exists */}
       <TenantEntry locale={locale} className="r3-shell r3-ftr__tenant" />
       <div className="r3-shell r3-ftr__base">
-        <span>{copy.legal[locale]}</span>
+        {showSitePrivacy ? (
+          <span>{copy.legalShort[locale]} <Link href={sitePrivacyPath(locale)}>{sitePrivacyCopy.title[locale]}</Link></span>
+        ) : <span>{copy.legal[locale]}</span>}
         <div className="r3-ftr__lang">
           <span className="sr-only">{copy.language[locale]}</span>
           <LanguageSwitcher locale={locale} variant="footer" />

@@ -1,7 +1,6 @@
 /*
  * MOSCOVA 20 · THE IMMERSIVE 360° VISIT (OWNER «MOSCOVA 20 IMMERSIVE EXPERIENCE R1», 2026-11-26) — the photographer's package on one stage:
- * the cover with the real photograph and the 360° mark → the running tour; the scenes, the full-screen and share tools under it; the next step
- * after the visit; the two compact entry points (first screen · tab 01). The system only: Manrope, the brand tokens, Red #CB0102 as a mark.
+ * the cover with the real photograph and the 360° mark → the running tour (started by itself near the section); the scene navigation and the action panel under it (open · share · the next step); the address with the two Google Maps routes; the compact entry of the first screen. The system only: Manrope, the brand tokens, Red #CB0102 as a mark.
  * Its own stylesheet (src/components/tour/immersive-tour.tsx + m20-immersive.tsx), loaded after m20-media.css and before brand.css, which stays last.
  */
 
@@ -31,67 +30,169 @@
 .imt-fsbar__exit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 559px) { .imt-fsbar__scene { display: none; } .imt-fsbar__exit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .imt-fsbar__exit { padding: .4rem .8rem; } }
 
-/* the cover: the real photograph, a soft shade under the action only, the 360° mark */
-.imt-cover { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #222222; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+/* the cover (OWNER «AUTOMATIC 360° EXPERIENCE», 2026-11-26): the real photograph is one layer over the frame from the first paint to the first
+   scene of the tour — it never remounts — and fades out when the tour is ready: no dark gap, no flicker, no change of the box */
+.imt-stage { scroll-margin-top: calc(var(--header-h) + .75rem); }
+.imt-frame { z-index: 1; }
+.imt-cover { position: absolute; inset: 0; z-index: 2; background: #222222; pointer-events: none; opacity: 1; transition: opacity .9s var(--ease, ease), visibility 0s linear .9s; }
+.imt.is-on .imt-cover { opacity: 0; visibility: hidden; }
 .imt-cover .lg-photo { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
 .imt-cover .lg-photo img { transition: transform 1.2s var(--pm-ease, ease); }
-.imt-cover:hover .lg-photo img { transform: scale(1.02); }
-.imt-cover:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.imt-stage:has(.imt-start:hover) .imt-cover .lg-photo img { transform: scale(1.02); }
 .imt-cover__shade { position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(17, 17, 17, .62), rgba(17, 17, 17, 0)); pointer-events: none; }
-.imt-cover__cta { position: absolute; left: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .7rem 1.15rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-size: .92rem; font-weight: 600; letter-spacing: .01em; }
-.imt-noscript { position: absolute; left: clamp(1rem, 3vw, 2rem); top: clamp(1rem, 3vw, 2rem); z-index: 2; padding: .6rem 1rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-weight: 600; }
+/* the start action: the whole stage — before the tour is asked for, and over a tour that started by itself (the page keeps its scroll until the visitor acts) */
+.imt-start { position: absolute; inset: 0; z-index: 3; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.imt-start:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+.imt-start--live { animation: imt-in .9s var(--ease, ease) both; }
+.imt-start--live .imt-cover__cta { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); white-space: nowrap; box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .75); }
+@keyframes imt-in { from { opacity: 0; } to { opacity: 1; } }
+.imt-cover__cta { position: absolute; left: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .7rem 1.15rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-size: .92rem; font-weight: 600; letter-spacing: .01em; transition: gap .35s var(--ease, ease); }
+.imt-start:hover .imt-cover__cta { gap: .9rem; }
+.imt-noscript { position: absolute; left: clamp(1rem, 3vw, 2rem); top: clamp(1rem, 3vw, 2rem); z-index: 4; padding: .6rem 1rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-weight: 600; }
 .imt-360 { position: absolute; right: clamp(1rem, 3vw, 2rem); top: clamp(1rem, 3vw, 2rem); display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: #fff; }
 .imt-360 i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .9); background: rgba(34, 34, 34, .28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .imt-360 i::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .5); animation: imt-spin 22s linear infinite; }
 .imt-360 b { position: relative; font-size: .8rem; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
 .imt-360.is-spin i::after { animation-duration: 3.2s; }
 @keyframes imt-spin { to { transform: rotate(360deg); } }
-.imt-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.1rem; background: #222222; color: rgba(255, 255, 255, .88); font-size: .92rem; font-weight: 600; }
-.imt-loading .imt-360 { position: relative; right: auto; top: auto; }
+/* loading: a quiet line over the photograph, where the action stood */
+.imt-loading { position: absolute; z-index: 3; left: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; gap: .8rem; min-height: 44px; padding: .45rem 1.1rem .45rem .5rem; border-radius: 999px; background: rgba(34, 34, 34, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; font-size: .88rem; font-weight: 600; }
+.imt-loading .imt-360 { position: relative; right: auto; top: auto; width: 2.1rem; height: 2.1rem; }
+.imt-loading .imt-360 b { font-size: .5rem; }
+.imt-loading .imt-360 i::after { inset: -4px; }
+.imt-fsbar { position: relative; z-index: 4; }
 
-/* ---------------------------------------------------------------- under the stage: the nine scenes as quiet text options by level · the tools */
-.imt-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.2rem 2.4rem; align-items: start; margin-top: 1.1rem; }
-.imt-scenes { min-width: 0; }
-.imt-scenes__list { display: grid; gap: .55rem; margin: .5rem 0 0; padding: 0; list-style: none; }
-.imt-scenes__group { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .3rem; }
-.imt-scenes__level { margin-right: .5rem; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.imt-scene { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: .3rem .6rem; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; }
-.imt-scene b { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--ink); font-size: .68rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.imt-scene span { border-bottom: 1px solid transparent; transition: border-color .25s ease; }
-.imt-scene:hover span { border-bottom-color: currentColor; }
-.imt-scene.is-on { font-weight: 700; }
-.imt-scene.is-on b { background: var(--signal); border-color: var(--signal); color: #fff; }
-.imt-scene:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.imt-scenes__hint { margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
-.imt-tools { display: grid; justify-items: end; gap: .8rem; }
-.imt-tool { display: inline-flex; gap: .6rem; }
-.imt-page { font-size: .9rem; }
-.imt-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
-.imt-share__label { margin-right: .35rem; color: var(--muted); font-size: .82rem; }
-.imt-share__btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .25s ease; }
-.imt-share__btn:hover { border-color: var(--ink); }
-.imt-share__btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.imt-share__copy { padding: 0 .9rem 0 .7rem; }
-.imt-share__copy.is-done { border-color: var(--ink); }
-@media (max-width: 1023px) { .imt-bar { grid-template-columns: minmax(0, 1fr); } .imt-tools { justify-items: start; } .imt-share { justify-content: flex-start; } }
-@media (max-width: 559px) { .imt-share__label { flex-basis: 100%; margin: 0 0 .1rem; } .imt-tool { width: 100%; } .imt-tools { width: 100%; } }
+/* ---------------------------------------------------------------- the scene navigation (OWNER «PREMIUM 360° NAVIGATION R3», 2026-11-26)
+   the package's nine scenes as a catalogue of the space: its own thumbnails, names and order, grouped by where they stand; the scene shown
+   carries the Red mark. Wide screens: one row of four groups; narrower: the same row as a strip that scrolls sideways under the finger. */
+.imt-nav { margin-top: .95rem; }
+.imt-nav__strip { position: relative; display: flex; gap: 1.15rem; }
+.imt-nav__group { flex: var(--n) 1 0; min-width: 0; }
+.imt-nav__label { display: flex; align-items: center; gap: .7rem; margin: 0 0 .5rem; color: var(--muted); font-size: .68rem; font-weight: 700; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.imt-nav__label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.imt-nav__cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: .5rem; }
+.imt-card { display: grid; gap: .45rem; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.imt-card__media { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 4px; background: #222222; }
+.imt-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--ease, ease), opacity .3s ease; }
+.imt-card__media::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(18, 18, 18, .12); transition: box-shadow .3s var(--ease, ease); }
+.imt-card:hover .imt-card__media img { transform: scale(1.06); }
+.imt-card__name { display: flex; align-items: baseline; gap: .4rem; min-width: 0; color: var(--muted); font-size: .8rem; font-weight: 500; line-height: 1.25; letter-spacing: -.005em; transition: color .3s var(--ease, ease); }
+.imt-card__name::before { content: ""; flex: none; width: 0; height: .34rem; border-radius: 50%; background: var(--signal); transform: translateY(-.1rem); transition: width .3s var(--ease, ease); }
+.imt-card:hover .imt-card__name { color: var(--ink); }
+.imt-card.is-on .imt-card__media::after { box-shadow: inset 0 0 0 2px var(--signal); }
+.imt-card.is-on .imt-card__name { color: var(--ink); font-weight: 700; }
+.imt-card.is-on .imt-card__name::before { width: .34rem; }
+.imt-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 1099px) {
+  .imt-nav__strip { gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: .15rem; -webkit-overflow-scrolling: touch; }
+  .imt-nav__strip::-webkit-scrollbar { display: none; }
+  .imt-nav__group { flex: none; }
+  .imt-nav__cards { grid-template-columns: repeat(var(--n), 8.6rem); }
+  .imt-card { scroll-snap-align: start; }
+}
+@media (max-width: 559px) { .imt-nav__cards { grid-template-columns: repeat(var(--n), 7.6rem); } }
 
-/* ---------------------------------------------------------------- after the visit: the next step — the viewing first, the other routes quiet */
-.imt-next { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.6rem; margin-top: 1.6rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
-.imt-next .lg-label { margin: 0 .4rem 0 0; }
-.imt-next .pm-link { font-size: .92rem; }
-@media (max-width: 559px) { .imt-next { gap: .8rem 1.2rem; } .imt-next__primary { width: 100%; } }
+/* ---------------------------------------------------------------- the action panel under the stage (OWNER «MOSCOVA 20 PREMIUM TOUR R2», 2026-11-26)
+   one card, three compact rows: open (full screen · own page) · share (the original Telegram and WhatsApp marks, e-mail, copy link) · the next step.
+   Manrope, hairlines, the 6 px radius of the leasing cards; dark primary actions, Red only as the small mark of the confirmation and the arrows. */
+.imt-panel { margin-top: .85rem; border: 1px solid var(--lg-card-line, var(--line)); border-radius: var(--lg-radius, 6px); background: var(--white); box-shadow: var(--lg-card-shadow, none); }
+.imt-panel__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .9rem 2rem; padding: .95rem 1.1rem; }
+.imt-panel__label { color: var(--muted); font-size: .68rem; font-weight: 700; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
 
-/* ---------------------------------------------------------------- the compact entry points: the first screen · tab 01 of «Адрес» */
+/* row 1 — the two ways to open the tour */
+.imt-open { display: flex; flex-wrap: wrap; gap: .55rem; min-width: 0; }
+.imt-act { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 46px; padding: 0 1.15rem 0 1rem; border: 1px solid var(--line-strong); border-radius: var(--lg-radius, 6px); background: transparent; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.2; letter-spacing: -.005em; text-decoration: none; cursor: pointer; transition: background .3s var(--ease, ease), color .3s var(--ease, ease), border-color .3s var(--ease, ease); }
+.imt-act svg { flex: none; transition: transform .45s var(--ease, ease); }
+.imt-act:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+.imt-act:hover svg { transform: scale(1.12); }
+.imt-act--primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+.imt-act--primary:hover { border-color: #000; background: #000; }
+.imt-act:focus-visible, .imt-ch:focus-visible, .imt-go:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* row 2 — share: equal 44 px containers; the brand marks keep their own colours, the two utility icons the line family */
+.imt-share { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.imt-share__row { display: flex; align-items: center; gap: .45rem; }
+.imt-ch { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: var(--lg-radius, 6px); background: var(--white); color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; transition: border-color .3s var(--ease, ease), transform .3s var(--ease, ease), box-shadow .3s var(--ease, ease), background .3s var(--ease, ease); }
+.imt-ch:hover { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 10px 18px -14px rgba(18, 18, 18, .55); }
+.imt-ch:active { transform: translateY(0); }
+.imt-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.imt-mark svg { display: block; width: 100%; height: 100%; }
+.imt-mark.is-glyph svg { width: 58%; height: 58%; }
+.imt-copy { width: auto; gap: .55rem; padding: 0 .95rem 0 .8rem; font-size: .86rem; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; }
+.imt-copy__icon, .imt-copy__text { display: inline-grid; align-items: center; }
+.imt-copy__icon > *, .imt-copy__text > * { grid-area: 1 / 1; transition: opacity .3s var(--ease, ease), transform .3s var(--ease, ease); }
+.imt-copy__icon > :last-child, .imt-copy__text > :last-child { opacity: 0; transform: translateY(5px); }
+.imt-copy__icon > :last-child { color: var(--signal); }
+.imt-copy.is-done { border-color: var(--ink); }
+.imt-copy.is-done .imt-copy__icon > :first-child, .imt-copy.is-done .imt-copy__text > :first-child { opacity: 0; transform: translateY(-5px); }
+.imt-copy.is-done .imt-copy__icon > :last-child, .imt-copy.is-done .imt-copy__text > :last-child { opacity: 1; transform: none; }
+
+/* row 3 — the next step: two quiet routes and the viewing */
+.imt-next { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.9rem; padding: .7rem 1.1rem; border-top: 1px solid var(--line); background: var(--paper); border-radius: 0 0 var(--lg-radius, 6px) var(--lg-radius, 6px); }
+.imt-next .imt-panel__label { margin-right: .3rem; }
+.imt-go { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--ink); font-size: .9rem; font-weight: 600; letter-spacing: -.005em; text-decoration: none; }
+.imt-go span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .4s var(--ease, ease); }
+.imt-go:hover span { background-size: 100% 1px; }
+.imt-go .icon { flex: none; color: var(--signal); transition: transform .4s var(--ease, ease); }
+.imt-go:hover .icon { transform: translateX(4px); }
+.imt-go--primary { margin-left: auto; min-height: 40px; padding: 0 1rem 0 1.05rem; border-radius: var(--lg-radius, 6px); background: var(--ink); color: #fff; transition: background .3s var(--ease, ease); }
+.imt-go--primary .icon { color: #fff; }
+.imt-go--primary span { background: none; }
+.imt-go--primary:hover { background: #000; }
+
+@media (max-width: 1099px) {
+  .imt-panel__top { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+  .imt-share { padding-top: .85rem; border-top: 1px solid var(--line); }
+}
+@media (max-width: 719px) {
+  .imt-panel__top { padding: .85rem; }
+  .imt-open { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .imt-act { justify-content: flex-start; }
+  .imt-share { display: grid; gap: .55rem; }
+  /* phones: the three marks share one line in equal parts, «copy link» takes the next one */
+  .imt-share__row { flex-wrap: wrap; }
+  .imt-ch { flex: 1 1 0; width: auto; }
+  .imt-copy { flex: 1 1 100%; justify-content: center; }
+  .imt-next { gap: 0; padding: .6rem .85rem .85rem; }
+  .imt-next .imt-panel__label { flex-basis: 100%; margin: .25rem 0 .15rem; }
+  .imt-go { flex-basis: 100%; justify-content: space-between; }
+  .imt-go + .imt-go:not(.imt-go--primary) { border-top: 1px solid var(--line); }
+  .imt-go--primary { justify-content: space-between; min-height: 46px; margin: .55rem 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imt-act, .imt-act svg, .imt-ch, .imt-go span, .imt-go .icon, .imt-copy__icon > *, .imt-copy__text > * { transition: none; }
+  .imt-ch:hover { transform: none; }
+}
+
+/* ---------------------------------------------------------------- the address under the tour (OWNER «PREMIUM 360° NAVIGATION R3», 2026-11-26)
+   one label, the address with its pin, and two cards — the route · the place in Google Maps (its original mark); one row on wide screens
+   (R3.1: no repeated name of the property, tighter vertical rhythm) */
+.tour-loc { display: grid; grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr)); gap: .85rem; align-items: center; margin-top: clamp(1.1rem, 2vw, 1.5rem); padding-top: clamp(1.1rem, 2vw, 1.5rem); border-top: 1px solid var(--line); }
+.tour-loc__address { display: grid; align-content: center; gap: .55rem; min-width: 0; padding-right: 1rem; }
+.tour-loc__line { display: flex; align-items: flex-start; gap: .6rem; margin: 0; color: var(--ink); font-size: 1.08rem; font-weight: 500; line-height: 1.35; letter-spacing: -.01em; }
+.tour-loc__pin { flex: none; width: 1.35rem; height: 1.35rem; margin-top: .05rem; color: var(--signal); }
+.tour-loc__card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 5.25rem; padding: 1rem 1.15rem; border: 1px solid var(--lg-card-line, var(--line)); border-radius: var(--lg-radius, 6px); background: var(--white); box-shadow: var(--lg-card-shadow, none); color: var(--ink); text-decoration: none; transition: border-color .3s var(--ease, ease), transform .35s var(--ease, ease), box-shadow .35s var(--ease, ease); }
+.tour-loc__card:hover { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 18px 30px -22px rgba(18, 18, 18, .55); }
+.tour-loc__card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tour-loc__icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--paper); }
+.tour-loc__icon.is-route { background: var(--ink); color: #fff; }
+.tour-loc__brand { display: block; width: auto; height: 1.75rem; }
+.tour-loc__glyph { display: block; width: 1.35rem; height: 1.35rem; }
+.tour-loc__text { display: grid; gap: .2rem; min-width: 0; }
+.tour-loc__text b { font-size: 1.02rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.tour-loc__text span { color: var(--muted); font-size: .86rem; line-height: 1.35; }
+.tour-loc__card .icon { color: var(--signal); transition: transform .4s var(--ease, ease); }
+.tour-loc__card:hover .icon { transform: translate(3px, -3px); }
+@media (max-width: 1023px) { .tour-loc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tour-loc__address { grid-column: 1 / -1; padding: 0 0 .15rem; } }
+@media (max-width: 559px) { .tour-loc { grid-template-columns: minmax(0, 1fr); } .tour-loc__card { min-height: 4.6rem; } }
+
+/* ---------------------------------------------------------------- the tour on a page of its own (R4): the package fills the window */
+.tour-page { position: fixed; inset: 0; margin: 0; background: #222222; }
+.tour-page__frame { display: block; width: 100%; height: 100%; border: 0; background: #222222; }
+.tour-page__fallback { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .9rem 1.3rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------------------------- the compact entry of the first screen */
 .lg-hero__tour { margin: 1rem 0 0; }
 .lg-hero__tour .pm-link { gap: .55rem; font-size: .9rem; }
 .lg-hero__tour b { display: inline-grid; place-items: center; min-width: 2.35rem; height: 1.45rem; padding: 0 .4rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .66rem; font-weight: 700; letter-spacing: .02em; }
-/* the mark is styled here in full (not only its link state), so this stylesheet alone carries the entry on any tree with the template */
-.lg-vis:has(.m20-tour-mark.is-link) { position: relative; }
-.m20-tour-mark.is-link { position: absolute; z-index: 2; left: clamp(.9rem, 2.4vw, 1.4rem); bottom: clamp(3.4rem, 6vw, 4.2rem); display: inline-flex; align-items: center; gap: .7rem; padding: .5rem .9rem .5rem .5rem; border-radius: 999px; background: rgba(255, 255, 255, .94); color: var(--ink); font-size: .88rem; font-weight: 600; pointer-events: auto; text-decoration: none; transition: background .25s ease, color .25s ease; }
-.m20-tour-mark.is-link b { display: inline-grid; place-items: center; min-width: 3rem; height: 2rem; padding: 0 .55rem; border-radius: 999px; background: #222222; color: #fff; font-size: .82rem; font-weight: 700; letter-spacing: .02em; }
-@media (max-width: 559px) { .m20-tour-mark.is-link { bottom: .9rem; font-size: .8rem; } }
-.m20-tour-mark.is-link:hover, .m20-tour-mark.is-link:focus-visible { background: #222222; color: #fff; }
-.m20-tour-mark.is-link:hover b, .m20-tour-mark.is-link:focus-visible b { background: #fff; color: var(--ink); }
-.m20-tour-mark.is-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .imt-360 i::after { animation: none; } .imt-cover .lg-photo img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .imt-360 i::after { animation: none; } .imt-cover, .imt-cover .lg-photo img, .imt-cover__cta, .imt-card__media img, .imt-card__name, .imt-card__name::before, .tour-loc__card, .tour-loc__card .icon { transition: none; } .imt-start--live { animation: none; } .imt-card:hover .imt-card__media img, .tour-loc__card:hover { transform: none; } }

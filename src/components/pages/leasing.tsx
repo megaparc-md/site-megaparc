@@ -12,7 +12,7 @@ import { Icon } from "@/components/ui";
 import { availabilityLabel, availabilityOf, getProject, publicSpaces, sortSpaces, spaceArea } from "@/content/source";
 import { company, contactLinks, leasingProcess, shown } from "@/data/demo-content";
 import { cadastreNumbers } from "@/data/property-trust";
-import { leasingOnRequest, leasingProjects, viewingPropertyHref, waitlistHref, waitlistLabel } from "@/lib/portfolio";
+import { leaseRequestsClosed, leasingOnRequest, leasingProjects, viewingPropertyHref, waitlistHref, waitlistLabel } from "@/lib/portfolio";
 import { ArtImage } from "@/components/primitives";
 import { projectState } from "@/components/r3";
 import { propertyOccupancy, spacesFor, type ProjectEntry } from "@/content/source";
@@ -162,7 +162,7 @@ function PropertyRow({ project, locale, c, strong }: { project: ProjectEntry; lo
   const district = project.district[locale] === "__DEMO_OMITTED__" ? null : project.district[locale];
   const primary = unit
     ? { href: viewingHref(locale, unit), label: viewableNow(unit) ? viewingCta(locale, project.slug, c.viewingCta) : c.earlyCta }
-    : fullyLet ? { href: waitlistHref(locale, project.slug), label: waitlistLabel[locale] }
+    : fullyLet ? (leaseRequestsClosed.has(project.slug) ? null : { href: waitlistHref(locale, project.slug), label: waitlistLabel[locale] })
     : onRequest ? { href: viewingPropertyHref(locale, project.slug), label: viewingCta(locale, project.slug, c.viewingCta) } : null;
   const detail = unit && project.slug !== "moscova-20" ? p(`/leasing/${unit.id}`) : p(`/projects/${project.slug}`);
   return (

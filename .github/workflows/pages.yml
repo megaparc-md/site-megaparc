@@ -38,6 +38,7 @@ jobs:
           # live chat test: the public address of the MEGAPARC Worker (not a secret) and the visible test mode
           NEXT_PUBLIC_ASSISTANT_ENDPOINT: "https://megaparc-assistant.megaparc-assistant-server.workers.dev"
           NEXT_PUBLIC_ASSISTANT_MODE: "test"
+          NEXT_PUBLIC_VISITS_ENDPOINT: "https://megaparc-assistant.megaparc-assistant-server.workers.dev"
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

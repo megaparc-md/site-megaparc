@@ -1,0 +1,248 @@
+/* ==================================================================
+   MOSCOVA 20 · COMMERCIAL LEASING PROPOSAL — BRAND EDITION B2
+   A4 landscape print source (OWNER «COMMERCIAL BRAND PACK 2026»,
+   2026-11-20; OWNER CORRECTION 2026-11-23) on the shared document
+   system (doc-brand.css). The R4.1 cover restored (photograph full
+   bleed, the approved logo); white pages with a red bottom rule (the
+   brand book's interior); Dark #222222 for the engineering section,
+   the rates panel and the invitation panel. Never the business-card
+   art. Body 10 pt, labels / captions / footer >= 8,5 pt.
+   ================================================================== */
+@page { size: 297mm 210mm; margin: 0; }
+.ob { width: 297mm; --m: 20mm; }
+.ob-page { width: 297mm; height: 210mm; }
+/* the brand book's interior: a red rule along the bottom edge of every page but the photographic cover and the invitation */
+.ob-page:not(.ob-cover):not(.ob-final)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.6mm; background: var(--red); z-index: 3; }
+
+/* ---------- shared */
+.ob-title { margin-top: 6mm; font-size: 30pt; }
+.ob-title.is-dark { color: #fff; }
+.ob-small { font-size: 9.5pt; line-height: 1.45; text-wrap: pretty; }
+.ob-notes { color: var(--muted); font-size: 8.5pt; line-height: 1.5; text-wrap: pretty; }
+.ob-num--l strong { font-size: 40pt; }
+.ob-num--l span { font-size: 12pt; }
+.ob-num--xl strong { font-size: 66pt; letter-spacing: -.04em; }
+.ob-num--xl span { padding-top: 1.4mm; font-size: 15pt; }
+.ob-rule-label { padding-top: 3mm; border-top: .3mm solid var(--ink); }
+
+/* ---------- footer: the compact logo, the document's name, the code · the generated date · the page */
+.ob-foot { position: absolute; left: var(--m); right: var(--m); bottom: 5.2mm; display: flex; align-items: center; gap: 4mm; color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .06em; line-height: 1; z-index: 4; }
+.ob-foot__logo { flex: none; }
+.ob-foot__name { padding-left: 4mm; border-left: .3mm solid var(--line); text-transform: uppercase; }
+.ob-foot__code { margin-left: auto; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.ob-foot.is-dark { color: rgba(255, 255, 255, .72); }
+.ob-foot.is-dark .ob-foot__name { border-color: var(--line-dark); }
+
+/* ================================================================== 01 · cover — the approved R4.1 composition (OWNER CORRECTION 2026-11-23)
+   The entrance photograph full bleed (its legibility shade is baked into the -cover derivative — never a CSS gradient over a photograph in
+   print), R4.1's margins, sizes and Manrope; the approved logo for a dark ground in the place of the typed mark. No card art, no arcs. */
+.ob-cover { --m: 16mm; background: var(--dark); color: #fff; }
+.ob-cover__photo { inset: 0; background: var(--dark); }
+.ob-cover__photo img { object-position: 0% 50%; }
+.ob-cover__top { position: absolute; top: 14mm; left: var(--m); right: var(--m); display: flex; align-items: flex-start; justify-content: space-between; z-index: 2; }
+.ob-cover__kicker { color: rgba(255, 255, 255, .88); font-size: 8.5pt; font-weight: 700; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; }
+.ob-cover__body { position: absolute; left: var(--m); bottom: 22mm; width: 190mm; z-index: 2; }
+.ob-cover__name { color: #fff; font-family: var(--sans); font-size: 88pt; font-weight: 600; line-height: .88; letter-spacing: -.042em; white-space: nowrap; }
+.ob-cover__thesis { max-width: 142mm; margin-top: 6mm; color: rgba(255, 255, 255, .95); font-size: 19pt; font-weight: 300; line-height: 1.2; letter-spacing: -.014em; text-wrap: balance; }
+.ob-cover__thesis .t-accent { color: #fff; font-weight: 700; }
+.ob-cover__facts { display: flex; align-items: flex-end; gap: 9mm; width: 160mm; margin-top: 10mm; padding-top: 5.4mm; border-top: .3mm solid rgba(255, 255, 255, .4); }
+.ob-cover__area { color: #fff; }
+.ob-cover__area strong { font-size: 50pt; }
+.ob-cover__area span { font-size: 14pt; }
+.ob-cover__meta { display: grid; gap: 2.4mm; padding-bottom: 1mm; }
+.ob-cover__meta > div { display: grid; gap: .8mm; }
+.ob-cover__meta dt { color: rgba(255, 255, 255, .78); font-size: 8.5pt; font-weight: 700; letter-spacing: .08em; line-height: 1.25; text-transform: uppercase; }
+.ob-cover__meta dd { color: rgba(255, 255, 255, .95); font-size: 10pt; line-height: 1.3; }
+.ob-cover__foot { position: absolute; left: var(--m); right: var(--m); bottom: 9mm; display: flex; justify-content: space-between; color: rgba(255, 255, 255, .78); font-size: 8.5pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; z-index: 2; }
+.ob-status { display: inline-flex; align-items: center; gap: 1.8mm; }
+.ob-status i { flex: none; width: 1.9mm; height: 1.9mm; border-radius: 50%; background: var(--red); }
+
+/* ================================================================== 02 · the address */
+.ob-addr__copy { position: absolute; left: var(--m); top: 17mm; width: 86mm; }
+.ob-addr__place { margin-top: 4mm; color: var(--muted); font-size: 10pt; }
+.ob-args { display: grid; gap: 4.4mm; margin-top: 8mm; }
+.ob-args li { display: grid; grid-template-columns: 9mm 1fr; column-gap: 2mm; row-gap: 1mm; padding-top: 3.4mm; border-top: .3mm solid var(--line); }
+.ob-args b { grid-row: span 2; color: var(--red); font-size: 11pt; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.ob-args h3 { color: var(--ink); font-size: 11pt; font-weight: 700; line-height: 1.25; }
+.ob-args p { color: var(--text); font-size: 9.5pt; line-height: 1.45; }
+.ob-addr__photo { position: absolute; left: 116mm; top: 0; right: 0; height: 172mm; margin: 0; overflow: hidden; background: var(--light); }
+/* B3 (2026-11-24): the clean original frame, no overlay; the framing is the setting o.address.position */
+.ob-aerial { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ob-addr__caption { position: absolute; left: 116mm; right: var(--m); top: 176mm; margin: 0; }
+.ob-addr__tour { position: absolute; right: 6mm; bottom: 6mm; display: grid; justify-items: center; gap: 1.4mm; padding: 2.6mm; background: #fff; font-size: 7.5pt; font-weight: 700; }
+.ob-addr__tour a { display: grid; justify-items: center; gap: 1.4mm; color: var(--ink); text-decoration: none; }
+.ob-addr__tour img { display: block; width: 24mm; height: 24mm; }
+.ob-addr__legend { position: absolute; left: 116mm; right: var(--m); top: 152mm; }
+.ob-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2mm 5mm; margin-bottom: 2.6mm; }
+.ob-legend li { display: flex; align-items: flex-start; gap: 2mm; font-size: 8.5pt; line-height: 1.3; }
+.ob-legend b { flex: none; display: inline-grid; place-items: center; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--dark); color: #fff; font-size: 7.5pt; font-weight: 700; line-height: 1; }
+.ob-legend .is-object b { background: var(--red); }
+.ob-legend .is-object span { font-weight: 700; color: var(--ink); }
+
+/* ================================================================== 03 · the space */
+.ob-space__photo { left: 0; top: 0; width: 128mm; height: 190mm; }
+.ob-space__photo img { object-position: 40% 50%; }
+.ob-space__copy { position: absolute; left: 142mm; right: var(--m); top: 17mm; }
+.ob-space__copy .db-lead { max-width: 118mm; margin-top: 4mm; font-size: 10.5pt; }
+.ob-space__total { margin-top: 7mm; }
+.ob-space__total .db-num { margin-top: 2mm; }
+.ob-space__total .ob-small { margin-top: 2mm; color: var(--muted); }
+.ob-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; margin-top: 6mm; }
+.ob-levels > div { padding-top: 3.4mm; border-top: .3mm solid var(--ink); }
+.ob-levels dd { display: grid; gap: 1.6mm; margin-top: 2mm; }
+.ob-levels dd > span { color: var(--muted); font-size: 9pt; line-height: 1.4; }
+.ob-levels .is-terrace { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 4mm; margin-top: 5mm; padding-top: 3mm; border-top: .3mm solid var(--line); }
+.ob-levels .is-terrace dd { display: flex; align-items: baseline; gap: 3mm; margin: 0; }
+.ob-levels .is-terrace b { color: var(--ink); font-size: 12pt; font-weight: 600; }
+
+/* ================================================================== 04 · rates */
+.ob-terms__rates { position: absolute; left: var(--m); top: 17mm; width: 136mm; }
+.ob-rates { display: grid; gap: 10mm; margin-top: 12mm; }
+.ob-rate { padding-top: 4mm; border-top: .3mm solid var(--ink); }
+.ob-rate__figure { display: flex; align-items: flex-start; gap: 2.4mm; margin-top: 2.4mm; color: var(--ink); }
+.ob-rate__figure strong { font-size: 70pt; font-weight: 300; line-height: .84; letter-spacing: -.04em; }
+.ob-rate__figure span { display: grid; gap: 1mm; padding-top: 1.4mm; font-size: 11pt; font-weight: 600; line-height: 1.1; }
+.ob-rate__figure em { color: var(--muted); font-size: 8.5pt; font-style: normal; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.ob-rate.is-ground .ob-rate__figure strong { color: var(--ink); }
+.ob-rate__calc { margin-top: 3mm; color: var(--muted); font-size: 9.5pt; font-variant-numeric: tabular-nums; }
+.ob-rate__calc b { color: var(--ink); }
+.ob-terms__sheet { position: absolute; left: 170mm; right: 0; top: 0; bottom: 0; padding: 17mm var(--m) 22mm 13mm; background: var(--dark); color: #fff; display: flex; flex-direction: column; }
+.ob-terms__sheet .db-label { color: rgba(255, 255, 255, .78); }
+.ob-total { padding-bottom: 7mm; border-bottom: .3mm solid var(--line-dark); }
+.ob-total::before { content: ""; display: block; width: 14mm; height: .7mm; margin-bottom: 7mm; background: var(--red); }
+.ob-total__figure { display: grid; gap: 2.4mm; margin-top: 4mm; }
+.ob-total__figure strong { color: #fff; font-size: 40pt; font-weight: 300; line-height: .9; letter-spacing: -.03em; white-space: nowrap; }
+.ob-total__figure span { color: rgba(255, 255, 255, .8); font-size: 10pt; font-weight: 600; }
+.ob-total__sum { margin-top: 5mm; color: rgba(255, 255, 255, .72); font-size: 9.5pt; font-variant-numeric: tabular-nums; }
+.ob-total__annual { margin-top: 2.4mm; color: rgba(255, 255, 255, .86); font-size: 9.5pt; line-height: 1.45; }
+.ob-total__annual b { color: #fff; }
+.ob-terms__terrace { display: grid; gap: 1mm; margin-top: 6mm; font-size: 9.5pt; }
+.ob-terms__terrace b { color: #fff; font-weight: 700; }
+.ob-terms__terrace span { color: rgba(255, 255, 255, .74); }
+.ob-terms__sheet .ob-notes { margin-top: auto; color: rgba(255, 255, 255, .72); }
+
+/* ================================================================== 05 · lease conditions */
+.ob-cond__head { position: absolute; left: var(--m); top: 17mm; bottom: 22mm; width: 92mm; display: flex; flex-direction: column; }
+.ob-next { display: grid; gap: 1.8mm; margin-top: auto; padding: 5mm 0 0; border-top: .6mm solid var(--red); }
+.ob-next b { display: flex; justify-content: space-between; gap: 4mm; color: var(--ink); font-size: 12pt; font-weight: 700; line-height: 1.25; }
+.ob-next b i { color: var(--red); font-style: normal; }
+.ob-next > span:last-child { color: var(--muted); font-size: 9pt; line-height: 1.45; }
+.ob-conditions { position: absolute; left: 128mm; right: var(--m); top: 17mm; display: grid; }
+.ob-conditions > div { display: grid; grid-template-columns: 46mm 1fr; gap: 6mm; padding: 4.4mm 0 4.6mm; border-top: .3mm solid var(--line); }
+.ob-conditions > div:first-child { border-top: .3mm solid var(--ink); }
+.ob-conditions dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; line-height: 1.35; text-transform: uppercase; }
+.ob-conditions dd { color: var(--text); font-size: 10pt; line-height: 1.45; }
+.ob-conditions dd strong { color: var(--ink); font-size: 17pt; font-weight: 300; line-height: 1.15; letter-spacing: -.01em; }
+.ob-conditions dd span { display: block; margin-top: 1.6mm; color: var(--muted); font-size: 9pt; line-height: 1.45; }
+.ob-conditions .is-index dd span { margin-top: 0; color: var(--text); font-size: 10pt; }
+/* the lease term (B4, 2026-11-26): the renewal right in the text colour, the longer term apart under a short Red rule */
+.ob-conditions .is-lease dd > span:first-of-type { color: var(--text); font-size: 10pt; }
+.ob-conditions .is-lease .ob-lease-long { position: relative; margin-top: 2.6mm; padding-top: 2.4mm; }
+.ob-conditions .is-lease .ob-lease-long::before { content: ""; position: absolute; left: 0; top: 0; width: 9mm; height: .5mm; background: var(--red, #cb0102); }
+.ob-conditions .is-lease .ob-lease-long b { display: block; margin-bottom: .6mm; color: var(--ink); font-size: 10.5pt; font-weight: 700; }
+
+/* ================================================================== 06 · 07 · the official plans */
+.ob-plan__drawing { position: absolute; left: 12mm; top: 12mm; width: 186mm; bottom: 20mm; display: grid; place-items: center; background: #fff; }
+.ob-plan__drawing img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.ob-plan__info { position: absolute; left: 208mm; right: 16mm; top: 15mm; bottom: 20mm; display: flex; flex-direction: column; }
+.ob-title--plan { margin-top: 4mm; font-size: 24pt; }
+.ob-plan__lead { margin: 4mm 0 5mm; }
+.ob-plan__lead .ob-small { margin-top: 1.6mm; color: var(--muted); font-size: 9pt; }
+.ob-rooms { display: grid; gap: 1.6mm; margin-top: 2.6mm; }
+.ob-rooms li { display: grid; grid-template-columns: 4.5mm 1fr auto; gap: 2mm; font-size: 8.5pt; line-height: 1.3; }
+.ob-rooms b { color: var(--red); font-weight: 700; }
+.ob-rooms i { color: var(--ink); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ob-plan__rate { margin-top: auto; padding-top: 3.4mm; border-top: .3mm solid var(--ink); }
+.ob-plan__ratefig { display: flex; align-items: flex-start; gap: 2mm; margin-top: 2mm; }
+.ob-plan__ratefig strong { color: var(--ink); font-size: 30pt; font-weight: 300; line-height: .86; letter-spacing: -.03em; }
+.ob-plan__ratefig span { display: grid; gap: .6mm; padding-top: .6mm; font-size: 9pt; font-weight: 600; line-height: 1.1; }
+.ob-plan__ratefig em { color: var(--muted); font-size: 8.5pt; font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+.ob-plan__legend { margin-top: 3.4mm; }
+.ob-plan__legend a { color: var(--red); font-weight: 700; }
+
+/* ================================================================== 08 · the engineering base (Dark) */
+.ob-tech { background: var(--dark); color: #fff; }
+.ob-tech__photo { right: 0; top: 0; width: 92mm; height: 190mm; }
+.ob-tech__photo .db-img__cap { left: 5mm; right: 5mm; max-width: none; }
+.ob-tech__body { position: absolute; left: var(--m); top: 17mm; width: 172mm; }
+.ob-tech__figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm 7mm; margin-top: 8mm; }
+.ob-tech__figs > div { padding-top: 3.4mm; border-top: .3mm solid var(--line-dark); }
+.ob-tech__figs dt { color: rgba(255, 255, 255, .74); font-size: 8.5pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.ob-tech__figs dd { display: grid; gap: 1.6mm; margin-top: 2mm; }
+.ob-tech__num { display: flex; align-items: flex-start; gap: 1.2mm; color: #fff; font-size: 28pt; font-weight: 300; line-height: .95; letter-spacing: -.02em; white-space: nowrap; }
+.ob-tech__num i { padding-top: .6mm; font-size: 10pt; font-style: normal; font-weight: 600; letter-spacing: 0; }
+.ob-tech__why { color: rgba(255, 255, 255, .74); font-size: 8.5pt; line-height: 1.4; }
+.ob-tech__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 8mm; }
+.ob-tech__list li { display: grid; align-content: start; gap: 1.4mm; padding-top: 3mm; border-top: .3mm solid var(--line-dark); }
+.ob-tech__list .db-label { color: rgba(255, 255, 255, .74); }
+.ob-tech__list b { color: #fff; font-size: 9.5pt; font-weight: 700; line-height: 1.3; }
+.ob-tech__list span:last-child { color: rgba(255, 255, 255, .74); font-size: 8.5pt; line-height: 1.4; }
+.ob-tech__principle { margin-top: 7mm; padding-left: 4mm; border-left: .7mm solid var(--red); color: #fff; font-size: 10pt; font-weight: 600; line-height: 1.45; }
+
+/* ================================================================== 09 · the location */
+.ob-loc__map { position: absolute; left: 0; top: 0; width: 176mm; height: 146mm; overflow: hidden; background: var(--light); }
+.ob-loc__map > svg, .ob-loc__map .site-map, .ob-loc__map svg { display: block; width: 100%; height: 100%; }
+.ob-loc__copy { position: absolute; left: 188mm; right: var(--m); top: 17mm; }
+.ob-title--loc { font-size: 24pt; }
+.ob-loc__copy .ob-small { margin-top: 4mm; color: var(--muted); }
+.ob-walk { margin-top: 7mm; padding-top: 4mm; border-top: .3mm solid var(--ink); }
+.ob-walk__figure { color: var(--ink); font-size: 34pt; font-weight: 300; line-height: .95; letter-spacing: -.02em; }
+.ob-walk__text { margin-top: 2mm; color: var(--ink); font-size: 10pt; font-weight: 700; line-height: 1.35; }
+.ob-walk .db-caption { margin-top: 2mm; }
+.ob-routes { display: grid; gap: 1.6mm; margin-top: 5mm; padding-top: 3mm; border-top: .3mm solid var(--line); }
+.ob-routes div { display: grid; grid-template-columns: 26mm 1fr; gap: 3mm; font-size: 9.5pt; }
+.ob-routes dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.ob-routes dd { color: var(--ink); font-weight: 600; }
+.ob-growth { position: absolute; left: var(--m); width: 146mm; top: 152mm; display: grid; grid-template-columns: 34mm 1fr; gap: 1.4mm 5mm; }
+.ob-growth .db-label { grid-row: span 2; }
+
+/* ================================================================== 10 · use scenarios */
+.ob-formats__photo { left: 0; top: 0; width: 104mm; height: 190mm; }
+.ob-formats__body { position: absolute; left: 118mm; right: var(--m); top: 17mm; }
+.ob-index { display: grid; margin-top: 7mm; }
+.ob-index li { display: grid; grid-template-columns: 9mm 50mm 1fr; gap: 4mm; padding: 3.2mm 0; border-top: .3mm solid var(--line); }
+.ob-index li:first-child { border-top: .3mm solid var(--ink); }
+.ob-index b { color: var(--red); font-size: 13pt; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ob-index h3 { color: var(--ink); font-size: 10.5pt; font-weight: 700; line-height: 1.25; }
+.ob-index__q { margin-top: 1mm; color: var(--muted); font-size: 8.5pt; line-height: 1.35; }
+.ob-index__ev { color: var(--text); font-size: 9pt; line-height: 1.45; }
+.ob-index__ev strong { color: var(--ink); }
+.ob-formats__body > .ob-notes { margin-top: 4mm; }
+
+/* ================================================================== 11 · the invitation — the R4.1 composition (OWNER CORRECTION 2026-11-23)
+   A Dark #222222 panel (the brand book's dark surface — R4.1's burgundy is retired) beside the lower-ground hall; no card art, no arcs. */
+.ob-final { --m: 16mm; background: var(--dark); color: #fff; }
+.ob-final__panel { position: absolute; left: 0; top: 0; bottom: 0; width: 140mm; padding: 15mm 13mm 18mm var(--m); display: flex; flex-direction: column; gap: 4.4mm; background: var(--dark); z-index: 2; }
+.ob-final__photo { top: 0; right: 0; bottom: 0; left: 140mm; }
+.ob-final__photo img { object-position: 45% 50%; }
+.ob-final__title { margin-top: 2mm; font-size: 34pt; }
+.ob-final__lead { max-width: 106mm; color: rgba(255, 255, 255, .88); font-size: 10.4pt; line-height: 1.5; text-wrap: pretty; }
+.ob-cta { display: grid; gap: 2.2mm; max-width: 106mm; margin-top: 1mm; }
+.ob-cta a { display: flex; align-items: center; justify-content: space-between; gap: 4mm; padding: 3.6mm 5mm; font-size: 9pt; font-weight: 700; letter-spacing: .1em; line-height: 1; text-transform: uppercase; }
+.ob-cta__primary { background: var(--red); color: #fff; }
+.ob-cta__secondary { border: .35mm solid rgba(255, 255, 255, .7); color: #fff; }
+.ob-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4.4mm; margin-top: 2mm; }
+.ob-steps li { display: grid; align-content: start; gap: 1.2mm; padding-top: 2.6mm; border-top: .3mm solid rgba(255, 255, 255, .34); }
+.ob-steps b { color: rgba(255, 255, 255, .74); font-size: 8.5pt; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.ob-steps span { color: #fff; font-size: 8.5pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.ob-steps p { color: rgba(255, 255, 255, .82); font-size: 8.5pt; line-height: 1.4; text-wrap: pretty; }
+.ob-final__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6mm; align-items: end; margin-top: auto; }
+.ob-final__label { color: rgba(255, 255, 255, .74); }
+.ob-contacts { display: grid; gap: 1.6mm; margin-top: 2.4mm; }
+.ob-contacts a { display: inline-flex; align-items: center; gap: 2.4mm; color: #fff; font-size: 9.5pt; font-weight: 600; }
+.ob-cadastre { margin-top: 2.6mm; color: rgba(255, 255, 255, .7); font-size: 8.5pt; line-height: 1.4; }
+.ob-qr { display: grid; justify-items: start; gap: 2mm; width: 34mm; }
+.ob-qr__code { display: block; width: 27mm; padding: 1.8mm; background: #fff; }
+.ob-qr__code img { display: block; width: 100%; height: auto; }
+.ob-qr p { display: grid; gap: .6mm; color: rgba(255, 255, 255, .82); font-size: 8.5pt; line-height: 1.35; }
+.ob-qr p b { color: #fff; }
+.ob-qr p a { display: none; }
+/* the footer of the invitation stays inside the panel: the code only (as R4.1); the compact logo signs the panel at the top */
+.ob-final .ob-foot { right: calc(297mm - 140mm + 13mm); }
+.ob-final .ob-foot__name, .ob-final .ob-foot__logo { display: none; }
+.ob-final__top { display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+
+/* ---------- second pass (RU v1 review): the terrace as the third line of the rates (no figure); the footer code over the Dark panel */
+.ob-rate.is-terrace { padding-top: 3.4mm; border-top: .3mm solid var(--line); }
+.ob-rate__tbc { margin-top: 1.6mm; color: var(--ink); font-size: 14pt; font-weight: 300; line-height: 1.2; }
+.ob-terms .ob-foot__code { color: rgba(255, 255, 255, .74); }

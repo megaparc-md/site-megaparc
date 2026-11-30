@@ -128,15 +128,15 @@ const allSpaces: AvailableSpace[] = [
     id: "moscova-20-corner",
     code: "M20-01",
     project: "moscova-20",
-    unit: L("Spațiu comercial · parter + demisol", "Коммерческое помещение · 1‑й этаж + цоколь", "Commercial space · ground + lower ground"),
+    unit: L("Spațiu comercial · parter + nivel inferior", "Коммерческое помещение · первый этаж + нижний уровень", "Commercial space · ground + lower ground floor"),
     floor: "multi",
-    floorLabel: L("Parter + demisol", "1‑й этаж + цоколь", "Ground + lower ground"),
+    floorLabel: L("Parter + nivel inferior", "Первый этаж + нижний уровень", "Ground + lower ground floor"),
     // OWNER Moscova 20 mandate 2026-11-06 §3–4: marketed area ≠ total property area (704 m², src/data/demo-content.ts → assetOccupancy)
     area: 625.7,
     usefulArea: 458.86,
     breakdown: [
-      { key: "ground", label: L("Parter", "1‑й этаж", "Ground floor"), area: 240.96, useful: 195.46, height: 3.0, heightEvidence: "APPROXIMATE" },
-      { key: "lower", label: L("Demisol", "Цоколь", "Lower ground"), area: 293.7, useful: 263.4, height: 2.8, heightEvidence: "APPROXIMATE" },
+      { key: "ground", label: L("Parter", "Первый этаж", "Ground floor"), area: 240.96, useful: 195.46, height: 3.0, heightEvidence: "APPROXIMATE" },
+      { key: "lower", label: L("Nivel inferior", "Нижний уровень", "Lower ground floor"), area: 293.7, useful: 263.4, height: 2.8, heightEvidence: "APPROXIMATE" },
       { key: "terrace", label: L("Terasă", "Терраса", "Terrace"), area: 91.03 },
     ],
     // café / restaurant and clinic need a technical check first (extraction, power, permitted use) — not marketed as a fit
@@ -145,9 +145,9 @@ const allSpaces: AvailableSpace[] = [
     availableFrom: null,
     ctaEnabled: true,
     headline: L(
-      "Spațiu comercial pe prima linie: parter, demisol și terasă.",
-      "Коммерческое помещение на\u00a0первой линии: 1\u2011й этаж, цоколь и\u00a0терраса.",
-      "A boulevard-front commercial space: ground floor, lower ground and terrace.",
+      "Spațiu comercial pe prima linie: parter, nivel inferior și terasă.",
+      "Коммерческое помещение на\u00a0первой линии: первый этаж, нижний уровень и\u00a0терраса.",
+      "A boulevard-front commercial space: ground floor, lower ground floor and terrace.",
     ),
     // the four hero micro-facts (OWNER mandate §7) — the same record feeds Leasing, Home and the property page
     highlights: [
@@ -162,9 +162,9 @@ const allSpaces: AvailableSpace[] = [
     visibility: L("Prima linie, vitrină panoramică spre bulevard", "Первая линия, панорамное остекление на бульвар", "Boulevard frontage, panoramic glazing"),
     technical: {
       power: L("3 faze · 38 kW (conform documentelor)", "3 фазы · 38 кВт (по документам)", "3 phases · 38 kW (documented)"),
-      ventilation: L("Parter — sisteme split · demisol — climatizare pe canale · ventilație prevăzută", "1\u2011й этаж\u00a0— сплит-системы · цоколь\u00a0— канальное кондиционирование · вентиляция предусмотрена", "Ground floor — split systems · lower ground — ducted air-conditioning · ventilation provided for"),
+      ventilation: L("Parter — sisteme split · nivel inferior — climatizare pe canale · ventilație prevăzută", "Первый этаж\u00a0— сплит-системы · нижний уровень\u00a0— канальное кондиционирование · вентиляция предусмотрена", "Ground floor — split systems · lower ground floor — ducted air-conditioning · ventilation provided for"),
       // OWNER FACT OVERRIDE 2026-11-11: public commercial heights ≈ 3,0 м (ground) · ≈ 2,8 м (lower ground) — approximate, never a survey figure; the official drawings stay documentary
-      height: L("Parter ≈ 3,0 m · demisol ≈ 2,8 m", "1\u2011й этаж ≈ 3,0\u00a0м · цоколь ≈ 2,8\u00a0м", "Ground floor ≈ 3.0 m · lower ground ≈ 2.8 m"),
+      height: L("Parter ≈ 3,0 m · nivel inferior ≈ 2,8 m", "Первый этаж ≈ 3,0\u00a0м · нижний уровень ≈ 2,8\u00a0м", "Ground floor ≈ 3.0 m · lower ground floor ≈ 2.8 m"),
       condition: L("Renovat: pardoseli, pereți, încălzire, grupuri sanitare", "Отремонтировано: полы, стены, отопление, санузлы", "Renovated: floors, walls, heating, washrooms"),
     },
     fit: { visibility: "strong", flow: "strong", parking: "possible", ground: "strong", entrance: "strong", power: "possible", ventilation: "possible", delivery: "strong", flexible: "possible", fast: "strong" },
@@ -173,7 +173,7 @@ const allSpaces: AvailableSpace[] = [
       levels: [
         { label: L("Terasă", "Терраса", "Terrace"), m2: 91.03, included: true },
         { label: L("Parter · util 195,46 m²", "1‑й этаж · полезная 195,46 м²", "Ground · useful 195.46 m²"), m2: 240.96, included: true },
-        { label: L("Demisol · util 263,40 m²", "Цоколь · полезная 263,40 м²", "Lower ground · useful 263.40 m²"), m2: 293.7, included: true },
+        { label: L("Nivel inferior · util 263,40 m²", "Нижний уровень · полезная 263,40 м²", "Lower ground floor · useful 263.40 m²"), m2: 293.7, included: true },
       ],
       note: L("Închirierea doar a parterului — se clarifică.", "Аренда только 1‑го этажа — уточняется.", "Leasing the ground floor only — to be confirmed."),
     },
@@ -188,16 +188,16 @@ const allSpaces: AvailableSpace[] = [
     id: "moscova-9-building",
     code: "M9-01",
     project: "moscova-9",
-    // OWNER FACT 2026-11-09 (overnight release §7): the 1st floor becomes available on 1 January 2027. Area = the street-level
-    // zones of this record (sales floor + support rooms + unloading) — to be confirmed by the OWNER as the 1st-floor area.
+    // OWNER CORRECTION — MOSCOVA 9 (2026-11-23): the building is fully let, like Creangă 78 — LEASED, so the record leaves every public view
+    // (lists of available and future spaces, the unit page, counts); the earlier vacancy and its date are withdrawn.
     unit: L("Parterul clădirii comerciale", "1\u2011й этаж торгового здания", "Ground floor, retail building"),
     floor: "ground",
     floorLabel: L("Parter · sală la nivelul străzii", "1\u2011й этаж · торговый зал на\u00a0уровне улицы", "Ground floor · street-level sales floor"),
     area: 1289.93,
     areaMin: 400,
     uses: ["retail", "showroom"],
-    status: "AVAILABLE_FROM_DATE", // OWNER FACT 2026-11-09 — not available now
-    availableFrom: "2027-01-01",
+    status: "LEASED", // OWNER CORRECTION 2026-11-23 — fully let
+    availableFrom: null,
     headline: L(
       "Prima linie a bulevardului: fațadă lungă, două intrări, rampă de descărcare.",
       "Первая линия бульвара: длинный фасад, два входа, рампа для\u00a0разгрузки.",

@@ -6,7 +6,8 @@ export const statusLabel: Record<VisitStatus, string> = { requested: "Ждёт �
 export const stageLabel: Record<DealStage, string> = { new: "Новое обращение", visit_planned: "Просмотр назначен", visited: "Просмотр состоялся", offer_sent: "Предложение отправлено", negotiation: "Переговоры", won: "Договор аренды", lost: "Без договора" };
 export const stageOrder: DealStage[] = ["new", "visit_planned", "visited", "offer_sent", "negotiation", "won", "lost"];
 export const sourceLabel: Record<VisitSource, string> = { site: "Сайт · запись на просмотр", tour: "Тур 360°", assistant: "Чат на сайте", telegram: "Telegram", phone: "Звонок", terms: "Коммерческие условия", desk: "Создано сотрудником" };
-export const roleLabel: Record<StaffRole, string> = { administrator: "Администратор", manager: "Коммерческий менеджер", operator: "Оператор", management: "Руководство · только чтение" };
+export const roleLabel: Record<StaffRole, string> = { administrator: "Администратор", manager: "Коммерческий менеджер", operator: "Оператор чата", specialist: "Специалист по объекту", management: "Руководство · только чтение" };
+export const rolesLabel = (roles: StaffRole[]) => roles.map((role) => roleLabel[role]).join(" · ");
 export const localeLabel = { ro: "Română", ru: "Русский", en: "English" } as const;
 export const propertyLabel: Record<string, string> = { "moscova-20": "Moscova 20" };
 export const weekdayLabel = ["", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];

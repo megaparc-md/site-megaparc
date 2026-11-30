@@ -5,10 +5,11 @@ import { LgPhoto, ui } from "@/components/leasing-experience/parts";
 import { LocationMap } from "@/components/location-section";
 import { PageShell } from "@/components/page-shell";
 import { Icon } from "@/components/ui";
-import { availabilityOf, formatArea, formatDate, getProject, isDemoField, publicSpaces, sortSpaces, type ProjectEntry } from "@/content/source";
+import { availabilityOf, formatArea, formatDate, getProject, isDemoField, leasingExperienceFor, publicSpaces, sortSpaces, type ProjectEntry } from "@/content/source";
 import { company, contactLinks } from "@/data/demo-content";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import { mailHref } from "@/lib/contact-mail";
+import { leasingOnRequest } from "@/lib/portfolio";
 import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
@@ -16,7 +17,8 @@ import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
  * Creangă 78 and Moscova 9 are let: the page is short and premium — the photograph, the name and the address, the status
  * «Сдан в аренду», the confirmed key facts, a short description, the gallery (real photographs, never the hero frame again), the
  * location, and the way to the spaces MEGAPARC has free now. No business scenarios, no calculators, no offer to lease an occupied
- * space. A confirmed future vacancy (Moscova 9: the ground floor from 1 January 2027) is shown apart, with its confirmed date only.
+ * space. A future vacancy (Moscova 9: the ground floor) is shown apart; its date appears only once the OWNER confirms it (`dateConfirmed`,
+ * OWNER DECISION «FINAL COORDINATION», 2026-11-23) — until then «срок уточняется», here and in the free-space lists.
  * URL, metadata (projectMetadata), the property facts and its history are unchanged; the leasing dataset stays in the repository.
  */
 
@@ -37,14 +39,16 @@ const copy = {
   count: { ro: "spații libere: ", ru: "свободных помещений: ", en: "free spaces: " },
   now: { ro: "Disponibil acum", ru: "Свободно сейчас", en: "Available now" },
   soon: { ro: "Disponibil de la", ru: "Освобождается", en: "Available from" },
+  soonOpen: { ro: "Se eliberează · termenul se precizează", ru: "Освобождается · срок уточняется", en: "Becoming available · timing to be confirmed" },
+  term: { ro: "Termen", ru: "Срок", en: "Timing" },
+  termOpen: { ro: "se precizează", ru: "уточняется", en: "to be confirmed" },
   contact: { ro: "Întrebări despre imobil", ru: "Вопросы об объекте", en: "Questions about the property" },
   contactLead: { ro: "Scrieți-ne sau sunați — vă răspundem direct.", ru: "Напишите или позвоните — ответим напрямую.", en: "Write or call — we answer directly." },
-  d31: { ro: "Birouri, cabinete și suprafețe comerciale mari", ru: "Офисы, кабинеты и крупные коммерческие площади", en: "Offices, cabinets and large commercial floors" },
 } satisfies Record<string, Localized>;
 
 type Free = { key: string; name: string; href: string; what: string; status: string };
 
-/** the spaces MEGAPARC has free elsewhere — derived from the register (and the Dacia 31 catalogue where it is shown), never typed */
+/** the spaces MEGAPARC has free elsewhere — derived from the register, never typed */
 function freeElsewhere(slug: string, locale: SiteLocale): Free[] {
   const units: Free[] = sortSpaces(publicSpaces.filter((space) => space.project !== slug)).map((space) => {
     const a = availabilityOf(space);
@@ -55,22 +59,32 @@ function freeElsewhere(slug: string, locale: SiteLocale): Free[] {
       href: `${localePath(locale, `/projects/${space.project}`)}/`,
       // an area that is not confirmed is never shown (Moscova 9: the ground floor, area on request)
       what: isDemoField(space, "area") ? space.unit[locale] : `${space.unit[locale]} · ${formatArea(space.area, locale)}`,
-      status: a.key === "soon" && a.date ? `${copy.soon[locale]} ${formatDate(a.date, locale)}` : copy.now[locale],
+      // a future date the OWNER has not confirmed is never shown as a fact (Moscova 9 — OWNER DECISION 2026-11-23)
+      status: a.key === "soon" ? (a.date && leasingExperienceFor(space.project)?.experience.operating?.future?.dateConfirmed !== false ? `${copy.soon[locale]} ${formatDate(a.date, locale)}` : copy.soonOpen[locale]) : copy.now[locale],
     };
   });
   // the property's own confirmed future vacancy is shown in its own block, never in this list
-  return units;
+  // OWNER CORRECTION — MOSCOVA 9 (2026-11-23): the active leasing offers are Moscova 20 and Dacia 31 — a building leased on request
+  // (Dacia 31: area and timing on request) is listed with that status, never with an area
+  const onRequest: Free[] = Object.entries(leasingOnRequest).flatMap(([key, status]) => {
+    if (!status || key === slug || units.some((unit) => unit.href.endsWith(`/projects/${key}/`))) return [];
+    const project = getProject(key);
+    return project ? [{ key, name: project.name, href: `${localePath(locale, `/projects/${key}`)}/`, what: project.format[locale], status: status[locale] }] : [];
+  });
+  return [...units, ...onRequest];
 }
 
 export function OperatingPropertyPage({ locale, project, x }: { locale: SiteLocale; project: ProjectEntry; x: LeasingExperience }) {
   const op = x.operating!;
   const free = freeElsewhere(project.slug, locale);
   const future = op.future;
+  const dated = Boolean(future?.dateConfirmed);
+  const when = (l: SiteLocale) => (future && dated ? { ro: `, de la ${formatDate(future.date, "ro")}`, ru: `, с ${formatDate(future.date, "ru")}`, en: `, from ${formatDate(future.date, "en")}` }[l] : "");
   const interest = future
     ? mailHref(`${project.name} — ${future.title[locale]}`, {
-        ro: [`Bună ziua! Sunt interesat(ă) de ${project.name} (${future.title.ro}, de la ${formatDate(future.date, "ro")}).`, "", "Compania și domeniul de activitate:", "Suprafața necesară:", "Telefon de contact:"],
-        ru: [`Здравствуйте! Интересует ${project.name} (${future.title.ru}, с ${formatDate(future.date, "ru")}).`, "", "Компания и вид деятельности:", "Нужная площадь:", "Телефон для связи:"],
-        en: [`Hello, I am interested in ${project.name} (${future.title.en}, from ${formatDate(future.date, "en")}).`, "", "Company and line of business:", "Space needed:", "Contact telephone:"],
+        ro: [`Bună ziua! Sunt interesat(ă) de ${project.name} (${future.title.ro}${when("ro")}).`, "", "Compania și domeniul de activitate:", "Suprafața necesară:", "Telefon de contact:"],
+        ru: [`Здравствуйте! Интересует ${project.name} (${future.title.ru}${when("ru")}).`, "", "Компания и вид деятельности:", "Нужная площадь:", "Телефон для связи:"],
+        en: [`Hello, I am interested in ${project.name} (${future.title.en}${when("en")}).`, "", "Company and line of business:", "Space needed:", "Contact telephone:"],
       }[locale])
     : null;
   return (
@@ -121,10 +135,14 @@ export function OperatingPropertyPage({ locale, project, x }: { locale: SiteLoca
             <div>
               <p className="lg-label">{future.kicker[locale]}</p>
               <h2 className="op-future__title" id="op-future-title">{future.title[locale]}</h2>
-              <p className="op-future__date"><span>{copy.soon[locale]}</span> <strong>{formatDate(future.date, locale)}</strong></p>
+              {dated ? (
+                <p className="op-future__date"><span>{copy.soon[locale]}</span> <strong>{formatDate(future.date, locale)}</strong></p>
+              ) : (
+                <p className="op-future__date is-open"><span>{copy.term[locale]}</span> <strong>{copy.termOpen[locale]}</strong></p>
+              )}
             </div>
             <div className="op-future__side">
-              <p className="op-future__text">{future.text[locale]}</p>
+              <p className="op-future__text">{(dated ? future.text : future.textOpen)[locale]}</p>
               {interest ? <a className="btn" href={interest} data-intent="early-interest"><span>{future.action[locale]}</span><Icon /></a> : null}
             </div>
           </div>

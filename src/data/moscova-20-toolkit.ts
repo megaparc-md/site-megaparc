@@ -60,7 +60,7 @@ export const toolkitCopy = {
     contacts: { ro: "Contacte", ru: "Контакты", en: "Contacts" },
     page: { ro: "Pagina completă a imobilului", ru: "Полная страница объекта", en: "The full property page" },
     plans: { ro: "Vedeți planurile", ru: "Смотреть планы", en: "View the plans" },
-    plansMeta: { ro: "parter · demisol · plan oficial PDF", ru: "1‑й этаж · цоколь · официальный план PDF", en: "ground · lower ground · official plan PDF" },
+    plansMeta: { ro: "parter · nivel inferior · plan oficial PDF", ru: "первый этаж · нижний уровень · официальный план PDF", en: "ground · lower ground floor · official plan PDF" },
     dossier: { ro: "Descarcă dosarul obiectului", ru: "Скачать досье объекта", en: "Download property dossier" },
     dossierMeta: { ro: "PDF · {pages} pagini · {version}", ru: "PDF · {pages} страниц · {version}", en: "PDF · {pages} pages · {version}" },
     // the technical pre-check labels live in @/components/leasing-toolkit/precheck-copy (edition-aware: the production edition has no form)
@@ -76,11 +76,11 @@ export const toolkitCopy = {
     updated: { ro: "Actualizat", ru: "Обновлено", en: "Updated" },
     tourTitle: { ro: "Tur virtual", ru: "Виртуальный тур", en: "Virtual tour" },
     tourOpen: { ro: "Deschide turul", ru: "Открыть тур", en: "Open the tour" },
-    levelsLine: { ro: "parter + demisol", ru: "1‑й этаж + цоколь", en: "ground + lower ground" },
+    levelsLine: { ro: "parter + nivel inferior", ru: "первый этаж + нижний уровень", en: "ground + lower ground floor" },
     // OWNER «LEASING PACK / DOSSIER CORRECTIONS» §1 (2026-11-11): the toolkit positions Moscova 20 for several business formats —
     // «коммерческое помещение», not «торговое». The unit record (src/data/leasing-inventory.ts) feeds the released property page and
     // is not changed here; the pack, the dossier, the share text and the pack OG use this label.
-    unit: { ro: "Spațiu comercial · parter + demisol", ru: "Коммерческое помещение · 1‑й этаж + цоколь", en: "Commercial space · ground + lower ground" },
+    unit: { ro: "Spațiu comercial · parter + nivel inferior", ru: "Коммерческое помещение · первый этаж + нижний уровень", en: "Commercial space · ground + lower ground floor" },
     // §2: quick facts first, then the actions; the detailed infrastructure is secondary and folded
     quick: { ro: "Date principale", ru: "Ключевые факты", en: "Key facts" },
     details: { ro: "Infrastructura obiectului — în detaliu", ru: "Инфраструктура объекта\u00a0— подробно", en: "Property infrastructure — in detail" },
@@ -131,6 +131,10 @@ export const toolkitCopy = {
     dossier: { ro: "Ofertă", ru: "Предложение", en: "Proposal" },
     // where the planner is offered (V2 §2) the one main call to action; the production edition keeps its wording until the planner is live
     book: visitPlannerOpen ? { ...visitCta } : { ro: "Solicitați o vizionare", ru: "Запросить просмотр", en: "Request a viewing" },
+    // OWNER «MOSCOVA 20 MOBILE EXPERIENCE R5» §10 (2026-11-30): on phones the bar holds two actions — the viewing and the commercial
+    // assistant (the site's own Premium Chat window, opened from the bar instead of the floating button)
+    assistant: { ro: "Asistent", ru: "Помощник", en: "Assistant" },
+    assistantOpen: { ro: "Deschideți asistentul comercial MEGAPARC", ru: "Открыть коммерческого помощника MEGAPARC", en: "Open the MEGAPARC commercial assistant" },
   },
   // OWNER «MAKE MOSCOVA 20 DIGITAL TOOLS DISCOVERABLE» (2026-11-11): the service block on the property page — one primary action
   // (the Leasing Pack), two secondary (the PDF presentation, the plans), one utility (the QR in a compact drawer)
@@ -149,7 +153,7 @@ export const toolkitCopy = {
   },
   dossier: {
     kicker: { ro: "Dosar de închiriere", ru: "Досье объекта", en: "Leasing dossier" },
-    cover: { ro: "spațiu comercial · parter + demisol · Chișinău", ru: "коммерческое помещение · 1‑й этаж + цоколь · Кишинэу", en: "commercial premises · ground + lower ground · Chișinău" },
+    cover: { ro: "spațiu comercial · parter + nivel inferior · Chișinău", ru: "коммерческое помещение · первый этаж + нижний уровень · Кишинэу", en: "commercial premises · ground + lower ground floor · Chișinău" },
     // OWNER «LEASING PACK / DOSSIER CORRECTIONS» §3–§6 (2026-11-11): dossier wording. The shared dataset keeps the released
     // property page's copy; the dossier replaces these lines by key (facts unchanged — wording only).
     reasons: {
@@ -193,7 +197,7 @@ export const toolkitCopy = {
   r2: {
     coverPositioning: { ro: "Spațiu comercial pe prima linie", ru: "Коммерческое помещение первой линии", en: "Boulevard-front commercial space" },
     coverPlace: { ro: "Chișinău · Rîșcani", ru: "Кишинэу · Рышкань", en: "Chișinău · Rîșcani" },
-    coverLevels: { ro: "parter + demisol + terasă", ru: "1‑й этаж + цоколь + терраса", en: "ground + lower ground + terrace" },
+    coverLevels: { ro: "parter + nivel inferior + terasă", ru: "первый этаж + нижний уровень + терраса", en: "ground + lower ground floor + terrace" },
     coverKicker: { ro: "MEGAPARC · LEASING DOSSIER", ru: "MEGAPARC · LEASING DOSSIER", en: "MEGAPARC · LEASING DOSSIER" },
     figures: { ro: "Cifre-cheie", ru: "Ключевые цифры", en: "Key figures" },
     offered: { ro: "propuși spre închiriere", ru: "предлагается в\u00a0аренду", en: "offered for lease" },

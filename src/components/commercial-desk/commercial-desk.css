@@ -184,6 +184,40 @@ html.cd-locked { overflow: hidden; }
 .cd-panel { margin: 0 0 1.25rem; padding: 1rem; background: #fff; border: 1px solid var(--cd-line); border-top: 2px solid var(--cd-ink); }
 .cd-panel__title { margin: 0 0 .8rem; font-size: 1rem; font-weight: 700; }
 .cd-panel--mark { border-top-color: var(--cd-red); }
+.cd-alert { margin: 0; padding: .7rem 1.25rem; background: #fff; border-bottom: 1px solid var(--cd-line); border-left: 3px solid var(--cd-red); font-size: .875rem; color: #a80102; }
+.cd-signin { max-width: 40rem; margin: 0 auto; padding: 4rem 1.25rem; }
+.cd-top__who--me { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; }
+.cd-top__who--me b { font-size: .9375rem; }
+/* ---------- employees and rights ---------- */
+.cd-people { list-style: none; margin: 0 0 2rem; padding: 0; border-top: 1px solid var(--cd-line-strong); background: #fff; }
+.cd-people > li { padding: 1rem; border-bottom: 1px solid var(--cd-line); }
+.cd-people > li.is-off { background: var(--cd-paper); }
+.cd-people > li.is-off b { color: var(--cd-graphite); }
+.cd-people__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; }
+.cd-people__head b { font-size: 1rem; font-weight: 700; }
+.cd-people__roles { display: flex; flex-wrap: wrap; gap: .35rem; margin: .45rem 0 0; }
+.cd-people__roles .cd-chip::before { display: none; }
+.cd-people__state { margin: 0; font-size: .8125rem; color: var(--cd-graphite); }
+.cd-people__meta { margin: .6rem 0 .25rem; font-size: .8125rem; color: var(--cd-graphite); }
+.cd-people .cd-actions { margin: .4rem 0 0; }
+.cd-roles { display: grid; gap: .45rem; margin: 0 0 .9rem; padding: 0; border: 0; min-width: 0; }
+.cd-roles legend { margin-bottom: .45rem; font-size: .8125rem; font-weight: 600; }
+.cd-roles legend em { margin-left: .4rem; font-style: normal; font-weight: 400; color: var(--cd-graphite); }
+.cd-roles--inline { display: flex; flex-wrap: wrap; }
+.cd-role { position: relative; display: flex; gap: .65rem; align-items: flex-start; min-height: 2.75rem; padding: .6rem .75rem; border: 1px solid var(--cd-line-strong); border-radius: 2px; background: #fff; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
+.cd-role input { margin: .2rem 0 0; width: 1.05rem; height: 1.05rem; accent-color: var(--cd-ink); flex: none; }
+.cd-role span { display: grid; gap: .1rem; }
+.cd-role b { font-size: .875rem; font-weight: 600; }
+.cd-role small { font-size: .75rem; color: var(--cd-graphite); }
+.cd-role.is-on { border-color: var(--cd-ink); box-shadow: inset 3px 0 0 var(--cd-red); }
+.cd-staff-form { margin-top: .75rem; }
+.cd-scroll { overflow-x: auto; }
+.cd-rights td { text-align: center; }
+.cd-rights th[scope="col"] { white-space: nowrap; }
+.cd-duties { display: grid; gap: .25rem; }
+.cd-duties span { font-size: .875rem; color: var(--cd-graphite); }
+.cd-duties b { color: var(--cd-ink); font-weight: 600; }
+@media (min-width: 900px) { .cd-roles:not(.cd-roles--inline) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cd-picker { display: grid; gap: 1rem; margin-bottom: .75rem; }
 .cd-picker .vp-cal { padding: .75rem; }
 .cd-note, .cd-next { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; margin-bottom: .5rem; }

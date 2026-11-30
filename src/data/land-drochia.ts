@@ -10,13 +10,14 @@ import type { DueItem, LandOpportunity } from "@/data/land-model";
  * MEGAPARC is considering retail, logistics and mixed formats (OWNER copy of the development record) — shown only as
  * scenarios for initial evaluation, never as a permitted use.
  * NOT published (nothing verified): zoning, permitted use, POT, CUT, height, setbacks, utilities and capacities,
- * buildable area, GBA, value, IRR. The map point is the geocoded address (OpenStreetMap), not a surveyed boundary.
+ * buildable area, GBA, value, IRR. The map shows only the approximate area from the accepted Location Market
+ * Research; no parcel point, boundary, radius or exact distance is shown before documentary confirmation.
  */
 
 const TAX = "OWNER tax records (LAND brief §3, 2026-11-10)";
 const DATA = "OWNER data 2026-10-09 (src/data/demo-content.ts drochiaProfile — confirmed)";
 const COPY = "OWNER copy — development record (src/lib/assets.ts): «MEGAPARC is considering retail, logistics and mixed-use concepts»";
-const OSM = "OpenStreetMap — the street network around the geocoded address (src/data/location-maps.ts)";
+const OSM = "OpenStreetMap — street context around the approximate area (src/data/location-maps.ts)";
 const BRIEF = "LAND brief §5 / §26 (2026-11-10) — not verified: a status, never a value";
 
 const item = (key: string, label: ReturnType<typeof T>, status: DueItem["status"], note: ReturnType<typeof T>, source = BRIEF): DueItem => ({ key, label, status, note, source });
@@ -44,9 +45,9 @@ export const drochiaLand: LandOpportunity = {
     site: "drochia",
     region: "drochia-region",
     caption: T(
-      "Punctul de pe hartă este adresa geocodată (OpenStreetMap); limitele terenului se arată după verificarea planului cadastral.",
-      "Точка на карте — геокодированный адрес (OpenStreetMap); границы участка покажем после проверки кадастрового плана.",
-      "The point on the map is the geocoded address (OpenStreetMap); the site boundary is shown once the cadastral plan is verified.",
+      "Harta indică numai zona orientativă de pe bd. Independenței. Punctul exact și limitele terenului vor fi adăugate după confirmarea documentară.",
+      "Карта показывает только ориентировочный район на бульваре Индепенденцей. Точную точку и границы участка добавим после документального подтверждения.",
+      "The map shows only the approximate area on Independenței Boulevard. The exact point and site boundary will be added after documentary confirmation.",
     ),
   },
 
@@ -139,9 +140,9 @@ export const drochiaLand: LandOpportunity = {
   location: {
     title: T("Acces și amplasare.", "Доступ и расположение.", "Access and location."),
     text: T(
-      "Bulevardul Independenței, Drochia. Pe hărți — rețeaua de străzi în jurul adresei: aproape (raza de 300 m) și în contextul orașului (raza de 1 km), după datele OpenStreetMap.",
-      "Бульвар Индепенденцей, Дрокия. На картах — улицы вокруг адреса: рядом (радиус 300 м) и в масштабе города (радиус 1 км), по данным OpenStreetMap.",
-      "Independenței Boulevard, Drochia. The maps show the streets around the address: close by (a 300 m radius) and at town scale (a 1 km radius), from OpenStreetMap data.",
+      "Bulevardul Independenței, Drochia. Hărțile OpenStreetMap arată numai contextul stradal al zonei orientative, fără un punct sau limite de teren confirmate.",
+      "Бульвар Индепенденцей, Дрокия. Карты OpenStreetMap показывают только улицы ориентировочного района — без подтверждённой точки и границ участка.",
+      "Independenței Boulevard, Drochia. The OpenStreetMap maps show only the street context of the approximate area, without a confirmed site point or boundary.",
     ),
     points: [
       T("Adresa pe bulevardul Independenței", "Адрес на бульваре Индепенденцей", "The address on Independenței Boulevard"),

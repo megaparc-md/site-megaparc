@@ -364,3 +364,16 @@
 .cr-privacy__law { margin: 1.5rem 0 0; color: var(--r3-muted); font-size: .86rem; }
 .cr-pending { padding: .05em .3em; background: #fff1c2; color: #5a4300; font-style: normal; }
 @media (min-width: 900px) { .cr-privacy__row { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 2rem; } }
+
+/* the site's privacy policy (/privacy/, RM 30.11) — the same quiet editorial measure as the candidate notice */
+.sp-body { color: var(--r3-text); font-size: 1rem; line-height: 1.6; }
+.sp-body h2 { margin: 2.2rem 0 .7rem; padding-top: 1.4rem; border-top: 1px solid var(--r3-hair-strong); color: var(--r3-ink); font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.sp-body p { margin: 0 0 .8rem; max-width: 46rem; }
+.sp-body ul { margin: 0 0 .9rem; padding-left: 1.2rem; max-width: 46rem; }
+.sp-body li { margin: 0 0 .45rem; }
+.sp-body li ul { margin: .45rem 0 0; }
+.sp-body strong { color: var(--r3-ink); font-weight: 600; }
+.sp-table { margin: .4rem 0 1.2rem; overflow-x: auto; }
+.sp-table table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: .94rem; line-height: 1.5; }
+.sp-table th, .sp-table td { padding: .7rem .8rem .7rem 0; border-bottom: 1px solid var(--r3-hair-strong); text-align: left; vertical-align: top; }
+.sp-table th { color: var(--r3-ink); font-weight: 700; }

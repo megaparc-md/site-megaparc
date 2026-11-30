@@ -1,0 +1,128 @@
+/*
+ * MOSCOVA 20 · THE PROMO FILM AND THE 360° TOUR (OWNER «MOSCOVA 20 · FINAL MEDIA COMPOSITION», 2026-11-24): the film block after the first
+ * screen and the tour of tab 01 «Адрес» — the «in preparation» states public now, the player and the viewer ready for the delivered files.
+ * The existing system only (Manrope, the brand tokens, Red #CB0102 as a mark). Loaded before brand.css, which stays the last stylesheet.
+ */
+
+/* ================================================================ C · the promo film — the site's own player (OWNER «MOSCOVA 20 COMMERCIAL FILM», 2026-11-27) */
+.film-sec__title, .tour-sec__title { margin: .7rem 0 1.4rem; font-size: clamp(1.8rem, 4.4vw, 3.2rem); font-weight: 300; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.film__note { margin: .8rem 0 0; color: var(--muted); font-size: .86rem; }
+/* the stage: a fixed 16 : 9 box (no layout shift), graphite ground, the site's radius; Manrope inherited */
+.fp { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--lg-radius, 6px); background: #222222; color: #fff; font-family: var(--font); outline: none; }
+.fp:focus-visible { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--brand); }
+.fp__video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #222222; }
+.fp.is-idle .fp__video { opacity: 0; }
+.fp.is-playing .fp__video, .fp.is-paused .fp__video { cursor: pointer; }
+/* the cover: the real frame, the play mark, the duration */
+.fp__cover { position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; cursor: pointer; text-align: left; }
+.fp__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--pm-ease, ease); }
+.fp__cover:hover .fp__poster { transform: scale(1.02); }
+.fp.is-ended .fp__cover { background: linear-gradient(to top, rgba(34, 34, 34, .72), rgba(34, 34, 34, .28)); }
+.fp__cover::after { content: ""; position: absolute; inset: auto 0 0 0; height: 46%; background: linear-gradient(to top, rgba(17, 17, 17, .62), rgba(17, 17, 17, 0)); pointer-events: none; }
+.fp__cover:focus-visible { outline: 2px solid var(--white); outline-offset: -4px; }
+.fp__mark { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; place-items: center; width: clamp(4.2rem, 8vw, 5.4rem); height: clamp(4.2rem, 8vw, 5.4rem); border-radius: 50%; background: rgba(255, 255, 255, .94); color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .28); transform: translate(-50%, -50%); transition: transform .35s var(--pm-ease, ease), color .25s, background-color .25s; }
+.fp__mark svg { width: 44%; height: 44%; margin-left: 6%; }
+.fp__cover:hover .fp__mark, .fp__cover:focus-visible .fp__mark { color: var(--brand); transform: translate(-50%, -50%) scale(1.06); }
+.fp__label { position: absolute; z-index: 1; left: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; min-height: 44px; padding: .7rem 1.1rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-weight: 600; font-size: .95rem; }
+.fp__badge { position: absolute; z-index: 1; right: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); padding: .3rem .55rem; border-radius: 4px; background: rgba(34, 34, 34, .8); color: #fff; font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* the controls: one graphite bar at the foot, the red progress, ≥ 44 px targets */
+.fp__bar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .15rem; padding: 1.6rem .45rem .35rem .45rem; background: linear-gradient(to top, rgba(17, 17, 17, .78), rgba(17, 17, 17, .42) 55%, rgba(17, 17, 17, 0)); transition: opacity .35s ease, transform .35s ease; }
+.fp__bar.is-hidden, .fp.is-ended .fp__bar { opacity: 0; pointer-events: none; }
+.fp.is-quiet .fp__bar { opacity: 0; transform: translateY(.35rem); pointer-events: none; }
+.fp.is-quiet, .fp.is-quiet .fp__video { cursor: none; }
+.fp__btn { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--lg-radius, 6px); background: transparent; color: #fff; cursor: pointer; transition: background-color .2s, color .2s; }
+.fp__btn:hover { background: rgba(255, 255, 255, .14); }
+.fp__btn:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; }
+.fp__btn--sound[aria-pressed="true"] { color: rgba(255, 255, 255, .72); }
+.fp__time { flex: 0 0 auto; padding: 0 .55rem 0 .3rem; font-size: .84rem; font-weight: 500; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fp__time b { font-weight: 700; }
+.fp__seek { position: relative; flex: 1 1 auto; display: flex; align-items: center; height: 44px; min-width: 4rem; margin: 0 .4rem; }
+.fp__seek::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; transform: translateY(-50%); border-radius: 2px; background: linear-gradient(to right, var(--brand) 0 var(--fp-p, 0%), rgba(255, 255, 255, .55) var(--fp-p, 0%) var(--fp-b, 0%), rgba(255, 255, 255, .26) var(--fp-b, 0%) 100%); pointer-events: none; }
+.fp__range { position: relative; z-index: 1; width: 100%; height: 44px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.fp__range::-webkit-slider-runnable-track { height: 3px; background: transparent; }
+.fp__range::-moz-range-track { height: 3px; background: transparent; }
+.fp__range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .2s; }
+.fp__range::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.fp__range:hover::-webkit-slider-thumb, .fp__range:focus-visible::-webkit-slider-thumb { transform: scale(1.2); }
+.fp__range:focus-visible { outline: 2px solid var(--white); outline-offset: -8px; border-radius: var(--lg-radius, 6px); }
+.fp__error { position: absolute; z-index: 4; left: 50%; top: 50%; max-width: min(90%, 28rem); margin: 0; padding: .9rem 1.1rem; border-radius: var(--lg-radius, 6px); background: rgba(255, 255, 255, .96); color: var(--ink); font-size: .92rem; text-align: center; transform: translate(-50%, -50%); }
+.fp__error a { color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: .15em; }
+/* full screen on the stage: the film letter-boxed on graphite, the controls stay */
+.fp:fullscreen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.fp:fullscreen .fp__video { object-fit: contain; }
+.fp:fullscreen .fp__bar { padding-bottom: max(.35rem, env(safe-area-inset-bottom)); }
+@media (max-width: 559px) {
+  .fp__mark { top: 42%; } /* above the film's own title in the poster frame on a narrow screen */
+  .fp__label { left: .8rem; bottom: .8rem; min-height: 40px; padding: .55rem .85rem; font-size: .86rem; }
+  .fp__badge { right: .8rem; bottom: .8rem; font-size: .74rem; }
+  .fp__time { font-size: .78rem; padding-right: .3rem; }
+  .fp__bar { padding-inline: .15rem; }
+}
+@media (hover: none) { .fp.is-quiet .fp__bar { opacity: 1; transform: none; pointer-events: auto; } .fp.is-quiet, .fp.is-quiet .fp__video { cursor: auto; } }
+@media (prefers-reduced-motion: reduce) { .fp__poster, .fp__mark, .fp__bar, .fp__btn, .fp__range::-webkit-slider-thumb { transition: none; } .fp__cover:hover .fp__poster { transform: none; } }
+
+/* ================================================================ D · the 360° tour in «Адрес — часть бизнес-модели» (public site: only when all nine panoramas exist) */
+.tour-poster { margin: 0; }
+.tour-poster__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--lg-radius, 6px); background: #222222; overflow: hidden; cursor: pointer; aspect-ratio: 16 / 10; }
+.tour-poster__btn img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--pm-ease, ease); }
+.tour-poster__btn:hover img { transform: scale(1.02); }
+.tour-poster__btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.tour-poster__play { position: absolute; left: clamp(1rem, 3vw, 1.6rem); bottom: clamp(1rem, 3vw, 1.6rem); display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .7rem 1.1rem; border-radius: var(--lg-radius, 6px); background: #fff; color: var(--ink); font-weight: 600; }
+.tour-poster__count { position: absolute; right: clamp(1rem, 3vw, 1.6rem); top: clamp(1rem, 3vw, 1.6rem); padding: .3rem .55rem; border-radius: 4px; background: rgba(34, 34, 34, .8); color: #fff; font-size: .78rem; font-weight: 600; letter-spacing: .04em; }
+.tour-stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: var(--lg-radius, 6px); background: #111; color: #fff; overflow: hidden; }
+.tour-stage .pano { aspect-ratio: 16 / 10; }
+.tour-stage:fullscreen { border-radius: 0; }
+.tour-stage:fullscreen .pano { aspect-ratio: auto; height: 100%; }
+.tour-stage__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .6rem .9rem; }
+.tour-stage__title { margin: 0; font-weight: 700; }
+.tour-stage__title span { color: rgba(255, 255, 255, .7); font-variant-numeric: tabular-nums; }
+.tour-stage__tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tour-stage__foot { display: grid; gap: .6rem; padding: .7rem .9rem .9rem; }
+.tour-stage__caption { margin: 0; color: rgba(255, 255, 255, .85); font-size: .9rem; line-height: 1.4; }
+.tour-btn { min-height: 44px; padding: .5rem .8rem; border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--lg-radius, 6px); background: transparent; color: #fff; font: inherit; font-size: .86rem; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+.tour-btn:hover:not(:disabled) { border-color: #fff; }
+.tour-btn:disabled { opacity: .45; cursor: default; }
+.tour-btn.is-on { background: #fff; color: var(--ink); border-color: #fff; }
+.tour-stage :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tour-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+.tour-seq .is-next { background: #fff; color: var(--ink); border-color: #fff; font-weight: 600; }
+.tour-near, .tour-levels { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.tour-near .lg-label { color: rgba(255, 255, 255, .7); }
+.tour-strip { display: flex; gap: .4rem; margin: 0; padding: 0 0 .2rem; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.tour-strip .tour-btn { white-space: nowrap; }
+.tour-strip b { opacity: .7; }
+.pano { position: relative; overflow: hidden; touch-action: none; cursor: grab; background: #000; outline: none; }
+.pano:active { cursor: grabbing; }
+.pano:focus-visible { box-shadow: inset 0 0 0 2px #fff; }
+.pano__canvas { display: block; width: 100%; height: 100%; }
+.pano__spot { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .4rem .7rem .4rem .5rem; margin: -22px 0 0 -22px; border: 0; border-radius: 22px; background: rgba(17, 17, 17, .72); color: #fff; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; visibility: hidden; will-change: transform; }
+.pano__spot i { width: 1.6rem; height: 1.6rem; border: 2px solid #fff; border-radius: 50%; }
+.pano__spot.is-nav i { background: radial-gradient(circle, #fff 0 22%, transparent 24%); }
+.pano__spot.is-info i { background: #fff; }
+.pano__state { position: absolute; inset: auto 0 50% 0; margin: 0; padding-inline: 1.4rem; text-align: center; color: rgba(255, 255, 255, .85); }
+.pano__hint { position: absolute; left: 50%; bottom: .8rem; margin: 0; padding: .3rem .6rem; border-radius: 4px; background: rgba(17, 17, 17, .6); color: rgba(255, 255, 255, .85); font-size: .78rem; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+.pano.is-ready .pano__hint { animation: pano-hint 4s ease 1.2s forwards; }
+@keyframes pano-hint { to { opacity: 0; } }
+@media (max-width: 559px) { .pano__hint { white-space: normal; width: calc(100% - 2rem); text-align: center; } .tour-stage .pano { aspect-ratio: 4 / 5; } .tour-seq .tour-btn { flex: 1 1 100%; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .pano.is-ready .pano__hint { animation: none; } .tour-poster__btn img { transition: none; } }
+.tour-poster__mock { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 30%, #3c3c3c 0%, #262626 60%, #1b1b1b 100%); }
+.tour-poster__mock span { color: rgba(255, 255, 255, .22); font-size: clamp(3rem, 10vw, 7rem); font-weight: 200; letter-spacing: -.04em; }
+.tour-embed { position: relative; aspect-ratio: 16 / 10; background: #111; }
+.tour-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 559px) { .tour-embed { aspect-ratio: 4 / 5; } }
+
+/* the tour in the explorer: the stage takes the tour's own height (never the 4 : 3 frame that would cut its controls); on desktop the
+   status bar overlays the stage top, so the tour starts below it */
+.lg-explorer__stage:has(.lg-explorer__view.is-tour.is-on) { aspect-ratio: auto; background: #111; }
+.lg-explorer__stage:has(.lg-explorer__view.is-tour.is-on) .lg-explorer__view.is-tour { position: relative; inset: auto; }
+.lg-explorer__stage:has(.lg-explorer__view.is-tour.is-on) .lg-explorer__view:not(.is-tour) { display: none; }
+@media (min-width: 1024px) { .lg-explorer__view.is-tour { padding-top: 2.75rem; } }
+.lg-explorer__view.is-tour .tour-poster, .lg-explorer__view.is-tour .tour-stage { border-radius: 0; }
+.lg-explorer__view.is-tour .tour-poster .lg-stage__caption { padding: .7rem .9rem; margin: 0; background: var(--white); }
+
+/* ---------------------------------------------------------------- the «in preparation» states (public, until the files arrive) */
+.lg-vis.is-tour-pending { position: relative; }
+.m20-tour-mark { position: absolute; z-index: 2; left: clamp(.9rem, 2.4vw, 1.4rem); bottom: clamp(3.4rem, 6vw, 4.2rem); display: inline-flex; align-items: center; gap: .7rem; padding: .5rem .9rem .5rem .5rem; border-radius: 999px; background: rgba(255, 255, 255, .94); color: var(--ink); font-size: .88rem; font-weight: 600; pointer-events: none; }
+.m20-tour-mark b { display: inline-grid; place-items: center; min-width: 3rem; height: 2rem; padding: 0 .55rem; border-radius: 999px; background: #222222; color: #fff; font-size: .82rem; font-weight: 700; letter-spacing: .02em; }
+.m20-tour-points { display: grid; gap: .5rem; margin-top: .4rem; }
+@media (max-width: 559px) { .m20-tour-mark { bottom: .9rem; font-size: .8rem; } }

@@ -9,6 +9,7 @@ import { Figure, R3Label, R3Link } from "@/components/r3";
 import { Icon } from "@/components/ui";
 import { getProject, kindLabel, listVacancies } from "@/content/source";
 import { careersCopy } from "@/data/careers-copy";
+import { applyOpen } from "@/lib/careers-apply";
 import { portfolioFigures } from "@/data/demo-content";
 import { careerScenes, categoryLabel, categoryLine, employmentLabel, hrEmail, openCategories, payOf, shortTitleOf, vacancyCount, type CareerScene, type VacancyCategory } from "@/lib/careers";
 import { localePath, type SiteLocale } from "@/lib/site-data";
@@ -88,15 +89,19 @@ export function CareersPage({ locale }: { locale: SiteLocale }) {
           <div className="r3-head r3-head--split" data-reveal>
             <R3Label>{c.positions.label[locale]}</R3Label>
             <h2 className="r3-title">{c.positions.title[locale]}</h2>
-            <p className="r3-lead">{c.positions.text[locale]}</p>
+            <p className="r3-lead">{(applyOpen ? c.positions.text : c.positions.textInfo)[locale]}</p>
           </div>
           {vacancies.length ? (
             <VacancyList groups={groups} copy={{ all: c.positions.all[locale], allCount: vacancyCount(vacancies.length, locale), filter: c.positions.filter[locale], more: c.positions.more[locale] }} />
           ) : (
             <div className="cr-empty" data-reveal>
               <p className="r3-statement">{c.positions.emptyTitle[locale]}</p>
-              <p className="r3-lead">{c.positions.emptyText[locale]}</p>
-              <p className="cr-empty__mail"><a className="r3-link r3-link--dark r3-link--lg" href={`mailto:${hrEmail}`}><span data-cr-email>{hrEmail}</span><Icon name="up-right" size={20} /></a></p>
+              {applyOpen ? (
+                <>
+                  <p className="r3-lead">{c.positions.emptyText[locale]}</p>
+                  <p className="cr-empty__mail"><a className="r3-link r3-link--dark r3-link--lg" href={`mailto:${hrEmail}`}><span data-cr-email>{hrEmail}</span><Icon name="up-right" size={20} /></a></p>
+                </>
+              ) : null}
             </div>
           )}
         </div>
@@ -182,7 +187,8 @@ export function CareersPage({ locale }: { locale: SiteLocale }) {
           <SceneImage scene={careerScenes["vatra-overview"]} locale={locale} sizes="(min-width: 1024px) 55vw, 100vw" className="cr-closing__media" />
         </div>
       </section>
-      {/* 06 — how to apply: the practical last step before the footer */}
+      {/* 06 — how to apply: the practical last step before the footer — only while applying through the site is open (P1-02 / P1-03) */}
+      {applyOpen ? (
       <section className="r3-sec r3-sec--paper cr-apply" id="apply">
         <div className="r3-shell cr-apply__grid">
           <div data-reveal>
@@ -207,6 +213,7 @@ export function CareersPage({ locale }: { locale: SiteLocale }) {
           </ol>
         </div>
       </section>
+      ) : null}
 
     </PageShell>
   );

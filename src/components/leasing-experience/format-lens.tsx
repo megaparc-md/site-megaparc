@@ -1,6 +1,5 @@
 import { FormatPicker } from "@/components/leasing-experience/format-picker";
 import { LgHead, LgPhoto, ui } from "@/components/leasing-experience/parts";
-import { conceptCopy, conceptFrameFor, conceptSlotFor, m20ConceptFrames, mediaPreview } from "@/data/moscova-20-media";
 import { Icon } from "@/components/ui";
 import type { TemplateOffer } from "@/components/leasing-experience/offer";
 import { company, contactLinks } from "@/data/demo-content";
@@ -9,6 +8,7 @@ import Link from "next/link";
 import { publishable, type LeasingExperience, type LensFormat, type LensRef } from "@/data/leasing-experience-model";
 import { isProductionEdition, localePath, publicAsset, type SiteLocale, numberLocale } from "@/lib/site-data";
 import { formatAreaExact } from "@/content/source";
+import { conceptFrameFor, m20ConceptFrames } from "@/data/moscova-20-media";
 
 /**
  * SCENE — «КАКОЙ БИЗНЕС ВЫ РАССМАТРИВАЕТЕ?» (content: OWNER "FINAL VIEWING
@@ -17,8 +17,8 @@ import { formatAreaExact } from "@/content/source";
  * editorial selector, not tabs in a white box: the four formats as large
  * numbered words beside a large real interior; the chosen format changes the
  * photograph, the main question and the proof. Only one format is shown at a
- * time. Since OWNER «MOSCOVA 20 MEDIA INTEGRATION» (2026-11-23) nothing is drawn
- * over the photograph; three formats show a labelled concept interior.
+ * time. Since OWNER «MOSCOVA 20 · VISUAL CORRECTION» (2026-11-24) nothing is
+ * drawn over the photograph.
  * Card & air pass (2026-11-09, §10): the arguments «что говорит в пользу» as
  * short evidence cards (one thesis each, with «смотреть»), the checks «что
  * проверим вместе» apart and quieter beside the question.
@@ -31,9 +31,10 @@ const target: Record<LensRef, { href: string; drawer?: string }> = {
   plans: { href: "#plans" },
   photos: { href: "#photos" },
   capex: { href: "#capex" },
-  // the Dacia 31 space finder (OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part B)
-  spaces: { href: "#spaces" },
 };
+
+/** the caption under the clean photograph of a format (OWNER «MOSCOVA 20 · VISUAL CORRECTION», 2026-11-24) */
+const photoLabel: Record<SiteLocale, string> = { ro: "Fotografia spațiului", ru: "Фото помещения", en: "Photograph of the space" };
 
 /** the approximate height of a level, one decimal in the visitor's locale (≈ 3,0 · 3.0) — read from the unit record */
 const height = (value: number | undefined, locale: SiteLocale) => (value ? value.toLocaleString(numberLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—");
@@ -42,8 +43,6 @@ function Pane({ x, format, locale, offer }: { x: LeasingExperience; format: Lens
   const l = x.lens;
   const o = format.overlay;
   const photo = o ? x.photos[o.photo] : undefined;
-  const concept = conceptFrameFor(x.project, format.key);
-  const slot = conceptSlotFor(x.project, format.key);
   // OWNER R10 §03: the levels of the scenario exist only where the unit record carries them (areas and heights never typed twice)
   const levels = format.levels ? (["ground", "lower"] as const).flatMap((key) => {
     const item = format.levels!.items[key];
@@ -67,41 +66,36 @@ function Pane({ x, format, locale, offer }: { x: LeasingExperience; format: Lens
           </ol>
         </div>
       ) : null}
-      {/* OWNER «MOSCOVA 20 MEDIA INTEGRATION · OWNER VISUAL REVIEW» (2026-11-23): nothing is drawn over a photograph any more — no zones,
-          dashed lines, numbers or labels. A concept format (store · showroom · client office) shows its concept-interior frame, labelled as a
-          concept visualisation, once delivered and approved; until then the OWNER preview shows a neutral slot and the public site the clean
-          real photograph. The other formats show the clean real photograph. */}
-      {concept ? (
-        <figure className="lg-lens__visual is-concept">
-          <span className="lg-scene lg-lens__scene">
-            <LgPhoto photo={{ id: `concept-${format.key}`, src: publicAsset(concept.src), small: publicAsset(concept.small), smallWidth: 960, width: concept.width, height: concept.height, alt: concept.alt, evidence: "OWNER_CONFIRMED", source: "OWNER — a concept-interior frame of the promo film, labelled as a concept visualisation" }} locale={locale} ratio={`${concept.width} / ${concept.height}`} sizes="(min-width: 1024px) 66vw, 100vw" className="lg-scene__photo" />
-          </span>
-          <figcaption className="lg-lens__caption"><span className="lg-lens__note">{m20ConceptFrames.label[locale]}</span></figcaption>
-        </figure>
-      ) : slot && mediaPreview ? (
-        <figure className="lg-lens__visual is-slot">
-          <span className="lg-lens__slot" role="img" aria-label={`${conceptCopy.pendingTitle[locale].replace("{name}", conceptCopy.names[slot][locale])} — ${conceptCopy.pendingBadge[locale]}`}>
-            <span className="lg-lens__slot-badge">{conceptCopy.pendingBadge[locale]}</span>
-            <span className="lg-lens__slot-title">{conceptCopy.pendingTitle[locale].replace("{name}", conceptCopy.names[slot][locale])}</span>
-            <span className="lg-lens__slot-text">{conceptCopy.pendingText[locale]}</span>
-          </span>
-          <figcaption className="lg-lens__caption"><span className="lg-lens__note">{m20ConceptFrames.label[locale]}</span></figcaption>
-        </figure>
-      ) : photo ? (
-        <figure className="lg-lens__visual is-photo">
-          <span className="lg-scene lg-lens__scene">
-            <LgPhoto photo={photo} locale={locale} ratio={`${photo.width} / ${photo.height}`} sizes="(min-width: 1024px) 66vw, 100vw" className="lg-scene__photo" />
-          </span>
-          <figcaption className="lg-lens__caption"><span className="lg-lens__note is-quiet">{conceptCopy.realPhoto[locale]}</span></figcaption>
-        </figure>
-      ) : (
-        /* no interior photograph yet: the same frame says where the organisation is shown — never a borrowed or repeated photo */
+      {/* no interior photograph yet: the same frame says where the organisation is shown — never a borrowed or repeated photo */}
+      {!o || !photo ? (
         <figure className="lg-lens__visual">
           <div className="lg-lens__nophoto">
             <span className="lg-lens__nophoto-label">{l.scenarioNote[locale]}</span>
             <p className="lg-lens__nophoto-text">{l.noPhoto?.[locale] ?? ""}</p>
           </div>
         </figure>
+      ) : (
+      /* OWNER «MOSCOVA 20 · VISUAL CORRECTION» (2026-11-24): the clean original photograph — nothing drawn over it (no zones, dashed
+         lines, numbered markers or labels); the format's question, arguments and checks beside it are unchanged. OWNER «FINAL MEDIA
+         COMPOSITION» (2026-11-24): the store · showroom · client-office formats take the concept-interior frame of the promo film once it
+         is delivered and approved (src/data/moscova-20-media.ts → m20ConceptFrames), labelled as a concept visualisation */
+      conceptFrameFor(x.project, format.key) ? (() => {
+        const frame = conceptFrameFor(x.project, format.key)!;
+        return (
+          <figure className="lg-lens__visual is-concept">
+            <span className="lg-scene lg-lens__scene">
+              <LgPhoto photo={{ id: `concept-${format.key}`, src: publicAsset(frame.src), small: publicAsset(frame.small), smallWidth: 960, width: frame.width, height: frame.height, alt: frame.alt, evidence: "OWNER_CONFIRMED", source: "OWNER — a concept-interior frame of the promo film, labelled as a concept visualisation" }} locale={locale} ratio={`${frame.width} / ${frame.height}`} sizes="(min-width: 1024px) 66vw, 100vw" className="lg-scene__photo" />
+            </span>
+            <figcaption className="lg-lens__caption"><span className="lg-lens__note">{m20ConceptFrames.label[locale]}</span></figcaption>
+          </figure>
+        );
+      })() :
+      <figure className="lg-lens__visual is-photo">
+        <span className="lg-scene lg-lens__scene">
+          <LgPhoto photo={photo} locale={locale} ratio={`${photo.width} / ${photo.height}`} sizes="(min-width: 1024px) 66vw, 100vw" className="lg-scene__photo" />
+        </span>
+        <figcaption className="lg-lens__caption"><span className="lg-lens__note">{photoLabel[locale]}</span></figcaption>
+      </figure>
       )}
       <div className="lg-lens__ask">
         <p className="lg-lens__question">{format.question[locale]}</p>

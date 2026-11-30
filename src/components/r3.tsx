@@ -58,7 +58,8 @@ export function R3Label({ children, tone = "dark" }: { children: ReactNode; tone
   return <p className={`r3-label r3-label--${tone}`}>{children}</p>;
 }
 
-const fullyLet: Localized = { ro: "Ocupat 100 %", ru: `Занят на${NB}100${NB}%`, en: "100% occupied" };
+// OWNER CORRECTION — MOSCOVA 9 (2026-11-23): one status for a fully let building on Home, the menu, Projects and Leasing
+const fullyLet: Localized = { ro: "Închiriat · 100\u00a0%", ru: `Сдан в${NB}аренду · 100${NB}%`, en: "Leased · 100%" };
 
 /** One status line per project, derived from the status model (never typed): offer · date · fully let · stage. */
 export function projectState(project: ProjectEntry, locale: SiteLocale): { text: string; tone: "now" | "soon" | "full" | "quiet" } {
@@ -68,7 +69,7 @@ export function projectState(project: ProjectEntry, locale: SiteLocale): { text:
       const first = own[0];
       return { text: spaceStatusLine(first, locale), tone: availabilityOf(first).key === "now" ? "now" : "soon" };
     }
-    if (propertyOccupancy(project.slug as OperatingSlug).fullyLet) return { text: `${kindLabel.operating[locale]} · ${fullyLet[locale]}`, tone: "full" };
+    if (propertyOccupancy(project.slug as OperatingSlug).fullyLet) return { text: fullyLet[locale], tone: "full" };
     // R3.3: a leasing building without a confirmed offer (Dacia 31) — «for lease · area and timing on request»
     const onRequest = leasingOnRequest[project.slug];
     if (onRequest) return { text: onRequest[locale], tone: "soon" };

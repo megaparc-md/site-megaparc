@@ -1,0 +1,164 @@
+/*
+ * MOSCOVA 20 · MOBILE EXPERIENCE R5 (OWNER mandate, 2026-11-30) — the phone layer of the Moscova 20 page. Every rule here lives inside a
+ * narrow media query (≤ 719 px, most ≤ 559 px) and is scoped to the page (`.lg-page--moscova-20`) or to the Moscova 20 modules; the desktop
+ * and tablet compositions approved by the OWNER are not touched. Loaded after m20-tour.css and before brand.css, which stays last.
+ *
+ * What the layer does: a tighter first screen with the action within reach · the film and the 360° stage at the full width of the phone ·
+ * a compact scene navigation and a compact action panel under the tour · the «why it fits» cards in one column · the commercial terms as
+ * a compact grid instead of a ribbon of equal cards · the plan sheet's zoom and full-screen controls · the phone bar with two actions
+ * (the viewing · the commercial assistant) that never covers the content it leads to.
+ */
+
+/* ---------------------------------------------------------------- the phone bar: two actions, the floating assistant button steps away */
+.lp-bar__assist { display: none; }
+@media (max-width: 719px) {
+  .lp-bar.has-assistant .lp-bar__link { display: none; }
+  .lp-bar.has-assistant .lp-bar__actions { width: 100%; margin: 0; gap: .5rem; }
+  .lp-bar.has-assistant .lp-bar__btn { flex: 1 1 auto; justify-content: space-between; min-height: 2.9rem; padding-inline: 1.05rem .9rem; }
+  .lp-bar__assist { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; flex: none; min-height: 2.9rem; padding: 0 .95rem 0 .85rem; border: 1px solid var(--line-strong, rgba(34, 34, 34, .32)); border-radius: var(--lg-radius, 6px); background: var(--white, #fff); color: var(--ink, #222222); font: inherit; font-size: .86rem; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lp-bar__assist svg { flex: none; color: var(--signal, #cb0102); }
+  .lp-bar__assist:focus-visible { outline: 2px solid var(--brand, #cb0102); outline-offset: 2px; }
+  /* the bar carries the assistant's action: the floating button is out of the way while the bar is shown; the open window is untouched */
+  html.lp-bar-assistant .mca:not([data-open]) .mca-launch { opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+}
+@media (max-width: 379px) { .lp-bar.has-assistant .lp-bar__assist span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .lp-bar.has-assistant .lp-bar__assist { width: 2.9rem; padding: 0; } }
+
+/* ---------------------------------------------------------------- the first screen: the same elements, a tighter rhythm */
+@media (max-width: 719px) {
+  .lg-page--moscova-20 .lg-hero { padding-block: .55rem 1.3rem; }
+  .lg-page--moscova-20 .lg-hero__grid { gap: 1rem; }
+  .lg-page--moscova-20 .lg-hero__photo { --lg-ratio: 4 / 3; }
+  .lg-page--moscova-20 .lg-hero__text { gap: .75rem; }
+  .lg-page--moscova-20 .lg-hero__h1 { gap: .45rem; }
+  .lg-page--moscova-20 .lg-hero__name { font-size: clamp(2.6rem, 11.4vw, 3.5rem); }
+  .lg-page--moscova-20 .lg-hero__title { font-size: clamp(1.08rem, 4.4vw, 1.3rem); }
+  .lg-page--moscova-20 .lg-hero__offer { margin-top: .25rem; padding-top: .85rem; column-gap: 1rem; row-gap: .35rem; }
+  .lg-page--moscova-20 .lg-hero__figure { font-size: clamp(3.1rem, 13.5vw, 4rem); }
+  .lg-page--moscova-20 .lg-hero__unit { font-size: clamp(.95rem, 3.4vw, 1.2rem); }
+  .lg-page--moscova-20 .lg-hero__offered { font-size: .88rem; }
+  .lg-page--moscova-20 .lg-hero__status { font-size: .7rem; }
+  .lg-page--moscova-20 .lg-hero__actions, .lg-page--moscova-20 .lg-hero__actions.is-after-offer { gap: .65rem 1.4rem; margin-top: .15rem; }
+  .lg-page--moscova-20 .lg-hero__actions .btn { width: 100%; justify-content: space-between; min-height: 3rem; }
+  .lg-page--moscova-20 .lg-hero__tour { margin-top: .35rem; }
+}
+
+/* ---------------------------------------------------------------- the film: the full width of the phone, the same player */
+@media (max-width: 559px) {
+  .lg-page--moscova-20 .film-sec, .lg-page--moscova-20 .tour-sec { overflow-x: clip; }
+  .lg-page--moscova-20 .film-sec .fp { width: 100vw; max-width: none; margin-inline: calc(50% - 50vw); border-radius: 0; }
+  .lg-page--moscova-20 .film-sec__title { margin-bottom: 1rem; }
+  .lg-page--moscova-20 .film__note { font-size: .82rem; }
+}
+
+/* ---------------------------------------------------------------- the 360° visit: the stage at the full width, a compact navigation and panel */
+@media (max-width: 559px) {
+  .lg-page--moscova-20 .tour-sec__title { margin-bottom: .9rem; }
+  .lg-page--moscova-20 .tour-sec__lead { font-size: .95rem; line-height: 1.5; }
+  .lg-page--moscova-20 .tour-sec__facts { font-size: .8rem; gap: .35rem .9rem; }
+  .lg-page--moscova-20 .tour-sec__head { margin-bottom: 1.05rem; }
+  .lg-page--moscova-20 .imt-stage { width: 100vw; margin-inline: calc(50% - 50vw); border-radius: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - 7.5rem); }
+  .lg-page--moscova-20 .imt-stage:fullscreen { width: 100%; margin: 0; aspect-ratio: auto; max-height: none; }
+  .lg-page--moscova-20 .imt-cover__cta { font-size: .88rem; padding: .65rem 1.05rem; }
+  /* the scene navigation: a compact strip, readable names, the shown scene marked and kept in view */
+  .lg-page--moscova-20 .imt-nav { margin-top: .8rem; }
+  .lg-page--moscova-20 .imt-nav__strip { gap: .85rem; scroll-padding-inline: 1rem; }
+  .lg-page--moscova-20 .imt-nav__cards { grid-template-columns: repeat(var(--n), 7rem); gap: .4rem; }
+  .lg-page--moscova-20 .imt-card { gap: .35rem; }
+  .lg-page--moscova-20 .imt-card__name { font-size: .78rem; line-height: 1.2; }
+  .lg-page--moscova-20 .imt-nav__label { margin-bottom: .4rem; font-size: .64rem; }
+  /* the action panel: one row to open, one row to share (four equal marks), the next step in two columns and the viewing */
+  .lg-page--moscova-20 .imt-panel { margin-top: .75rem; }
+  .lg-page--moscova-20 .imt-panel__top { gap: .7rem; padding: .75rem .75rem .8rem; }
+  .lg-page--moscova-20 .imt-open { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: .5rem; }
+  .lg-page--moscova-20 .imt-open .imt-act { min-height: 44px; padding: 0 .95rem; font-size: .88rem; justify-content: center; }
+  .lg-page--moscova-20 .imt-open .imt-act:not(.imt-act--primary) { padding: 0; }
+  .lg-page--moscova-20 .imt-open .imt-act:not(.imt-act--primary) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lg-page--moscova-20 .imt-share { display: grid; gap: .45rem; padding-top: .7rem; }
+  .lg-page--moscova-20 .imt-share__row { flex-wrap: nowrap; gap: .4rem; }
+  .lg-page--moscova-20 .imt-ch { flex: 1 1 0; width: auto; min-width: 0; height: 44px; }
+  .lg-page--moscova-20 .imt-copy { flex: 1 1 0; padding: 0; gap: 0; }
+  .lg-page--moscova-20 .imt-copy__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lg-page--moscova-20 .imt-next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem .8rem; padding: .55rem .75rem .75rem; }
+  .lg-page--moscova-20 .imt-next .imt-panel__label { grid-column: 1 / -1; flex-basis: auto; margin: .15rem 0 .05rem; }
+  .lg-page--moscova-20 .imt-go { flex-basis: auto; min-height: 40px; font-size: .84rem; justify-content: space-between; }
+  .lg-page--moscova-20 .imt-go + .imt-go:not(.imt-go--primary) { border-top: 0; }
+  .lg-page--moscova-20 .imt-go--primary { grid-column: 1 / -1; min-height: 46px; margin: .4rem 0 0; }
+  /* the address under the tour */
+  .lg-page--moscova-20 .tour-loc { gap: .6rem; }
+  .lg-page--moscova-20 .tour-loc__card { min-height: 4.2rem; padding: .8rem .95rem; gap: .8rem; }
+  .lg-page--moscova-20 .tour-loc__icon { width: 2.6rem; height: 2.6rem; }
+}
+
+/* ---------------------------------------------------------------- «which business» — the reasons in one readable column */
+@media (max-width: 559px) {
+  .lg-page--moscova-20 .lg-lens__cards { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .lg-page--moscova-20 .lg-lens__card { padding: .85rem .95rem; }
+  .lg-page--moscova-20 .lg-lens__cardtext { font-size: .88rem; line-height: 1.4; }
+}
+
+/* ---------------------------------------------------------------- the commercial terms: a compact grid, every term kept */
+@media (max-width: 559px) {
+  .lg-page--moscova-20 .ct .ct__levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .lg-page--moscova-20 .ct .ct-level { gap: .5rem; padding: .95rem .85rem 1rem; }
+  .lg-page--moscova-20 .ct .ct-level.is-terrace { grid-column: 1 / -1; padding: .8rem .9rem; }
+  .lg-page--moscova-20 .ct .ct-level.is-terrace .ct-level__rows > div { padding-top: .35rem; }
+  .lg-page--moscova-20 .ct .ct-level__name { font-size: .66rem; letter-spacing: .1em; }
+  .lg-page--moscova-20 .ct .ct-level__rate { gap: .3rem; }
+  .lg-page--moscova-20 .ct .ct-level__rate strong { font-size: clamp(1.85rem, 8.6vw, 2.3rem); }
+  .lg-page--moscova-20 .ct .ct-level__rate span { font-size: .78rem; }
+  .lg-page--moscova-20 .ct .ct-level__rows { gap: .2rem; }
+  .lg-page--moscova-20 .ct .ct-level__rows > div { flex-direction: column; align-items: flex-start; gap: 0; padding-top: .35rem; }
+  .lg-page--moscova-20 .ct .ct-level__rows dt { font-size: .72rem; }
+  .lg-page--moscova-20 .ct .ct-level__rows dd { font-size: .92rem; }
+  .lg-page--moscova-20 .ct .ct-level.is-terrace .ct-level__rows > div { flex-direction: row; align-items: baseline; gap: .1rem 1rem; }
+  .lg-page--moscova-20 .ct .ct__total { padding: 1.05rem 1rem 1rem; }
+  .lg-page--moscova-20 .ct .ct__total-figure strong { font-size: clamp(1.9rem, 8.6vw, 2.4rem); }
+  .lg-page--moscova-20 .ct .ct__total-figure span { font-size: .9rem; }
+  .lg-page--moscova-20 .ct__terms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .lg-page--moscova-20 .ct-term { gap: .4rem; padding: .95rem .85rem 1rem; }
+  .lg-page--moscova-20 .ct-term::before { left: .85rem; }
+  /* the two short figures side by side (deposit · fee), the utilities line under them at the full width */
+  .lg-page--moscova-20 .ct-term.is-deposit { order: 0; }
+  .lg-page--moscova-20 .ct-term.is-fee { order: 1; }
+  .lg-page--moscova-20 .ct-term.is-utilities { order: 2; grid-column: 1 / -1; }
+  .lg-page--moscova-20 .ct-term__label { font-size: .66rem; letter-spacing: .1em; }
+  .lg-page--moscova-20 .ct-term__figure strong { font-size: clamp(1.6rem, 7.4vw, 2rem); }
+  .lg-page--moscova-20 .ct-term__figure.is-text strong { font-size: 1.1rem; }
+  .lg-page--moscova-20 .ct-term__figure span { font-size: .84rem; }
+  .lg-page--moscova-20 .ct-term__text { font-size: .82rem; line-height: 1.4; }
+  .lg-page--moscova-20 .ct-lease { gap: .85rem; padding: 1.1rem 1rem 1.15rem; }
+  .lg-page--moscova-20 .ct-lease__figure strong { font-size: clamp(2.2rem, 10vw, 2.8rem); }
+  .lg-page--moscova-20 .ct-lease__icon { width: 2.4rem; height: 2.4rem; }
+  .lg-page--moscova-20 .ct__notes { font-size: .84rem; }
+}
+
+/* ---------------------------------------------------------------- the plan sheet: zoom and full screen on phones and tablets */
+.lg-drawing__pan { position: relative; }
+.lg-drawing__tools { display: none; }
+@media (max-width: 1023px) {
+  .lg-drawing__sheet { --lg-zoom: 1; overflow-y: auto; }
+  .lg-drawing__img { width: calc(230% * var(--lg-zoom, 1)); }
+  .lg-planview__view.is-lower .lg-drawing__img { width: calc(200% * var(--lg-zoom, 1)); }
+  .lg-drawing__tools { position: absolute; right: .6rem; bottom: .6rem; z-index: 2; display: flex; align-items: center; gap: .15rem; padding: .15rem; border: 1px solid rgba(34, 34, 34, .14); border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 8px 22px -14px rgba(18, 18, 18, .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .lg-drawing__tool { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink, #222222); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lg-drawing__tool:disabled { color: rgba(34, 34, 34, .3); cursor: default; }
+  .lg-drawing__tool:focus-visible { outline: 2px solid var(--brand, #cb0102); outline-offset: -2px; }
+  .lg-drawing__tool--fs { border-left: 1px solid rgba(34, 34, 34, .14); border-radius: 0 999px 999px 0; }
+  .lg-drawing__zoom { min-width: 2.6rem; color: var(--muted, #545454); font-size: .74rem; font-weight: 700; letter-spacing: .02em; text-align: center; font-variant-numeric: tabular-nums; }
+}
+@media (min-width: 720px) and (max-width: 1023px) { .lg-drawing__img { width: calc(150% * var(--lg-zoom, 1)); } .lg-planview__view.is-lower .lg-drawing__img { width: calc(135% * var(--lg-zoom, 1)); } }
+/* full screen of the drawing frame: the sheet fills the screen and pans in both directions; the title and the foot stay */
+.lg-drawing:fullscreen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%; border: 0; border-radius: 0; background: #fff; }
+.lg-drawing:fullscreen .lg-drawing__pan { min-height: 0; height: 100%; }
+.lg-drawing:fullscreen .lg-drawing__sheet { height: 100%; overflow: auto; }
+.lg-drawing:fullscreen .lg-drawing__img { width: calc(100% * var(--lg-zoom, 1)); max-width: none; }
+.lg-drawing:fullscreen .lg-drawing__tools { display: flex; right: .9rem; bottom: .9rem; }
+.lg-drawing:fullscreen .lg-drawing__foot { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+
+/* ---------------------------------------------------------------- the stages scroll the page, never trap it; the bar keeps clear of the bottom */
+@media (max-width: 719px) {
+  .lg-page--moscova-20 .lg-explorer__stage, .lg-page--moscova-20 .lg-catch { touch-action: pan-y; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.lp-bar-assistant .mca:not([data-open]) .mca-launch { transition: none; }
+}

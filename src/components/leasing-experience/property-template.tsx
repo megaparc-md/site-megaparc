@@ -4,6 +4,8 @@ import { DecisionSheet, decisionKicker, decisionTitle } from "@/components/leasi
 import { LgDrawer } from "@/components/leasing-experience/drawer";
 import { FormatLens } from "@/components/leasing-experience/format-lens";
 import { LeasingHero } from "@/components/leasing-experience/hero";
+import { M20Film } from "@/components/tour/m20-media";
+import { M20ImmersiveTour } from "@/components/tour/m20-immersive";
 import { LocationMotion } from "@/components/leasing-experience/location-motion";
 import { templateOffer } from "@/components/leasing-experience/offer";
 import { EconomicsGlyph, LgPhoto, ownerPreview, ui } from "@/components/leasing-experience/parts";
@@ -23,10 +25,6 @@ import { BookViewing, PreCheck } from "@/components/leasing-toolkit/tools";
 import { m20Toolkit, toolkitCopy } from "@/data/moscova-20-toolkit";
 import { R3Trust } from "@/components/r3";
 import { PageShell } from "@/components/page-shell";
-import { Dacia31Plans } from "@/components/dacia-31-plans";
-import { M20Film } from "@/components/tour/m20-media";
-import { M20ImmersiveTour } from "@/components/tour/m20-immersive";
-import { DistrictAnalytics } from "@/components/district-analytics";
 import type { ProjectEntry } from "@/content/source";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import type { AvailableSpace } from "@/data/leasing-inventory";
@@ -98,25 +96,21 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
   return (
     <PageShell locale={locale} experience mainClassName={`lg-page lg-page--${x.project}`}>
       <LeasingHero x={x} offer={offer} project={project} locale={locale} />
-      {/* OWNER CLARIFICATION «Video & Virtual Tour Integration» (2026-11-23): the 30-second promo film right after the first screen —
-          renders only when the final RO / RU files are delivered and approved (src/data/moscova-20-media.ts); until then nothing renders */}
-      {toolkit ? <M20Film locale={locale} /> : null}
+      {/* OWNER «MOSCOVA 20 · FINAL MEDIA COMPOSITION» (2026-11-24): the film block right after the first screen (Moscova 20 only) —
+          «Рекламный фильм готовится» on a real photograph until the film is delivered; then the same block plays it */}
+      {toolkit ? <M20Film locale={locale} x={x} /> : null}
       <DecisionNav portals={portals} label={ui.chapters[locale]} cta={offer.primary} status={offer.status} />
       <SummaryCards x={x} offer={offer} locale={locale} />
       {/* OWNER «MOSCOVA 20 IMMERSIVE EXPERIENCE R1» (2026-11-26): the virtual visit after the main presentation of the property and before the
           detail — the dossier, the commercial terms, the formats, the location, the plans (Moscova 20 only; renders while the package is delivered) */}
-      {toolkit ? <M20ImmersiveTour locale={locale} x={x} /> : null}
+      {toolkit ? <M20ImmersiveTour locale={locale} x={x} map={project.asset?.map ?? null} /> : null}
       {/* the digital property dossier — only on the property that carries the Digital Leasing Toolkit */}
       {toolkit ? <DigitalDossier copy={dossierCopy} packHref={packPath} pdfHref={presentation} plansHref="#plans" /> : null}
       {/* OWNER R6 §03 / R7 (2026-11-12): the commercial terms — the two rates, the preliminary calculation, the indexation, the offer */}
       {toolkit ? <CommercialTerms breakdown={offer.breakdown} locale={locale} fallbackHref="#viewing" /> : null}
-      {/* OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part B (2026-11-23): the space finder + floor navigator where the dataset has a catalogue (Dacia 31) */}
-      {x.catalog ? <Dacia31Plans locale={locale} name={project.name} /> : null}
       <Reasons x={x} offer={offer} locale={locale} />
       <FormatLens x={x} offer={offer} locale={locale} />
       <LocationMotion x={x} offer={offer} project={project} locale={locale} decision={decision} />
-      {/* Part B (2026-11-23): the sourced district analytics after the location scene (Dacia 31; OWNER preview until approved) */}
-      <DistrictAnalytics project={x.project} locale={locale} />
       <PhotoStory x={x} locale={locale} />
       <PlansScene x={x} offer={offer} locale={locale} />
       <CapitalBase x={x} locale={locale} />
@@ -125,7 +119,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
       <ViewingScene x={x} offer={offer} project={project} locale={locale} />
       {/* Digital Leasing Toolkit (OWNER 2026-11-11): on the property that carries it, the three-action decision bar replaces the one-action phone bar */}
       {toolkit ? (
-        <DecisionBar name={project.name} meta={`${offer.figure} · ${offer.status}`} plans={toolkitCopy.bar.plans[locale]} dossier={toolkitCopy.bar.dossier[locale]} dossierHref={presentation} book={toolkitCopy.bar.book[locale]} />
+        <DecisionBar name={project.name} meta={`${offer.figure} · ${offer.status}`} plans={toolkitCopy.bar.plans[locale]} dossier={toolkitCopy.bar.dossier[locale]} dossierHref={presentation} book={toolkitCopy.bar.book[locale]} assistant={toolkitCopy.bar.assistant[locale]} assistantOpen={toolkitCopy.bar.assistantOpen[locale]} />
       ) : (
         <StickyCta name={project.name} meta={`${offer.figure} · ${offer.status}`} label={offer.primary} />
       )}

@@ -21,7 +21,7 @@ export const creanga78Experience: LeasingExperience = {
   // the leasing dataset below stays complete (a freed space switches the CMS field back to "leasing")
   presentation: "operating",
   operating: {
-    status: T("Închiriat", "Сдан в аренду", "Leased"),
+    status: T("Închiriat · 100\u00a0%", "Сдан в\u00a0аренду · 100\u00a0%", "Leased · 100%"),
     title: T("Imobil comercial în exploatare.", "Действующий коммерческий объект.", "An operating commercial property."),
     lead: T(
       "Proprietate MEGAPARC pe strada Ion Creangă, închiriată integral: fațadă comercială cu operatori în activitate, intrare cu scări și rampă, parcare în fața clădirii.",

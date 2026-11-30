@@ -18,11 +18,11 @@ const ASSET = "src/lib/assets.ts — Moscova 9 asset record (OWNER copy)";
 export const moscova9Experience: LeasingExperience = {
   unitId: "moscova-9-building",
   project: "moscova-9",
-  // OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part A (2026-11-23): the building is let — the short page of an operating property; the
-  // confirmed future vacancy (the ground floor from 1 January 2027, unit M9-01) is shown apart with its date only — its area is not confirmed
+  // OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part A + OWNER CORRECTION — MOSCOVA 9 (2026-11-23): the building is fully let, like
+  // Creangă 78 — the short image page of an operating property: no vacancy, no date, no lease offer, CTA or request form
   presentation: "operating",
   operating: {
-    status: T("Închiriat", "Сдан в аренду", "Leased"),
+    status: T("Închiriat · 100\u00a0%", "Сдан в\u00a0аренду · 100\u00a0%", "Leased · 100%"),
     title: T("O clădire independentă pe prima linie a bulevardului.", "Отдельное здание на первой линии бульвара.", "A stand-alone building directly on the boulevard."),
     lead: T(
       "Proprietate MEGAPARC în sectorul Rîșcani, închiriată integral: fațadă lungă spre bulevardul Moscova, două intrări pentru clienți, rampă de descărcare și parcare de-a lungul bulevardului.",
@@ -37,20 +37,8 @@ export const moscova9Experience: LeasingExperience = {
     ],
     // one real photograph today (the hero) — the gallery waits for the OWNER shoot, never repeats the hero frame
     gallery: [],
-    future: {
-      kicker: T("Eliberare confirmată", "Подтверждённое освобождение", "Confirmed vacancy"),
-      title: T("Parterul", "1‑й этаж", "The ground floor"),
-      link: T("Se eliberează parterul", "Освобождается 1‑й этаж", "The ground floor is becoming available"),
-      date: "2027-01-01",
-      text: T(
-        "Eliberarea parterului este confirmată de la această dată. Suprafața și condițiile — la cerere.",
-        "Освобождение 1‑го этажа подтверждено с этой даты. Площадь и условия — по запросу.",
-        "The ground floor is confirmed to become available from this date. The area and terms — on request.",
-      ),
-      action: T("Exprimați-vă interesul", "Сообщить об интересе", "Register interest"),
-      evidence: "OWNER_CONFIRMED",
-      source: "OWNER FACT 2026-11-09 — the 1st floor from 2027-01-01 (unit M9-01)",
-    },
+    // OWNER CORRECTION — MOSCOVA 9 (2026-11-23): fully let — no future vacancy
+    future: null,
   },
   address: T("Bd. Moscova 9", "бул. Москова, 9", "9 Moscova Blvd"),
   photos: {

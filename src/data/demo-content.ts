@@ -214,7 +214,7 @@ function lever(key: string, slug: string, title: Localized, text: Localized) {
 export const assetProfiles: Record<"dacia-31" | "moscova-9" | "moscova-20" | "creanga-78", AssetProfile> = {
   "dacia-31": {
     category: "office",
-    format: confirmed("asset.dacia-31.format", "PROJECTS", P("dacia-31"), "Format", { ro: "Clădire comercială: birouri și suprafețe comerciale", ru: "Коммерческое здание: офисы и торговые площади", en: "Commercial building: offices and commercial floors" }),
+    format: confirmed("asset.dacia-31.format", "PROJECTS", P("dacia-31"), "Format", { ro: "Clădire de birouri independentă", ru: "Отдельное офисное здание", en: "Stand-alone office building" }),
     ...occupancyPoints("dacia-31"),
     land: demo("asset.dacia-31.land", "PROJECTS", P("dacia-31"), "Land plot", { ro: "0,42 ha", ru: "0,42 га", en: "0.42 ha" }, "OWNER — cadastre extract"),
     parking: demo("asset.dacia-31.parking", "PROJECTS", P("dacia-31"), "Parking", { ro: "60 locuri", ru: "60 мест", en: "60 spaces" }, "OWNER — site plan"),
@@ -374,7 +374,7 @@ export const tenantFit: Record<"dacia-31" | "moscova-9" | "moscova-20" | "creang
     ],
     capabilities: {
       visibility: cap("moscova-20", "visibility", "strong", { ro: "Prima linie, fațadă panoramică", ru: "Первая линия, панорамный фасад", en: "Boulevard-front position, panoramic frontage" }, "CONFIRMED"),
-      ground: cap("moscova-20", "ground", "strong", { ro: "Parter 240,96 m² + demisol 293,70 m²", ru: "1‑й этаж 240,96 м² + цоколь 293,70 м²", en: "Ground 240.96 m² + lower ground 293.70 m²" }, "CONFIRMED"),
+      ground: cap("moscova-20", "ground", "strong", { ro: "Parter 240,96 m² + nivel inferior 293,70 m²", ru: "Первый этаж 240,96 м² + нижний уровень 293,70 м²", en: "Ground 240.96 m² + lower ground floor 293.70 m²" }, "CONFIRMED"),
       parking: cap("moscova-20", "parking", "possible", { ro: "Parcare dedicată în apropiere", ru: "Выделенная парковка рядом", en: "Dedicated parking nearby" }, "CONFIRMED"),
       entrance: cap("moscova-20", "entrance", "strong", { ro: "Intrare pentru clienți + acces de serviciu cu rampă", ru: "Вход для покупателей + служебный доступ с рампой", en: "Customer entrance + service access with ramp" }, "CONFIRMED"),
       power: cap("moscova-20", "power", "possible", { ro: "3 faze · 38 kW conform documentelor", ru: "3 фазы · 38 кВт по документам", en: "3 phases · 38 kW documented" }, "CONFIRMED"),

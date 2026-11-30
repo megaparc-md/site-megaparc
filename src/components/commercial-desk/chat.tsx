@@ -6,9 +6,9 @@ import { clientTitle, dayRelative, localeLabel, staffName, stamp } from "@/compo
 import {
   acceptConversation, assignConversation, clock, noteConversation, replyConversation, setConversationStatus, waitingConversations,
   type ChatStatus, type DemoConversation, type DeskState,
-} from "@/components/visit-planner/store";
+} from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
-import { toZoned } from "@/lib/visits/engine";
+import { can, toZoned } from "@/lib/visits/engine";
 
 /**
  * COMMERCIAL DESK — THE COMMERCIAL CHAT (OWNER «VISIT PLANNER & COMMERCIAL DESK V2» §3, 2026-11-27). The cabinet is the main
@@ -93,7 +93,7 @@ function Conversation({ ctx, talk, today, onBack }: { ctx: Ctx; talk: DemoConver
   const notes = state.events.filter((event) => event.conversationId === talk.id && event.kind === "note");
   const feed = [...messages.map((message) => ({ at: message.at, message, note: null as null | (typeof notes)[number] })), ...notes.map((note) => ({ at: note.at, message: null as null | (typeof messages)[number], note }))].sort((a, b) => a.at - b.at);
   const visits = state.visits.filter((visit) => visit.conversationId === talk.id || (client && visit.clientId === client.id));
-  const operators = state.staff.filter((person) => person.active && person.role !== "management");
+  const operators = state.staff.filter((person) => person.active && can(person.roles, "chat.reply"));
   const canReply = may("chat.reply");
   const count = feed.length;
   useEffect(() => { const box = thread.current; if (box) box.scrollTop = box.scrollHeight; }, [count]);

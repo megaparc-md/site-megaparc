@@ -41,7 +41,7 @@ export const ui = {
   openMap: { ro: "Deschideți în Google Maps", ru: "Открыть в\u00a0Google Maps", en: "Open in Google Maps" },
   status: { ro: "Status", ru: "Статус", en: "Status" },
   contacts: { ro: "Contacte", ru: "Контакты", en: "Contacts" },
-  film: { ro: "Filmul", ru: "Фильм", en: "The film" },
+  film: { ro: "Video de prezentare", ru: "Рекламный ролик", en: "Promotional Video" },
   // OWNER "FINAL ART DIRECTION & VISUAL CONVERSION PASS" (2026-11-09): UI actions only — never a price or a term
   offer: { ro: "Solicitați oferta comercială", ru: "Получить коммерческое предложение", en: "Get the commercial proposal" },
   call: { ro: "Sunați", ru: "Позвонить", en: "Call" },

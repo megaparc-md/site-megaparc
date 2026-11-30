@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CALENDAR_WEEKS, Calendar, SlotList, formatDay, mondayOf } from "@/components/visit-planner/calendar";
 import { dateLocale, visitCopy, type VisitCopy } from "@/components/visit-planner/copy";
+import { emailOk, nameOk, phoneOk } from "@/components/visit-planner/contact-rule";
+import { Field, Missing, PrivacyNotice, PropertyPanel, StatusView, fill } from "@/components/visit-planner/planner-parts";
+import { RemotePlanner } from "@/components/visit-planner/planner-remote";
+import { serverMode } from "@/components/visit-planner/remote";
 import { cancelVisit, clock, firstOpenDate, moveVisit, requestVisit, snapshotOf, visitByToken, type DemoVisit, type DeskState, type Locale } from "@/components/visit-planner/store";
 import { commit, setAddress, useDeskState, useNow, useQuery } from "@/components/visit-planner/use-store";
-import { addDays, icsEvent, isConfirmedForClient, openDays, slotsForDate, toZoned, type LocalDate, type Slot, type VisitSource } from "@/lib/visits/engine";
+import { addDays, openDays, slotsForDate, toZoned, type LocalDate, type Slot, type VisitSource } from "@/lib/visits/engine";
 import { track } from "@/lib/track";
 import type { PlannerProperty } from "@/components/visit-planner/types";
 
@@ -15,13 +19,18 @@ import type { PlannerProperty } from "@/components/visit-planner/types";
  * One page: the property on the left (its own photograph and facts), the booking on the right — date → time → contact → request —
  * and, once a request exists, its status page (the address carries the request's key). Only intervals the engine returns can be
  * chosen; a request is never called «confirmed» before an employee confirmed it; the calendar file is offered only for a confirmed
- * visit. OWNER PREVIEW: the record lives in this browser (labelled), nothing is sent.
+ * visit. Two modes: with NEXT_PUBLIC_VISITS_ENDPOINT in the build the server books (planner-remote.tsx); without it the OWNER preview
+ * keeps its demonstration — the record lives in this browser (labelled), nothing is sent.
  */
 
-const SOURCES: VisitSource[] = ["site", "tour", "assistant", "terms"];
-const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+export const SOURCES: VisitSource[] = ["site", "tour", "assistant", "terms"];
 
-export function VisitPlanner({ locale, property }: { locale: Locale; property: PlannerProperty }) {
+/** the planner of one property: the server's booking in the working mode, the labelled demonstration otherwise */
+export function VisitPlanner({ locale, property, contact }: { locale: Locale; property: PlannerProperty; contact?: ReactNode }) {
+  return serverMode ? <RemotePlanner locale={locale} property={property} contact={contact} /> : <DemoPlanner locale={locale} property={property} />;
+}
+
+function DemoPlanner({ locale, property }: { locale: Locale; property: PlannerProperty }) {
   const t = visitCopy[locale];
   const state = useDeskState();
   const now = useNow();
@@ -47,47 +56,13 @@ export function VisitPlanner({ locale, property }: { locale: Locale; property: P
           ) : token && !visit ? (
             <Missing t={t} onAgain={() => setAddress({ query: { r: null } })} />
           ) : visit && !moving ? (
-            <Status t={t} locale={locale} state={state} visit={visit} property={property} now={now} onMove={() => setMoving(true)} onAgain={() => setAddress({ query: { r: null } })} />
+            <StatusView t={t} locale={locale} tz={state.config.timezone} visit={{ ref: visit.ref, status: visit.status, startUtc: visit.startUtc, endUtc: visit.endUtc, cancelledBy: visit.cancelledBy, moved: Boolean(visit.movedFrom), message: visit.clientMessage || null }} property={property} now={now} onMove={() => setMoving(true)} onCancel={() => commit(cancelVisit(state, visit.id, "client", "", clock()))} onAgain={() => setAddress({ query: { r: null } })} />
           ) : (
             <Booking key={visit?.id ?? "new"} t={t} locale={locale} state={state} now={now} property={property} source={source} moving={visit} onKeep={() => setMoving(false)} onDone={(next) => { setMoving(false); setAddress({ query: { r: next.token } }); window.requestAnimationFrame(() => { const flow = document.querySelector(".vp-flow"); flow?.scrollIntoView({ block: "start" }); document.getElementById("vp-status-h")?.focus({ preventScroll: true }); }); }} />
           )}
         </div>
       </div>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* The property — its own photograph and facts                          */
-/* ------------------------------------------------------------------ */
-
-function PropertyPanel({ t, property, minutes }: { t: VisitCopy; property: PlannerProperty; minutes: number | null }) {
-  const { photo } = property;
-  return (
-    <aside className="vp-property" aria-label={property.name}>
-      <figure className="vp-property__photo">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.src} srcSet={`${photo.small} 820w, ${photo.src} ${photo.width}w`} sizes="(min-width: 1024px) 42vw, 100vw" width={photo.width} height={photo.height} alt={photo.alt} style={photo.position ? { objectPosition: photo.position } : undefined} fetchPriority="high" decoding="async" />
-      </figure>
-      <div className="vp-property__body">
-        <p className="vp-kicker">{t.kicker}</p>
-        <h1 className="vp-property__name">{property.name}</h1>
-        <p className="vp-property__place">{property.address} · {property.place}</p>
-        {property.area ? <p className="vp-property__area"><b>{property.area}</b> <span>{t.offered}</span> · <span>{property.status}</span></p> : <p className="vp-property__area"><span>{property.status}</span></p>}
-        <p className="vp-property__lead">{t.lead}</p>
-        <dl className="vp-property__facts">
-          {minutes ? <div><dt>{t.facts.durationLabel}</dt><dd>{fill(t.facts.duration, { n: minutes })}</dd></div> : null}
-          <div><dt>{t.facts.withLabel}</dt><dd>{t.facts.with}</dd></div>
-          <div><dt>{t.facts.levelsLabel}</dt><dd>{t.facts.levels}</dd></div>
-        </dl>
-        <ul className="vp-property__links">
-          {property.tourPath ? <li><Link href={property.tourPath}>{t.tour}</Link></li> : null}
-          {property.routeUrl ? <li><a href={property.routeUrl} target="_blank" rel="noopener noreferrer">{t.route}</a></li> : null}
-          {property.mapUrl ? <li><a href={property.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></li> : null}
-          <li><Link href={property.pagePath}>{t.property}</Link></li>
-        </ul>
-      </div>
-    </aside>
   );
 }
 
@@ -136,10 +111,10 @@ function Booking({ t, locale, state, now, property, source, moving, onKeep, onDo
       track("visit_move", { property: property.slug });
       return onDone(moved.visit);
     }
-    if (get("name").length < 2) found.name = t.form.errors.name;
-    if (!/^\+?[\d\s()-]{7,}$/.test(get("phone"))) found.phone = t.form.errors.phone;
-    if (get("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(get("email"))) found.email = t.form.errors.email;
-    if (!data.get("consent")) found.consent = t.form.errors.consent;
+    // the same rule as the working form and the chat: name, phone and e-mail are required
+    if (!nameOk(get("name"))) found.name = t.form.errors.name;
+    if (!phoneOk(get("phone"))) found.phone = t.form.errors.phone;
+    if (!emailOk(get("email"))) found.email = t.form.errors.email;
     if (Object.keys(found).length || !slot) return fail(found);
     const result = requestVisit(state, { propertyId: property.slug, startUtc: slot.startUtc, name: get("name"), company: get("company"), phone: get("phone"), email: get("email"), note: get("note"), locale: language, source }, clock());
     if (!result.ok) { setStart(null); return fail({ slot: t.form.errors.taken }); }
@@ -190,7 +165,7 @@ function Booking({ t, locale, state, now, property, source, moving, onKeep, onDo
           <div className="vp-fields">
             <Field id={id("name")} name="name" label={t.form.name} required autoComplete="name" error={errors.name} />
             <Field id={id("phone")} name="phone" label={t.form.phone} required type="tel" autoComplete="tel" error={errors.phone} />
-            <Field id={id("email")} name="email" label={t.form.email} hint={t.form.optional} type="email" autoComplete="email" error={errors.email} />
+            <Field id={id("email")} name="email" label={t.form.email} required type="email" autoComplete="email" error={errors.email} />
             <Field id={id("company")} name="company" label={t.form.company} hint={t.form.optional} autoComplete="organization" />
             <div className="vp-field vp-field--full">
               <label htmlFor={id("note")}>{t.form.note} <span className="vp-field__hint">{t.form.optional}</span></label>
@@ -208,10 +183,7 @@ function Booking({ t, locale, state, now, property, source, moving, onKeep, onDo
               </div>
             </fieldset>
           </div>
-          <label className="vp-consent" id={id("consent")}>
-            <input type="checkbox" name="consent" aria-invalid={errors.consent ? true : undefined} />
-            <span>{t.form.consent}</span>
-          </label>
+          <PrivacyNotice t={t} locale={locale} />
           <div className="vp-submit">
             <button type="submit" className="btn vp-btn"><span>{t.form.submit}</span></button>
             <p className="vp-note">{t.form.after}</p>
@@ -219,106 +191,5 @@ function Booking({ t, locale, state, now, property, source, moving, onKeep, onDo
         </section>
       )}
     </form>
-  );
-}
-
-function Field({ id, name, label, hint, required, type = "text", autoComplete, error }: { id: string; name: string; label: string; hint?: string; required?: boolean; type?: string; autoComplete?: string; error?: string }) {
-  return (
-    <div className={`vp-field${error ? " has-error" : ""}`}>
-      <label htmlFor={id}>{label}{required ? <span className="vp-field__req" aria-hidden="true"> *</span> : hint ? <span className="vp-field__hint"> {hint}</span> : null}</label>
-      <input id={id} name={name} type={type} autoComplete={autoComplete} required={required} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : undefined} />
-      {error ? <p className="vp-field__error" id={`${id}-e`}>{error}</p> : null}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* The status page of a request                                         */
-/* ------------------------------------------------------------------ */
-
-function Status({ t, locale, state, visit, property, now, onMove, onAgain }: { t: VisitCopy; locale: Locale; state: DeskState; visit: DemoVisit; property: PlannerProperty; now: number; onMove: () => void; onAgain: () => void }) {
-  const intl = dateLocale(locale);
-  const [asking, setAsking] = useState(false);
-  const zoned = toZoned(visit.startUtc, state.config.timezone);
-  const end = toZoned(visit.endUtc, state.config.timezone).time;
-  const s = t.status;
-  const view = visit.status === "cancelled" ? (visit.cancelledBy === "staff" ? s.cancelledStaff : s.cancelledClient) : s[visit.status];
-  const confirmed = isConfirmedForClient(visit.status);
-  const active = visit.status === "requested" || visit.status === "confirmed";
-  const upcoming = active && visit.startUtc > now;
-
-  const download = () => {
-    const text = icsEvent({
-      uid: `${visit.ref}@megaparc.md`, startUtc: visit.startUtc, endUtc: visit.endUtc, stampUtc: clock(),
-      title: fill(s.icsTitle, { name: property.name }), location: `${property.address}, ${property.place}`, description: fill(s.icsText, { name: property.name, ref: visit.ref }), url: property.mapUrl ?? undefined,
-    });
-    const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `MEGAPARC-${property.slug}-${zoned.date}.ics`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    track("visit_ics", { property: property.slug });
-  };
-
-  return (
-    <section className={`vp-status is-${visit.status}`} aria-labelledby="vp-status-h">
-      <p className={`vp-mark is-${visit.status}`}>{view.mark}</p>
-      <h2 className="vp-status__title" id="vp-status-h" tabIndex={-1}>{view.title}</h2>
-      <p className="vp-status__text">{view.text}</p>
-      {visit.movedFrom && visit.status === "confirmed" ? <p className="vp-status__moved" role="status">{s.moved}</p> : null}
-      {visit.clientMessage ? <p className="vp-status__message"><span>{s.message}</span>{visit.clientMessage}</p> : null}
-
-      {active || visit.status === "completed" ? (
-        <ol className="vp-line" aria-label={view.mark}>
-          {[s.line.received, s.line.confirm, s.line.visit].map((label, index) => {
-            const done = index === 0 || (index === 1 && confirmed) || (index === 2 && visit.status === "completed");
-            const next = !done && (index === 1 || confirmed);
-            return <li key={label} className={done ? "is-done" : next ? "is-next" : ""}><span className="vp-line__dot" aria-hidden="true" />{label}</li>;
-          })}
-        </ol>
-      ) : null}
-
-      <dl className="vp-ticket">
-        <div className="vp-ticket__when"><dt>{s.when}</dt><dd><b>{formatDay(zoned.date, intl)}</b><span>{zoned.time}–{end} · {t.slots.zone}</span></dd></div>
-        <div><dt>{s.where}</dt><dd><b>{property.name}</b><span>{property.address} · {property.place}</span></dd></div>
-        <div><dt>{s.ref}</dt><dd><b className="vp-ticket__ref">{visit.ref}</b></dd></div>
-        <div><dt>{s.who}</dt><dd><span>{s.manager}</span></dd></div>
-      </dl>
-
-      {upcoming ? (
-        <div className="vp-actions">
-          {confirmed ? <button type="button" className="btn vp-btn" onClick={download}><span>{s.ics}</span></button> : <p className="vp-note vp-actions__wait">{s.icsWait}</p>}
-          {property.routeUrl ? <a className="btn btn--ghost vp-btn" href={property.routeUrl} target="_blank" rel="noopener noreferrer"><span>{t.route}</span></a> : null}
-          {property.tourPath ? <Link className="btn btn--ghost vp-btn" href={property.tourPath}><span>{t.tour}</span></Link> : null}
-        </div>
-      ) : null}
-
-      <div className="vp-manage">
-        {upcoming && !asking ? (
-          <>
-            <button type="button" className="vp-text" onClick={onMove}>{s.move}</button>
-            <button type="button" className="vp-text" onClick={() => setAsking(true)}>{s.cancel}</button>
-          </>
-        ) : null}
-        {upcoming && asking ? (
-          <div className="vp-ask" role="group" aria-label={s.cancelAsk}>
-            <p>{s.cancelAsk}</p>
-            <button type="button" className="btn vp-btn" onClick={() => { commit(cancelVisit(state, visit.id, "client", "", clock())); setAsking(false); track("visit_cancel", { property: property.slug }); }}><span>{s.yes}</span></button>
-            <button type="button" className="vp-text" onClick={() => setAsking(false)}>{s.no}</button>
-          </div>
-        ) : null}
-        {!upcoming ? <button type="button" className="btn vp-btn" onClick={onAgain}><span>{s.again}</span></button> : null}
-      </div>
-    </section>
-  );
-}
-
-function Missing({ t, onAgain }: { t: VisitCopy; onAgain: () => void }) {
-  return (
-    <section className="vp-status">
-      <p className="vp-status__text">{t.status.notFound}</p>
-      <div className="vp-manage"><button type="button" className="btn vp-btn" onClick={onAgain}><span>{t.status.again}</span></button></div>
-    </section>
   );
 }

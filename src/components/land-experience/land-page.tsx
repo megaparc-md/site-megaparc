@@ -5,6 +5,7 @@ import { c, confidenceCopy, directionsWord, mailCopy, natureCopy, registerCopy, 
 import { r3 } from "@/components/land-experience/copy-r3";
 import { LandExplorer } from "@/components/land-experience/explorer";
 import { ReadinessRegister, ScenarioSelector } from "@/components/land-experience/interactive";
+import { EconomicsConsult } from "@/components/land-experience/economics-consult";
 import { DevelopmentModel } from "@/components/land-experience/model";
 import { CadastreVerify } from "@/components/leasing/cadastre-verify";
 import { PageShell } from "@/components/page-shell";
@@ -72,6 +73,8 @@ export function LandExperiencePage({ locale, project, asset: full }: { locale: S
   const asset = publicView(full);
   const p = (path: string) => localePath(locale, path);
   const show = (k: Parameters<typeof moduleVisible>[1]) => moduleVisible(full, k, preview);
+  /** the calculator renders only where the OWNER approved it — the OWNER Preview; the public site gets the consultation block (§3) */
+  const calculator = show("model");
   const nf = new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 1 });
   const ha = `${(asset.area / 10000).toLocaleString(numberLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 3 })}${locale === "ru" ? " га" : " ha"}`;
   const m2 = formatArea(asset.area, locale);
@@ -90,7 +93,7 @@ export function LandExperiencePage({ locale, project, asset: full }: { locale: S
   };
   const nav = [
     show("explorer") && ["explorer", c.nav.explorer], show("market") && ["market", c.nav.market], show("scenarios") && ["scenarios", c.nav.scenarios],
-    show("model") && ["model", c.nav.model], show("deals") && ["deals", c.nav.deals], ["technical", c.nav.technical], show("pack") && ["pack", c.nav.pack],
+    ["model", show("model") ? c.nav.model : r3.consult.nav], show("deals") && ["deals", c.nav.deals], ["technical", c.nav.technical], show("pack") && ["pack", c.nav.pack],
   ].filter(Boolean) as [string, { ro: string; ru: string; en: string }][];
 
   const known = asset.passport.filter((x) => x.value);
@@ -128,7 +131,7 @@ export function LandExperiencePage({ locale, project, asset: full }: { locale: S
           <p className="r3x-hero__lead">{asset.hero.lead[locale]}</p>
           <div className="r3x-actions">
             <Link className="r3x-btn r3x-btn--light" href={discuss}><span>{c.discuss[locale]}</span><Icon size={16} /></Link>
-            <a className="r3x-btn r3x-btn--ghost" href="#model"><span>{c.evaluate[locale]}</span><Icon size={16} /></a>
+            <a className="r3x-btn r3x-btn--ghost" href="#model"><span>{(calculator ? c.evaluate : r3.consult.heroAction)[locale]}</span><Icon size={16} /></a>
             <a className="r3x-link" href="#explorer"><span>{c.explore[locale]}</span><Icon size={16} /></a>
           </div>
           <dl className="r3x-kpis">
@@ -235,14 +238,17 @@ export function LandExperiencePage({ locale, project, asset: full }: { locale: S
               <h2 className="r3x-title">{c.p3title[locale].replace("{n}", directionsWord(asset.scenarios.length, locale))}</h2>
               <p className="r3x-lead">{c.p3lead[locale]}</p>
             </div>
-            <ScenarioSelector locale={locale} scenarios={asset.scenarios.map((s) => ({ ...s, concept: s.concept ? publicAsset(s.concept) : null }))} preview={preview} conceptCaption={r3.scenarios.concept[locale]} />
+            <ScenarioSelector locale={locale} scenarios={asset.scenarios.map((s) => ({ ...s, concept: s.concept ? publicAsset(s.concept) : null }))} preview={preview} conceptCaption={r3.scenarios.concept[locale]} calculator={calculator} discussLabel={r3.consult.scenario[locale]} />
             <p className="r3x-disclaimer" data-reveal>{c.scenDisclaimer[locale]}</p>
           </div>
         </section>
       ) : null}
 
-      {/* 04 · INVESTMENT MODEL — Development Calculator 2.1 untouched (independent audit); only the section around it is composed */}
-      {show("model") ? (
+      {/* 04 · INVESTMENT MODEL — the calculator on the OWNER Preview (independent audit); on the public site the commercial block «Обсудить
+          экономику вашего проекта» stands in its place (OWNER «DROCHIA R3 · DESIGN PRODUCTION RELEASE», 2026-11-24) */}
+      {!calculator ? (
+        <EconomicsConsult locale={locale} place={asset.name} discussHref={discuss} mailHref={`${contactLinks.email}?subject=${encodeURIComponent(fill(r3.consult.mailSubject[locale]))}&body=${encodeURIComponent(fill(r3.consult.mailBody[locale]))}`} phoneHref={contactLinks.mobile} phone={company.mobile.value[locale]} />
+      ) : show("model") ? (
         <section className="r3-sec r3-sec--paper lx-sec lx-modelsec r3x-sec r3x-model" id="model" data-visitor-model="land">
           <div className="r3-shell">
             <div className="r3x-head" data-reveal>

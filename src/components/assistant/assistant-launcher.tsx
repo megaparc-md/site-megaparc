@@ -6,7 +6,9 @@ import { GOTO_KEY, openAnchor } from "@/components/assistant/anchors";
 import type { AssistantPanelProps } from "@/components/assistant/assistant-panel";
 import type { AssistantCopy } from "@/components/assistant/copy";
 import { contextOf } from "@/components/assistant/engine";
-import { fetchEvents, liveConfigured, loadSession } from "@/components/assistant/live";
+import { LiveError, fetchEvents, liveConfigured } from "@/components/assistant/live";
+import { onLiveChange, peekSession } from "@/components/assistant/live-store";
+import { dropGoneThreads, letGo, minKey } from "@/components/assistant/stored-thread";
 import type { AssistantData } from "@/components/assistant/types";
 import { neutralPath, type Localized } from "@/lib/site-data";
 import { track } from "@/lib/track";
@@ -29,8 +31,6 @@ const label: Localized = { ro: "Asistent", ru: "Помощник", en: "Assistan
 const openLabel: Localized = { ro: "Deschideți asistentul MEGAPARC", ru: "Открыть помощника MEGAPARC", en: "Open the MEGAPARC assistant" };
 const continueLabel: Localized = { ro: "Continuați dialogul", ru: "Продолжить диалог", en: "Continue the chat" };
 const continueOpen: Localized = { ro: "Continuați dialogul cu asistentul MEGAPARC", ru: "Продолжить диалог с помощником MEGAPARC", en: "Continue the chat with the MEGAPARC assistant" };
-/** the window was minimised with a conversation in it (this browser tab, per language) */
-const minKey = (locale: string) => `mca:v1:min:${locale}`;
 const unreadLabel: Localized = { ro: "Mesaj nou de la manager", ru: "Новое сообщение от менеджера", en: "A new message from the manager" };
 
 /** fixed to the bottom edge of the viewport: the button sits above them */
@@ -118,16 +118,67 @@ export function AssistantLauncher({ data }: { data: AssistantData }) {
 
   /* a conversation minimised on another page of this visit is still waiting */
   useEffect(() => {
+    let cancelled = false;
     const frame = requestAnimationFrame(() => {
+      let minimised = false;
       try {
-        // a talk with the managers that this browser holds (from this visit or an earlier one) is always there to continue
-        setTalk(window.sessionStorage.getItem(minKey(data.locale)) === "1" || (liveConfigured && loadSession() !== null));
+        minimised = window.sessionStorage.getItem(minKey(data.locale)) === "1";
       } catch {
         /* storage blocked */
       }
+      setTalk(minimised);
+      // a talk with the managers that this browser holds (from this visit or an earlier one) is always there to continue
+      if (liveConfigured && !minimised)
+        void peekSession().then(
+          (held) => {
+            if (!cancelled && held) setTalk(true);
+          },
+          () => undefined,
+        );
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
   }, [data.locale, path]);
+
+  /*
+   * While the panel is closed, this tab keeps no texts of a conversation the browser no longer holds (P1-W): its stored threads
+   * are swept on every page and on every change another tab announces (an erase confirmed, a conversation let go or started
+   * anew) — and the button stops offering to continue a talk that has gone.
+   */
+  const forgotten = useCallback(
+    (dropped: string[]) => {
+      if (!dropped.includes(data.locale)) return;
+      setUnread(false);
+      setTalk(false);
+      // a newer conversation the browser holds is still there to continue
+      void peekSession().then(
+        (held) => {
+          if (held) setTalk(true);
+        },
+        () => undefined,
+      );
+    },
+    [data.locale],
+  );
+  useEffect(() => {
+    if (!liveConfigured || open) return;
+    let stopped = false;
+    const sweep = () =>
+      void dropGoneThreads().then(
+        (dropped) => {
+          if (!stopped) forgotten(dropped);
+        },
+        () => undefined,
+      );
+    sweep();
+    const off = onLiveChange(sweep);
+    return () => {
+      stopped = true;
+      off();
+    };
+  }, [open, path, forgotten]);
 
   /* the live conversation of this browser, while the panel is closed: a quiet look for an employee's answer */
   useEffect(() => {
@@ -135,13 +186,19 @@ export function AssistantLauncher({ data }: { data: AssistantData }) {
     let timer = 0;
     let stopped = false;
     const look = async () => {
-      const session = loadSession();
-      if (session && !document.hidden) {
+      // a conversation being erased is not read (the server answers 410): the window that follows its erase says what happens
+      const session = await peekSession().catch(() => null);
+      if (session && !session.erasing && !document.hidden) {
         try {
           const result = await fetchEvents(session, session.seen);
           if (!stopped && result.messages.some((message) => message.from === "manager")) setUnread(true);
-        } catch {
-          /* unreachable or ended: nothing to show */
+        } catch (error) {
+          // the server no longer has the conversation (its term ran out, an administrator erased it, a cleanup): no tab may show
+          // its texts — the browser lets it go and this tab drops them now (P1-W); unreachable: nothing to show
+          if (!stopped && error instanceof LiveError && (error.status === 401 || error.status === 410)) {
+            const dropped = await letGo(session.id).catch((): string[] => []);
+            if (!stopped) forgotten(dropped);
+          }
         }
       }
       if (!stopped) timer = window.setTimeout(look, 20_000);
@@ -151,7 +208,7 @@ export function AssistantLauncher({ data }: { data: AssistantData }) {
       stopped = true;
       window.clearTimeout(timer);
     };
-  }, [open, path]);
+  }, [open, path, forgotten]);
 
   /* an action of the assistant that led to another page: open its section or drawer once the page is there */
   useEffect(() => {
@@ -298,7 +355,9 @@ export function AssistantLauncher({ data }: { data: AssistantData }) {
 
   const Panel = loaded?.Panel;
   return (
-    <div className="mca" data-open={open ? "" : undefined} style={{ "--mca-lift": `${lift}px`, "--mca-slot": `${slot}px` } as React.CSSProperties}>
+    // data-assistant-mode="server": this build talks to the chat's server (NEXT_PUBLIC_ASSISTANT_ENDPOINT) — written into every page's
+    // HTML, so the production gate knows a working chat ships (it then requires the approved privacy page — scripts/qa-production.mjs)
+    <div className="mca" data-open={open ? "" : undefined} data-assistant-mode={liveConfigured ? "server" : undefined} style={{ "--mca-lift": `${lift}px`, "--mca-slot": `${slot}px` } as React.CSSProperties}>
       <button ref={button} type="button" className="mca-launch" aria-label={unread ? `${openLabel[data.locale]} — ${unreadLabel[data.locale]}` : talk ? continueOpen[data.locale] : openLabel[data.locale]} data-unread={unread ? "" : undefined} data-talk={talk ? "" : undefined} aria-haspopup="dialog" aria-expanded={open} data-aside={aside || open ? "" : undefined} tabIndex={aside || open ? -1 : 0} onClick={show}>
         <svg className="mca-launch__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
           <path d="M4.5 5.5h15v10.25h-8.4L7 19.25v-3.5H4.5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />

@@ -17,7 +17,8 @@ import { publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
  *     of base rent; utilities paid at actual charges; an additional 15 % of the utility cost for the administration and maintenance of
  *     the external engineering networks (that maintenance is covered by this fee only — never charged twice); other operating expenses defined
  *     by the lease. The deposit is stated in months only — no amount is calculated or published;
- *   · lease term, rent-free period, fixed service-charge or utility figures, a percentage of annual increase — not approved, not
+ *   · rent-free period, fixed service-charge or utility figures, a percentage of annual increase — not approved, not (the lease term
+ *     is approved since 2026-11-26: `leaseTerm`)
  *     invented, not shown (the lease-terms rows of the dataset keep them TO_CONFIRM / unpublished).
  * The existing economics calculator is untouched: its rent is still the visitor's own assumption, never pre-filled from here.
  */
@@ -35,6 +36,9 @@ export const m20Commercial = {
   terrace: "TO_CONFIRM" as const,
   /** OWNER «CORRECTIVE PASS R8» §02 (2026-11-13) — OWNER_CONFIRMED */
   deposit: { months: 3 },
+  /** OWNER «MOSCOVA 20 LEASE TERM» (2026-11-26): the lease term — 3–5 years, the tenant's preferential right to renew; up to 10 years
+   *  against agreed guarantees of contractual performance. The OWNER's wording, never rephrased as a promise of a 10-year lease. */
+  leaseTerm: { years: [3, 5] as const, extendedYears: 10 },
   /** % of the utility cost charged for the administration and maintenance of the external engineering networks — OWNER_CONFIRMED (R8 GO correction) */
   fee: { percentOfUtilities: 15 },
   /**
@@ -55,8 +59,13 @@ export const m20Commercial = {
     // the R4.1 files stay at offer/r4-1/ for rollback and for links already sent
     // OWNER CORRECTION «Commercial Documents & Corporate Colour Integration» (2026-11-23): edition B2 — the R4.1 cover restored with the
     // approved logo, the invitation without the business-card art; data, areas, rates and the external-networks wording unchanged
-    version: "M20-CO-2026-11 B2",
-    updated: "23.11.2026",
+    // OWNER «MOSCOVA 20 · COMMERCIAL PROPOSAL CORRECTION» (2026-11-24): edition B3 — page 2 with the clean aerial frame (no contour, markers,
+    // veil or legend), no technical number on the visible document (the cover reads «Предложение подготовлено DD.MM.YYYY.»); the code and
+    // edition stay here, in the document kit and in the PDF metadata (Subject / Keywords); data, areas, rates and calculations unchanged
+    // OWNER «MOSCOVA 20 COMMERCIAL DOCUMENTS UPDATE» (2026-11-26): edition B4 — the lease term on page 5, the QR and the link of the 360° tour
+    // on page 2, the lower level named «Нижний уровень» / «Nivel inferior» / «Lower ground floor»; rates, areas, deposit, indexation, calculations unchanged
+    version: "M20-CO-2026-11 B4",
+    updated: "26.11.2026",
     pages: 11,
     // OWNER «PREMIUM DOCUMENT NAMES» (2026-11-16): the file the visitor downloads carries a clear name — MEGAPARC-Moscova-20-<LANG>.pdf,
     // byte-identical to the approved R4.1 of the language (offer/r4-1/…); the earlier URLs stay published for links, QR codes and
@@ -112,7 +121,7 @@ export const commercialCopy = {
   kicker: { ro: "Chirie", ru: "Аренда", en: "Rent" },
   level: {
     ground: { ro: "Parter", ru: "Первый этаж", en: "Ground Floor" },
-    lower: { ro: "Demisol", ru: "Цоколь", en: "Lower Ground" },
+    lower: { ro: "Nivel inferior", ru: "Нижний уровень", en: "Lower Ground Floor" },
     terrace: { ro: "Terasă", ru: "Терраса", en: "Terrace" },
   } satisfies Record<RateLevel | "terrace", Localized>,
   vat: { ro: "Fără TVA", ru: "Без\u00a0НДС", en: "Excl. VAT" },
@@ -151,6 +160,17 @@ export const commercialCopy = {
   // OWNER «CORRECTIVE PASS R8» §02 + the R8 GO correction (2026-11-13): utilities at actual charges; a fee of 15 % of the utility cost
   // for the administration and maintenance of the external engineering networks — that maintenance is covered by the fee only, never charged a
   // second time; other operating expenses defined by the lease. RU = the OWNER's paragraph; RO / EN adapted with the same meaning.
+  // OWNER «MOSCOVA 20 LEASE TERM» (2026-11-26) — the OWNER's wording in the three languages
+  leaseLabel: { ro: "Durata locațiunii", ru: "Срок аренды", en: "Lease term" },
+  leaseFigure: { ro: `${m20Commercial.leaseTerm.years[0]}–${m20Commercial.leaseTerm.years[1]}`, ru: `${m20Commercial.leaseTerm.years[0]}–${m20Commercial.leaseTerm.years[1]}`, en: `${m20Commercial.leaseTerm.years[0]}–${m20Commercial.leaseTerm.years[1]}` },
+  leaseUnit: { ro: "ani", ru: "лет", en: "years" },
+  leaseRenewal: { ro: "Cu drept prioritar al locatarului la prelungirea contractului.", ru: `С${N}преимущественным правом арендатора на${N}продление договора.`, en: "With the tenant’s preferential right to renew the lease." },
+  leaseLongFigure: { ro: `până la ${m20Commercial.leaseTerm.extendedYears}${N}ani`, ru: `до${N}${m20Commercial.leaseTerm.extendedYears}${N}лет`, en: `up to ${m20Commercial.leaseTerm.extendedYears}${N}years` },
+  leaseLong: {
+    ro: `În cazul constituirii unor garanții convenite de executare a obligațiilor contractuale, contractul de locațiune poate fi încheiat pentru o perioadă de până la ${m20Commercial.leaseTerm.extendedYears}${N}ani.`,
+    ru: `При${N}предоставлении согласованных гарантий исполнения договорных обязательств возможно заключение договора аренды на${N}срок до${N}${m20Commercial.leaseTerm.extendedYears}${N}лет.`,
+    en: `Subject to agreed guarantees of contractual performance, a lease term of up to ${m20Commercial.leaseTerm.extendedYears}${N}years may be considered.`,
+  },
   termsTitle: { ro: "Garanție și cheltuieli", ru: "Депозит и\u00a0расходы", en: "Deposit and charges" },
   depositLabel: { ro: "Depozit de garanție", ru: "Гарантийный депозит", en: "Security deposit" },
   depositFigure: { ro: `${m20Commercial.deposit.months}${N}luni`, ru: `${m20Commercial.deposit.months}${N}месяца`, en: `${m20Commercial.deposit.months}${N}months` },
@@ -198,16 +218,16 @@ export const commercialCopy = {
   individualCta: { ro: "Solicitați o ofertă individuală", ru: "Запросить индивидуальное предложение", en: "Request an individual offer" },
   individualSubject: { ro: "Moscova 20 · Solicitare de ofertă individuală", ru: "Moscova\u00a020 · Запрос индивидуального предложения", en: "Moscova 20 · Individual offer request" },
   individualBody: {
-    ro: ["Bună ziua! Vă rog să pregătiți o ofertă individuală pentru Moscova 20.", "", "Compania și domeniul de activitate:", "Suprafața necesară (parter, demisol sau ambele niveluri):", "Termenul dorit de deschidere:", "Telefon de contact:"],
-    ru: ["Здравствуйте! Прошу подготовить индивидуальное предложение по\u00a0Moscova\u00a020.", "", "Компания и\u00a0вид деятельности:", "Нужная площадь (1‑й этаж, цоколь или оба уровня):", "Желаемый срок открытия:", "Телефон для\u00a0связи:"],
-    en: ["Hello, please prepare an individual offer for Moscova 20.", "", "Company and line of business:", "Space needed (ground floor, lower ground or both levels):", "Target opening date:", "Contact telephone:"],
+    ro: ["Bună ziua! Vă rog să pregătiți o ofertă individuală pentru Moscova 20.", "", "Compania și domeniul de activitate:", "Suprafața necesară (parter, nivel inferior sau ambele niveluri):", "Termenul dorit de deschidere:", "Telefon de contact:"],
+    ru: ["Здравствуйте! Прошу подготовить индивидуальное предложение по\u00a0Moscova\u00a020.", "", "Компания и\u00a0вид деятельности:", "Нужная площадь (Первый этаж, нижний уровень или оба уровня):", "Желаемый срок открытия:", "Телефон для\u00a0связи:"],
+    en: ["Hello, please prepare an individual offer for Moscova 20.", "", "Company and line of business:", "Space needed (ground floor, lower ground floor or both levels):", "Target opening date:", "Contact telephone:"],
   },
   why: {
     title: { ro: "De ce Moscova 20", ru: "Почему Moscova\u00a020", en: "Why Moscova 20" },
     items: [
       { key: "glazing", title: { ro: "Vitrine spre bulevard", ru: "Витрины на\u00a0бульвар", en: "Boulevard-facing glazing" }, text: { ro: "Vitrajul parterului este orientat spre bulevardul Moscova — brandul se vede din stradă.", ru: `Остекление первого этажа обращено к${N}бульвару Москова${N}— бренд виден с${N}улицы.`, en: "The ground-floor glazing faces Moscova Boulevard — the brand is visible from the street." } },
       { key: "district", title: { ro: "Cartier rezidențial consacrat", ru: "Сложившийся жилой район", en: "Established residential surroundings" }, text: { ro: "În jur — blocuri de locuit, școli și servicii de zi cu zi ale sectorului Rîșcani.", ru: `Вокруг${N}— жилые дома, школы и${N}повседневные услуги сектора Рышкань.`, en: "Around it — residential blocks, schools and everyday services in the Rîșcani district." } },
-      { key: "levels", title: { ro: "Două niveluri pentru formatul dumneavoastră", ru: "Два уровня под\u00a0ваш формат", en: "Two levels adaptable to your format" }, text: { ro: "Parter și demisol: zona pentru clienți și suprafețele auxiliare într-un singur concept.", ru: `Первый этаж и${N}цоколь: клиентская зона и${N}вспомогательные площади в${N}одной концепции.`, en: "Ground floor and lower ground: the customer area and the support space in one concept." } },
+      { key: "levels", title: { ro: "Două niveluri pentru formatul dumneavoastră", ru: "Два уровня под\u00a0ваш формат", en: "Two levels adaptable to your format" }, text: { ro: "Parter și nivelul inferior: zona pentru clienți și suprafețele auxiliare într-un singur concept.", ru: `Первый этаж и${N}нижний уровень: клиентская зона и${N}вспомогательные площади в${N}одной концепции.`, en: "Ground floor and lower ground floor: the customer area and the support space in one concept." } },
     ],
   },
 } as const;
@@ -218,7 +238,7 @@ export function individualOfferHref(locale: SiteLocale): string {
   return `${contactLinks.email}?subject=${enc(commercialCopy.individualSubject[locale])}&body=${enc(commercialCopy.individualBody[locale].join("\r\n"))}`;
 }
 
-/** «Первый этаж — €25/м²/мес. · Цоколь — €15/м²/мес.» — one line for the lease-terms sheet and metadata */
+/** «Первый этаж — €25/м²/мес. · Нижний уровень — €15/м²/мес.» — one line for the lease-terms sheet and metadata */
 export function ratesLine(locale: SiteLocale): string {
   return (Object.keys(m20Commercial.rates) as RateLevel[]).map((key) => `${commercialCopy.level[key][locale]}${N}— ${rateText(m20Commercial.rates[key], locale)}`).join(" · ");
 }

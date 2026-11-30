@@ -1,0 +1,150 @@
+/* ==================================================================
+   MEGAPARC · CORPORATE PROFILE 2026 — 16:9 print source (OWNER
+   «COMMERCIAL BRAND PACK 2026» §9, 2026-11-20) on the shared document
+   system (doc-brand.css). The brand book's own proportion and rhythm:
+   a real building on the cover above a Dark band with the identity,
+   white slides with League Spartan titles and the red bottom rule,
+   Dark slides and panels in #222222; never the business-card art
+   (OWNER CORRECTION 2026-11-23).
+   Body >= 10 pt, labels / captions / footer >= 8,5 pt.
+   ================================================================== */
+@page { size: 338.67mm 190.5mm; margin: 0; }
+.cp { width: 338.67mm; --m: 22mm; }
+.cp-page { width: 338.67mm; height: 190.5mm; }
+.cp-page:not(.cp-cover):not(.cp-contacts)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.8mm; background: var(--red); z-index: 3; }
+.cp-page > .db-kicker { position: absolute; left: var(--m); top: 17mm; }
+
+/* ---------- shared */
+.cp-title { margin-top: 5mm; font-size: 32pt; }
+.cp-title--xl { font-size: 40pt; line-height: .98; }
+.cp-statement { margin-top: 6mm; color: var(--ink); font-size: 15pt; font-weight: 300; line-height: 1.32; text-wrap: balance; }
+.cp-muted { color: var(--muted); }
+.cp-small { font-size: 10pt; line-height: 1.5; text-wrap: pretty; }
+.cp-nowrap { white-space: nowrap; }
+.cp-foot { position: absolute; left: var(--m); right: var(--m); bottom: 5.4mm; display: flex; align-items: center; gap: 4mm; color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .08em; line-height: 1; text-transform: uppercase; z-index: 4; }
+.cp-foot__name { padding-left: 4mm; border-left: .3mm solid var(--line); }
+.cp-foot__page { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cp-foot.is-dark { color: rgba(255, 255, 255, .74); }
+.cp-foot.is-dark .cp-foot__name { border-color: var(--line-dark); }
+.cp-port__label { padding-bottom: 2.4mm; border-bottom: .3mm solid var(--ink); }
+
+/* ================================================================== 01 · cover */
+/* OWNER CORRECTION 2026-11-23: no business-card art on a document — a real building across the top, a Dark band with the identity */
+.cp-cover { background: var(--dark); color: #fff; }
+.cp-cover__photo { left: 0; top: 0; right: 0; height: 118mm; }
+.cp-cover__band { position: absolute; left: 0; right: 0; bottom: 0; height: 72.5mm; display: flex; align-items: center; gap: 14mm; padding: 0 var(--m); background: var(--dark); }
+.cp-cover__logo { flex: none; }
+.cp-cover__body { flex: 1; padding-left: 14mm; border-left: .3mm solid var(--line-dark); }
+.cp-cover__title { font-size: 40pt; line-height: .96; letter-spacing: -.012em; }
+.cp-cover__line { margin-top: 5mm; color: rgba(255, 255, 255, .86); font-size: 9.5pt; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.cp-cover__year { flex: none; align-self: flex-start; margin-top: 15mm; color: #fff; font-family: var(--display); font-size: 22pt; font-weight: 700; }
+
+/* ================================================================== 02 · about */
+.cp-about__copy { position: absolute; left: var(--m); top: 17mm; width: 150mm; }
+.cp-about__copy .db-lead { margin-top: 3mm; font-size: 11pt; }
+.cp-about__vm { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin-top: 8mm; }
+.cp-about__vm .db-ruled p:last-child { margin-top: 1.6mm; color: var(--text); font-size: 10pt; line-height: 1.5; }
+.cp-about__photo { right: 0; top: 0; width: 156mm; height: 174mm; }
+
+/* ================================================================== 03 · lines of business (Dark) */
+.cp-dirs { background: var(--dark); color: #fff; }
+.cp-dirs .cp-title { position: absolute; left: var(--m); top: 24mm; margin: 0; }
+.cp-dirs__list { position: absolute; left: var(--m); right: var(--m); top: 66mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm; }
+.cp-dirs__list li { padding-top: 4mm; border-top: .6mm solid var(--red); }
+.cp-dirs__list b { display: block; color: rgba(255, 255, 255, .7); font-size: 10pt; font-weight: 700; letter-spacing: .12em; }
+.cp-dirs__list h3 { margin-top: 3mm; color: #fff; font-family: var(--display); font-size: 19pt; font-weight: 700; line-height: 1.05; }
+.cp-dirs__statement { margin-top: 3mm; color: #fff; font-size: 12pt; font-weight: 600; line-height: 1.35; }
+.cp-dirs__text { margin-top: 2.4mm; color: rgba(255, 255, 255, .8); font-size: 10pt; line-height: 1.5; }
+.cp-dirs__close { position: absolute; left: var(--m); right: var(--m); bottom: 19mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10mm; padding-top: 4mm; border-top: .3mm solid var(--line-dark); }
+.cp-dirs__close p { color: rgba(255, 255, 255, .8); font-size: 9.5pt; line-height: 1.5; }
+
+/* ================================================================== 04 · history */
+.cp-history__head { position: absolute; left: var(--m); top: 17mm; width: 200mm; }
+.cp-history__lead { max-width: 190mm; margin-top: 3mm; font-size: 10.5pt; }
+.cp-years { position: absolute; left: var(--m); right: var(--m); top: 78mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8mm; }
+.cp-years li { padding-top: 3mm; border-top: .3mm solid var(--line); }
+.cp-years li.is-megaparc { border-top: .6mm solid var(--red); }
+.cp-years__scope { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.cp-years__year { margin-top: 2mm; color: var(--graphite); font-family: var(--display); font-size: 46pt; font-weight: 700; line-height: .95; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
+.cp-years .is-megaparc .cp-years__year { color: var(--ink); }
+.cp-years h3 { margin-top: 2.4mm; color: var(--ink); font-size: 11pt; font-weight: 700; line-height: 1.3; }
+.cp-years li > p:last-child { margin-top: 1.6mm; color: var(--text); font-size: 9.5pt; line-height: 1.45; }
+.cp-history__rule { position: absolute; left: var(--m); right: var(--m); bottom: 17mm; padding-left: 4mm; border-left: .6mm solid var(--red); color: var(--ink); font-size: 10.5pt; font-weight: 600; }
+
+/* ================================================================== 05 · portfolio */
+.cp-port__head { position: absolute; left: var(--m); top: 17mm; width: 140mm; }
+.cp-figs { position: absolute; left: 172mm; right: var(--m); top: 20mm; display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 8mm; }
+.cp-figs > div { padding-top: 2.4mm; border-top: .3mm solid var(--ink); }
+.cp-figs dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; line-height: 1.3; text-transform: uppercase; }
+.cp-figs dd { margin-top: 1.6mm; color: var(--ink); font-size: 30pt; font-weight: 300; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+.cp-port__cols { position: absolute; left: var(--m); right: var(--m); top: 74mm; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 9mm; }
+.cp-rows { display: grid; margin-top: 1mm; }
+.cp-rows li { display: grid; gap: .6mm; padding: 2mm 0; border-bottom: .3mm solid var(--line); font-size: 9.5pt; line-height: 1.35; }
+.cp-rows b { color: var(--ink); font-size: 10.5pt; font-weight: 700; }
+.cp-rows span { color: var(--text); }
+.cp-rows em { color: var(--muted); font-size: 9pt; font-style: normal; }
+.cp-port__note { position: absolute; left: var(--m); right: var(--m); bottom: 15mm; }
+
+/* ================================================================== 06–09 · properties */
+.cp-prop__photo { left: 0; top: 0; width: 186mm; height: 174mm; }
+.cp-prop__body { position: absolute; left: 200mm; right: var(--m); top: 17mm; }
+.cp-prop__name { font-size: 36pt; }
+.cp-prop__thesis { margin-top: 3mm; color: var(--ink); font-size: 14pt; font-weight: 300; line-height: 1.3; text-wrap: balance; }
+.cp-prop__facts { display: grid; margin-top: 6mm; }
+.cp-prop__facts > div { display: grid; grid-template-columns: 34mm 1fr; gap: 4mm; padding: 2.4mm 0; border-top: .3mm solid var(--line); }
+.cp-prop__facts > div:first-child { border-top-color: var(--ink); }
+.cp-prop__facts dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; line-height: 1.35; text-transform: uppercase; }
+.cp-prop__facts dd { color: var(--ink); font-size: 10pt; line-height: 1.4; }
+.cp-prop__facts dd strong { font-size: 20pt; font-weight: 300; letter-spacing: -.01em; }
+.cp-prop__facts dd.is-now { font-weight: 700; }
+.cp-prop__cards { display: grid; gap: 2.4mm; margin-top: 5mm; }
+.cp-prop__cards li { display: grid; gap: .6mm; padding-left: 3.4mm; border-left: .5mm solid var(--red); }
+.cp-prop__cards b { color: var(--ink); font-size: 10pt; font-weight: 700; line-height: 1.3; }
+.cp-prop__cards span { color: var(--text); font-size: 9.5pt; line-height: 1.4; }
+.cp-prop__note { margin-top: 5mm; color: var(--muted); font-size: 9pt; }
+
+/* ================================================================== 10 · project development */
+.cp-dev__head { position: absolute; left: var(--m); top: 17mm; width: 200mm; }
+.cp-stages { position: absolute; left: var(--m); right: var(--m); top: 54mm; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5mm; }
+.cp-stages li { padding-top: 2.6mm; border-top: .3mm solid var(--ink); }
+.cp-stages b { color: var(--red); font-size: 11pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cp-stages h3 { margin-top: 1.6mm; color: var(--ink); font-size: 10.5pt; font-weight: 700; line-height: 1.25; }
+.cp-stages p { margin-top: 1.2mm; color: var(--text); font-size: 9pt; line-height: 1.45; }
+.cp-dev__acq { position: absolute; left: var(--m); width: 170mm; top: 104mm; }
+.cp-acq { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+.cp-acq li { display: grid; align-content: start; gap: .6mm; padding: 2.4mm 0; border-bottom: .3mm solid var(--line); }
+.cp-acq b { color: var(--ink); font-size: 10pt; font-weight: 700; line-height: 1.3; }
+.cp-acq span { color: var(--text); font-size: 9pt; line-height: 1.4; }
+.cp-dev__photo { right: var(--m); top: 104mm; width: 110mm; height: 66mm; }
+
+/* ================================================================== 11 · working with tenants */
+.cp-ten__photo { left: 0; top: 0; width: 112mm; height: 174mm; }
+.cp-ten__body { position: absolute; left: 126mm; right: var(--m); top: 17mm; }
+.cp-ten__body .db-lead { margin-top: 3mm; font-size: 10.5pt; }
+.cp-ten__trust { margin: 5mm 0 5mm; padding: 4mm 5mm; background: var(--tint); }
+.cp-ten__principle { color: var(--ink); font-size: 11.5pt; font-weight: 700; line-height: 1.35; }
+.cp-ten__trust .cp-small { margin-top: 1.6mm; color: var(--text); }
+.cp-ten__checks { margin-top: 2.6mm; }
+.cp-ten__items { display: flex; flex-wrap: wrap; gap: 1.4mm 4mm; margin-top: 1.4mm; color: var(--ink); font-size: 9pt; font-weight: 600; }
+.cp-ten__items li::before { content: ""; display: inline-block; width: 1.4mm; height: 1.4mm; margin-right: 1.6mm; vertical-align: middle; background: var(--red); }
+.cp-principles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+.cp-principles li { display: grid; align-content: start; grid-template-columns: 7mm 1fr; column-gap: 1mm; padding: 2.2mm 0; border-bottom: .3mm solid var(--line); }
+.cp-principles b { grid-row: span 2; color: var(--red); font-size: 10pt; font-weight: 700; }
+.cp-principles h3 { color: var(--ink); font-size: 10pt; font-weight: 700; line-height: 1.3; }
+.cp-principles p { color: var(--text); font-size: 9pt; line-height: 1.4; }
+
+/* ================================================================== 12 · contacts */
+/* OWNER CORRECTION 2026-11-23: a Dark #222222 panel beside a real photograph — no business-card art */
+.cp-contacts { background: var(--dark); color: #fff; }
+.cp-contacts__photo { top: 0; right: 0; bottom: 0; left: 196mm; }
+.cp-contacts__logo { position: absolute; left: var(--m); bottom: 17mm; z-index: 2; }
+.cp-contacts__body { position: absolute; left: var(--m); top: 17mm; width: 160mm; z-index: 2; }
+.cp-contacts__title { margin-top: 5mm; font-size: 46pt; line-height: .98; }
+.cp-contacts__lead { max-width: 150mm; margin-top: 5mm; color: rgba(255, 255, 255, .88); font-size: 12pt; line-height: 1.5; }
+.cp-contacts__list { display: grid; gap: 1.6mm; margin-top: 7mm; }
+.cp-contacts__list a { color: #fff; font-size: 15pt; font-weight: 600; line-height: 1.3; }
+.cp-contacts__city { margin-top: 3mm; color: rgba(255, 255, 255, .74); font-size: 10pt; }
+.cp-qr { position: absolute; left: 150mm; bottom: 17mm; display: grid; justify-items: center; gap: 2mm; width: 40mm; z-index: 2; }
+.cp-qr img { display: block; width: 34mm; height: 34mm; padding: 2mm; background: #fff; }
+.cp-qr span { color: rgba(255, 255, 255, .86); font-size: 8.5pt; font-weight: 600; text-align: center; }
+.cp-rate { display: block; }

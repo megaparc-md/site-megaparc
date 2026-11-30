@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { GOTO_KEY, anchorExists, openAnchor } from "@/components/assistant/anchors";
+import { checkContact, type ContactField, type ContactInput } from "@/components/assistant/contact";
 import { tie, type AssistantCopy } from "@/components/assistant/copy";
 import { intentOf, localTransport } from "@/components/assistant/engine";
 import {
@@ -15,22 +16,34 @@ import {
   formatSize,
   liveConfigured,
   liveStatus,
-  loadSession,
   newClientId,
+  openChallenge,
   openConversation,
-  saveSession,
   sendFile,
   sendText,
   telegramLink,
+  type EraseAnswer,
   type LiveMessage,
   type LivePage,
   type LiveSession,
   type LiveState,
   type LiveStatus,
 } from "@/components/assistant/live";
+import { StoreTimeout, StoreUnavailable, bounded, hasEvidence, hasIndexedDB, liveStore, onLiveChange, peekSession, readWithin, rememberErased, storeIsOpen, withLiveLock, withStore, within, type LiveStore } from "@/components/assistant/live-store";
+import { onFinalGone } from "@/components/assistant/gone";
+import { draftKey, dropGoneThreads, liveTurn, readThread, threadKey, type StoredThread } from "@/components/assistant/stored-thread";
 import type { AssistantAction, AssistantAnswers, AssistantChip, AssistantContext, AssistantData, AssistantFile, AssistantReply, AssistantRequest, AssistantTurn } from "@/components/assistant/types";
 import { brand, localePath, locales, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
 import { track } from "@/lib/track";
+
+/**
+ * the lines of an erase: in progress, still in progress after a while, not confirmed (no answer — the check resumes when the
+ * window opens again; or the server does not know the conversation), confirmed (with the state of the Telegram copy)
+ */
+const ERASE_LINES = ["erasing", "erasingSlow", "eraseInterrupted", "eraseUnconfirmed", "erased", "erasedCopyPending", "erasedCopyDone"];
+/** how long the window follows an erase (the server bounds an erase well below this) */
+const ERASE_FOLLOW_MS = 180_000;
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * MEGAPARC COMMERCIAL ASSISTANT — the panel.
@@ -56,12 +69,8 @@ import { track } from "@/lib/track";
 /** `keep` = the window is only minimised: the launcher then offers to continue the conversation */
 export type AssistantPanelProps = { data: AssistantData; copy: AssistantCopy; context: AssistantContext; onClose: (refocus?: boolean, keep?: boolean) => void };
 
-type Stored = { path: string; turns: AssistantTurn[]; answers: AssistantAnswers };
 type Thread = { turns: AssistantTurn[]; answers: AssistantAnswers };
 
-const storageKey = (locale: SiteLocale) => `mca:v1:${locale}`;
-/** the text typed and not sent: kept while the window is minimised (this browser tab only) */
-const draftKey = (locale: SiteLocale) => `mca:v1:draft:${locale}`;
 /** the field grows with the text up to this height, then scrolls */
 const FIELD_MAX = 132;
 const MAX_TURNS = 120;
@@ -73,17 +82,6 @@ const ACCEPT = [...IMAGE_TYPES, "application/pdf", ".doc", ".docx", ".xls", ".xl
 const continueIn: Localized = { ro: "Continuați în română", ru: "Продолжить на русском", en: "Continue in English" };
 
 const enc = (text: string) => encodeURIComponent(text).replace(/[!'()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
-
-function restore(locale: SiteLocale): Stored | null {
-  try {
-    const raw = window.sessionStorage.getItem(storageKey(locale));
-    if (!raw) return null;
-    const value = JSON.parse(raw) as Stored;
-    return Array.isArray(value.turns) && value.turns.length ? value : null;
-  } catch {
-    return null;
-  }
-}
 
 const fileOf = (m: LiveMessage): AssistantFile | undefined => (m.file ? { id: m.id, name: m.file.name, mime: m.file.mime, size: m.file.size, image: m.kind === "photo" } : undefined);
 type LiveTurnState = "sending" | "sent" | "pending" | "failed";
@@ -146,6 +144,12 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       return "";
     }
   });
+  /** the field's text as it is now (read by «new conversation» after it completes) */
+  const textNow = useRef(text);
+  useEffect(() => {
+    textNow.current = text;
+  }, [text]);
+
   /** the next choices folded away (true) or shown (false) by the visitor; null = no choice made yet */
   const [quickPref, setQuickPref] = useState<boolean | null>(null);
   const clockTime = useMemo(() => {
@@ -165,19 +169,115 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const cursor = useRef(0);
   const activity = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
+  /** the contact step before the first message: the three fields, kept in this window's memory only (never in any storage) */
+  const [contact, setContact] = useState<ContactInput>({ name: "", phone: "", email: "" });
+  const [contactShown, setContactShown] = useState(false);
+  const contactNow = useRef(contact);
+  useEffect(() => {
+    contactNow.current = contact;
+  }, [contact]);
+  const contactFields = useRef<Partial<Record<ContactField, HTMLInputElement | null>>>({});
+  /** the fields are checked before anything is sent: the errors show, the first field to fix gets the focus */
+  const contactReady = (): boolean => {
+    const check = checkContact(contactNow.current);
+    if (check.ok) return true;
+    setContactShown(true);
+    const first = (["name", "phone", "email"] as const).find((field) => check.errors[field]);
+    if (first) contactFields.current[first]?.focus();
+    return false;
+  };
   /** files that were not delivered for a passing reason, kept in memory only: the visitor sends them again with one action */
   const [unsent, setUnsent] = useState<Record<string, File>>({});
   const [eraseAsk, setEraseAsk] = useState(false);
-  const liveOn = Boolean(status?.live);
+  /** the erase being followed: its run (a newer one stops the older), its stop (the window closes) and its conversation */
+  const eraseRun = useRef(0);
+  const eraseStop = useRef<AbortController | null>(null);
+  const eraseFor = useRef<string | null>(null);
+  /** the conversation whose erase this window is following at this moment (null when no check runs) */
+  const eraseLive = useRef<string | null>(null);
+  /** IndexedDB cannot be used in this browser: the live chat is not offered on the page (the guided assistant, and a line on how to reach the managers) */
+  // a browser without the IndexedDB API is known at once (the panel renders in the browser only); a failing open, when it is tried
+  const [storeBroken, setStoreBroken] = useState(() => typeof window !== "undefined" && !hasIndexedDB());
+  const liveOn = Boolean(status?.live) && !storeBroken;
   // a live chat is a conversation with a person, not a menu of the site: the scenarios wait folded until asked for
   const quickHidden = quickPref ?? liveOn;
 
-  const setSession = useCallback((value: LiveSession | null) => {
-    sessionRef.current = value;
-    setSessionState(value);
-    saveSession(value);
-  }, []);
+  /** the conversation the thread belongs to while this window holds none yet (the restored thread's — stored-thread.ts) */
+  const bound = useRef<string | null>(null);
+  /** the opening greeting of this page, for a thread started again */
+  const greeting = useRef<AssistantReply | null>(null);
+  /** the conversation the server no longer has whose thread has already left the window (the store did not let it go yet) */
+  const goneShown = useRef<string | null>(null);
+  /**
+   * The thread of a conversation this browser no longer holds leaves the window (P1-W): the opening greeting, the line saying
+   * why, and — when a message is being sent into a new conversation at this moment — that message only. No visitor line of any
+   * kind remains: the guided choices, the live lines, the unsent text and files; the contact fields too, unless that message
+   * still needs them. The stored thread follows (the persistence effect below).
+   */
+  const dropThread = useCallback(
+    (line: string | null, keep?: string) => {
+      bound.current = sessionRef.current?.id ?? null;
+      const start: AssistantTurn[] = greeting.current ? [{ from: "assistant", reply: greeting.current, at: clock(), opening: true }] : [];
+      const said: AssistantTurn[] = line ? [{ from: "system", id: null, code: line }] : [];
+      setState((thread) => ({ turns: [...start, ...said, ...(keep ? thread.turns.filter((turn) => turn.from === "visitor" && turn.live?.key === keep) : [])], answers: {} }));
+      setText("");
+      setUnsent({});
+      if (!keep) {
+        setContact({ name: "", phone: "", email: "" });
+        setContactShown(false);
+      }
+      try {
+        window.sessionStorage.removeItem(draftKey(locale));
+      } catch {
+        /* storage blocked */
+      }
+    },
+    [locale],
+  );
+  /**
+   * This window takes over the browser's record: its copy, its rendering, and — for another conversation — a fresh cursor. A
+   * thread of the conversation it held before leaves the window (`drop`: the line said, a message being sent kept; the default
+   * line «this conversation is no longer available»; false: the caller starts the thread again itself).
+   */
+  const sync = useCallback((fresh: LiveSession | null, drop?: { line: string | null; keep?: string } | false) => {
+    const mine = sessionRef.current;
+    const was = mine?.id ?? bound.current;
+    sessionRef.current = fresh;
+    if (was && was !== fresh?.id && drop !== false) dropThread(drop ? drop.line : "ended", drop?.keep);
+    bound.current = fresh?.id ?? null;
+    // only the «seen» mark moved (another tab read new messages): nothing to redraw, the poll goes on
+    if (mine && fresh && mine.id === fresh.id && Boolean(mine.erasing) === Boolean(fresh.erasing)) return;
+    setSessionState(fresh);
+    if (mine?.id !== fresh?.id) {
+      cursor.current = 0;
+      setLiveState(null);
+    }
+  }, [dropThread]);
+  /** the erase follower, reachable from the callbacks made before it is defined */
+  const followLatest = useRef<(target: LiveSession) => Promise<void>>(async () => undefined);
+  /**
+   * The record as the browser's store gives it (another tab changed it, or a change was refused because the record is not what
+   * this window thought — live-store.ts: every change is one transaction). A conversation this window is erasing is let go only
+   * by a 200 this window receives itself (the server keeps the receipt): while the record no longer shows that erase the window
+   * keeps it, and starts its own check if none runs.
+   */
+  const adopt = useCallback(
+    (fresh: LiveSession | null, keep?: string) => {
+      const mine = sessionRef.current;
+      if (mine?.erasing && !(fresh && fresh.id === mine.id && fresh.erasing)) {
+        if (eraseLive.current !== mine.id) {
+          eraseFor.current = mine.id;
+          void followLatest.current(mine);
+        }
+        return;
+      }
+      // a message being sent at this moment stays in the thread (it goes into the conversation the record holds now)
+      sync(fresh, keep ? { line: "ended", keep } : undefined);
+    },
+    [sync],
+  );
+  /** this window's copy says the conversation is being erased: the form and every send wait (the store decides each change) */
+  const erasingHeld = () => Boolean(sessionRef.current?.erasing);
 
   /** Server messages into the thread; the newest id is the cursor and the «seen» mark of the launcher's badge. */
   const absorb = useCallback((messages: LiveMessage[]) => {
@@ -186,7 +286,12 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
     const current = sessionRef.current;
     if (current && cursor.current > current.seen) {
       sessionRef.current = { ...current, seen: cursor.current };
-      saveSession(sessionRef.current);
+      const id = current.id;
+      const seen = cursor.current;
+      // the mark has its own key and only moves forward: it never touches the record or an erase request
+      void liveStore()
+        .then((store) => store.markSeen(id, seen))
+        .catch(() => undefined);
     }
     setState((thread) => ({ ...thread, turns: merge(thread.turns, messages) }));
   }, []);
@@ -199,9 +304,15 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   /* --- the first reply, or the conversation of this visit continued on the page the visitor is on now */
   useEffect(() => {
     let cancelled = false;
-    const stored = restore(locale);
     const begin = async () => {
+      // the stored threads of conversations this browser no longer holds leave first (P1-W): the record is read only when a
+      // stored thread belongs to a conversation, bounded — a store that does not answer in time decides nothing
+      await dropGoneThreads();
+      if (cancelled) return;
+      const stored = readThread(locale);
+      bound.current = stored?.conv ?? null;
       const reply = await transport.reply({ type: "open" }, context, stored?.answers ?? {}, data);
+      greeting.current = stored && Object.keys(stored.answers).length ? await transport.reply({ type: "open" }, context, {}, data) : reply;
       if (cancelled) return;
       // a message that was still being sent when the page changed is settled by the server's history below
       const kept = (stored?.turns ?? []).map((turn) => (turn.from === "visitor" && turn.live?.state === "sending" ? { ...turn, live: { ...turn.live, state: "failed" as const } } : turn));
@@ -226,7 +337,11 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   useEffect(() => {
     if (!ready) return;
     try {
-      window.sessionStorage.setItem(storageKey(locale), JSON.stringify({ path: context.path, turns: state.turns, answers: state.answers } satisfies Stored));
+      // live turns are written only once the browser's database is known open (a live chat exists only with it)
+      const turns = storeIsOpen() ? state.turns : state.turns.filter((turn) => !liveTurn(turn));
+      // the conversation the thread belongs to: every tab drops the thread once the browser no longer holds it (stored-thread.ts)
+      const conv = sessionRef.current?.id ?? bound.current;
+      window.sessionStorage.setItem(threadKey(locale), JSON.stringify({ path: context.path, turns, answers: state.answers, conv } satisfies StoredThread));
     } catch {
       /* storage blocked: the conversation simply does not survive a navigation */
     }
@@ -283,11 +398,19 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         .then((value) => {
           if (cancelled) return;
           setStatus(value);
-          const saved = value.live ? loadSession() : null;
-          if (!saved) return;
-          sessionRef.current = saved;
-          setSessionState(saved);
-          activity.current = clock();
+          if (!value.live) return;
+          void peekSession().then(
+            (saved) => {
+              if (cancelled) return;
+              // the restored thread belongs to a conversation the browser no longer holds: it leaves the window (P1-W)
+              if (!saved) return void (bound.current && sync(null));
+              sync(saved);
+              activity.current = clock();
+            },
+            (error: unknown) => {
+              if (!cancelled && error instanceof StoreUnavailable) setStoreBroken(true);
+            },
+          );
         })
         .catch(() => {
           // the server is unreachable: the assistant stays the guided one and says nothing about a live chat — and asks
@@ -301,24 +424,45 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [ready]);
+  }, [ready, sync]);
 
-  const ended = useCallback(() => {
-    setSession(null);
-    setLiveState(null);
-    cursor.current = 0;
-    setState((thread) => ({ ...thread, turns: [...thread.turns, { from: "system" as const, id: null, code: "ended" }] }));
-  }, [setSession]);
+  const ended = useCallback(
+    (id: string) => {
+      if (sessionRef.current?.id !== id) return;
+      // one bounded transaction — refused while an erase is recorded or the record holds another conversation; a store that
+      // does not answer decides nothing (the next poll tries again)
+      void withStore((store, signal) => store.forget(id, signal)).then(
+        (result) => {
+          if (sessionRef.current?.id !== id) return;
+          if (!result.ok) return void adopt(result.value);
+          // the server no longer has the conversation (its term, an administrator's erase, a cleanup): its thread leaves the
+          // window with the line «no longer available» — unless it already left at the final 401 / 410 (gone.ts: not twice) — and
+          // every other tab follows the change of the record (P1-W)
+          sync(null, goneShown.current === id ? false : undefined);
+        },
+        () => {
+          // the store did not answer: the record is let go at the next poll — the texts leave the window now, once
+          if (sessionRef.current?.id !== id || goneShown.current === id) return;
+          goneShown.current = id;
+          dropThread("ended");
+        },
+      );
+    },
+    [adopt, dropThread, sync],
+  );
 
   /* --- live: what arrived since the last look — quick while the talk is active, slower when it rests, never in a hidden tab */
   useEffect(() => {
-    if (!session) return;
+    // a conversation being erased is not read any more (the server answers 410): its erase is followed instead (below)
+    if (!session || session.erasing) return;
     let timer = 0;
     let stopped = false;
     // How often an open window asks for news: at once while the talk is alive, rarely once it has been quiet for long —
     // a tab left open for a day must not use up the server's daily allowance (free plan: 100 000 requests a day).
     // Opening the window, writing and an employee's answer all count as the talk being alive.
     let asked = 0;
+    // the request in flight is aborted when the poll stops (an erase began: the session changed; the window closed)
+    const quit = new AbortController();
     activity.current = clock();
     const every = () => {
       const quiet = clock() - activity.current;
@@ -330,7 +474,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       if (current && !document.hidden && clock() - asked >= every() - 50) {
         asked = clock();
         try {
-          const result = await fetchEvents(current, cursor.current);
+          const result = await fetchEvents(current, cursor.current, quit.signal);
           if (stopped) return;
           absorb(result.messages);
           setLiveState(result.state);
@@ -349,9 +493,38 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
             return changed ? { ...thread, turns } : thread;
           });
         } catch (error) {
+          // a late answer acts only while the poll runs and for the conversation it asked about
+          if (stopped || sessionRef.current?.id !== current.id) return;
           if (error instanceof LiveError && (error.status === 401 || error.status === 410)) {
-            ended();
-            return;
+            // a FINAL 401 / 410 (Codex P1-05): the tab's texts go at once, synchronously, BEFORE any read of the browser's store; the
+            // record is read afterwards, in the background, only to take another tab's erase over or to let the record go (gone.ts)
+            const id = current.id;
+            onFinalGone({
+              id,
+              erasingHere: () => Boolean(sessionRef.current?.erasing),
+              alive: () => !stopped && sessionRef.current?.id === id,
+              drop: () => {
+                if (goneShown.current === id) return;
+                goneShown.current = id;
+                dropThread("ended");
+              },
+              read: () => readWithin(),
+              takeOver: (record) => {
+                // the erase race: another tab erases this conversation — its lines follow here (the «no longer available» line goes)
+                setState((thread) => ({ ...thread, turns: thread.turns.filter((turn) => !(turn.from === "system" && turn.id === null && turn.code === "ended")) }));
+                if (!sessionRef.current?.erasing) sync(record);
+              },
+              end: () => ended(id),
+            });
+          } else {
+            // any other failure: the record is read only to resolve the erase race — it says the conversation is being erased
+            // (another tab asked; its event not heard here yet): the window takes it over, the poll stops, the erase is followed here
+            const now = await readWithin().catch(() => undefined);
+            if (stopped || sessionRef.current?.id !== current.id) return;
+            if (now !== undefined && (sessionRef.current?.erasing || now?.erasing)) {
+              if (now?.erasing && !sessionRef.current?.erasing) sync(now);
+              return;
+            }
           }
         }
       }
@@ -368,10 +541,11 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
     document.addEventListener("visibilitychange", wake);
     return () => {
       stopped = true;
+      quit.abort();
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [session, absorb, ended]);
+  }, [session, absorb, ended, sync, dropThread]);
 
   /* --- phone sheet: a modal — the page behind does not scroll */
   useEffect(() => {
@@ -476,11 +650,10 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
    * opened while the server was unreachable has not loaded it yet, and a new conversation (a new topic) must never be
    * opened beside an existing one.
    */
-  const held = (): LiveSession | null => {
-    if (sessionRef.current) return sessionRef.current;
-    const saved = loadSession();
-    if (saved) setSession(saved);
-    return saved;
+  const held = async (keep: string): Promise<LiveSession | null> => {
+    const now = await readWithin();
+    if (now?.id !== sessionRef.current?.id || Boolean(now?.erasing) !== Boolean(sessionRef.current?.erasing)) adopt(now, keep);
+    return now;
   };
 
   const problem = (error: unknown) => {
@@ -507,39 +680,132 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       .map((turn) => turn.text)
       .slice(-12);
 
+  /**
+   * The conversation the server has just opened, kept in the browser's store (bounded; a write not made in time never commits).
+   * Refused, or not in time: it is erased again at once — never held anywhere else.
+   */
+  const persist = async (store: LiveStore, created: { id: string; token: string }) => {
+    try {
+      return { kept: await within((signal) => store.open({ id: created.id, token: created.token }, signal)), refused: false };
+    } catch {
+      void discard(created);
+      return { kept: { kept: false, value: null as LiveSession | null }, refused: true };
+    }
+  };
+  /** a conversation the server opened but the browser's store did not keep: erased again at once */
+  const discard = async (created: { id: string; token: string }) => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        // 200 erased · 202 begun (the server completes it by itself)
+        await eraseConversation({ id: created.id, token: created.token, seen: 0 });
+        return;
+      } catch (error) {
+        if (error instanceof LiveError && (error.status === 401 || error.status === 410)) return;
+        await pause(3_000);
+      }
+    }
+  };
+  /** the store did not answer in time, or refused the write: the chat is unavailable for this action — the visitor tries again */
+  const unavailable = () => setNotice(lv.errors.store_unavailable ?? lv.errors.server);
+  /** a store error of an action: IndexedDB cannot be used here (no live chat on this page), or «try again» */
+  const storeTrouble = (error: unknown) => {
+    if (error instanceof StoreUnavailable) setStoreBroken(true);
+    else unavailable();
+  };
+  const storeError = (error: unknown) => error instanceof StoreUnavailable || error instanceof StoreTimeout;
+
   const deliver = async (said: string, key: string, retried = false): Promise<void> => {
     setNotice(null);
     activity.current = clock();
+    // the form is closed while an erase runs; a send that slipped through is not made
+    if (erasingHeld()) return void mark(key, { state: "failed" });
+    let current: LiveSession | null = null;
     try {
-      const current = held();
+      current = await held(key);
       if (!current) {
-        const created = await openConversation({ locale, page: pageInfo(), scenario: trail(), text: said, clientId: key });
-        setSession({ id: created.id, token: created.token, seen: 0 });
-        setLiveState(created.state);
-        absorb(created.messages);
-        // said once, when the conversation starts: who has the message and where the answer will appear
-        setState((thread) => ({ ...thread, turns: [...thread.turns, { from: "system" as const, id: null, code: "sent" }] }));
-        track("assistant_live_open", { context: context.key });
-        return;
+        // the visitor's contact data (checked again by the server)
+        const who = checkContact(contactNow.current);
+        if (!who.ok) {
+          setContactShown(true);
+          return void mark(key, { state: "failed" });
+        }
+        // what opening needs first, before the lock: the server's status and a challenge when it asks (a visitor may take a while)
+        const challenge = await openChallenge();
+        // the first message opens the conversation — one tab at a time: the lock (waited for at most 4 s) is held across the
+        // request (its own 20 s deadline); inside it the store is read again (bounded) and a conversation another tab has just
+        // opened is written into instead of opening a second one
+        const opened = await withLiveLock(async () => {
+          const store = await bounded(liveStore());
+          const again = await within((signal) => store.read(signal));
+          if (again) return { kind: "reuse" as const, now: again };
+          // sent again after the server let the earlier conversation go: its guided choices left with its thread
+          const created = await openConversation({ locale, page: pageInfo(), scenario: retried ? [] : trail(), text: said, clientId: key, ...who.value }, challenge);
+          return { kind: "opened" as const, created, ...(await persist(store, created)) };
+        });
+        if (opened.kind === "opened" && opened.refused) {
+          unavailable();
+          return void mark(key, { state: "failed" });
+        }
+        if (opened.kind === "reuse") {
+          adopt(opened.now);
+          current = opened.now;
+        } else {
+          // the browser already held a conversation (opened elsewhere in the same instant, without Web Locks): the new one is kept
+          // to be erased with the next erase, and the message is not in the conversation the window shows
+          if (!opened.kept.kept) {
+            adopt(opened.kept.value);
+            return void mark(key, { state: "failed" });
+          }
+          sync(opened.kept.value, { line: null, keep: key });
+          setLiveState(opened.created.state);
+          absorb(opened.created.messages);
+          // said once, when the conversation starts: who has the message and where the answer will appear
+          setState((thread) => ({ ...thread, turns: [...thread.turns, { from: "system" as const, id: null, code: "sent" }] }));
+          track("assistant_live_open", { context: context.key });
+          return;
+        }
       }
-      const result = await sendText(current, { text: said, clientId: key, page: pageInfo() });
-      absorb([result.message]);
+      // never into a conversation being erased
+      if (current.erasing) return void mark(key, { state: "failed" });
+      const sent = current;
+      const result = await sendText(sent, { text: said, clientId: key, page: pageInfo() });
+      // the window let that conversation go meanwhile (its thread has left): nothing of it comes back
+      if (sessionRef.current?.id === sent.id) absorb([result.message]);
     } catch (error) {
-      // the conversation is gone on the server (erased, or past its term): the message starts a new one
-      if (error instanceof LiveError && (error.status === 401 || error.status === 410) && !retried) {
-        setSession(null);
-        cursor.current = 0;
-        return deliver(said, key, true);
+      if (storeError(error)) {
+        storeTrouble(error);
+        return void mark(key, { state: "failed" });
+      }
+      // the conversation is gone on the server (erased, or past its term): its thread leaves the window and the message starts a
+      // new one — never while this browser's conversation is being erased (the guard refuses), and only if the window still
+      // holds the one it wrote to
+      if (error instanceof LiveError && (error.status === 401 || error.status === 410) && !retried && !erasingHeld()) {
+        const gone = current?.id ?? null;
+        const result = await withStore((store, signal) => store.forget(gone, signal)).catch(() => null);
+        if (result?.ok) {
+          sync(null, { line: "ended", keep: key });
+          return deliver(said, key, true);
+        }
+        if (result) adopt(result.value);
+        // the store did not answer: the record is let go later — the texts leave the window now, the message stays to retry
+        else if (gone && goneShown.current !== gone) {
+          goneShown.current = gone;
+          dropThread("ended", key);
+        }
       }
       mark(key, { state: "failed" });
+      if (error instanceof LiveError && ["name_required", "phone_invalid", "email_invalid"].includes(error.code)) setContactShown(true);
       problem(error);
     }
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (liveOn && erasingHeld()) return;
     const said = text.trim().slice(0, liveOn ? (status?.maxText ?? 2000) : 400);
     if (!said) return;
+    // the first message of a live conversation needs the visitor's name, telephone and e-mail
+    if (liveOn && !sessionRef.current && !contactReady()) return;
     const intent = intentOf(said, data, copy);
     // the topic only — the visitor's words are never logged
     track("assistant_text", { intent, live: liveOn });
@@ -561,6 +827,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !liveOn) return;
+    if (!sessionRef.current && !contactReady()) return;
     setNotice(null);
     if (file.size > (status?.maxFile ?? 10 * 1024 * 1024)) return void setNotice(lv.errors.file_too_large);
     const key = newClientId();
@@ -573,18 +840,49 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const pushFile = async (file: File, key: string) => {
     setNotice(null);
     activity.current = clock();
+    if (erasingHeld()) return void mark(key, { state: "failed" });
     try {
-      let current = held();
+      let current = await held(key);
       if (!current) {
-        // a file opens the conversation like a message does: its name is the first line
-        const created = await openConversation({ locale, page: pageInfo(), scenario: trail(), text: `📎 ${file.name}`.slice(0, 200), clientId: `${key}-t` });
-        current = { id: created.id, token: created.token, seen: 0 };
-        setSession(current);
-        setLiveState(created.state);
-        absorb(created.messages);
+        const who = checkContact(contactNow.current);
+        if (!who.ok) {
+          setContactShown(true);
+          setUnsent((files) => ({ ...files, [key]: file }));
+          return void mark(key, { state: "failed" });
+        }
+        // a file opens the conversation like a message does (its name is the first line) — one tab at a time, as above
+        const challenge = await openChallenge();
+        const opened = await withLiveLock(async () => {
+          const store = await bounded(liveStore());
+          const again = await within((signal) => store.read(signal));
+          if (again) return { kind: "reuse" as const, now: again };
+          const created = await openConversation({ locale, page: pageInfo(), scenario: trail(), text: `📎 ${file.name}`.slice(0, 200), clientId: `${key}-t`, ...who.value }, challenge);
+          return { kind: "opened" as const, created, ...(await persist(store, created)) };
+        });
+        if (opened.kind === "opened" && opened.refused) {
+          unavailable();
+          setUnsent((files) => ({ ...files, [key]: file }));
+          return void mark(key, { state: "failed" });
+        }
+        if (opened.kind === "reuse") {
+          adopt(opened.now);
+          current = opened.now;
+        } else {
+          if (!opened.kept.kept || !opened.kept.value) {
+            adopt(opened.kept.value);
+            return void mark(key, { state: "failed" });
+          }
+          current = opened.kept.value;
+          sync(current, { line: null, keep: key });
+          setLiveState(opened.created.state);
+          absorb(opened.created.messages);
+        }
       }
-      const result = await sendFile(current, file, key);
-      absorb([result.message]);
+      if (current.erasing) return void mark(key, { state: "failed" });
+      const sent = current;
+      const result = await sendFile(sent, file, key);
+      // the window let that conversation go meanwhile (its thread has left): nothing of it comes back
+      if (sessionRef.current?.id === sent.id) absorb([result.message]);
       setUnsent((held) => {
         if (!(key in held)) return held;
         const next = { ...held };
@@ -594,6 +892,11 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       track("assistant_live_file", { image: IMAGE_TYPES.includes(file.type) });
     } catch (error) {
       mark(key, { state: "failed" });
+      if (storeError(error)) {
+        storeTrouble(error);
+        setUnsent((files) => ({ ...files, [key]: file }));
+        return;
+      }
       // no network, or Telegram did not take the file for a moment: it can be sent again; a refused type or size cannot
       const passing = error instanceof LiveError && (error.status === 0 || error.status >= 500);
       setUnsent((held) => {
@@ -622,20 +925,200 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
     }
   };
 
-  const erase = async () => {
-    const current = sessionRef.current;
+  /**
+   * The visitor erases the conversation — the window says only what the server confirmed (Codex acceptance of RC3 and of the
+   * integration 9e20ae9e):
+   *   the request is recorded in the browser's store (live-store.ts: added once, in a transaction; removed only after its 200)
+   *   — the window may be closed or the page left meanwhile: when the chat opens again the check resumes (the server keeps an
+   *   erasure receipt for 24 hours). A browser that keeps no site data at all is told, before the first DELETE, to wait with
+   *   the window open (once the server answered 202 it completes the erase by itself);
+   *   202 → «erasing…», the same DELETE repeated every 3 s (each request bounded, stopped when the window closes);
+   *   200 → only now the conversation leaves this browser — the session, the thread's live turns, the draft and the files not
+   *         sent — and the line says so, with the state of the copy in the managers' Telegram group;
+   *   401 / 410 at once → the server does not know this conversation: the erase is NOT confirmed and nothing local is removed —
+   *         the conversation keeps its marker (it is not read meanwhile, so nothing can end it without a 200), and the check is
+   *         tried again when the chat opens again;
+   *   no answer (offline, 5xx, a request that ran out of time) → «not confirmed yet», the request stays remembered.
+   * Never «erased» without a 200 saying so, and no promised duration.
+   */
+  const erase = () => {
     setEraseAsk(false);
-    if (!current) return;
+    // the conversation the visitor sees, taken now: an erase asked for is recorded even if another tab let it go meanwhile
+    const target = sessionRef.current;
+    if (!target || target.erasing) return;
+    // added once, in one transaction — the lock, the open and the transaction within 4 s: an erase already recorded (another
+    // tab's) is returned instead — followed here, never replaced. Not in time, or refused: nothing is sent — «try again» (a
+    // request that still commits late is write-once: the next action reads it and follows it)
+    void withStore((store, signal) => store.markErase(target, clock(), signal)).then((result) => sync(result.value), storeTrouble);
+  };
+
+  /** one line for the erase, replaced as its state changes */
+  const eraseLine = (code: string) =>
+    setState((thread) => ({ ...thread, turns: [...thread.turns.filter((turn) => !(turn.from === "system" && ERASE_LINES.includes(turn.code))), { from: "system" as const, id: null, code }] }));
+
+  /**
+   * Confirmed by the server: everything of this conversation leaves this browser — inside the lock. "own": the window let it go;
+   * "adopted": the record holds a newer conversation another tab opened (never removed) and the window takes it over; false:
+   * this window had moved on to another conversation, nothing is touched.
+   */
+  const finishErase = (target: LiveSession): Promise<"own" | "adopted" | false> => {
+    if (sessionRef.current && sessionRef.current.id !== target.id) return Promise.resolve(false as const);
+    // one bounded transaction: the erase request, the record and the mark of THIS conversation leave; a newer conversation
+    // another tab opened stays (the window takes it over), and so does anything that is not this conversation's
+    return withStore((store, signal) => store.finish(target.id, signal)).then(
+      (left) => {
+        if (sessionRef.current && sessionRef.current.id !== target.id) return false as const;
+        sync(left, { line: null });
+        clearErased();
+        return left ? ("adopted" as const) : ("own" as const);
+      },
+      () => {
+        // the store failed: the server has confirmed the erase, so this window lets the conversation go all the same — and the
+        // local record is closed on the next open of the database (no request to the server is needed)
+        rememberErased(target.id);
+        if (sessionRef.current && sessionRef.current.id !== target.id) return false as const;
+        sync(null, { line: null });
+        clearErased();
+        return "own" as const;
+      },
+    );
+  };
+  /** conversations the browser opened but does not hold (two tabs at once, without Web Locks) are erased with the visitor's erase */
+  const eraseOrphans = async () => {
     try {
-      await eraseConversation(current);
-    } catch (error) {
-      if (!(error instanceof LiveError && (error.status === 401 || error.status === 410))) return void problem(error);
+      const store = await liveStore();
+      for (const orphan of await store.orphans()) {
+        try {
+          // 200 erased · 202 begun (the server completes it by itself): nothing more to do from here
+          await eraseConversation({ id: orphan.id, token: orphan.token, seen: 0 });
+          await store.dropOrphan(orphan.id);
+        } catch (error) {
+          // unknown or gone on the server: nothing to erase; no answer: it waits for the next erase
+          if (error instanceof LiveError && (error.status === 401 || error.status === 410)) await store.dropOrphan(orphan.id);
+        }
+      }
+    } catch {
+      /* the store is unavailable: the orphans wait for the next erase */
     }
-    setSession(null);
+  };
+  /**
+   * What the window shows of an erased conversation leaves it (P1-W): the thread starts again from the opening greeting — no
+   * visitor line of any kind (the guided choices sent with the conversation, the live lines), the cursor, the draft, the files
+   * not sent, the contact fields; the «erased» line follows. The other tabs drop their stored copies (stored-thread.ts).
+   */
+  const clearErased = () => {
     setLiveState(null);
     cursor.current = 0;
-    setState((thread) => ({ ...thread, turns: [...thread.turns.filter((turn) => !(turn.from === "manager" || turn.from === "system" || (turn.from === "visitor" && turn.live))), { from: "system" as const, id: null, code: "erased" }] }));
+    dropThread(null);
   };
+
+  const followErase = async (target: LiveSession) => {
+    const run = (eraseRun.current += 1);
+    eraseStop.current?.abort();
+    const stop = new AbortController();
+    eraseStop.current = stop;
+    eraseLive.current = target.id;
+    try {
+      await followEraseRun(target, run, stop);
+    } finally {
+      if (eraseRun.current === run) eraseLive.current = null;
+    }
+  };
+
+  const followEraseRun = async (target: LiveSession, run: number, stop: AbortController) => {
+    let finished = false;
+    // an erase speaks only in its own thread: while its conversation is the window's, or once it has left this browser — never
+    // after a newer conversation was opened (the following then stops without a word)
+    const ours = () => {
+      const current = sessionRef.current;
+      return current ? current.id === target.id : finished;
+    };
+    const alive = () => eraseRun.current === run && !stop.signal.aborted && ours();
+    const say = (code: string) => {
+      if (alive()) eraseLine(code);
+    };
+    const started = Date.now();
+    let first = true;
+    let answer: EraseAnswer;
+    for (;;) {
+      try {
+        answer = await eraseConversation(target, stop.signal);
+      } catch (error) {
+        if (!alive()) return;
+        // the server does not know this conversation: NOT confirmed — and nothing is cleared without a 200 (the marker stays)
+        if (first && error instanceof LiveError && (error.status === 401 || error.status === 410)) return void say("eraseUnconfirmed");
+        // no answer, or a refusal while following: stopped here, honestly; the request stays remembered for the next opening
+        return void say("eraseInterrupted");
+      }
+      if (!alive()) return;
+      if (answer.deleted) break;
+      if (first) say("erasing");
+      first = false;
+      if (Date.now() - started > ERASE_FOLLOW_MS) return void say("erasingSlow");
+      await pause(3_000);
+      if (!alive()) return;
+    }
+    const done = await finishErase(target);
+    if (!done) return;
+    finished = true;
+    void eraseOrphans();
+    // the copy in the managers' Telegram group is removed by its own job on the server — followed for a while, never forever
+    let copy = answer.telegramCopy;
+    if (done === "adopted") {
+      // the record holds a newer conversation another tab opened: this thread says once that the erase happened, then goes on
+      if (eraseRun.current === run && !stop.signal.aborted) eraseLine(copy === "pending" ? "erasedCopyPending" : copy === "done" ? "erasedCopyDone" : "erased");
+      return;
+    }
+    if (copy === "pending") say("erasedCopyPending");
+    while (copy === "pending" && Date.now() - started < ERASE_FOLLOW_MS) {
+      await pause(5_000);
+      if (!alive()) return;
+      try {
+        const next = await eraseConversation(target, stop.signal);
+        if (!alive()) return;
+        if (next.deleted) copy = next.telegramCopy;
+      } catch {
+        break;
+      }
+    }
+    if (copy !== "pending") say(copy === "done" ? "erasedCopyDone" : "erased");
+  };
+
+  // an erase remembered with the conversation is followed — at once after the visitor asked, and when the chat opens again
+  useEffect(() => {
+    if (!session?.erasing || eraseFor.current === session.id) return;
+    eraseFor.current = session.id;
+    void followErase(session);
+    // followErase reads the newest state through refs; it is started once per conversation
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+  /*
+   * Another tab changed the browser's record (live-store.ts announces every change: BroadcastChannel, or the fallback's `storage`
+   * events). This window reads it again and takes it over: a
+   * marker set elsewhere closes the form, the attachments and «new conversation» here and stops this window's poll (its request
+   * in flight is aborted) — and this window follows the erase too. A conversation this window is erasing is let go only by a 200
+   * this window receives itself (the server keeps the receipt): when its record is gone, or holds something else, the window
+   * keeps it, and starts its own check if none runs.
+   */
+  useEffect(() => {
+    followLatest.current = followErase;
+  });
+  useEffect(
+    () =>
+      onLiveChange(() => {
+        void peekSession().then(adopt, () => undefined);
+      }),
+    [adopt],
+  );
+  // the window closes or the page changes: the requests in flight are stopped (the request itself stays remembered)
+  useEffect(
+    () => () => {
+      eraseStop.current?.abort();
+      // a later mount (and React's development re-mount) follows the remembered erase again
+      eraseFor.current = null;
+    },
+    [],
+  );
 
   /**
    * A new conversation — only after the visitor confirmed it. The window is cleared; a talk with the managers is not erased
@@ -644,21 +1127,39 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
    */
   const restart = async () => {
     setConfirmNew(false);
+    // what the field holds when the visitor confirms: only this is cleared — text typed while the action completes stays
+    const typed = textNow.current;
+    // the conversation the visitor saw when asking; the one being erased stays until the server confirms it
+    const expect = sessionRef.current?.id ?? null;
+    if (erasingHeld()) return;
+    const reply = await transport.reply({ type: "open" }, context, {}, data);
+    // one bounded transaction (the lock, the open and the transaction within 4 s): refused when the record changed meanwhile
+    // (an erase was recorded, another tab opened or let go a conversation) — nothing is cleared then, and the window takes the
+    // record over; a store that does not answer: «try again»
+    let result: { ok: boolean; value: LiveSession | null };
     try {
-      window.sessionStorage.removeItem(storageKey(locale));
-      window.sessionStorage.removeItem(draftKey(locale));
+      result = expect === null && !hasEvidence() ? { ok: true, value: null } : await withStore((store, signal) => store.forget(expect, signal));
+    } catch (error) {
+      return void storeTrouble(error);
+    }
+    if (!result.ok) return void adopt(result.value);
+    // the thread is started again right here (the text typed meanwhile stays)
+    sync(null, false);
+    greeting.current = reply;
+    if (expect) track("assistant_live_new");
+    const untouched = textNow.current === typed;
+    try {
+      window.sessionStorage.removeItem(threadKey(locale));
+      if (untouched) window.sessionStorage.removeItem(draftKey(locale));
     } catch {
       /* storage blocked */
     }
-    const reply = await transport.reply({ type: "open" }, context, {}, data);
     fromThread.current = true;
-    if (sessionRef.current) track("assistant_live_new");
-    setSession(null);
     setLiveState(null);
     setNotice(null);
     cursor.current = 0;
     setQuickPref(null);
-    setText("");
+    if (untouched) setText("");
     setState({ turns: [{ from: "assistant", reply, at: clock(), opening: true }], answers: {} });
   };
   /** nothing said and no talk with the managers: there is nothing to confirm */
@@ -733,7 +1234,6 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const lastIndex = state.turns.length - 1;
   const askedIndex = lastIndex > 0 && state.turns[lastIndex].from === "assistant" && state.turns[lastIndex - 1].from === "visitor" ? lastIndex - 1 : -1;
   const statusText = liveOn ? `${liveState?.open === false || (liveState === null && status?.open === false) ? lv.statusClosed : lv.status}${liveState?.manager ? ` ${lv.with(liveState.manager)}.` : ""}` : ui.status;
-  const days = status?.retentionDays ?? 180;
 
   return (
     <section ref={panel} className="mca-panel" role="dialog" aria-modal={sheet} aria-labelledby="mca-title" tabIndex={-1} lang={locale} data-live={liveOn ? "" : undefined}>
@@ -749,7 +1249,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           <p className="mca-head__context">{context.name ? `${ui.here}: ${context.name}` : ui.kicker}</p>
         </div>
         <div className="mca-head__tools">
-          <button type="button" className="mca-head__tool mca-status__restart" aria-label={ui.restart} title={ui.restart} aria-expanded={confirmNew} onClick={askNew}>
+          <button type="button" className="mca-head__tool mca-status__restart" aria-label={ui.restart} title={ui.restart} aria-expanded={confirmNew} onClick={askNew} disabled={Boolean(session?.erasing)}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
               <path d="M5.5 12a6.5 6.5 0 1 0 2-4.7M5.5 4.5v3.2h3.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -920,42 +1420,85 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         })}
       </div>
 
+      {liveOn && !session ? (
+        <fieldset className="mca-contact">
+          <legend className="mca-contact__legend">{lv.contact.legend}</legend>
+          {(["name", "phone", "email"] as const).map((field) => {
+            const invalid = contactShown && !checkContact(contact).ok && (checkContact(contact) as { errors: Partial<Record<ContactField, true>> }).errors[field];
+            return (
+              <label key={field} className="mca-contact__row">
+                <span className="mca-contact__label">{lv.contact[field]}</span>
+                <input
+                  ref={(node) => {
+                    contactFields.current[field] = node;
+                  }}
+                  className="mca-contact__input"
+                  type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+                  inputMode={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+                  autoComplete={field === "name" ? "name" : field === "phone" ? "tel" : "email"}
+                  maxLength={field === "name" ? 80 : field === "phone" ? 32 : 120}
+                  required
+                  aria-invalid={invalid ? true : undefined}
+                  aria-describedby={invalid ? `mca-contact-${field}` : undefined}
+                  value={contact[field]}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setContact((now) => ({ ...now, [field]: value }));
+                  }}
+                />
+                {invalid ? (
+                  <span id={`mca-contact-${field}`} className="mca-contact__error">
+                    {lv.contact.errors[field]}
+                  </span>
+                ) : null}
+              </label>
+            );
+          })}
+        </fieldset>
+      ) : null}
+
       {liveOn ? (
         <div className="mca-privacy">
-          <p className="mca-privacy__short">
-            {session ? null : <>{tie(lv.privacy.short)} </>}
-            <button type="button" className="mca-privacy__more" aria-expanded={privacyOpen} onClick={() => setPrivacyOpen((open) => !open)}>
-              {privacyOpen ? lv.privacy.less : lv.privacy.more}
-            </button>
-          </p>
-          {TEST_MODE ? <p className="mca-privacy__test">{tie(lv.privacy.test)}</p> : null}
-          {privacyOpen ? (
-            <div className="mca-privacy__details">
-              {lv.privacy.details(days).map((line, i) => (
-                <p key={i}>{tie(line)}</p>
-              ))}
-              {session ? (
-                eraseAsk ? (
-                  <p className="mca-privacy__erase">
-                    <span>{lv.privacy.eraseConfirm}</span>
-                    <button type="button" data-erase="yes" onClick={() => void erase()}>
-                      {lv.privacy.eraseYes}
-                    </button>
-                    <button type="button" onClick={() => setEraseAsk(false)}>
-                      {lv.privacy.eraseNo}
-                    </button>
-                  </p>
-                ) : (
-                  <p className="mca-privacy__erase">
-                    <button type="button" data-erase="ask" onClick={() => setEraseAsk(true)}>
-                      {lv.privacy.erase}
-                    </button>
-                  </p>
-                )
+          {/* §1 of the privacy texts: plain text above the send button, no consent box (the legal basis is pre-contractual, not
+              consent); the full policy is the site's page, opened in a new tab — linked only where that page ships (data.privacyPage:
+              the production edition once the lawyer approved it, the OWNER preview always), never a dangling link */}
+          {session && !data.privacyPage ? null : (
+            <p className="mca-privacy__short">
+              {session ? null : <>{withMail(tie(lv.privacy.short))} </>}
+              {data.privacyPage ? (
+                <Link className="mca-privacy__more" href={data.privacyPage} target="_blank" rel="noopener" prefetch={false}>
+                  {tie(lv.privacy.more)}
+                </Link>
               ) : null}
-            </div>
+            </p>
+          )}
+          {TEST_MODE ? <p className="mca-privacy__test">{tie(lv.privacy.test)}</p> : null}
+          {session && !session.erasing ? (
+            eraseAsk ? (
+              <p className="mca-privacy__erase">
+                <span>{lv.privacy.eraseConfirm}</span>
+                <button type="button" data-erase="yes" onClick={() => void erase()}>
+                  {lv.privacy.eraseYes}
+                </button>
+                <button type="button" onClick={() => setEraseAsk(false)}>
+                  {lv.privacy.eraseNo}
+                </button>
+              </p>
+            ) : (
+              <p className="mca-privacy__erase">
+                <button type="button" data-erase="ask" onClick={() => setEraseAsk(true)}>
+                  {lv.privacy.erase}
+                </button>
+              </p>
+            )
           ) : null}
         </div>
+      ) : null}
+
+      {storeBroken && status?.live ? (
+        <p className="mca-alert" role="status">
+          {withMail(tie(lv.errors.browser_unsupported ?? lv.errors.not_connected))}
+        </p>
       ) : null}
 
       {notice ? (
@@ -968,8 +1511,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         <div className="mca-form__field">
         {liveOn ? (
           <>
-            <input ref={picker} className="mca-sr" type="file" tabIndex={-1} aria-hidden="true" accept={ACCEPT} onChange={(event) => void attach(event)} />
-            <button type="button" className="mca-form__attach" aria-label={lv.attach} title={lv.attach} onClick={() => picker.current?.click()}>
+            <input ref={picker} className="mca-sr" type="file" tabIndex={-1} aria-hidden="true" accept={ACCEPT} disabled={Boolean(session?.erasing)} onChange={(event) => void attach(event)} />
+            <button type="button" className="mca-form__attach" aria-label={lv.attach} title={lv.attach} disabled={Boolean(session?.erasing)} onClick={() => picker.current?.click()}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
                 <path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -990,6 +1533,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           maxLength={liveOn ? (status?.maxText ?? 2000) : 400}
           placeholder={liveOn ? lv.placeholder : ui.placeholder}
           value={text}
+          disabled={Boolean(session?.erasing)}
           onChange={(event) => {
             activity.current = clock();
             setText(event.target.value);
@@ -1001,7 +1545,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
             event.currentTarget.form?.requestSubmit();
           }}
         />
-        <button type="submit" className="mca-form__send" aria-label={ui.send} disabled={!text.trim()}>
+        <button type="submit" className="mca-form__send" aria-label={ui.send} disabled={!text.trim() || Boolean(session?.erasing)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
             <path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -1011,7 +1555,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
 
       <footer className="mca-foot">
         {liveOn ? null : <p className="mca-foot__note">{tie(ui.inputNote)}</p>}
-        {liveOn && session && liveState?.telegram && !liveState.linked ? (
+        {liveOn && session && !session.erasing && liveState?.telegram && !liveState.linked ? (
           <button type="button" className="mca-foot__telegram" title={lv.telegramHint} onClick={() => void toTelegram()}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
               <path d="m20.5 4.5-17 6.6 5.2 1.9 2 6 3-3.6 4.3 3.1zM8.7 13l7.3-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />

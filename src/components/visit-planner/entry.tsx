@@ -2,7 +2,7 @@ import Link from "next/link";
 import { visitCopy } from "@/components/visit-planner/copy";
 import { visitHref, type VisitEntrySource } from "@/components/visit-planner/href";
 import { Icon } from "@/components/ui";
-import { proposedSchedule } from "@/data/visit-planner";
+import { proposedSchedule, visitsEndpoint } from "@/data/visit-planner";
 import type { SiteLocale } from "@/lib/site-data";
 import "./visit-entry.css";
 
@@ -20,7 +20,7 @@ export function VisitEntry({ locale, slug, source = "site", unitLabel }: { local
       <p className="vp-entry__title">{t.title}</p>
       <p className="vp-entry__text">{t.text}</p>
       <Link className="btn vp-entry__btn" href={href}><span>{t.cta}</span><Icon /></Link>
-      <p className="vp-entry__meta">{t.meta.replace("{n}", String(proposedSchedule.visitMinutes))} · {t.demo}</p>
+      <p className="vp-entry__meta">{t.meta.replace("{n}", String(proposedSchedule.visitMinutes))}{visitsEndpoint ? null : <> · {t.demo}</>}</p>
     </div>
   );
 }

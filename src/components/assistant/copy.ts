@@ -155,7 +155,13 @@ export type AssistantCopy = {
     download: string;
     unread: string;
     fromTelegram: string;
-    privacy: { short: string; more: string; less: string; details: (days: number) => string[]; test: string; erase: string; eraseConfirm: string; eraseYes: string; eraseNo: string; erased: string };
+    /** the contact step before the first message (OWNER «FINAL CUSTOMER CONTACT REQUIREMENTS») — provisional wording */
+    contact: { legend: string; name: string; phone: string; email: string; errors: Record<"name" | "phone" | "email", string> };
+    /**
+     * The short notice under the contact fields (§1 of the final texts for the OWNER's and the lawyer's approval, not approved yet)
+     * and `more`, its closing sentence — the link to the site's privacy policy page (/privacy/), opened in a new tab.
+     */
+    privacy: { short: string; more: string; test: string; erase: string; eraseConfirm: string; eraseYes: string; eraseNo: string; erased: string };
   };
   /** words that route a typed question to a scenario (matched lower-case, without diacritics) */
   intents: Record<"returns" | "terms" | "viewing" | "calc" | "land" | "invest" | "rent" | "careers" | "manager" | "hello", string[]>;

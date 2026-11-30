@@ -14,21 +14,21 @@ import type { SiteLocale } from "@/lib/site-data";
 const T = {
   ro: {
     intro: "Alegeți ziua și intervalul care vă convin — confirmăm ora personal.", day: "Ziua preferată", window: "Intervalul preferat", windows: { morning: "Dimineața", afternoon: "După-amiaza", other: "Alt interval" },
-    name: "Nume", phone: "Telefon", company: "Companie (opțional)", comment: "Comentariu (opțional)", commentPh: "de ex. veniți doi, vă interesează demisolul",
+    name: "Nume", phone: "Telefon", company: "Companie (opțional)", comment: "Comentariu (opțional)", commentPh: "de ex. veniți doi, vă interesează nivelul inferior",
     consent: "Sunt de acord ca datele mele să fie folosite pentru a răspunde la această cerere.", send: "Trimite cererea de vizionare", required: "obligatoriu",
     errors: { required: "Completați acest câmp.", phone: "Introduceți un număr de telefon valid.", consent: "Este necesar acordul pentru a răspunde.", summary: "Verificați câmpurile marcate:" },
     done: { kicker: "Previzualizare · nimic nu a fost trimis", title: "Cerere de vizionare", text: "Cererea este pregătită: confirmăm ziua și ora personal — telefonic sau prin e‑mail. Nu este o confirmare automată.", summary: "Detaliile cererii", again: "O nouă cerere" },
   },
   ru: {
     intro: "Выберите удобный день и\u00a0время\u00a0— точный час подтвердим лично.", day: "Удобный день", window: "Удобное время", windows: { morning: "Утром", afternoon: "Днём", other: "Другое время" },
-    name: "Имя", phone: "Телефон", company: "Компания (необязательно)", comment: "Комментарий (необязательно)", commentPh: "например, приедем вдвоём, интересует цоколь",
+    name: "Имя", phone: "Телефон", company: "Компания (необязательно)", comment: "Комментарий (необязательно)", commentPh: "например, приедем вдвоём, интересует нижний уровень",
     consent: "Согласен(на) на\u00a0использование моих данных для\u00a0ответа на\u00a0этот запрос.", send: "Отправить запрос на\u00a0просмотр", required: "обязательно",
     errors: { required: "Заполните это поле.", phone: "Укажите корректный номер телефона.", consent: "Нужно согласие, чтобы мы могли ответить.", summary: "Проверьте отмеченные поля:" },
     done: { kicker: "Превью · ничего не\u00a0отправлено", title: "Запрос на\u00a0просмотр", text: "Запрос подготовлен: день и\u00a0час подтвердим лично\u00a0— по\u00a0телефону или e\u2011mail. Это не\u00a0автоматическое подтверждение.", summary: "Детали запроса", again: "Новый запрос" },
   },
   en: {
     intro: "Choose the day and time window that suit you — we confirm the exact time personally.", day: "Preferred day", window: "Preferred time window", windows: { morning: "Morning", afternoon: "Afternoon", other: "Other" },
-    name: "Name", phone: "Phone", company: "Company (optional)", comment: "Comment (optional)", commentPh: "e.g. two of us, interested in the lower ground",
+    name: "Name", phone: "Phone", company: "Company (optional)", comment: "Comment (optional)", commentPh: "e.g. two of us, interested in the lower ground floor",
     consent: "I agree that my data may be used to answer this request.", send: "Send the viewing request", required: "required",
     errors: { required: "Please fill in this field.", phone: "Enter a valid phone number.", consent: "We need your consent to reply.", summary: "Please check the marked fields:" },
     done: { kicker: "Preview · nothing was sent", title: "Viewing request", text: "Your request is ready: we confirm the day and time personally — by phone or e-mail. This is not an automatic confirmation.", summary: "Request details", again: "New request" },

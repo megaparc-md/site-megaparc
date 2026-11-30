@@ -32,9 +32,7 @@ export type TemplateOffer = {
 };
 
 // short like every status line (the hero title already says «operating property»; «ДЕЙСТВУЮЩИЙ ОБЪЕКТ · …» did not fit beside a four-digit figure at 390 px)
-const fullLine: Localized = { ro: "Ocupat 100 %", ru: "Занят на 100 %", en: "100% occupied" };
-// (OWNER «COMMERCIAL DEVELOPMENT REVIEW», 2026-11-23: the Dacia 31 plans never change the status — availability only once confirmed)
-
+const fullLine: Localized = { ro: "Închiriat · 100\u00a0%", ru: "Сдан в\u00a0аренду · 100\u00a0%", en: "Leased · 100%" };
 
 export function templateOffer(x: LeasingExperience, unit: AvailableSpace | null, name: string, locale: SiteLocale): TemplateOffer {
   const slug = x.project as OperatingSlug;

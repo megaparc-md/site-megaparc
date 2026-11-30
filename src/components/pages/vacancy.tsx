@@ -8,6 +8,7 @@ import { relatedVacancies } from "@/content/source";
 import { careersCopy, vacancyCopy } from "@/data/careers-copy";
 import { applyHref, applySubject, categoryLabel, employmentLabel, payOf, sceneOf, shortTitleOf, themeOf, workModeLabel, type ClosedVacancy, type Vacancy } from "@/lib/careers";
 import { privacyCopy, showPrivacy } from "@/lib/candidate-privacy";
+import { applyOpen } from "@/lib/careers-apply";
 import { vacancyJsonLd } from "@/lib/seo";
 import { localePath, type SiteLocale } from "@/lib/site-data";
 
@@ -19,6 +20,8 @@ import { localePath, type SiteLocale } from "@/lib/site-data";
  * bonuses and reimbursements separately) → G how to apply (the HR address, the mail subject, the notes) → H other open vacancies.
  * Every word comes from the vacancy record (src/data/vacancies.json ← WordPress); nothing is hidden behind a toggle.
  * The apply action opens the candidate's own mail with the subject HR expects — the site sends nothing.
+ * The apply action, G and the phone bar render only while applying through the site is open (src/lib/careers-apply.ts, P1-02 / P1-03);
+ * otherwise the page is the description of the role alone.
  */
 export function VacancyPage({ locale, vacancy }: { locale: SiteLocale; vacancy: Vacancy }) {
   const c = vacancyCopy;
@@ -79,11 +82,15 @@ export function VacancyPage({ locale, vacancy }: { locale: SiteLocale; vacancy: 
                   <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
                 ))}
               </dl>
-              <div className="cr-vhero__actions">
-                <a className="r3-btn r3-btn--dark" href={mail}><span>{c.apply[locale]}</span><Icon size={16} /></a>
-                <a className="r3-link r3-link--dark" href="#apply"><span>{c.how[locale]}</span><Icon name="down" size={16} /></a>
-              </div>
-              <PrivacyNote locale={locale} />
+              {applyOpen ? (
+                <>
+                  <div className="cr-vhero__actions">
+                    <a className="r3-btn r3-btn--dark" href={mail}><span>{c.apply[locale]}</span><Icon size={16} /></a>
+                    <a className="r3-link r3-link--dark" href="#apply"><span>{c.how[locale]}</span><Icon name="down" size={16} /></a>
+                  </div>
+                  <PrivacyNote locale={locale} />
+                </>
+              ) : null}
             </aside>
           </div>
         </div>
@@ -181,7 +188,8 @@ export function VacancyPage({ locale, vacancy }: { locale: SiteLocale; vacancy: 
         </div>
       </section>
 
-      {/* G — how to apply */}
+      {/* G — how to apply (only while applying through the site is open) */}
+      {applyOpen ? (
       <section className="r3-sec r3-sec--ivory cr-apply cr-apply--vacancy" id="apply">
         <div className="r3-shell cr-two">
           <div>
@@ -210,6 +218,7 @@ export function VacancyPage({ locale, vacancy }: { locale: SiteLocale; vacancy: 
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* H — other opportunities (open vacancies only) */}
       <section className="r3-sec r3-sec--stone cr-other" id="other">
@@ -233,7 +242,7 @@ export function VacancyPage({ locale, vacancy }: { locale: SiteLocale; vacancy: 
         </div>
       </section>
 
-      <VacancySticky title={shortTitleOf(vacancy, locale)} meta={pay?.line ?? null} label={c.apply[locale]} href={mail} privacy={showPrivacy ? { href: p("/careers/privacy"), label: privacyCopy.short[locale] } : null} />
+      {applyOpen ? <VacancySticky title={shortTitleOf(vacancy, locale)} meta={pay?.line ?? null} label={c.apply[locale]} href={mail} privacy={showPrivacy ? { href: p("/careers/privacy"), label: privacyCopy.short[locale] } : null} /> : null}
     </PageShell>
   );
 }

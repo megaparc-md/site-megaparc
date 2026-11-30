@@ -23,7 +23,7 @@ const copy = {
     statement: "Active reale în etape diferite — cu aceeași abordare de proprietar.",
     lead: "Portofoliul în trei părți: clădiri pentru închiriere, terenuri pentru dezvoltare și proiecte proprii în curs de realizare.",
     open: "Vedeți imobilul", openProject: "Vedeți proiectul", ofLand: "teren", landTotal: "Suprafață confirmată",
-    landNote: "Chișinău — parametrii terenului se verifică.", mapLabel: "Hartă: amplasarea terenului Drochia",
+    landNote: "Chișinău — parametrii terenului se verifică.", mapLabel: "Hartă: zona orientativă a terenului Drochia",
     discuss: "Discutați proiectul", count: { leasing: "clădiri", land: "terenuri", development: "proiecte" },
     closeKicker: "Pasul următor", routes: [["Spații disponibile", "/leasing#available"], ["Investiții și parteneriat", "/partnership"], ["Propuneți un imobil sau un teren", "/offer"], ["Despre MEGAPARC", "/about"]],
   },
@@ -32,7 +32,7 @@ const copy = {
     statement: "Реальные активы на\u00a0разных стадиях\u00a0— и\u00a0единый подход собственника.",
     lead: "Портфель из\u00a0трёх частей: объекты в\u00a0аренде, земля под\u00a0развитие и\u00a0собственные проекты в\u00a0работе.",
     open: "Смотреть объект", openProject: "Смотреть проект", ofLand: "земли", landTotal: "Подтверждённая площадь",
-    landNote: "Кишинэу\u00a0— параметры участка уточняются.", mapLabel: "Карта: расположение участка Drochia",
+    landNote: "Кишинэу\u00a0— параметры участка уточняются.", mapLabel: "Карта: ориентировочный район участка Drochia",
     discuss: "Обсудить проект", count: { leasing: "объекта", land: "участков", development: "проекта" },
     closeKicker: "Следующий шаг", routes: [["Свободные помещения", "/leasing#available"], ["Инвестиции и\u00a0партнёрство", "/partnership"], ["Предложить объект или землю", "/offer"], ["О\u00a0компании", "/about"]],
   },
@@ -41,7 +41,7 @@ const copy = {
     statement: "Real assets at different stages — with one owner's approach.",
     lead: "The portfolio in three parts: buildings for lease, land for development and our own projects in progress.",
     open: "View the property", openProject: "View the project", ofLand: "of land", landTotal: "Confirmed area",
-    landNote: "Chișinău — the plot parameters are under verification.", mapLabel: "Map: location of the Drochia site",
+    landNote: "Chișinău — the plot parameters are under verification.", mapLabel: "Map: approximate area of the Drochia site",
     discuss: "Discuss the project", count: { leasing: "buildings", land: "plots", development: "projects" },
     closeKicker: "Next step", routes: [["Available spaces", "/leasing#available"], ["Investment and partnership", "/partnership"], ["Offer a property or land", "/offer"], ["About MEGAPARC", "/about"]],
   },
@@ -166,7 +166,7 @@ export function ProjectsPage({ locale }: { locale: SiteLocale }) {
           </div>
           {drochia ? (
             <div className="r3-land__map" data-reveal>
-              <SiteMap slug="drochia" name={drochia.name} label={c.mapLabel} />
+              <SiteMap slug="drochia" name={drochia.name} label={c.mapLabel} locale={locale} />
             </div>
           ) : null}
         </div>

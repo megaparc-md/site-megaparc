@@ -2,9 +2,10 @@
 
 import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { StageChip, StatusChip, type Ctx } from "@/components/commercial-desk/cards";
-import { clientTitle, dayLong, dayNumeric, dayRelative, dayShort, minutesLabel, percent, propertyLabel, roleLabel, sourceLabel, stageLabel, staffName, stamp, statusLabel, weekdayLabel, whenOf } from "@/components/commercial-desk/labels";
+import { clientTitle, rolesLabel, dayLong, dayNumeric, dayRelative, dayShort, minutesLabel, percent, propertyLabel, sourceLabel, stageLabel, staffName, stamp, statusLabel, weekdayLabel, whenOf } from "@/components/commercial-desk/labels";
 import { ChatStatusChip } from "@/components/commercial-desk/chat";
-import { addBlock, clock, confirmVisit, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/store";
+import { serverMode } from "@/components/visit-planner/remote";
+import { addBlock, clock, confirmVisit, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
 import { addDays, analytics, fromMinutes, icsCalendar, isHoliday, onTimeOff, slotsForDate, toMinutes, toZoned, weekdayOf, type DealStage, type Interval, type LocalDate, type Staff, type Weekday, type WeekHours } from "@/lib/visits/engine";
 
@@ -357,7 +358,7 @@ export function History({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Head label="История взаимодействий" title={full ? "Полная история действий" : "Журнал"} lead={full ? "Кто принял обращение, ответил, подтвердил, перенёс, отменил, зафиксировал результат, передал клиента — по каждому сотруднику. Журнал только дополняется." : "Действия клиентов и сотрудников по визитам, диалогам и карточкам."}>
-        <select className="cd-select" value={who} onChange={(event) => setWho(event.target.value)} aria-label="Сотрудник"><option value="">Все сотрудники</option>{state.staff.filter((person) => person.role !== "management").map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+        <select className="cd-select" value={who} onChange={(event) => setWho(event.target.value)} aria-label="Сотрудник"><option value="">Все сотрудники</option>{state.staff.filter((person) => !person.roles.every((role) => role === "management")).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
       </Head>
       <div className="cd-tabs" role="tablist">{([["all", "Все"], ["client", "Клиенты"], ["staff", "Сотрудники"]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={only === key} className={only === key ? "is-on" : ""} onClick={() => setOnly(key)}>{label}</button>)}</div>
       <ol className="cd-timeline cd-timeline--wide">
@@ -516,7 +517,7 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <Head label="Расписание" title="Параметры записи" lead="Первоначальные параметры приняты OWNER 27.11. Они хранятся как данные: администратор меняет их здесь, без изменения кода, и календарь клиента сразу следует за ними. Праздники, отпуска и личные часы сотрудников настраиваются отдельно." />
-      {!edit ? <p className="cd-banner">Параметры записи и праздники меняет только администратор. Роль «{roleLabel[actor.role]}» {avail ? "настраивает отпуска, личные часы и блокировки времени" : "видит расписание, но не меняет его"}.</p> : null}
+      {!edit ? <p className="cd-banner">Параметры записи и праздники меняет только администратор. Роль «{rolesLabel(actor.roles)}» {avail ? "настраивает отпуска, личные часы и блокировки времени" : "видит расписание, но не меняет его"}.</p> : null}
       {error ? <p className="cd-error" role="alert">{error}</p> : null}
       <section className="cd-block">
         <h2 className="cd-block__title">Общие параметры</h2>
@@ -556,9 +557,7 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
           {state.staff.map((person) => (
             <li key={person.id}>
               <div className="cd-staff__head">
-                <b>{person.name}</b><span className="cd-muted">{roleLabel[person.role]}</span>
-                <label className="cd-check"><input type="checkbox" checked={person.conducts} disabled={!manage} onChange={(event) => commit(updateStaff(state, person.id, { conducts: event.target.checked, properties: event.target.checked ? ["moscova-20"] : [] }, actor.id, at()))} /><span>показывает объекты</span></label>
-                <label className="cd-check"><input type="checkbox" checked={person.active} disabled={!manage} onChange={(event) => commit(updateStaff(state, person.id, { active: event.target.checked }, actor.id, at()))} /><span>активен</span></label>
+                <b>{person.name}</b><span className="cd-muted">{rolesLabel(person.roles)}{person.conducts ? " · проводит просмотры" : ""}{person.active ? "" : " · доступ отключён"}</span>
               </div>
               {person.conducts ? (
                 <>
@@ -595,14 +594,14 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
           </form>
         ) : null}
       </section>
-      <section className="cd-block">
+      {serverMode ? null : <section className="cd-block">
         <h2 className="cd-block__title">Демонстрация</h2>
         <p className="cd-muted">Все записи кабинета — тестовые и хранятся только в этом браузере.</p>
         <button type="button" className="btn btn--ghost vp-btn" onClick={() => commit(resetState(clock()))}><span>Сбросить тестовые данные</span></button>
-      </section>
+      </section>}
     </>
   );
 }
 
-export type SectionKey = "today" | "chat" | "calendar" | "requests" | "visits" | "clients" | "deals" | "history" | "analytics" | "schedule";
+export type SectionKey = "today" | "chat" | "calendar" | "requests" | "visits" | "clients" | "deals" | "history" | "analytics" | "schedule" | "staff";
 export const sectionCount = (state: DeskState, key: SectionKey) => (key === "chat" ? waitingConversations(state).length : key === "requests" ? state.visits.filter((visit) => visit.status === "requested").length + state.enquiries.filter((item) => !item.handled).length : 0);

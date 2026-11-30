@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { leasingExperienceForSpace, listProjects, listVacancies, publicSpaces } from "@/content/source";
+import { m20TourLive } from "@/data/moscova-20-media";
 import { privacyReady } from "@/lib/candidate-privacy";
 import { siteUrl } from "@/lib/seo";
 import { localePath, locales, type SiteLocale } from "@/lib/site-data";
@@ -24,6 +25,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...publicSpaces.filter((space) => !leasingExperienceForSpace(space.id)).map((space) => `/leasing/${space.id}`),
     // the Moscova 20 Digital Leasing Pack (OWNER toolkit mandate 2026-11-11) — public; its dossier-print source is internal and not listed
     "/leasing/moscova-20/pack",
+    // the Moscova 20 360° tour on a page of its own (R4, 2026-11-26) — while the package is delivered
+    ...(m20TourLive() ? ["/leasing/moscova-20/tour"] : []),
     // the producer calculator v2.1 — public from Release 2 (OWNER «NEXT ACTIONS 14.11» §3)
     "/producer-economics",
     // open vacancies only (OWNER «MEGAPARC CAREERS», 2026-11-25 §10) — a paused or closed vacancy leaves the sitemap with its next build

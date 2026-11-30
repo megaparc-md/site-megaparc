@@ -10,6 +10,8 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  * editions since OWNER «R3.3» §2 (2026-11-10).
  */
 const productionEdition = (process.env.NEXT_PUBLIC_SITE_EDITION ?? "production") === "production";
+// the working mode of the Visit Planner and the Commercial Desk: with the endpoint in the build their code ships; without it, never
+const visitsLive = (process.env.NEXT_PUBLIC_VISITS_ENDPOINT ?? "").trim().length > 0;
 const productionStubs = {
   "@/components/enquiry-form": "./src/editions/production/enquiry-form.tsx",
   "@/components/leasing-experience/viewing-form": "./src/editions/production/viewing-form.tsx",
@@ -20,8 +22,15 @@ const productionStubs = {
   "@/components/leasing-toolkit/precheck-copy": "./src/editions/production/precheck-copy.ts",
   // OWNER R10 §04 (2026-11-13): the CFO-model prototype is OWNER preview only until its methodology is verified
   "@/components/producer-economics": "./src/editions/production/producer-economics.tsx",
-  // OWNER «INTELLIGENT COMMERCIAL ASSISTANT» (2026-11-24): the assistant is an OWNER-preview prototype — production gets an empty stub
-  "@/components/assistant/assistant": "./src/editions/production/assistant.tsx",
+  // OWNER «DROCHIA R3 · DESIGN PRODUCTION RELEASE» (2026-11-24): the land calculator (2.1 or 3.0) never reaches the artifact until the Codex
+  // re-audit of Calculator 3.0 — the public land page shows the consultation block instead
+  "@/components/land-experience/model": "./src/editions/production/land-model.tsx",
+  // OWNER «VISIT PLANNER & COMMERCIAL DESK V1» (stage 1, 2026-11-27): the planner and the employees' cabinet are an OWNER preview on test data —
+  // their code and wording never reach the production artifact (the routes are removed by scripts/package-production.mjs as well)
+  // the demonstration's content never ships in the production edition, with or without the booking server
+  "@/components/visit-planner/seed": "./src/editions/production/visit-seed.ts",
+  "@/components/commercial-desk/demo-band": "./src/editions/production/desk-demo-band.tsx",
+  ...(visitsLive ? {} : { "@/components/visit-planner/planner": "./src/editions/production/visit-planner.tsx", "@/components/commercial-desk/desk": "./src/editions/production/commercial-desk.tsx" }),
 };
 
 const nextConfig: NextConfig = {

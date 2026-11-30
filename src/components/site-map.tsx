@@ -1,13 +1,19 @@
 import type { CSSProperties } from "react";
 import { locationMaps } from "@/data/location-maps";
-import { publicAsset } from "@/lib/site-data";
+import { publicAsset, type SiteLocale } from "@/lib/site-data";
+
+const approximateCopy = {
+  ro: "Zonă orientativă",
+  ru: "Ориентировочный район",
+  en: "Approximate area",
+} as const;
 
 /**
  * The light editorial OSM map (scripts/location-maps.mjs) without the route
  * actions — for places where the location itself is the point: a case-study
  * chapter, a land plot. The full module with directions is LocationSection.
  */
-export function SiteMap({ slug, name, label, className = "" }: { slug: string; name: string; label: string; className?: string }) {
+export function SiteMap({ slug, name, label, locale, className = "" }: { slug: string; name: string; label: string; locale?: SiteLocale; className?: string }) {
   const data = locationMaps[slug];
   if (!data) return null;
   return (
@@ -19,8 +25,9 @@ export function SiteMap({ slug, name, label, className = "" }: { slug: string; n
           {street.text}
         </span>
       ))}
-      <span className="loc__pin" aria-hidden="true" />
-      <span className="loc__name" aria-hidden="true">{name}</span>
+      {data.approximate && locale ? <span className="loc__approx" aria-hidden="true">{approximateCopy[locale]}</span> : null}
+      {!data.approximate ? <span className="loc__pin" aria-hidden="true" /> : null}
+      {!data.approximate ? <span className="loc__name" aria-hidden="true">{name}</span> : null}
       <span className="loc__credit">© OpenStreetMap</span>
     </div>
   );

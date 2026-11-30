@@ -1,0 +1,81 @@
+/*
+ * OPERATING PROPERTY PAGES (OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part A; release B of the OWNER DECISION «FINAL COORDINATION»,
+ * 2026-11-23) — the short page of a let property (Creangă 78, Moscova 9). The existing system only: Manrope, the brand tokens, the lg-*
+ * language, hairlines, 6 px radius. Loaded before brand.css, which stays the last stylesheet.
+ */
+
+/* ================================================================ A · the operating property */
+.op-hero__address { margin: 0; color: var(--lg-text, var(--ink)); font-size: 1.02rem; line-height: 1.35; }
+.op-hero__status { grid-area: auto; }
+/* let: a quiet graphite dot, no breathing — nothing to rush to */
+.op-hero__status.is-full i { background: var(--muted); box-shadow: 0 0 0 4px rgba(18, 18, 18, .08); animation: none; }
+.op-hero__lead { max-width: 34rem; font-weight: 450; color: var(--lg-text, var(--ink)); }
+
+.op-facts { padding-block: clamp(2.4rem, 4vw, 3.6rem); border-top: 1px solid var(--line); }
+.op-facts__list { display: grid; gap: 0; margin: 1.2rem 0 0; }
+.op-fact { display: grid; gap: .35rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.op-fact:last-child { border-bottom: 1px solid var(--line); }
+.op-fact dt { color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+.op-fact dd { display: grid; gap: .3rem; margin: 0; }
+.op-fact dd strong { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.op-fact dd span { color: var(--muted); font-size: .92rem; line-height: 1.4; }
+@media (min-width: 720px) {
+  .op-facts__list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.6rem, 3vw, 3rem); }
+  .op-fact:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid var(--line); }
+}
+@media (min-width: 1100px) {
+  .op-facts__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .op-fact { border-bottom: 1px solid var(--line); }
+}
+
+/* the confirmed future vacancy — one calm band, the date is the figure */
+.op-future { background: var(--paper); }
+.op-future__grid { display: grid; gap: 1.6rem; align-items: end; }
+.op-future__title { margin: .7rem 0 0; font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 300; line-height: 1; letter-spacing: -.04em; }
+.op-future__date { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; margin: 1rem 0 0; }
+.op-future__date span { color: var(--muted); font-size: .76rem; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+.op-future__date strong { font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 700; letter-spacing: -.02em; }
+.op-future__side { display: grid; gap: 1.2rem; justify-items: start; }
+.op-future__text { max-width: 34rem; margin: 0; font-size: 1.02rem; line-height: 1.5; }
+@media (min-width: 900px) { .op-future__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 5rem); } }
+
+.op-gallery__list { display: grid; gap: clamp(1rem, 2vw, 1.6rem); margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.op-gallery__list figure { margin: 0; }
+.op-gallery__photo { --lg-ratio: 16 / 10; border-radius: var(--lg-radius, 6px); }
+.op-gallery__list figcaption { margin-top: .7rem; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+@media (min-width: 900px) {
+  /* one photograph: the frame and its caption side by side — no empty column */
+  .op-gallery__list.is-1 figure { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); column-gap: clamp(1.6rem, 3vw, 3rem); align-items: end; }
+  .op-gallery__list.is-1 figcaption { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--lg-text, var(--ink)); }
+  .op-gallery__list:not(.is-1) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.op-location { background: var(--white); }
+.op-location__grid { display: grid; gap: 1.6rem; }
+.op-location__title { margin: .7rem 0 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 300; line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
+.op-location__text { max-width: 30rem; margin: 1rem 0 0; color: var(--lg-text, var(--ink)); font-size: 1rem; line-height: 1.5; }
+@media (min-width: 1024px) { .op-location__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: clamp(2rem, 5vw, 5rem); align-items: start; } }
+
+.op-free__title { margin: .7rem 0 0; font-size: clamp(1.8rem, 4.2vw, 3rem); font-weight: 300; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.op-free__lead { max-width: 36rem; margin: 1rem 0 0; color: var(--lg-text, var(--ink)); line-height: 1.5; }
+.op-free__list { display: grid; gap: 1rem; margin: 1.6rem 0 0; padding: 0; list-style: none; }
+.op-free__card { display: grid; gap: .45rem; height: 100%; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-radius: var(--lg-radius, 6px); background: var(--white); color: inherit; text-decoration: none; transition: border-color .3s, transform .3s var(--pm-ease, ease); }
+.op-free__card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.op-free__card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.op-free__card strong { font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; }
+.op-free__card > span { color: var(--lg-text, var(--ink)); font-size: .95rem; line-height: 1.4; }
+.op-free__status { display: inline-flex; align-items: center; gap: .5rem; color: var(--muted) !important; font-size: .72rem !important; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+.op-free__status i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--signal); }
+.op-free__see { display: inline-flex; align-items: center; gap: .4rem; margin-top: .5rem; font-weight: 600; }
+.op-free__all { margin: 1.4rem 0 0; }
+@media (min-width: 720px) { .op-free__list { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); } }
+
+.op-contact { background: var(--paper); border-top: 1px solid var(--line); }
+.op-contact__grid { display: grid; gap: 1rem; align-items: baseline; }
+.op-contact__title { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2rem); font-weight: 300; letter-spacing: -.03em; }
+.op-contact__grid p { margin: 0; line-height: 1.5; }
+.op-contact__links { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .6rem !important; }
+.op-contact__links a { color: inherit; font-weight: 600; text-underline-offset: .2em; }
+@media (min-width: 900px) { .op-contact__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+
+.op-future__date.is-open strong { font-weight: 600; color: var(--muted); }

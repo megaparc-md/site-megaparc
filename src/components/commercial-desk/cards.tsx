@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { clientTitle, dayLong, dayRelative, localeLabel, propertyLabel, sourceLabel, stageLabel, stageOrder, staffName, stamp, statusLabel, whenOf } from "@/components/commercial-desk/labels";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
-  addNote, assignVisit, clock, cancelVisit, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, sendOffer, setNextAction, setStage, snapshotOf, transferClient, verifyLink,
+  addNote, assignDuties, assignVisit, clock, dutyLabel, type Duty, cancelVisit, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, sendOffer, setNextAction, setStage, snapshotOf, verifyLink,
   type DemoClient, type DemoEnquiry, type DemoVisit, type DeskState, type Locale,
-} from "@/components/visit-planner/store";
+} from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
 import { addDays, canDo, fromZoned, openDays, slotsForDate, toZoned, type DealStage, type LocalDate, type Permission, type Slot, type Staff, type VisitSource } from "@/lib/visits/engine";
 
@@ -198,12 +198,14 @@ function Responsibility({ state, visit, client }: { state: DeskState; visit: Dem
   const talk = state.conversations.find((item) => item.id === visit.conversationId) ?? null;
   const rows: [string, string][] = [
     ["Обращение принял", talk?.acceptedBy ? `${staffName(state, talk.acceptedBy)}${talk.acceptedAt ? ` · ${stamp(state, talk.acceptedAt)}` : ""}` : who(last(["request"]))],
-    ["Просмотр подтвердил", who(last(["confirm"]))],
+    ["Ведёт чат", talk?.assigneeId ? staffName(state, talk.assigneeId) : "—"],
+    ["Отвечает за клиента", client.ownerId ? staffName(state, client.ownerId) : "—"],
+    ["Просмотр подтвердил", visit.confirmedBy ? `${staffName(state, visit.confirmedBy)}${last(["confirm"]) ? ` · ${stamp(state, (last(["confirm"]) as DeskState["events"][number]).at)}` : ""}` : who(last(["confirm"]))],
     ["Просмотр проводит", staffName(state, visit.staffId)],
     ["Перенёс", who(last(["move"]))],
     ["Отменил / отклонил", who(last(["cancel", "decline"]))],
     ["Результат зафиксировал", who(last(["result", "no_show"]))],
-    ["Отвечает за переговоры", staffName(state, client.ownerId)],
+    ["Ведёт переговоры", client.negotiatorId ? staffName(state, client.negotiatorId) : "—"],
   ];
   return (
     <section className="cd-block">
@@ -262,11 +264,11 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const [moving, setMoving] = useState(false);
   const [target, setTarget] = useState("");
   const [reason, setReason] = useState("");
+  const [duties, setDuties] = useState<Duty[]>(["owner", "negotiator", "chat"]);
   const at = clock;
   const edit = may("client.edit");
   const talks = state.conversations.filter((item) => item.clientId === client.id);
   const twin = client.duplicateOf ? state.clients.find((item) => item.id === client.duplicateOf?.clientId) ?? null : null;
-  const conductors = state.staff.filter((person) => person.conducts && person.active);
   const closed = client.stage === "won" || client.stage === "lost";
 
   return (
@@ -277,8 +279,14 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
         <div><dt>Язык общения</dt><dd>{localeLabel[client.locale]}</dd></div>
         <div><dt>Источник обращения</dt><dd>{sourceLabel[client.source]}</dd></div>
         <div>
-          <dt>Ответственный за переговоры</dt>
-          <dd>{staffName(state, client.ownerId)}{may("client.transfer") && !closed ? <> · <button type="button" className="cd-link" onClick={() => { setMoving(!moving); setTarget(""); }}>{client.ownerId ? "Передать клиента" : "Назначить ответственного"}</button></> : null}</dd>
+          <dt>Ответственность</dt>
+          <dd className="cd-duties">
+            <span>Принял обращение: <b>{talks[0]?.acceptedBy ? staffName(state, talks[0].acceptedBy) : "—"}</b></span>
+            <span>Ведёт чат: <b>{talks.find((talk) => talk.status !== "closed")?.assigneeId ? staffName(state, talks.find((talk) => talk.status !== "closed")?.assigneeId ?? null) : "—"}</b></span>
+            <span>Отвечает за клиента: <b>{client.ownerId ? staffName(state, client.ownerId) : "—"}</b></span>
+            <span>Ведёт переговоры: <b>{client.negotiatorId ? staffName(state, client.negotiatorId) : "—"}</b></span>
+            {may("client.transfer") && !closed ? <button type="button" className="cd-link" onClick={() => { setMoving(!moving); setTarget(""); }}>Назначить или передать</button> : null}
+          </dd>
         </div>
         <div>
           <dt>Этап переговоров</dt>
@@ -306,17 +314,23 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
       ) : null}
 
       {moving ? (
-        <section className="cd-panel" aria-label="Передача клиента">
-          <p className="cd-panel__title">{client.ownerId ? "Передача клиента другому сотруднику" : "Ответственный за клиента"}</p>
+        <section className="cd-panel" aria-label="Назначение ответственных">
+          <p className="cd-panel__title">Назначение и передача ответственности</p>
           <label className="cd-field"><span>Кому</span>
             <select className="cd-select" value={target} onChange={(event) => setTarget(event.target.value)}>
               <option value="" disabled>Выберите сотрудника</option>
-              {conductors.filter((person) => person.id !== client.ownerId).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+              {state.staff.filter((person) => person.active && !person.roles.every((role) => role === "management")).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
             </select>
           </label>
-          <label className="cd-field"><span>Комментарий к передаче <em>только для сотрудников</em></span><textarea rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Например: клиент ведёт переговоры по объекту коллеги" /></label>
-          <p className="cd-muted">История визитов, переписки, комментариев и предложений остаётся в карточке; передача записывается в журнал — от кого, кому и когда. Открытые диалоги клиента переходят новому ответственному.</p>
-          <div className="cd-actions"><button type="button" className="btn vp-btn" disabled={!target} onClick={() => { commit(transferClient(state, client.id, target, reason.trim(), actor.id, at())); setMoving(false); setReason(""); }}><span>{client.ownerId ? "Передать" : "Назначить"}</span></button><button type="button" className="cd-link" onClick={() => setMoving(false)}>Отмена</button></div>
+          <fieldset className="cd-roles cd-roles--inline">
+            <legend>Какие функции</legend>
+            {(["owner", "negotiator", "chat"] as Duty[]).map((duty) => (
+              <label key={duty} className={`cd-role${duties.includes(duty) ? " is-on" : ""}`}><input type="checkbox" checked={duties.includes(duty)} onChange={(event) => setDuties(event.target.checked ? [...duties, duty] : duties.filter((item) => item !== duty))} /><span><b>{dutyLabel[duty]}</b></span></label>
+            ))}
+          </fieldset>
+          <label className="cd-field"><span>Комментарий <em>только для сотрудников</em></span><textarea rows={2} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Например: клиент ведёт переговоры по объекту коллеги" /></label>
+          <p className="cd-muted">Один сотрудник может вести несколько функций. История визитов, переписки, комментариев и предложений остаётся; назначение — строка журнала. Кто проводит просмотр, назначается в карточке визита.</p>
+          <div className="cd-actions"><button type="button" className="btn vp-btn" disabled={!target || !duties.length} onClick={() => { commit(assignDuties(state, client.id, duties, target, reason.trim(), actor.id, at())); setMoving(false); setReason(""); }}><span>Назначить</span></button><button type="button" className="cd-link" onClick={() => setMoving(false)}>Отмена</button></div>
         </section>
       ) : null}
 
@@ -356,7 +370,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
         {visits.length ? (
           <ul className="cd-rows">
             {visits.map((visit) => { const when = whenOf(state, visit); return (
-              <li key={visit.id}><button type="button" className="cd-row" onClick={() => ctx.open({ visit: visit.id })}><span className="cd-row__main">{dayRelative(when.date, today)}, {when.time}</span><span className="cd-row__meta">{visit.ref} · {staffName(state, visit.staffId)}</span><StatusChip status={visit.status} /></button></li>
+              <li key={visit.id}><button type="button" className="cd-row" onClick={() => ctx.open({ visit: visit.id })}><span className="cd-row__main">{dayRelative(when.date, today)}, {when.time}</span><span className="cd-row__meta">{visit.ref} · {staffName(state, visit.staffId)}{visit.result ? ` · ${visit.result}` : ""}</span><StatusChip status={visit.status} /></button></li>
             ); })}
           </ul>
         ) : <p className="cd-muted">Визитов пока нет.</p>}
@@ -366,7 +380,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
       <section className="cd-block">
         <h3 className="cd-block__title">Коммерческие предложения</h3>
         {offers.length ? <ul className="cd-rows">{offers.map((offer) => <li key={offer.id} className="cd-row is-static"><span className="cd-row__main">{offer.title}</span><span className="cd-row__meta">{stamp(state, offer.at)} · {staffName(state, offer.by)} · {offer.note}</span></li>)}</ul> : <p className="cd-muted">Предложения не отправлялись.</p>}
-        {may("offer.send") && !closed ? <button type="button" className="btn btn--ghost vp-btn" onClick={() => commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "Отмечено в кабинете (демо — письмо не отправляется).", actor.id, at()))}><span>Отправить коммерческое предложение</span></button> : null}
+        {may("offer.send") && !closed ? <button type="button" className="btn btn--ghost vp-btn" onClick={() => commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "Отмечено в кабинете; письмо клиенту отсюда не отправляется.", actor.id, at()))}><span>Отправить коммерческое предложение</span></button> : null}
       </section>
 
       {may("deal.close") && !closed ? (

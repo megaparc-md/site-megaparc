@@ -106,6 +106,25 @@ export function CommercialTerms({ breakdown, locale, fallbackHref, id = "commerc
           <p className="ct__sum" aria-hidden="true">{calc.lines.map((line) => euro(line.monthly, locale)).join(" + ")}</p>
         </div>
 
+        {/* OWNER «MOSCOVA 20 LEASE TERM» (2026-11-26): the lease term — its own card: 3–5 years large, the renewal right, and the longer term as a further option */}
+        <article className="ct-lease" aria-labelledby={`${id}-lease`}>
+          <div className="ct-lease__main">
+            <span className="ct-lease__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                <rect x="3.5" y="5" width="17" height="15.5" rx="1.5" />
+                <path d="M3.5 9.5h17M8 3v4M16 3v4M8.2 14.2l2.3 2.3 5-5" />
+              </svg>
+            </span>
+            <h3 className="ct-lease__label" id={`${id}-lease`}>{c.leaseLabel[locale]}</h3>
+            <p className="ct-lease__figure"><strong>{c.leaseFigure[locale]}</strong><span>{c.leaseUnit[locale]}</span></p>
+            <p className="ct-lease__text">{c.leaseRenewal[locale]}</p>
+          </div>
+          <div className="ct-lease__long">
+            <p className="ct-lease__long-figure">{c.leaseLongFigure[locale]}</p>
+            <p className="ct-lease__text">{c.leaseLong[locale]}</p>
+          </div>
+        </article>
+
         {/* OWNER «CORRECTIVE PASS R8» §02 (2026-11-13): the deposit and the expense regime — three cards, wording from the commercial module */}
         <div className="ct__terms" aria-label={c.termsTitle[locale]}>
           <article className="ct-term is-deposit">

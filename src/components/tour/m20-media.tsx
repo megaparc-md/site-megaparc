@@ -1,62 +1,43 @@
 import { EmbedTour } from "@/components/tour/embed-tour";
-import { PromoFilm, type FilmView } from "@/components/tour/promo-film";
+import { FilmPlayer } from "@/components/tour/film-player";
 import { VirtualTour } from "@/components/tour/virtual-tour";
-import { m20Film, m20Tour, mediaPreview, tourPreviewCopy, tourPreviewScenes, tourScenes, type FilmVersion, type TourLevel, type TourScene } from "@/data/moscova-20-media";
-import { Icon } from "@/components/ui";
+import type { LeasingExperience } from "@/data/leasing-experience-model";
+import { m20Film, m20FilmFile, m20Tour, tourScenes, type TourLevel, type TourScene } from "@/data/moscova-20-media";
 import { publicAsset, type SiteLocale } from "@/lib/site-data";
 
 /**
- * MOSCOVA 20 — THE PROMO FILM AND THE 360° TOUR (OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Parts C–D + OWNER CLARIFICATION «Video &
- * Virtual Tour Integration» + OWNER «MOSCOVA 20 MEDIA INTEGRATION · OWNER VISUAL REVIEW», 2026-11-23). Placement decided by the OWNER: the
- * film right after the first screen; the tour in tab 01 «Адрес» of «Адрес — часть бизнес-модели» instead of the drawn aerial (the four other
- * tabs, the map and the analytics unchanged). The public site renders each only when its final material is delivered and approved
- * (src/data/moscova-20-media.ts). The OWNER preview shows the final composition before that: the player frame marked «ожидается финальный
- * файл» and the 360° interface on neutral generated placeholders marked «Демонстрация интерфейса» — never presented as the real film or tour.
+ * MOSCOVA 20 — THE PROMO FILM AND THE 360° TOUR ON THE PUBLIC PAGE (OWNER «MOSCOVA 20 · FINAL MEDIA COMPOSITION», 2026-11-24; earlier
+ * OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Parts C–D and «MOSCOVA 20 MEDIA INTEGRATION»). The film block right after the first screen:
+ * since OWNER «MOSCOVA 20 COMMERCIAL FILM» (2026-11-27) it plays the delivered film — one MP4 for RO / RU / EN in the site's own player
+ * (poster first, the visitor presses play, never sound by itself); the «in preparation» frame of the earlier composition is gone. Tab 01
+ * of «Адрес — часть бизнес-модели» carries the photographer's 360° tour (m20-immersive.tsx) — the helpers below stay for the dataset.
  */
 
-const subtitleLabel: Record<SiteLocale, string> = { ro: "Română", ru: "Русский", en: "English" };
-
-const filmView = (version: FilmVersion, locale: SiteLocale): FilmView => ({
-  landscape: version.landscape.map((s) => ({ src: publicAsset(s.src), type: s.type })),
-  portrait: version.portrait.map((s) => ({ src: publicAsset(s.src), type: s.type })),
-  poster: { landscape: publicAsset(version.poster.landscape), portrait: publicAsset(version.poster.portrait || version.poster.landscape) },
-  subtitles: (Object.entries(version.subtitles) as [SiteLocale, string][]).map(([lang, src]) => ({ src: publicAsset(src), lang, label: subtitleLabel[lang], on: lang === locale && m20Film.subtitlesOnByDefault[locale] })),
-});
-
-export function M20Film({ locale }: { locale: SiteLocale }) {
+export function M20Film({ locale }: { locale: SiteLocale; x?: LeasingExperience }) {
+  // the page language picks the master (RO → RO, RU → RU, EN → RO — OWNER «MOSCOVA 20 · ORIGINAL 4K VIDEO UPGRADE», 2026-11-30)
+  const file = m20FilmFile(locale);
+  // no film → nothing renders: never a placeholder, never a frame that imitates a player
+  if (!file) return null;
   const c = m20Film.copy;
-  const ready = m20Film.ownerApproved && m20Film.status === "DELIVERED";
-  const first = m20Film.byLocale[locale];
-  // the page language's version first; EN (chooser) also offers the other voice-over
-  const order = (m20Film.chooser[locale] ? [first, first === "ro" ? "ru" : "ro"] : [first]) as ("ro" | "ru")[];
-  const versions = ready ? order.flatMap((key) => { const version = m20Film.versions[key]; return version ? [{ key, label: c.languages[key][locale], film: filmView(version, locale) }] : []; }) : [];
-  if (!versions.length && !mediaPreview) return null;
   return (
     <section id="film" className="lg-sec lg-sec--white film-sec" aria-labelledby="film-title">
       <div className="xp-shell">
         <p className="lg-label">{c.kicker[locale]}</p>
         <h2 className="film-sec__title" id="film-title">{c.title[locale]}</h2>
-        {versions.length ? (
-          <PromoFilm versions={versions} chooserLabel={c.language[locale]} title={c.title[locale]} play={c.play[locale]} duration={c.duration[locale]} note={[c.enNote[locale], c.conceptNote[locale]].filter(Boolean).join(" ")} />
-        ) : (
-          /* OWNER preview only: the finished frame of the player until the final file arrives — no film, nothing plays */
-          <div className="film is-pending">
-            <div className="film__poster is-pending" role="img" aria-label={`${c.title[locale]} — ${c.pendingBadge[locale]}`}>
-              <span className="film__badge">{c.pendingBadge[locale]}</span>
-              <span className="film__mark" aria-hidden="true"><i /></span>
-              <span className="film__play is-off" aria-hidden="true"><Icon /> {c.play[locale]}</span>
-              <span className="film__duration">{c.duration[locale]}</span>
-              <span className="film__bar" aria-hidden="true" />
-            </div>
-            {m20Film.chooser[locale] ? (
-              <div className="film__langs" role="group" aria-label={c.language[locale]}>
-                <span className="lg-label">{c.language[locale]}</span>
-                {order.map((key, i) => <span key={key} className={`film__lang${i === 0 ? " is-on" : ""}`}>{c.languages[key][locale]}</span>)}
-              </div>
-            ) : null}
-            <p className="film__note">{c.pendingText[locale]}</p>
-          </div>
-        )}
+        <FilmPlayer
+          src={publicAsset(file.src)}
+          type={file.type}
+          poster={publicAsset(file.poster)}
+          posterSmall={publicAsset(file.posterSmall)}
+          durationSec={file.durationSec}
+          title={c.title[locale]}
+          copy={{
+            play: c.play[locale], pause: c.pause[locale], replay: c.replay[locale], mute: c.mute[locale], unmute: c.unmute[locale],
+            fullscreen: c.fullscreen[locale], exitFullscreen: c.exitFullscreen[locale], seek: c.seek[locale], of: c.of[locale],
+            badge: c.duration[locale], error: c.error[locale], open: c.open[locale],
+          }}
+        />
+        <p className="film__note">{c.conceptNote[locale]}</p>
       </div>
     </section>
   );
@@ -64,43 +45,39 @@ export function M20Film({ locale }: { locale: SiteLocale }) {
 
 const near: Record<SiteLocale, string> = { ro: "Alături", ru: "Рядом", en: "Nearby" };
 
-const sceneView = (scene: TourScene, locale: SiteLocale, asset: (src: string) => string) => ({
+const sceneView = (scene: TourScene, locale: SiteLocale) => ({
   id: scene.id,
   no: scene.no,
   level: scene.level,
   levelLabel: m20Tour.levels[scene.level][locale],
   title: scene.title[locale],
   caption: scene.caption[locale],
-  full: asset(scene.files!.full),
-  medium: asset(scene.files!.medium),
-  poster: scene.files!.poster ? asset(scene.files!.poster) : "",
+  full: publicAsset(scene.files!.full),
+  medium: publicAsset(scene.files!.medium),
+  poster: publicAsset(scene.files!.poster),
   start: scene.start,
   links: scene.links.map((link) => ({ to: link.to, label: link.label[locale], yaw: link.yaw, pitch: link.pitch })),
   info: scene.info.map((item) => ({ key: item.key, label: item.label[locale], text: item.text[locale], yaw: item.yaw, pitch: item.pitch })),
 });
 
+/** the nine viewpoints of the tour, as text (the approved list — the count never changes without the OWNER) */
+export const m20TourPoints = (locale: SiteLocale) => m20Tour.scenes.map((scene) => ({ no: scene.no, title: scene.title[locale] }));
+
 /**
- * The tour for tab 01 «Адрес» of the location explorer: the nine delivered and approved panoramas in our own viewer, or a ready-made hosted
- * tour (`m20Tour.embed`), or — on the OWNER preview only — the interface demonstration. null on the public site until one of the first two
- * exists (the aerial stays there).
+ * The running tour for tab 01: the nine delivered and approved panoramas in our own viewer, or a ready-made hosted tour. null until one of
+ * them exists — tab 01 then shows the «in preparation» composition (location-motion.tsx).
  */
 export function m20TourNode(locale: SiteLocale) {
   const c = m20Tour.copy;
-  const list = m20Tour.scenes.map((scene) => ({ no: scene.no, title: scene.title[locale] }));
-  const real = tourScenes();
-  const demo = real.length ? [] : tourPreviewScenes();
-  const scenes = real.length ? real : demo;
-  const levels = (Object.keys(m20Tour.levels) as TourLevel[]).map((key) => ({ key, label: m20Tour.levels[key][locale] }));
+  const list = m20TourPoints(locale);
+  const scenes = tourScenes();
   if (scenes.length) {
-    const view = scenes.map((scene) => sceneView(scene, locale, (src) => (src.startsWith("placeholder:") ? src : publicAsset(src))));
-    const copy = {
-      kicker: c.kicker[locale], start: (demo.length ? tourPreviewCopy.start : c.start)[locale], scenes: c.scenes[locale], fullscreen: c.fullscreen[locale], plans: c.plans[locale], hint: c.hint[locale], loading: c.loading[locale], noGl: c.noGl[locale], near: near[locale], prev: c.prev[locale], next: c.next[locale], levels,
-      ...(demo.length ? { banner: tourPreviewCopy.banner[locale], placeholder: tourPreviewCopy.placeholder[locale] } : {}),
-    };
-    return { scenes: view.length, demo: demo.length > 0, caption: c.kicker[locale], node: <VirtualTour scenes={view} plansHref="#plans" copy={copy} />, list };
+    const levels = (Object.keys(m20Tour.levels) as TourLevel[]).map((key) => ({ key, label: m20Tour.levels[key][locale] }));
+    const view = scenes.map((scene) => sceneView(scene, locale));
+    return { node: <VirtualTour scenes={view} plansHref="#plans" copy={{ kicker: c.kicker[locale], start: c.start[locale], scenes: c.scenes[locale], fullscreen: c.fullscreen[locale], plans: c.plans[locale], hint: c.hint[locale], loading: c.loading[locale], noGl: c.noGl[locale], near: near[locale], prev: c.prev[locale], next: c.next[locale], levels }} />, list };
   }
   if (m20Tour.ownerApproved && m20Tour.embed) {
-    return { scenes: m20Tour.scenes.length, demo: false, caption: c.kicker[locale], node: <EmbedTour url={m20Tour.embed.url} title={c.kicker[locale]} open={tourPreviewCopy.embed[locale]} caption={m20Tour.scenes[0].caption[locale]} />, list };
+    return { node: <EmbedTour url={m20Tour.embed.url} title={c.kicker[locale]} open={c.start[locale]} caption={m20Tour.scenes[0].caption[locale]} />, list };
   }
   return null;
 }

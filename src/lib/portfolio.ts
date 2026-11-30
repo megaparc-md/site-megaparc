@@ -48,7 +48,6 @@ export const leasingProjects = (): ProjectEntry[] => leasingSlugs.map((slug) => 
  * area and timing are «on request» until the OWNER confirms them.
  */
 export const leasingOnRequest: Partial<Record<string, Localized>> = {
-  // OWNER «COMMERCIAL DEVELOPMENT REVIEW» (2026-11-23): no availability is claimed until a responsible employee confirms it — «area and timing on request»
   "dacia-31": { ro: "Se închiriază · suprafața și termenele — la cerere", ru: "Сдаётся в\u00a0аренду · площадь и\u00a0сроки\u00a0— по\u00a0запросу", en: "For lease · area and timing on request" },
 };
 
@@ -58,6 +57,9 @@ export const waitlistHref = (locale: SiteLocale, slug: string) => `${localePath(
 export const viewingPropertyHref = (locale: SiteLocale, slug: string) => `${localePath(locale, "/contact")}?subject=lease&property=${slug}#occupier`;
 
 export const hasPublishedOffer = (slug: string) => spacesFor(slug).length > 0;
+
+/** OWNER CORRECTION — MOSCOVA 9 (2026-11-23): a fully let building that takes no lease requests — no waiting list, no lease CTA, no form. */
+export const leaseRequestsClosed: ReadonlySet<string> = new Set(["moscova-9"]);
 
 /** B · LAND FOR DEVELOPMENT — OWNER order; areas only where OWNER-confirmed (landRecords). */
 export type LandItem = { slug: string; name: Localized; place: Localized | null; area: Localized | null; page: string | null };

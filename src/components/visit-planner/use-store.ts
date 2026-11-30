@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { deskStore, serverMode } from "@/components/visit-planner/remote";
 import { loadState, onStateChange, saveState, type DeskState } from "@/components/visit-planner/store";
 
 /**
@@ -22,13 +23,20 @@ function readState(): DeskState | null {
   return cachedState;
 }
 
-/** the demonstration record of this browser; null while the page is still server HTML */
+/** the record of the cabinet: the server's working set in the working mode, the browser's demonstration otherwise; null while the page is still server HTML */
 export function useDeskState(): DeskState | null {
-  return useSyncExternalStore(onStateChange, readState, () => null);
+  return useSyncExternalStore(serverMode ? deskStore.subscribe : onStateChange, serverMode ? () => deskStore.get().state : readState, () => null);
+}
+
+/** the session, the error and the pending actions of the working mode */
+export function useDeskRemote() {
+  return useSyncExternalStore(deskStore.subscribe, deskStore.get, deskStore.get);
 }
 
 /** write a new record: storage first, then every open view is told */
 export function commit(next: DeskState) {
+  // the working mode: the optimistic state on the screen — the action itself was sent by actions.ts
+  if (serverMode) return deskStore.optimistic(next);
   cachedState = next;
   cachedRaw = JSON.stringify(next);
   saveState(next);

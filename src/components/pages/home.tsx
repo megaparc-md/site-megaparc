@@ -8,7 +8,7 @@ import { ArtImage } from "@/components/primitives";
 import { Figure, NB, R3Label, R3Link, ValueSequence, projectState, r3Href, viewableNow } from "@/components/r3";
 import { Icon } from "@/components/ui";
 import { getProject, spaceArea, spacesFor } from "@/content/source";
-import { itemHref, leasingOnRequest, leasingProjects, portfolioCategories, portfolioCounts, waitlistHref, waitlistLabel } from "@/lib/portfolio";
+import { itemHref, leaseRequestsClosed, leasingOnRequest, leasingProjects, portfolioCategories, portfolioCounts, waitlistHref, waitlistLabel } from "@/lib/portfolio";
 import { company, contactLinks, portfolioFigures } from "@/data/demo-content";
 import { businessStatement, positioning } from "@/lib/business";
 import { noPrice } from "@/lib/leasing";
@@ -325,7 +325,7 @@ export function HomePage({ locale }: { locale: SiteLocale }) {
             {offersFull.length ? (
               <p className="r4-lease__full" data-reveal>
                 {offersFull.map(({ project, state }, i) => (
-                  <span key={project.slug}>{i ? " · " : ""}{project.name} — {state.text} · <Link href={waitlistHref(locale, project.slug)}>{waitlistLabel[locale]}</Link></span>
+                  <span key={project.slug}>{i ? " · " : ""}{project.name} — {state.text}{leaseRequestsClosed.has(project.slug) ? null : <> · <Link href={waitlistHref(locale, project.slug)}>{waitlistLabel[locale]}</Link></>}</span>
                 ))}
               </p>
             ) : null}

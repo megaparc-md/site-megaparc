@@ -121,13 +121,19 @@ export type ScheduleConfig = {
   maxPerEmployeePerDay: number;
 };
 
-export type StaffRole = "administrator" | "manager" | "operator" | "management";
+/**
+ * The roles of the Commercial Desk (OWNER «COMMERCIAL DESK V2 · EMPLOYEE MANAGEMENT», 2026-11-30): Administrator · Commercial Manager ·
+ * Chat Operator · Property Specialist · Management (read only). ONE PERSON MAY HOLD SEVERAL ROLES — their rights are the union.
+ */
+export type StaffRole = "administrator" | "manager" | "operator" | "specialist" | "management";
+export const STAFF_ROLES: readonly StaffRole[] = ["administrator", "manager", "operator", "specialist", "management"];
 
 export type Staff = {
   id: string;
   /** what the visitor and the cabinet show — a role label, never a private name in the demonstration */
   name: string;
-  role: StaffRole;
+  /** one person, several roles — never empty for an active employee */
+  roles: StaffRole[];
   /** shows properties to visitors (an operator or the management does not) */
   conducts: boolean;
   active: boolean;
@@ -333,13 +339,13 @@ export type Permission =
   | "visit.read" | "visit.create" | "visit.confirm" | "visit.reschedule" | "visit.cancel" | "visit.assign" | "visit.result"
   | "client.read" | "client.edit" | "client.merge" | "client.erase" | "note.write" | "offer.send" | "deal.close"
   | "schedule.edit" | "availability.edit" | "staff.manage" | "analytics.read" | "analytics.export" | "audit.read"
-  | "chat.read" | "chat.reply" | "chat.assign" | "client.transfer";
+  | "chat.read" | "chat.reply" | "chat.assign" | "client.transfer" | "staff.read" | "availability.own";
 
 const ALL: Permission[] = [
   "visit.read", "visit.create", "visit.confirm", "visit.reschedule", "visit.cancel", "visit.assign", "visit.result",
   "client.read", "client.edit", "client.merge", "client.erase", "note.write", "offer.send", "deal.close",
   "schedule.edit", "availability.edit", "staff.manage", "analytics.read", "analytics.export", "audit.read",
-  "chat.read", "chat.reply", "chat.assign", "client.transfer",
+  "chat.read", "chat.reply", "chat.assign", "client.transfer", "staff.read", "availability.own",
 ];
 
 /**
@@ -351,11 +357,18 @@ const ALL: Permission[] = [
 export const PERMISSIONS: Record<StaffRole, Permission[]> = {
   administrator: ALL,
   manager: ALL.filter((p) => !["staff.manage", "client.erase", "audit.read", "schedule.edit"].includes(p)),
+  // the chat operator answers and registers: dialogues, a visit for a client, the client's card — never a confirmation or an assignment
   operator: ["visit.read", "visit.create", "visit.reschedule", "visit.cancel", "client.read", "client.edit", "note.write", "chat.read", "chat.reply"],
-  management: ["visit.read", "client.read", "chat.read", "analytics.read", "analytics.export", "audit.read"],
+  // the property specialist shows the property: sees the visits and the clients, records the result, keeps their own availability
+  specialist: ["visit.read", "visit.reschedule", "visit.result", "client.read", "note.write", "chat.read", "availability.own"],
+  management: ["visit.read", "client.read", "chat.read", "staff.read", "analytics.read", "analytics.export", "audit.read"],
 };
 
-export const can = (role: StaffRole, permission: Permission) => PERMISSIONS[role].includes(permission);
+/** the rights of a person are the union of the rights of their roles (a single role may be passed too) */
+export const can = (roles: StaffRole | readonly StaffRole[], permission: Permission) => (typeof roles === "string" ? [roles] : roles).some((role) => PERMISSIONS[role]?.includes(permission));
+
+/** every right a set of roles gives — for the cabinet's «rights» table */
+export const permissionsOf = (roles: readonly StaffRole[]): Permission[] => ALL.filter((permission) => can(roles, permission));
 
 /* ------------------------------------------------------------------ */
 /* One client, many channels                                            */

@@ -13,14 +13,14 @@ export const offerR41 = {
   kicker: { ro: "Ofertă comercială · închiriere", ru: "Коммерческое предложение · аренда", en: "Commercial leasing proposal" },
   /** the PDF's own title (the tab of a PDF viewer) = the document name on every button of the site and the Pack (commercialCopy.offerTitle) */
   title: { ro: "Moscova 20 — Ofertă comercială", ru: "Moscova\u00a020\u00a0— Коммерческое предложение", en: "Moscova 20 — Commercial Leasing Proposal" },
-  coverLevels: { ro: `Parter + demisol`, ru: `1‑й этаж + цоколь`, en: "Ground floor + lower ground" },
+  coverLevels: { ro: `Parter + nivel inferior`, ru: `Первый этаж + нижний уровень`, en: "Ground floor + lower ground floor" },
   captions: {
-    space: { ro: "Parter · vitrina spre bulevard", ru: `1‑й этаж · витрина на${N}бульвар`, en: "Ground floor · the boulevard shopfront" },
-    tech: { ro: "Demisol · trasee de ventilație, unitate split, calorifere", ru: "Цоколь · воздуховоды, сплит‑система, радиаторы", en: "Lower ground · ventilation ducts, a split unit, radiators" },
-    formats: { ro: "Parter · sala deschisă", ru: "1‑й этаж · открытый зал", en: "Ground floor · the open hall" },
-    final: { ro: "Demisol · sala cu stâlpi", ru: "Цоколь · зал с\u00a0колоннами", en: "Lower ground · the hall with columns" },
+    space: { ro: "Parter · vitrina spre bulevard", ru: `Первый этаж · витрина на${N}бульвар`, en: "Ground floor · the boulevard shopfront" },
+    tech: { ro: "Nivel inferior · trasee de ventilație, unitate split, calorifere", ru: "Нижний уровень · воздуховоды, сплит‑система, радиаторы", en: "Lower ground floor · ventilation ducts, a split unit, radiators" },
+    formats: { ro: "Parter · sala deschisă", ru: "Первый этаж · открытый зал", en: "Ground floor · the open hall" },
+    final: { ro: "Nivel inferior · sala cu stâlpi", ru: "Нижний уровень · зал с\u00a0колоннами", en: "Lower ground floor · the hall with columns" },
   },
-  conditionsTitle: { ro: "Garanție, cheltuieli,\nindexare.", ru: "Депозит, расходы,\nиндексация.", en: "Deposit, expenses,\nindexation." },
+  conditionsTitle: { ro: "Durată, garanție,\ncheltuieli, indexare.", ru: "Срок, депозит,\nрасходы, индексация.", en: "Term, deposit,\nexpenses, indexation." },
   /** the next step on the terms page — the individual offer goes to the confirmed e-mail (OWNER «PDF R5 ADDENDUM» §5) */
   individualLead: {
     ro: "Pentru formatul și suprafața dumneavoastră pregătim o ofertă individuală.",

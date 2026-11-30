@@ -1,4 +1,4 @@
-import type { ScheduleConfig, Staff } from "@/lib/visits/engine";
+import type { ScheduleConfig } from "@/lib/visits/engine";
 import { VISIT_TZ } from "@/lib/visits/engine";
 
 /**
@@ -14,8 +14,16 @@ import { VISIT_TZ } from "@/lib/visits/engine";
  */
 const edition = process.env.NEXT_PUBLIC_SITE_EDITION ?? "production";
 
-/** the planner is offered to visitors — preview edition only in stage 1 */
-export const visitPlannerOpen = edition !== "production";
+/**
+ * The planner is offered to visitors: in the OWNER preview (its demonstration, or the test server when the build names one), and in
+ * the production edition ONLY when the build carries NEXT_PUBLIC_VISITS_ENDPOINT — then it books on the server. A production build
+ * without the endpoint shows exactly what it showed before (the direct contacts).
+ */
+export const visitsEndpoint = (process.env.NEXT_PUBLIC_VISITS_ENDPOINT ?? "").trim();
+export const visitPlannerOpen = edition !== "production" || visitsEndpoint.length > 0;
+
+/** where the cabinet lives in the production edition (a noindex path of www.megaparc.md; desk.megaparc.md is not activated) */
+export const deskProductionRoute = "/desk";
 
 /**
  * The properties a viewing can be planned for. Stage 1: Moscova 20. A property joins by adding its slug here — its name, address,
@@ -72,14 +80,3 @@ export const proposedSchedule: ScheduleConfig = {
   maxPerEmployeePerDay: 0,
 };
 
-/**
- * DEMONSTRATION STAFF — roles, never people: no employee name, telephone or account is published or invented. The real roster
- * (who shows which property, who confirms requests) is an OWNER input.
- */
-export const demoStaff: Staff[] = [
-  { id: "s-admin", name: "Администратор · демо", role: "administrator", conducts: false, active: true, properties: [], timeOff: [] },
-  { id: "s-m1", name: "Менеджер по аренде · демо 1", role: "manager", conducts: true, active: true, properties: ["moscova-20"], timeOff: [] },
-  { id: "s-m2", name: "Менеджер по аренде · демо 2", role: "manager", conducts: true, active: true, properties: ["moscova-20"], timeOff: [] },
-  { id: "s-op", name: "Оператор · демо", role: "operator", conducts: false, active: true, properties: [], timeOff: [] },
-  { id: "s-mgmt", name: "Руководство · демо", role: "management", conducts: false, active: true, properties: [], timeOff: [] },
-];

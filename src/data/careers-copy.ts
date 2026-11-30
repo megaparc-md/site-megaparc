@@ -43,6 +43,8 @@ export const careersCopy = {
       "Выберите направление или откройте вакансию. Чтобы откликнуться, достаточно одного письма.",
       "Choose an area or open a role. Applying takes a single e-mail.",
     ),
+    /** the same lead while applying through the site is closed (src/lib/careers-apply.ts): its first sentence only */
+    textInfo: L("Alege o direcție sau deschide un post.", "Выберите направление или откройте вакансию.", "Choose an area or open a role."),
     all: L("Toate", "Все", "All"),
     filter: L("Direcție profesională", "Профессиональное направление", "Professional area"),
     more: L("Vezi postul", "Смотреть вакансию", "View role"),

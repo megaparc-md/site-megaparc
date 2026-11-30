@@ -10,6 +10,7 @@ import { formatArea, type ProjectEntry } from "@/content/source";
 import { company, contactLinks } from "@/data/demo-content";
 import { T } from "@/data/leasing-experience-model";
 import type { DueStatus, LandOpportunity } from "@/data/land-model";
+import { locationMaps } from "@/data/location-maps";
 import { eCadastruPortal } from "@/data/property-trust";
 import { googleDirectionsUrl, googleMapsUrl } from "@/lib/assets";
 import { localePath, type Localized, type SiteLocale, numberLocale } from "@/lib/site-data";
@@ -58,6 +59,7 @@ const c = {
   p7: T("07 · Acces și amplasare", "07 · Доступ и расположение", "07 · Access and location"),
   near: T("Aproape · raza de 300 m", "Рядом · радиус 300 м", "Close · 300 m radius"),
   town: T("Orașul · raza de 1 km", "Город · радиус 1 км", "The town · 1 km radius"),
+  approximateArea: T("Zonă orientativă · context stradal", "Ориентировочный район · улицы", "Approximate area · street context"),
   route: T("Planificați traseul", "Построить маршрут", "Get directions"),
   openMap: T("Deschideți în Google Maps", "Открыть в Google Maps", "Open in Google Maps"),
   p8: T("08 · Cadastru și planul terenului", "08 · Кадастр и план участка", "08 · Cadastre and site plan"),
@@ -119,7 +121,8 @@ export function LandOpportunityPage({ locale, project, land }: { locale: SiteLoc
   const p = (path: string) => localePath(locale, path);
   const ha = (m2: number) => `${(m2 / 10000).toLocaleString(numberLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 3 })}${locale === "ru" ? " га" : " ha"}`;
   const m2 = formatArea(land.area, locale);
-  const map = project.development?.map ?? null;
+  const approximateLocation = locationMaps[land.maps.site]?.approximate === true;
+  const map = approximateLocation ? null : project.development?.map ?? null;
   // the confirmed public mailbox only (no subject parameters — qa-static accepts the OWNER-confirmed contact links as they are)
   const packHref = contactLinks.email;
   const discussHref = `${p("/contact")}?subject=partnership&property=${land.slug}`;
@@ -299,7 +302,7 @@ export function LandOpportunityPage({ locale, project, land }: { locale: SiteLoc
             )}
             {land.maps.region ? (
               <figure className="ld-loc__map" data-reveal>
-                <figcaption className="ld-loc__cap">{c.town[locale]}</figcaption>
+                <figcaption className="ld-loc__cap">{approximateLocation ? c.approximateArea[locale] : c.town[locale]}</figcaption>
                 <LocationMap locale={locale} mapKey={land.maps.region} name={land.name} place={land.place[locale]} />
               </figure>
             ) : null}

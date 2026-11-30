@@ -10,6 +10,7 @@ import { landAssetFor, moduleVisible } from "@/data/land/registry";
 import { m20Commercial } from "@/data/moscova-20-commercial";
 import { itemHref, landPortfolio, leasingProjects, portfolioCategories } from "@/lib/portfolio";
 import { isProductionEdition, localePath, type SiteLocale } from "@/lib/site-data";
+import { showSitePrivacy, sitePrivacyPath } from "@/lib/site-privacy";
 
 /**
  * MEGAPARC COMMERCIAL ASSISTANT — the server half (OWNER «INTELLIGENT COMMERCIAL ASSISTANT», 2026-11-24).
@@ -80,6 +81,9 @@ export function assistantData(locale: SiteLocale): AssistantData {
     },
     m20Offer: m20Commercial.offer.published ? m20Commercial.offer.file[locale] : null,
     planner: plannerSlugs.length ? { slugs: plannerSlugs, label: visitCopy[locale].entry.cta } : null,
+    // the same rule as the planner's link and the package step: never a link to a page the edition does not ship (computed here, on
+    // the server — the policy's text never reaches the window's bundle)
+    privacyPage: showSitePrivacy ? sitePrivacyPath(locale) : null,
   };
 }
 

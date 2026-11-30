@@ -46,7 +46,7 @@ export function MediaStage({ locale, map, slots, preview }: { locale: SiteLocale
  * generated CONCEPT visual, always captioned as such — never the site, never an approved project); «model this scenario» loads its
  * labelled demonstration example into the calculator. The architect's own visual (`visual`) is shown when it exists.
  */
-export function ScenarioSelector({ locale, scenarios, preview, conceptCaption }: { locale: SiteLocale; scenarios: DevelopmentScenario[]; preview: boolean; conceptCaption?: string }) {
+export function ScenarioSelector({ locale, scenarios, preview, conceptCaption, calculator = true, discussLabel }: { locale: SiteLocale; scenarios: DevelopmentScenario[]; preview: boolean; conceptCaption?: string; /** false on the public site while the calculator is withdrawn: the action leads to the consultation block */ calculator?: boolean; discussLabel?: string }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const s = scenarios[active];
@@ -84,7 +84,11 @@ export function ScenarioSelector({ locale, scenarios, preview, conceptCaption }:
             <div className="is-extra is-risk"><dt>{c.risks[locale]}</dt><dd>{list(s.risks)}</dd></div>
           </dl>
           <button type="button" className="lx-scen__more" aria-expanded={open} aria-controls="lx-scen-grid" onClick={() => setOpen(!open)}><span>{(open ? c.scenLess : c.scenMore)[locale]}</span><Icon name="down" size={14} /></button>
-          <button type="button" className="lx-btn lx-btn--light r3x-scen__calc" onClick={() => window.dispatchEvent(new CustomEvent("lx:scenario", { detail: { preset: s.preset } }))}><span>{c.calcThis[locale]}</span><Icon size={16} /></button>
+          {calculator ? (
+            <button type="button" className="lx-btn lx-btn--light r3x-scen__calc" onClick={() => window.dispatchEvent(new CustomEvent("lx:scenario", { detail: { preset: s.preset } }))}><span>{c.calcThis[locale]}</span><Icon size={16} /></button>
+          ) : (
+            <a className="lx-btn lx-btn--light r3x-scen__calc" href="#model"><span>{discussLabel}</span><Icon size={16} /></a>
+          )}
         </div>
       </div>
     </div>

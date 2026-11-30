@@ -9,8 +9,6 @@ import type { TemplateOffer } from "@/components/leasing-experience/offer";
 import { EconomicsGlyph, ownerPreview, ui } from "@/components/leasing-experience/parts";
 import { PhotoScene } from "@/components/leasing-experience/photo-scene";
 import { TransitBrief, TransportMap } from "@/components/leasing-experience/transport-map";
-import { m20TourNode } from "@/components/tour/m20-media";
-import { m20TourTab } from "@/components/tour/m20-immersive";
 import { LocationMap } from "@/components/location-section";
 import { Icon } from "@/components/ui";
 import type { ProjectEntry } from "@/content/source";
@@ -18,6 +16,8 @@ import { T, publishable, type LeasingExperience } from "@/data/leasing-experienc
 import { moscova20Catchment, type CatchmentCategory } from "@/data/moscova-20-catchment";
 import { locationTraffic, toolVisible, trafficVisible, type LocationTraffic } from "@/data/tenant-intelligence";
 import { googleDirectionsUrl, googleMapsUrl } from "@/lib/assets";
+import { m20TourNode, m20TourPoints } from "@/components/tour/m20-media";
+import { m20Tour, m20TourLive } from "@/data/moscova-20-media";
 import type { Localized, SiteLocale } from "@/lib/site-data";
 
 /**
@@ -205,38 +205,24 @@ function DayRhythm({ traffic, locale, narrow = false }: { traffic: LocationTraff
 
 /** OWNER «LOCATION VISUAL INTELLIGENCE R4» §01: the aerial with the architectural annotation (variant B — OWNER decision 2026-11-12) */
 const aerialLegend: Record<SiteLocale, string> = { ro: "Ce este marcat pe fotografie", ru: "Что отмечено на\u00a0фотографии", en: "What is marked on the photograph" };
-function AddressAerial({ x, name, locale, marked, tourLink = null }: { x: LeasingExperience; name: string; locale: SiteLocale; marked: boolean; tourLink?: { href: string; label: string } | null }) {
+function AddressAerial({ x, name, locale, marked, tourPending = false }: { x: LeasingExperience; name: string; locale: SiteLocale; marked: boolean; tourPending?: boolean }) {
   const v = x.motion.visibility;
   if (!v) return null;
   const marks = marked ? v.marks.filter((mark) => publishable(mark.evidence)) : [];
   if (!marks.length) {
     return (
-      <figure className="lg-vis">
+      <figure className={`lg-vis${tourPending ? " is-tour-pending" : ""}`}>
         <PhotoScene photo={x.photos[v.photo]} locale={locale} sizes="(min-width: 1024px) 64vw, 100vw" drawing={null} labels={[]} />
-        {/* OWNER «MOSCOVA 20 IMMERSIVE EXPERIENCE R1» (2026-11-26): the tour is delivered — the 360° mark on the clean frame is the way into the visit */}
-        {tourLink ? <a className="m20-tour-mark is-link" href={tourLink.href}><b>360°</b><span>{tourLink.label}</span></a> : null}
+        {/* the 360° mark of the coming tour on the clean frame — a label, not a control (nothing is clickable until the tour exists) */}
+        {tourPending ? <span className="m20-tour-mark"><b>360°</b><span>{m20Tour.copy.preparing[locale]}</span></span> : null}
         <figcaption className="lg-stage__caption">{x.photos[v.photo].alt[locale]}</figcaption>
       </figure>
     );
   }
-  // the OWNER preview still shows the annotated aerial (visibility study on) — the 360° mark sits on it the same way
-  return tourLink ? (
-    <div className="lg-vis" style={{ position: "relative" }}>
-      <AerialAnnotation photo={x.photos[v.photo]} marks={marks} name={name} caption={v.caption[locale]} locale={locale} />
-      <a className="m20-tour-mark is-link" href={tourLink.href}><b>360°</b><span>{tourLink.label}</span></a>
-    </div>
-  ) : (
-    <AerialAnnotation photo={x.photos[v.photo]} marks={marks} name={name} caption={v.caption[locale]} locale={locale} />
-  );
+  return <AerialAnnotation photo={x.photos[v.photo]} marks={marks} name={name} caption={v.caption[locale]} locale={locale} />;
 }
 
 /* ------------------------------------------------------------ scene */
-
-const tourWord: Record<SiteLocale, { text: string }> = {
-  ro: { text: "De la vederea de sus a cartierului — la clădire, intrare, ambele niveluri, depozitare și rampa de descărcare." },
-  ru: { text: "От вида на район с высоты — к зданию, входу, обоим уровням, складским зонам и разгрузочной рампе." },
-  en: { text: "From the district seen from above — to the building, the entrance, both levels, the storage and the unloading ramp." },
-};
 
 export function LocationMotion({ x, offer, project, locale, decision }: { x: LeasingExperience; offer: TemplateOffer; project: ProjectEntry; locale: SiteLocale; /** the decision zone is shown (property-template decisionOn) */ decision: boolean }) {
   const m = x.motion;
@@ -244,21 +230,29 @@ export function LocationMotion({ x, offer, project, locale, decision }: { x: Lea
   const traffic = locationTraffic[x.project];
   const modelOn = trafficVisible(traffic, ownerPreview) && toolVisible(`${x.project}.location-model`, ownerPreview);
   const mapOn = toolVisible(`${x.project}.catchment-map`, ownerPreview);
-  const marksOn = toolVisible(`${x.project}.visibility-study`, ownerPreview);
+  // OWNER «MOSCOVA 20 · VISUAL CORRECTION» (2026-11-24): tab 01 «Адрес — как виден объект» shows the clean original aerial frame — no
+  // contour of the premises, no lines, numbers or veil (the 360° tour takes this place once delivered); tabs 02–05 unchanged
+  const marksOn = false;
+  // OWNER «MOSCOVA 20 · FINAL MEDIA COMPOSITION» (2026-11-24): the running tour once delivered (the nine panoramas or a hosted tour); until
+  // then the «in preparation» composition — the same clean frame with the 360° mark, the nine viewpoints listed as text
+  const tour = x.project === "moscova-20" ? m20TourNode(locale) : null;
+  // OWNER «MOSCOVA 20 R2» (2026-11-26): the photographer's package is delivered and lives in its own section (#tour) above — the explorer has no
+  // card «Адрес / Как виден объект» then (it repeated the visit: the aerial, the nine viewpoints, a second launch); it opens on «Окружение» and
+  // the remaining cards are numbered 01–04
+  const tourSection = x.project === "moscova-20" && !tour && Boolean(m20TourLive());
+  const tourPending = x.project === "moscova-20" && !tour && !tourSection && Boolean(v);
+  const tourPoints = tour || tourPending ? (
+    <div className="m20-tour-points">
+      <p className="lg-label">{m20Tour.copy.pointsTitle[locale]}</p>
+      <ol className="lg-air__legend">{m20TourPoints(locale).map((item) => <li key={item.no}><b>{Number(item.no)}</b><span>{item.title}</span></li>)}</ol>
+    </div>
+  ) : null;
   // OWNER «LOCATION VISUAL INTELLIGENCE R4» §02–§03: the transport map with the verified stops — OWNER preview until the visual approval
   const transit = m.transit && toolVisible(`${x.project}.transport-map`, ownerPreview) ? m.transit : null;
   // OWNER addendum «RÎȘCANI DEVELOPMENT RESEARCH»: the district-growth layer — a map of its own, OWNER preview until the facts are reviewed
   const growth = m.growth && toolVisible(`${x.project}.district-growth`, ownerPreview) ? m.growth : null;
   const economicsOn = decision;
   const map = project.asset?.map ?? null;
-  // OWNER «MOSCOVA 20 MEDIA INTEGRATION» + clarification (2026-11-23): only tab 01 «Адрес — как виден объект» changes — the nine-point 360°
-  // tour replaces the drawn aerial (public site: once delivered and approved; OWNER preview: the interface demonstration); the four other tabs,
-  // the map, the layers and the analytics stay as they are (src/data/moscova-20-media.ts)
-  // OWNER «MOSCOVA 20 IMMERSIVE EXPERIENCE R1» (2026-11-26): the photographer's package is delivered and lives in its own section (#tour) —
-  // tab 01 keeps the aerial frame, its 360° mark leads into the visit and the nine real scenes are listed; the earlier interface demonstration
-  // of a tour in this tab (OWNER preview only) gives way to the real one
-  const tourTab = x.project === "moscova-20" ? m20TourTab(x.project, locale) : null;
-  const tour = x.project === "moscova-20" && !tourTab ? m20TourNode(locale) : null;
 
   const figures =
     modelOn && traffic
@@ -320,13 +314,15 @@ export function LocationMotion({ x, offer, project, locale, decision }: { x: Lea
       </div>
     ) : null;
 
-  const options: ExplorerOption[] = [
+  const addressOption: ExplorerOption =
     // no aerial photograph (Moscova 9 · Dacia 31 · Creangă 78): the address card shows the OSM location map and the address line
     tour
-      ? { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: "tour", detail: <><p className="lg-explorer__text">{tourWord[locale].text}</p><ol className="lg-air__legend">{tour.list.map((item) => <li key={item.no}><b>{Number(item.no)}</b><span>{item.title}</span></li>)}</ol>{routeLinks}</> }
-      : tourTab
-        ? { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: "aerial", detail: <><p className="lg-explorer__text">{tourTab.text}</p><div className="m20-tour-points"><ol className="lg-air__legend">{tourTab.points.map((item) => <li key={item.no}><b>{Number(item.no)}</b><span>{item.title}</span></li>)}</ol></div><p className="lg-motion__links"><a className="pm-link" href={tourTab.href}><span>{tourTab.label}</span><Icon /></a></p>{routeLinks}</> }
-      : { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: v ? "aerial" : "map", detail: <>{v && marksOn ? <AerialLegend marks={v.marks.filter((mark) => publishable(mark.evidence))} locale={locale} label={aerialLegend[locale]} /> : null}<p className="lg-explorer__text">{v ? (marksOn ? v.caption[locale] : x.photos[v.photo].alt[locale]) : m.addressText?.[locale] ?? ""}</p>{routeLinks}</> },
+      ? { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: "tour", detail: <><p className="lg-explorer__text">{m20Tour.copy.pointsText[locale]}</p>{tourPoints}{routeLinks}</> }
+      : tourPending
+        ? { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: "aerial", detail: <><p className="lg-explorer__text"><strong>{m20Tour.copy.preparing[locale]}.</strong> {m20Tour.copy.pointsText[locale]}</p>{tourPoints}{routeLinks}</> }
+        : { key: "address", label: copy.option.address[locale], title: m.visibilityTab[locale], visual: v ? "aerial" : "map", detail: <>{v && marksOn ? <AerialLegend marks={v.marks.filter((mark) => publishable(mark.evidence))} locale={locale} label={aerialLegend[locale]} /> : null}<p className="lg-explorer__text">{v ? (marksOn ? v.caption[locale] : x.photos[v.photo].alt[locale]) : m.addressText?.[locale] ?? ""}</p>{routeLinks}</> };
+  const options: ExplorerOption[] = [
+    ...(tourSection ? [] : [addressOption]),
     {
       key: "around",
       label: m.mapTab[locale],
@@ -350,11 +346,11 @@ export function LocationMotion({ x, offer, project, locale, decision }: { x: Lea
     ...(rhythmView && traffic
       ? [{ key: "rhythm", label: copy.option.rhythm[locale], title: `${copy.figure.peak.label[locale]} ${traffic.peakPeriod ?? ""}`.trim(), visual: "rhythm", detail: <>{traffic.trafficStatus === "MODELLED" ? null : <p className="lg-model__caption">{traffic.source}</p>}<p className="lg-model__note">{m.rhythmNote?.[locale] ?? ""}</p></> }]
       : []),
-    // appended last so the approved numbering 01–04 does not move
+    // appended last
     ...(growth ? [{ key: "growth", label: growth.tab[locale], title: growth.title[locale], visual: "growth", detail: <GrowthBrief copy={growth} locale={locale} /> }] : []),
   ];
   const visuals = [
-    ...(tour ? [{ key: "tour", node: tour.node }] : v ? [{ key: "aerial", node: <AddressAerial x={x} name={project.name} locale={locale} marked={marksOn} tourLink={tourTab ? { href: tourTab.href, label: tourTab.label } : null} /> }] : []),
+    ...(tour ? [{ key: "tour", node: tour.node }] : v && !tourSection ? [{ key: "aerial", node: <AddressAerial x={x} name={project.name} locale={locale} marked={marksOn} tourPending={tourPending} /> }] : []),
     { key: "map", node: mapView },
     ...(transit ? [{ key: "transit", node: <TransportMap copy={transit} name={project.name} locale={locale} /> }] : []),
     ...(rhythmView ? [{ key: "rhythm", node: rhythmView }] : []),

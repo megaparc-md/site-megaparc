@@ -1,0 +1,63 @@
+/* ==================================================================
+   MEGAPARC · DOCUMENT SYSTEM 2026 — shared base of the internal print
+   sources (commercial proposal, corporate profile, technical sheet,
+   templates). Brand Guidelines 2026 v1.0.1: Megaparc Red #CB0102 as the
+   accent only (rules, indices, the active element); Dark #222222 and
+   Graphite #545454 for text and dark surfaces; Silver / Light Grey for
+   lines and panels; White pages. Manrope for text (body >= 10 pt,
+   labels and captions >= 8,5 pt — OWNER readability rule), League
+   Spartan for titles. Red is never text on a dark surface (contrast).
+   ================================================================== */
+.db { --red: #cb0102; --dark: #222222; --graphite: #545454; --silver: #c2c7c5; --light: #d9d9d9; --white: #ffffff; --tint: rgba(217, 217, 217, .38);
+  --ink: #222222; --text: #222222; --muted: #545454; --line: rgba(34, 34, 34, .16); --line-dark: rgba(255, 255, 255, .2);
+  --display: "League Spartan", "Manrope", Arial, sans-serif; --sans: "Manrope", Arial, "Helvetica Neue", sans-serif;
+  margin: 0 auto; color: var(--text); font-family: var(--sans); font-size: 10pt; line-height: 1.5;
+  font-variant-ligatures: no-common-ligatures; font-kerning: normal; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html:has(.db), html:has(.db) body { margin: 0; padding: 0; background: #b9b9b9; }
+.db :where(*) { box-sizing: border-box; }
+.db :where(p, h1, h2, h3, h4, ul, ol, dl, dd, dt, figure, blockquote) { margin: 0; padding: 0; }
+.db :where(ul, ol) { list-style: none; }
+.db :where(a) { color: inherit; text-decoration: none; }
+.db .t-accent { font-weight: inherit; }
+.db-page { position: relative; overflow: hidden; background: var(--white); break-after: page; page-break-after: always; }
+.db-page:last-child { break-after: auto; page-break-after: auto; }
+@media screen { .db-page { margin: 0 auto 6mm; box-shadow: 0 2mm 8mm rgba(0, 0, 0, .18); } }
+
+/* the approved logo: the vector master at a set width, height from its own proportion */
+.db-logo { display: block; height: auto; }
+/* no business-card art in a document (OWNER CORRECTION 2026-11-23): dark surfaces are flat var(--dark) */
+
+/* legend with the red index */
+.db-kicker { display: flex; align-items: center; gap: 2.4mm; color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .14em; line-height: 1.2; text-transform: uppercase; }
+.db-kicker b { display: inline-flex; align-items: center; gap: 2.4mm; color: var(--red); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.db-kicker b::after { content: ""; width: 7mm; height: .35mm; background: currentColor; }
+.db-kicker.is-dark { color: rgba(255, 255, 255, .78); }
+.db-kicker.is-dark b { color: #fff; }
+.db-kicker.is-dark b::after { background: var(--red); height: .5mm; }
+
+/* titles — League Spartan, Dark on light, White on dark; the brand's red is kept for rules and indices */
+.db-title { color: var(--ink); font-family: var(--display); font-weight: 700; line-height: 1; letter-spacing: -.012em; text-wrap: balance; }
+.db-title > span { display: block; }
+.db-title.is-dark { color: #fff; }
+.db-lead { color: var(--text); font-size: 11pt; line-height: 1.5; text-wrap: pretty; }
+.db-body { font-size: 10pt; line-height: 1.5; text-wrap: pretty; }
+.db-label { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .12em; line-height: 1.35; text-transform: uppercase; }
+.db-caption { color: var(--muted); font-size: 8.5pt; line-height: 1.45; text-wrap: pretty; }
+.db-rule { display: block; width: 14mm; height: .6mm; background: var(--red); }
+/* a paragraph with the brand book's red vertical rule */
+.db-ruled { padding-left: 4mm; border-left: .5mm solid var(--red); }
+
+/* large figures — Manrope Light, lining; the unit set apart, never touching the figure */
+.db-num { display: flex; align-items: flex-start; gap: 1.4mm; color: var(--ink); white-space: nowrap; }
+.db-num strong { font-weight: 300; line-height: .86; letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.db-num span { padding-top: .5mm; font-weight: 600; line-height: 1; letter-spacing: 0; }
+
+/* photographs: object-fit cover inside their frame, a quiet label on a white plate */
+.db-img { position: absolute; overflow: hidden; background: var(--light); }
+.db-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.db-img__cap { position: absolute; left: 6mm; bottom: 6mm; max-width: 80%; padding: 1.4mm 2.4mm 1.5mm; background: #fff; color: var(--ink); font-size: 8.5pt; font-weight: 600; letter-spacing: .01em; line-height: 1.3; }
+
+/* League Spartan has no Cyrillic: in the Russian editions every display element is set in Manrope Bold — never a title that mixes
+   two families («Moscova 20» in League Spartan beside Manrope Cyrillic). RO / EN keep League Spartan (the brand book's display font). */
+.db:lang(ru) { --display: var(--sans); }
+.db:lang(ru) .db-title { letter-spacing: -.022em; }

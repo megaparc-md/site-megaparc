@@ -1,0 +1,93 @@
+/* ==================================================================
+   MOSCOVA 20 · TECHNICAL SHEET B1 — A4 landscape (on doc-brand.css +
+   offer-brand.css: the same page, footer and red bottom rule). The
+   title sheet of the technical materials; the passport as quiet
+   specification rows (term · value · note), never a dashboard; the
+   official plans with an architectural title block.
+   ================================================================== */
+/* ---------- 01 · the title sheet */
+.ts-cover__top { position: absolute; left: var(--m); right: var(--m); top: 15mm; display: flex; justify-content: space-between; align-items: flex-start; }
+.ts-cover__kicker { display: grid; justify-items: end; gap: 1.6mm; color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .14em; line-height: 1.2; text-transform: uppercase; text-align: right; }
+.ts-cover__kicker span:first-child { color: var(--ink); font-weight: 700; }
+.ts-cover__main { position: absolute; left: var(--m); top: 52mm; width: 150mm; }
+.ts-cover__name { font-size: 46pt; line-height: .95; }
+.ts-cover__title { margin-top: 3mm; color: var(--ink); font-size: 20pt; font-weight: 300; line-height: 1.2; }
+.ts-cover__title span { display: block; }
+.ts-cover__rule { margin: 6mm 0 4mm; }
+.ts-ident { display: grid; }
+.ts-ident > div { display: grid; grid-template-columns: 40mm 1fr; gap: 4mm; padding: 2.2mm 0; border-top: .3mm solid var(--line); }
+.ts-ident dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; line-height: 1.35; text-transform: uppercase; }
+.ts-ident dd { color: var(--ink); font-size: 9.5pt; line-height: 1.4; }
+.ts-cover__side { position: absolute; left: 186mm; right: var(--m); top: 52mm; }
+.ts-cover__label { padding-bottom: 2.4mm; border-bottom: .3mm solid var(--ink); }
+.ts-register li { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; padding: 2.6mm 0; border-bottom: .3mm solid var(--line); }
+.ts-register b { color: var(--red); font-size: 10pt; font-weight: 700; }
+.ts-register h3 { color: var(--ink); font-size: 10pt; font-weight: 700; line-height: 1.3; }
+.ts-register p { margin-top: .6mm; color: var(--muted); font-size: 8.5pt; line-height: 1.4; }
+.ts-register .is-this h3::after { content: ""; display: inline-block; width: 1.5mm; height: 1.5mm; margin-left: 1.6mm; border-radius: 50%; background: var(--red); vertical-align: .18em; }
+.ts-cover__q { margin-top: 6mm; padding: 4mm 4.4mm; background: var(--tint); }
+.ts-cover__q p { font-size: 9pt; line-height: 1.45; }
+.ts-cover__q p + p { margin-top: 1.2mm; }
+.ts-cover__q a { color: var(--ink); font-weight: 700; }
+
+/* ---------- 02 · the passport */
+.ts-pass__head { position: absolute; left: var(--m); top: 17mm; width: 100mm; }
+.ts-facts { position: absolute; left: 128mm; right: var(--m); top: 18mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4.4mm 6mm; }
+.ts-facts > div { padding-top: 2.6mm; border-top: .3mm solid var(--ink); }
+.ts-facts dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.ts-facts dd { display: grid; gap: 1mm; margin-top: 1.4mm; }
+.ts-facts__num { display: flex; align-items: flex-start; gap: 1mm; color: var(--ink); font-size: 22pt; font-weight: 300; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+.ts-facts__num i { padding-top: .4mm; font-size: 9pt; font-style: normal; font-weight: 600; letter-spacing: 0; }
+.ts-facts dd > span:last-child { color: var(--muted); font-size: 8.5pt; line-height: 1.35; }
+.ts-sides { position: absolute; left: var(--m); width: 96mm; top: 74mm; }
+.ts-sides__row { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 2.4mm; padding-top: 11mm; }
+.ts-sides__core { position: absolute; left: 0; right: 0; top: 0; padding: 2mm 3mm; background: var(--dark); color: #fff; font-size: 8.5pt; font-weight: 700; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+.ts-side { padding: 2.6mm 3mm; border: .3mm solid var(--line); }
+.ts-side b { display: block; color: var(--ink); font-size: 9.5pt; font-weight: 700; }
+.ts-side ul { display: grid; gap: .8mm; margin-top: 1.4mm; }
+.ts-side li { padding-left: .98em; text-indent: -.98em; color: var(--text); font-size: 8.5pt; line-height: 1.35; }
+.ts-side li::before { content: "— "; color: var(--red); }
+.ts-sides > .db-caption { margin-top: 1.6mm; }
+.ts-pass__eng { position: absolute; left: 128mm; right: var(--m); top: 82mm; }
+
+/* specification groups: term · value · note */
+.ts-group + .ts-group { margin-top: 5mm; }
+.ts-group__title { padding-bottom: 2mm; border-bottom: .3mm solid var(--ink); }
+.ts-group dl > div { display: grid; grid-template-columns: 34mm 1fr; gap: 3mm; padding: 1.8mm 0; border-bottom: .3mm solid var(--line); }
+.ts-group dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; line-height: 1.35; }
+.ts-group dd { display: grid; gap: .6mm; font-size: 9pt; line-height: 1.38; }
+.ts-group dd b { color: var(--ink); font-weight: 700; }
+.ts-group dd span { color: var(--muted); font-size: 8.5pt; }
+.ts-group__note { margin-top: 1.6mm; }
+
+/* ---------- 03 · the specification */
+.ts-spec__head { position: absolute; left: var(--m); top: 17mm; }
+.ts-spec__cols { position: absolute; left: var(--m); right: var(--m); top: 27mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7mm; }
+.ts-check { position: absolute; left: var(--m); right: var(--m); top: 115mm; display: grid; grid-template-columns: 62mm 1fr; column-gap: 7mm; row-gap: 1.6mm; padding: 4mm 4.4mm; background: var(--tint); }
+.ts-check .db-label { grid-column: 1; }
+.ts-check__lead { grid-column: 1; grid-row: 2 / span 2; color: var(--text); font-size: 9pt; line-height: 1.45; }
+.ts-check ul { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1mm 6mm; }
+.ts-check li { padding-left: 3.2mm; text-indent: -3.2mm; color: var(--ink); font-size: 9pt; line-height: 1.35; }
+.ts-check li::before { content: ""; display: inline-block; width: 1.4mm; height: 1.4mm; margin-right: 1.8mm; vertical-align: middle; background: var(--red); }
+.ts-check__capex { grid-column: 2; color: var(--muted); font-size: 8.5pt; line-height: 1.4; }
+.ts-principle { position: absolute; left: var(--m); right: var(--m); top: 176mm; padding-left: 4mm; border-left: .7mm solid var(--red); color: var(--ink); font-size: 10pt; font-weight: 700; }
+
+/* ---------- 04 · 05 · plans with the title block */
+.ts-plan__drawing { position: absolute; left: 10mm; top: 10mm; width: 196mm; bottom: 18mm; display: grid; place-items: center; background: #fff; }
+.ts-plan__drawing img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.ts-block { position: absolute; left: 214mm; right: 14mm; top: 14mm; bottom: 18mm; display: flex; flex-direction: column; padding-left: 5mm; border-left: .3mm solid var(--ink); }
+.ts-block__title { margin-top: 3mm; font-size: 22pt; }
+.ts-block__rows { display: grid; margin: 4mm 0 4mm; }
+.ts-block__rows > div { display: grid; gap: .6mm; padding: 1.8mm 0; border-top: .3mm solid var(--line); }
+.ts-block__rows dt { color: var(--muted); font-size: 8.5pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.ts-block__rows dd { color: var(--ink); font-size: 9pt; line-height: 1.4; }
+.ts-block__pdf { margin-top: auto; }
+.ts-block__pdf a { color: var(--red); font-weight: 700; }
+
+/* ---------- 04 · the infrastructure cards */
+.ts-ready__head { position: absolute; left: var(--m); top: 17mm; }
+.ts-cards { position: absolute; left: var(--m); right: var(--m); top: 27mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm 6mm; }
+.ts-cards li { display: grid; align-content: start; gap: 1.2mm; padding-top: 2.6mm; border-top: .3mm solid var(--ink); }
+.ts-cards b { color: var(--ink); font-size: 11pt; font-weight: 700; line-height: 1.25; }
+.ts-cards__lead { color: var(--ink); font-size: 9pt; font-weight: 600; line-height: 1.35; }
+.ts-cards li > span:last-child { color: var(--text); font-size: 8.5pt; line-height: 1.4; }

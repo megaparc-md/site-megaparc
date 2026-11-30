@@ -52,6 +52,9 @@ export type AssistantData = {
   /** the Visit Planner (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1): the properties a date and time can be chosen for, and the
    *  label of that action — absent where the planner is not offered (the production edition) */
   planner?: { slugs: string[]; label: string } | null;
+  /** the site's privacy policy page of the language, linked under the contact fields — only where the page ships (lib/site-privacy:
+   *  production once the lawyer approved it with no placeholder left, the OWNER preview always); null: the short notice stands alone */
+  privacyPage: string | null;
 };
 
 /* ------------------------------------------------------------------ */

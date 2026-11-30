@@ -45,3 +45,17 @@ export const offerCopy = {
     },
   },
 } satisfies Record<string, Localized | Record<string, Localized>>;
+
+// page 2 of the proposal (OWNER «MOSCOVA 20 · COMMERCIAL PROPOSAL CORRECTION», 2026-11-24): the clean original aerial frame — a photo key of
+// the dataset and its framing; a new aerial shoot replaces the key (and the print derivative offer/brand/img/<id>.jpg) without design work.
+// tourQr: the QR of the 360° tour (an SVG under public/, generated like scripts/moscova-20-qr.mjs) — null until the tour is published
+export const offerAddress = {
+  photo: "context",
+  position: "48% 50%",
+  // published 2026-11-26: the tour on the site's own page of the language (/leasing/moscova-20/tour/) — one QR per language (scripts/moscova-20-tour-qr.mjs)
+  tourQr: {
+    svg: { ro: "/assets/leasing/moscova-20/tour/moscova-20-tour-qr.svg", ru: "/assets/leasing/moscova-20/tour/moscova-20-tour-qr-ru.svg", en: "/assets/leasing/moscova-20/tour/moscova-20-tour-qr-en.svg" },
+    url: { ro: "https://www.megaparc.md/leasing/moscova-20/tour/", ru: "https://www.megaparc.md/ru/leasing/moscova-20/tour/", en: "https://www.megaparc.md/en/leasing/moscova-20/tour/" },
+  } as { svg: Record<"ro" | "ru" | "en", string>; url: Record<"ro" | "ru" | "en", string> } | null,
+  tourCaption: { ro: "Tur virtual 360°", ru: "Виртуальный тур\u00a0360°", en: "360° virtual tour" },
+};

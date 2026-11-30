@@ -97,8 +97,15 @@
 .vp-lang__item + .vp-lang__item { border-left: 1px solid var(--vp-line-strong); }
 .vp-lang__item input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .vp-lang__item.is-on { background: var(--vp-ink); color: #fff; }
-.vp-consent { display: flex; align-items: flex-start; gap: .75rem; margin: 1.4rem 0 0; font-size: .875rem; line-height: 1.45; color: var(--vp-graphite); cursor: pointer; }
-.vp-consent input { flex: none; width: 1.25rem; height: 1.25rem; margin: .1rem 0 0; accent-color: var(--vp-ink); }
+/* the contacts of the chat, shown back masked (OWNER «FINAL CUSTOMER CONTACT REQUIREMENTS») — the same quiet scale as the fields */
+.vp-known { padding: .9rem 1.1rem; border: 1px solid var(--vp-line-strong); font-size: .875rem; line-height: 1.45; color: var(--vp-graphite); }
+.vp-known p { margin: 0; }
+.vp-known .vp-known__value { margin-top: .35rem; color: var(--vp-ink); overflow-wrap: anywhere; }
+/* the short privacy notice above the send button — plain text, nothing to tick (RM 30.11); the link opens the policy in a new tab */
+.vp-notice { margin: 1.4rem 0 0; max-width: 46rem; font-size: .8125rem; line-height: 1.55; color: var(--vp-graphite); }
+.vp-notice a { color: var(--vp-ink); font-weight: 600; text-decoration: underline; text-underline-offset: .3em; text-decoration-color: var(--vp-line-strong); }
+.vp-notice a:hover { text-decoration-color: var(--vp-ink); }
+.vp-notice a:focus-visible { outline: 2px solid var(--vp-ink); outline-offset: 2px; }
 .vp-submit { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; }
 .vp-submit .vp-note { margin: 0; flex: 1 1 16rem; }
 .vp .btn.vp-btn, .cd .btn.vp-btn { min-height: 3.25rem; padding: 0 1.6rem; cursor: pointer; font-family: inherit; }
@@ -109,6 +116,11 @@
 .vp-errors p { margin: 0 0 .35rem; font-weight: 700; color: var(--vp-ink); }
 .vp-errors ul { margin: 0; padding-left: 1.1rem; }
 .vp-errors a { color: #a80102; text-decoration: underline; text-underline-offset: .2em; }
+.vp-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.vp-challenge:empty { display: none; }
+.vp-challenge { margin: 0 0 1rem; }
+.vp-contact { margin: 1rem 0 0; }
+.vp-errors .direct-contact, .vp-errors > div { margin-top: .75rem; }
 .vp-moving { margin: 0 0 1.25rem; padding: .9rem 1.1rem; background: #fff; border-left: 2px solid var(--vp-red); font-size: .9375rem; color: var(--vp-ink); }
 .vp-wait { display: grid; gap: 1rem; }
 .vp-wait span { display: block; height: 7rem; background: linear-gradient(90deg, #efefef, #f7f7f7, #efefef); background-size: 200% 100%; animation: vp-wait 1.4s linear infinite; }

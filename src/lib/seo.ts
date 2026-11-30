@@ -3,7 +3,9 @@ import { getClosedVacancy, getProject, getSpace, getVacancy, leasingExperienceFo
 import { vacancyCopy } from "@/data/careers-copy";
 import type { Vacancy } from "@/lib/careers";
 import { privacyCopy, privacyReady } from "@/lib/candidate-privacy";
+import { sitePrivacyCopy, sitePrivacyReady } from "@/lib/site-privacy";
 import { creangaProfile, demoContentPresent } from "@/data/demo-content";
+import { m20TourLive } from "@/data/moscova-20-media";
 import { brand, isPreviewBuild, localePath, locales, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
@@ -96,7 +98,8 @@ export const pageSeo = {
     },
   },
   careers: {
-    title: { ro: "Cariere la MEGAPARC — posturi vacante în Chișinău", ru: "Работа в MEGAPARC — открытые вакансии в Кишинэу", en: "Careers at MEGAPARC — open positions in Chișinău" },
+    // OWNER «CLOSE THREE P1» P1-01 (2026-11-26): no city in the Careers metadata until HR confirms the place of work
+    title: { ro: "Cariere la MEGAPARC — posturi vacante", ru: "Работа в MEGAPARC — открытые вакансии", en: "Careers at MEGAPARC — open positions" },
     description: {
       ro: "Posturi vacante la MEGAPARC: management, construcții și inginerie, dezvoltare comercială, juridic, exploatare. Responsabilități, cerințe, remunerare și modul de aplicare.",
       ru: "Открытые вакансии MEGAPARC: управление, строительство и инженерия, коммерческое развитие, право, эксплуатация. Задачи, требования, оплата и порядок отклика.",
@@ -190,12 +193,19 @@ export function packMetadata(locale: SiteLocale): Metadata {
   const copy: PageCopy = {
     title: { ro: "Moscova 20 · 625,7 m² pe bulevardul Moscova · Leasing Pack · MEGAPARC", ru: "Moscova\u00a020 · 625,7\u00a0м² на\u00a0бульваре Москова · Leasing Pack · MEGAPARC", en: "Moscova 20 · 625.7 m² on Moscova Boulevard · Leasing Pack · MEGAPARC" },
     description: {
-      ro: "Spațiu comercial în Chișinău, parter + demisol: oferta comercială, planurile oficiale, datele tehnice și cererea de vizionare.",
-      ru: "Коммерческое помещение в\u00a0Кишинэу, 1\u2011й этаж + цоколь: коммерческое предложение, официальные планы, технические данные и\u00a0запрос на\u00a0просмотр.",
-      en: "A commercial space in Chișinău, ground + lower ground: the commercial leasing proposal, the official plans, the technical data and a viewing request.",
+      ro: "Spațiu comercial în Chișinău, parter + nivel inferior: oferta comercială, planurile oficiale, datele tehnice și cererea de vizionare.",
+      ru: "Коммерческое помещение в\u00a0Кишинэу, первый этаж + нижний уровень: коммерческое предложение, официальные планы, технические данные и\u00a0запрос на\u00a0просмотр.",
+      en: "A commercial space in Chișinău, ground + lower ground floor: the commercial leasing proposal, the official plans, the technical data and a viewing request.",
     },
   };
   return buildMetadata(locale, "/leasing/moscova-20/pack", copy, { image: m20ShareImage(locale) });
+}
+
+/** The Moscova 20 tour on a page of its own (OWNER «MEGAPARC 360° SIGNATURE EXPERIENCE R4», 2026-11-26): public, the share card of the property. */
+export function tourMetadata(locale: SiteLocale): Metadata {
+  const live = m20TourLive();
+  const copy: PageCopy = { title: live ? live.copy.pageTitle : { ro: "Moscova 20", ru: "Moscova 20", en: "Moscova 20" }, description: live ? live.copy.pageDescription : { ro: "", ru: "", en: "" } };
+  return buildMetadata(locale, "/leasing/moscova-20/tour", copy, { image: m20ShareImage(locale), noindex: !live });
 }
 
 /** The A4 print source of the PDF dossier — internal: noindex, removed from the production artifact. */
@@ -228,6 +238,11 @@ export function spaceMetadata(locale: SiteLocale, id: string): Metadata {
 /* ------------------------------------------------------------------ */
 
 /** The candidate privacy notice (Codex P1-02): indexable once approved; the OWNER-preview draft is noindex. */
+/** The site's privacy policy (RM, 30.11): the title is exactly the policy's name (the chat window and the planner link it by it); noindex until approved */
+export function sitePrivacyMetadata(locale: SiteLocale): Metadata {
+  return buildMetadata(locale, "/privacy", { title: sitePrivacyCopy.title, description: sitePrivacyCopy.description }, { noindex: !sitePrivacyReady });
+}
+
 export function candidatePrivacyMetadata(locale: SiteLocale): Metadata {
   const title = Object.fromEntries(locales.map((l) => [l, `${privacyCopy.title[l]} · MEGAPARC`])) as Localized;
   return buildMetadata(locale, "/careers/privacy", { title, description: privacyCopy.lead }, { noindex: !privacyReady });

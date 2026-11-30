@@ -44,6 +44,12 @@ const fmtHeight = (m: number, locale: SiteLocale) => `${m.toLocaleString(numberL
 
 const copy = {
   views: { ro: "Niveluri", ru: "Уровни", en: "Levels" },
+  // OWNER «MOSCOVA 20 MOBILE EXPERIENCE R5» §8 (2026-11-30): the sheet's own controls on phones and tablets
+  zoomIn: { ro: "Măriți planul", ru: "Увеличить план", en: "Zoom in" },
+  zoomOut: { ro: "Micșorați planul", ru: "Уменьшить план", en: "Zoom out" },
+  zoomGroup: { ro: "Scara planului", ru: "Масштаб плана", en: "Plan scale" },
+  planFullscreen: { ro: "Planul pe tot ecranul", ru: "План во весь экран", en: "Plan in full screen" },
+  planExit: { ro: "Ieșiți din ecranul complet", ru: "Выйти из полноэкранного режима", en: "Exit full screen" },
   total: { ro: "totală", ru: "общая", en: "total" },
   commercial: { ro: "comercială", ru: "коммерческая", en: "commercial" },
   commercialTotal: { ro: "Suprafață comercială", ru: "Коммерческая площадь", en: "Commercial area" },
@@ -76,7 +82,7 @@ function Drawing({ x, level, locale }: { x: LeasingExperience; level: PlanLevel;
         <span className="lg-drawing__mark">{level.label[locale]} · {markOf(level.mark, locale)}</span>
       </figcaption>
       {/* phones pan the sheet; it opens on the premises (ground: the hall under the service wing; lower: the hall) */}
-      <SheetPan start={level.key === "ground" ? 0.55 : 0.5} label={photo.alt[locale]}>
+      <SheetPan start={level.key === "ground" ? 0.55 : 0.5} label={photo.alt[locale]} zoom={{ in: copy.zoomIn[locale], out: copy.zoomOut[locale], group: copy.zoomGroup[locale], fullscreen: copy.planFullscreen[locale], exit: copy.planExit[locale] }}>
         <LgPhoto photo={photo} locale={locale} ratio={`${photo.width} / ${photo.height}`} sizes={sizesOf(level.key)} className="lg-drawing__img" />
       </SheetPan>
       <p className="lg-drawing__foot">
@@ -170,7 +176,7 @@ export function PlansScene({ x, offer, locale }: { x: LeasingExperience; offer: 
   };
 
   const req = !levels.length ? p.onRequest ?? null : null;
-  const reg = x.catalog ? null : registeredData[x.project] ?? null;
+  const reg = registeredData[x.project] ?? null;
   const regFigure = reg ? splitArea(formatArea(reg.area, locale)) : null;
   const requestTab = req
     ? {

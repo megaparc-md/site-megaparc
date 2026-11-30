@@ -2,6 +2,19 @@
 
 Public review source only. Private governance/source documents, briefs, QA reports and internal scripts are not mirrored here.
 
+## Unified commercial-tools Preview (30.11.2026, Release Manager)
+
+Source repository: megaparc-md/megaparc-web
+Source: `integration/assistant-site-b-2026-11-30` @ 5a149840 (code a8054e64) = the production source b750ddde (live megaparc-site fd64f750) + the
+commercial assistant window with the contact step and the erase fix + the Visit Planner + the Commercial Desk at /desk/ + the site
+privacy policy page (/privacy/, /ru/privacy/, /en/privacy/ — draft for the OWNER and the lawyer, placeholders visible, noindex).
+Server: Preview Worker `megaparc-assistant` on `integration/assistant-server-a2-2026-11-30` @ fb2dc4a4 (code 0d36bc46; TEST DATA, the existing bot
+and group «MEGAPARC Commercial»; Turnstile off on the Preview). The tree mirrors 5a149840's src, public and build configuration
+exactly; earlier preview-only work (Dacia 31 plan navigator, Development Calculator 3.0, …) stays on its own branches and on
+backup/pre-assistant-rc6-window-2026-11-30 (= 738ba27).
+
+## Earlier preview sources
+
 Source repository: megaparc-md/megaparc-web
 Source branch: throwaway merge preview/commercial-assistant-2026-11-24 = the previous preview source preview/land-drochia-r3-v3-2026-11-24 @ 5170dd03 (feature/property-commercial-experience-2026 — PCE @ 1fceb5a7, code as 3d0f0f0a; feature/drochia-r3-art-direction — OWNER «DROCHIA R3 · Premium Commercial Art Direction», 2026-11-24; feature/land-finance-v3-audit-remediation — OWNER «FINANCIAL CORRECTION MANDATE · LAND DEVELOPMENT CALCULATOR 3.0», 2026-11-24 — all three unchanged) + feature/megaparc-commercial-assistant (OWNER «MEGAPARC — INTELLIGENT COMMERCIAL ASSISTANT», 2026-11-24: the commercial assistant, an interactive prototype — OWNER preview only, no service connected) — without the Premium Entrance
 Source SHA: 1fceb5a7 (property commercial experience) + 80a6dad1 (Drochia R3, code) + 1feb374e (Development Calculator 3.0, frozen candidate for the Codex re-audit — untouched); merge 5170dd03; + the commercial assistant f43618ce (feature branch) = 3c516e26 on the preview merge. The published source differs from the previous candidate 3a4981b only by the assistant's files: src/components/assistant/*, src/editions/production/assistant.tsx, src/components/page-shell.tsx, next.config.ts
