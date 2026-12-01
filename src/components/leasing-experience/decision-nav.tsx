@@ -27,7 +27,7 @@ const Arrow = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
 );
 
-export function DecisionNav({ portals, label, cta, status }: { portals: Portal[]; label: string; cta: string; status: string }) {
+export function DecisionNav({ portals, label, cta, status, href = null }: { portals: Portal[]; label: string; cta: string; status: string; /** the Visit Planner where it is offered */ href?: string | null }) {
   const [active, setActive] = useState<string | null>(null);
   const [bar, setBar] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -99,7 +99,7 @@ export function DecisionNav({ portals, label, cta, status }: { portals: Portal[]
               </li>
             ))}
           </ol>
-          <a className="lg-portals__cta" href="#viewing" data-intent="viewing">
+          <a className="lg-portals__cta" href={href ?? "#viewing"} data-visit-planner={href ? "" : undefined} data-intent="viewing">
             <span className="lg-portals__status"><i aria-hidden="true" />{status}</span>
             <span className="lg-portals__ctalabel">{cta}</span>
             <span className="lg-portal__arrow"><Arrow /></span>
@@ -121,7 +121,7 @@ export function DecisionNav({ portals, label, cta, status }: { portals: Portal[]
               );
             })}
           </ul>
-          <a className="btn lg-bar__cta" href="#viewing" data-intent="viewing"><span>{cta}</span></a>
+          <a className="btn lg-bar__cta" href={href ?? "#viewing"} data-visit-planner={href ? "" : undefined} data-intent="viewing"><span>{cta}</span></a>
         </div>
       </div>
     </>

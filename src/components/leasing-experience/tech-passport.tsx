@@ -257,7 +257,7 @@ export function TechPassport({ x, passport: p, offer, locale }: { x: LeasingExpe
       <section className="lg-pass__principle">
         <p className="lg-pass__statement">{p.principle[locale]}</p>
         <p className="lg-pass__actions">
-          <a className="btn lg-pass__btn" href="#lg-form" data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
+          <a className="btn lg-pass__btn" href={offer.planner ?? "#lg-form"} data-visit-planner={offer.planner ? "" : undefined} data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
           <a className="pm-link lg-pass__link" href="#plans"><span>{ui.plansSee[locale]}</span><Icon name="down" /></a>
         </p>
       </section>

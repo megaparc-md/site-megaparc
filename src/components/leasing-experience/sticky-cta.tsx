@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  * while the bar is shown. The label follows the unit status (viewing or
  * waitlist) — passed in, never decided here.
  */
-export function StickyCta({ name, meta, label }: { name: string; meta: string; label: string }) {
+export function StickyCta({ name, meta, label, href = null }: { name: string; meta: string; label: string; /** the Visit Planner where it is offered */ href?: string | null }) {
   const [heroGone, setHeroGone] = useState(false);
   const [atForm, setAtForm] = useState(false);
 
@@ -36,7 +36,7 @@ export function StickyCta({ name, meta, label }: { name: string; meta: string; l
   return (
     <div className={`lg-sticky${on ? " is-on" : ""}`} aria-hidden={!on}>
       <p className="lg-sticky__meta"><strong>{name}</strong><span>{meta}</span></p>
-      <a className="btn lg-sticky__btn" href="#viewing" data-intent="viewing" tabIndex={on ? 0 : -1}><span>{label}</span></a>
+      <a className="btn lg-sticky__btn" href={href ?? "#viewing"} data-visit-planner={href ? "" : undefined} data-intent="viewing" tabIndex={on ? 0 : -1}><span>{label}</span></a>
     </div>
   );
 }

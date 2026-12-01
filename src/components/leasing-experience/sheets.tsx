@@ -149,7 +149,7 @@ export function ReadinessSheet({ x, locale, offer }: { x: LeasingExperience; loc
         ) : null}
       </section>
       <p className="lg-sheet__links">
-        <a className="btn" href="#lg-form" data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
+        <a className="btn" href={offer.planner ?? "#lg-form"} data-visit-planner={offer.planner ? "" : undefined} data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
       </p>
     </div>
   );

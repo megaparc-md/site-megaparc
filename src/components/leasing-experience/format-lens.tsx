@@ -99,7 +99,7 @@ function Pane({ x, format, locale, offer }: { x: LeasingExperience; format: Lens
       )}
       <div className="lg-lens__ask">
         <p className="lg-lens__question">{format.question[locale]}</p>
-        <a className="btn" href="#viewing" data-intent="viewing" data-format={format.label[locale]}><span>{x.cta || !offer.open ? offer.primary : ui.viewingPersonal[locale]}</span><Icon /></a>
+        <a className="btn" href={offer.planner ?? "#viewing"} data-visit-planner={offer.planner ? "" : undefined} data-intent="viewing" data-format={format.label[locale]}><span>{x.cta || !offer.open ? offer.primary : ui.viewingPersonal[locale]}</span><Icon /></a>
         {/* OWNER R10 §05 + «P1 FINAL HOTFIX» (2026-11-15): the economics action opens the calculator v2.1 of the page's language */}
         {format.consult ? (
           <div className="r10-consult">

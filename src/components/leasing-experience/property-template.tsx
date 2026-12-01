@@ -102,7 +102,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
       {/* OWNER «MOSCOVA 20 · FINAL MEDIA COMPOSITION» (2026-11-24): the film block right after the first screen (Moscova 20 only) —
           «Рекламный фильм готовится» on a real photograph until the film is delivered; then the same block plays it */}
       {toolkit ? <M20Film locale={locale} x={x} /> : null}
-      <DecisionNav portals={portals} label={ui.chapters[locale]} cta={offer.primary} status={offer.status} />
+      <DecisionNav portals={portals} label={ui.chapters[locale]} cta={offer.primary} status={offer.status} href={offer.planner} />
       <SummaryCards x={x} offer={offer} locale={locale} />
       {/* OWNER «MOSCOVA 20 IMMERSIVE EXPERIENCE R1» (2026-11-26): the virtual visit after the main presentation of the property and before the
           detail — the dossier, the commercial terms, the formats, the location, the plans (Moscova 20 only; renders while the package is delivered) */}
@@ -124,7 +124,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
       {toolkit ? (
         <DecisionBar name={project.name} meta={`${offer.figure} · ${offer.status}`} plans={toolkitCopy.bar.plans[locale]} dossier={toolkitCopy.bar.dossier[locale]} dossierHref={presentation} book={toolkitCopy.bar.book[locale]} bookHref={plannerUrl} assistant={toolkitCopy.bar.assistant[locale]} assistantOpen={toolkitCopy.bar.assistantOpen[locale]} />
       ) : (
-        <StickyCta name={project.name} meta={`${offer.figure} · ${offer.status}`} label={offer.primary} />
+        <StickyCta name={project.name} meta={`${offer.figure} · ${offer.status}`} label={offer.primary} href={offer.planner} />
       )}
       {toolkit ? (
         <>

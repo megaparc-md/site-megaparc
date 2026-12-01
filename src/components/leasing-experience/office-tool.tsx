@@ -81,7 +81,7 @@ const copy = {
 /** the field state is canonical («8.5», OWNER R9 addendum): read as the number the visitor sees */
 const num = (value: string) => numberOf(value);
 
-export function OfficeTool({ locale, property, example, visitLabel }: { locale: SiteLocale; property: string; example: Example; visitLabel?: string }) {
+export function OfficeTool({ locale, property, example, visitLabel, visitHref = null }: { locale: SiteLocale; property: string; example: Example; visitLabel?: string; /** the Visit Planner where it is offered */ visitHref?: string | null }) {
   const t = copy[locale];
   const uid = useId();
   const nf = useMemo(() => new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }), [locale]);
@@ -149,7 +149,7 @@ export function OfficeTool({ locale, property, example, visitLabel }: { locale: 
         <p className="lg-eco-tool__closing">{t.closing.replace("{p}", property)}</p>
         <p className="lg-eco-tool__disclaimer">{t.disclaimer}</p>
         <div className="lg-eco-tool__actions">
-          <a className="btn" href="#lg-form" data-intent="viewing"><span>{visitLabel ?? t.visit}</span></a>
+          <a className="btn" href={visitHref ?? "#lg-form"} data-visit-planner={visitHref ? "" : undefined} data-intent="viewing"><span>{visitLabel ?? t.visit}</span></a>
         </div>
       </div>
     </div>

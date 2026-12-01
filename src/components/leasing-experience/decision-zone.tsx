@@ -1,4 +1,3 @@
-import { visitUrl } from "@/components/visit-planner/href";
 import { numberLocale } from "@/lib/site-data";
 import { economicsCopy } from "@/components/leasing-experience/economics-copy";
 import { EconomicsTool } from "@/components/leasing-experience/economics-tool";
@@ -54,9 +53,9 @@ export function DecisionSheet({ x, offer, project, locale }: { x: LeasingExperie
         }
       : null;
     // the pre-check link only where the page has the pre-check drawer (the Digital Leasing Toolkit property)
-    return <EconomicsTool locale={locale} visitHref={offer.open ? visitUrl(locale, x.project, "site") : null} property={project.name} example={economicsExample} rates={sensitivityRates} traffic={summary} visitLabel={visitLabel} precheck={x.project === m20Toolkit.project} currencySwitch={x.project === m20Toolkit.project} />;
+    return <EconomicsTool locale={locale} visitHref={offer.planner} property={project.name} example={economicsExample} rates={sensitivityRates} traffic={summary} visitLabel={visitLabel} precheck={x.project === m20Toolkit.project} currencySwitch={x.project === m20Toolkit.project} />;
   }
-  if (x.decision.kind === "office") return <OfficeTool locale={locale} property={project.name} example={officeExample} visitLabel={visitLabel} />;
+  if (x.decision.kind === "office") return <OfficeTool locale={locale} property={project.name} example={officeExample} visitLabel={visitLabel} visitHref={offer.planner} />;
   return (
     <div className="lg-sheet lg-waitlist">
       <p className="lg-sheet__lead">{copy.waitLead[locale]}</p>
@@ -70,7 +69,7 @@ export function DecisionSheet({ x, offer, project, locale }: { x: LeasingExperie
         ))}
       </ol>
       <p className="lg-sheet__links">
-        <a className="btn" href="#lg-form" data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
+        <a className="btn" href={offer.planner ?? "#lg-form"} data-visit-planner={offer.planner ? "" : undefined} data-intent="viewing"><span>{offer.primary}</span><Icon /></a>
       </p>
     </div>
   );

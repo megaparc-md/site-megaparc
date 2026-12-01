@@ -1,5 +1,5 @@
 import { ui } from "@/components/leasing-experience/parts";
-import { viewingCta } from "@/components/visit-planner/href";
+import { viewingCta, visitUrl } from "@/components/visit-planner/href";
 import { availabilityLabel, availabilityOf, formatArea, isDemoField, propertyOccupancy, viewingEnabled } from "@/content/source";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import type { AreaLevel, AvailableSpace } from "@/data/leasing-inventory";
@@ -15,6 +15,8 @@ import type { Localized, SiteLocale } from "@/lib/site-data";
  * registered area is the figure, labelled as registered by the hero line.
  */
 export type TemplateOffer = {
+  /** the one Visit Planner of the property where it is offered and a viewing is possible — every viewing action opens it; null: the in-page anchors */
+  planner: string | null;
   state: "now" | "soon" | "reserved" | "request" | "full";
   status: string;
   figure: string;
@@ -49,6 +51,7 @@ export function templateOffer(x: LeasingExperience, unit: AvailableSpace | null,
   const secondary = x.cta ? { label: x.cta.secondary.label[locale], href: x.cta.secondary.href } : { label: ui.plansSee[locale], href: "#plans" };
   const what = unit && areaConfirmed ? `${unit.unit[locale]} · ${figure}` : unit ? unit.unit[locale] : status;
   return {
+    planner: open ? visitUrl(locale, x.project, "site") : null,
     state,
     status,
     figure,
