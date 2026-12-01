@@ -185,6 +185,10 @@ html.cd-locked { overflow: hidden; }
 .cd-panel__title { margin: 0 0 .8rem; font-size: 1rem; font-weight: 700; }
 .cd-panel--mark { border-top-color: var(--cd-red); }
 .cd-alert { margin: 0; padding: .7rem 1.25rem; background: #fff; border-bottom: 1px solid var(--cd-line); border-left: 3px solid var(--cd-red); font-size: .875rem; color: #a80102; }
+/* the answer of an action that went through (the erase of a client): the same strip, quiet ink */
+.cd-alert--ok { border-left-color: var(--cd-ink, #222); color: var(--cd-ink, #222); }
+/* «Удалить данные клиента»: a quiet link at the end of the card, red only as text */
+.cd-erase { color: #a80102; }
 .cd-signin { max-width: 40rem; margin: 0 auto; padding: 4rem 1.25rem; }
 .cd-top__who--me { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; }
 .cd-top__who--me b { font-size: .9375rem; }

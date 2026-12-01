@@ -119,8 +119,8 @@ const TOKEN_KEY = "megaparc:desk:session";
 const readToken = () => { try { return window.sessionStorage.getItem(TOKEN_KEY); } catch { return null; } };
 const writeToken = (token: string | null) => { try { if (token) window.sessionStorage.setItem(TOKEN_KEY, token); else window.sessionStorage.removeItem(TOKEN_KEY); } catch { /* the tab keeps it in memory */ } };
 
-type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; busy: number };
-let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", busy: 0 };
+type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; notice: string; busy: number };
+let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", notice: "", busy: 0 };
 let memoryToken: string | null = null;
 /** OWNER «TELEGRAM OPERATOR ACCESS»: the cabinet opens to members of the managers' group; short answers, no contact, no id */
 const access: Record<string, string> = {
@@ -176,7 +176,7 @@ export const deskStore = {
   },
   /** the optimistic state on the screen at once; the server's answer decides */
   optimistic(state: DeskState) { if (snapshot.state) emit({ state: { ...state, me: snapshot.state.me } }); },
-  clearError() { emit({ error: "" }); },
+  clearError() { emit({ error: "", notice: "" }); },
 };
 
 export type DeskCall = { method: "POST" | "PATCH" | "PUT" | "DELETE"; path: string; body?: unknown; label: string };
@@ -187,6 +187,27 @@ const reasons: Record<string, string> = {
   receiver: "выберите активного сотрудника", erased: "запись удалена", deleted: "диалог удалён", rate: "слишком много действий подряд — подождите минуту", offline: "нет соединения с сервером",
   unverified: "не удалось проверить доступ в Telegram — повторите позже", no_role: "у вас ещё нет роли",
 };
+
+/**
+ * «Удалить данные клиента» — the administrator, on the client's request: ONE call to the server's erase (the card, its visits, the notices
+ * in the group, offers, the journal's texts and the standard erase of every linked dialogue in one batch); the answer is shown as it came,
+ * then the working set is read again (the card is gone from it).
+ */
+export async function eraseClientRemote(clientId: string): Promise<void> {
+  const token = deskStore.token();
+  if (!token) return;
+  emit({ busy: snapshot.busy + 1, error: "", notice: "" });
+  try {
+    const done = await call<{ erased: boolean; conversations: number }>(`/v1/desk/clients/${clientId}/erase`, { method: "POST", body: {}, token });
+    emit({ notice: done.erased ? `Данные клиента удалены; переписок удаляется: ${done.conversations}.` : "" });
+  } catch (error) {
+    const code = error instanceof VisitsError ? error.code : "server";
+    emit({ error: `Не выполнено: удаление данных клиента — ${reasons[code] ?? code}.` });
+  } finally {
+    emit({ busy: Math.max(0, snapshot.busy - 1) });
+    await deskStore.refresh();
+  }
+}
 
 /** the calls of one action, in order; then the working set is read again (on success and on failure) */
 export async function sendDesk(calls: DeskCall[]): Promise<void> {

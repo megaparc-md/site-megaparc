@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { clientTitle, dayLong, dayRelative, localeLabel, propertyLabel, sourceLabel, stageLabel, stageOrder, staffName, stamp, statusLabel, whenOf } from "@/components/commercial-desk/labels";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
-  addNote, assignDuties, assignVisit, clock, dutyLabel, type Duty, cancelVisit, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, sendOffer, setNextAction, setStage, snapshotOf, verifyLink,
+  addNote, assignDuties, assignVisit, clock, dutyLabel, type Duty, cancelVisit, eraseClient, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, sendOffer, setNextAction, setStage, snapshotOf, verifyLink,
   type DemoClient, type DemoEnquiry, type DemoVisit, type DeskState, type Locale,
 } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
+import { serverMode } from "@/components/visit-planner/remote";
 import { addDays, canDo, fromZoned, openDays, slotsForDate, toZoned, type DealStage, type LocalDate, type Permission, type Slot, type Staff, type VisitSource } from "@/lib/visits/engine";
 
 /**
@@ -409,7 +410,27 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
         ) : null}
         <Timeline state={state} events={events} />
       </section>
+
+      {/* on the client's request — the administrator only, the working mode only (the server's one-batch erase; the answer shows above) */}
+      {serverMode && may("client.erase") ? <EraseClient onErase={() => { ctx.open(null); void eraseClient(client.id); }} /> : null}
     </Drawer>
+  );
+}
+
+function EraseClient({ onErase }: { onErase: () => void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <section className="cd-block" aria-label="Удаление данных клиента">
+      {asking ? (
+        <div className="cd-panel cd-panel--mark" role="alertdialog" aria-label="Подтверждение удаления">
+          <p className="cd-panel__title">Удалить карточку, визиты, переписку и уведомления клиента? Восстановить будет нельзя.</p>
+          <div className="cd-actions">
+            <button type="button" className="btn vp-btn" onClick={onErase}><span>Да, удалить</span></button>
+            <button type="button" className="cd-link" onClick={() => setAsking(false)}>Отмена</button>
+          </div>
+        </div>
+      ) : <button type="button" className="cd-link cd-erase" onClick={() => setAsking(true)}>Удалить данные клиента</button>}
+    </section>
   );
 }
 

@@ -76,6 +76,10 @@ export const m20Film = {
  * R2) — `base` is that host's address; while it is null the page keeps the 720p film above (nothing else changes). The page language
  * picks the file (never the browser language or the location); one file is attached only at the visitor's press (film-player.tsx). The
  * posters are real frames of each master (9,0 s — the title over the boulevard), the same 1280 × 720 / 640 × 360 sizes as before.
+ * UPDATED RO MASTER — OWNER «MOSCOVA 20 · UPDATED 4K RO PROMOTIONAL VIDEO» (2026-12-01): «Moscova 20  4K RO.mp4» replaces the RO master on
+ * the RO and EN pages (its on-screen titles are Romanian: «MOSCOVA 20», «625 m²», «2 NIVELURI»); the same format, fast start, 48,45 s,
+ * 127,0 MB, published byte for byte under a NEW name (the media host caches immutably); its poster is its own 12,0 s frame (the title over
+ * the boulevard). The RU master is unchanged.
  */
 export type PromoLang = "ro" | "ru";
 export const m20Promo = {
@@ -83,9 +87,9 @@ export const m20Promo = {
   // 2026-11-30 — DNS unchanged; a later media.megaparc.md is a change of this line only)
   base: "https://megaparc-media.megaparc-assistant-server.workers.dev/moscova-20" as string | null,
   files: {
-    ro: { name: "moscova-20-promo-4k-ro.mp4", sha256: "7de3a10b565c7fad9d448fa5497f853f0e69b133736c2d35c4bceed756add71c", bytes: 118725801, poster: `${base}/film/m20-promo-poster-ro.webp`, posterSmall: `${base}/film/m20-promo-poster-ro-sm.webp` },
-    ru: { name: "moscova-20-promo-4k-ru.mp4", sha256: "b04ac71a511f66f34e392cfd3fd01bea2f6eae54345f89f05f638c11aa9d835c", bytes: 118716773, poster: `${base}/film/m20-promo-poster-ru.webp`, posterSmall: `${base}/film/m20-promo-poster-ru-sm.webp` },
-  } satisfies Record<PromoLang, { name: string; sha256: string; bytes: number; poster: string; posterSmall: string }>,
+    ro: { name: "moscova-20-promo-4k-ro-v2.mp4", sha256: "ba4ee2ba77a6e637df6e71ab52f83e12385c85f21233ee753486d66a571f3862", bytes: 126992521, durationSec: 48.45, poster: `${base}/film/m20-promo-poster-ro-v2.webp`, posterSmall: `${base}/film/m20-promo-poster-ro-v2-sm.webp` },
+    ru: { name: "moscova-20-promo-4k-ru.mp4", sha256: "b04ac71a511f66f34e392cfd3fd01bea2f6eae54345f89f05f638c11aa9d835c", bytes: 118716773, durationSec: 45.57, poster: `${base}/film/m20-promo-poster-ru.webp`, posterSmall: `${base}/film/m20-promo-poster-ru-sm.webp` },
+  } satisfies Record<PromoLang, { name: string; sha256: string; bytes: number; durationSec: number; poster: string; posterSmall: string }>,
   /** the page language → the master: RO → RO, RU → RU, EN → RO */
   byLocale: { ro: "ro", ru: "ru", en: "ro" } as Record<"ro" | "ru" | "en", PromoLang>,
 };
@@ -95,7 +99,7 @@ export const m20FilmFile = (locale: "ro" | "ru" | "en"): FilmFile | null => {
   if (!m20Film.ownerApproved || m20Film.status !== "DELIVERED") return null;
   if (!m20Promo.base) return m20Film.file;
   const f = m20Promo.files[m20Promo.byLocale[locale]];
-  return { src: `${m20Promo.base.replace(/\/$/, "")}/${f.name}`, type: "video/mp4", width: 3840, height: 2160, durationSec: 45.57, poster: f.poster, posterSmall: f.posterSmall, sha256: f.sha256 };
+  return { src: `${m20Promo.base.replace(/\/$/, "")}/${f.name}`, type: "video/mp4", width: 3840, height: 2160, durationSec: f.durationSec, poster: f.poster, posterSmall: f.posterSmall, sha256: f.sha256 };
 };
 
 /* ---------------------------------------------------------------- tour */

@@ -82,6 +82,7 @@ export function CommercialDesk({ plannerHref, siteHref }: { plannerHref: string;
           </div>
         )}
       </header>
+      {serverMode && remote.notice ? <p className="cd-alert cd-alert--ok" role="status">{remote.notice} <button type="button" className="cd-link" onClick={() => deskStore.clearError()}>Скрыть</button></p> : null}
       {serverMode && remote.error ? <p className="cd-alert" role="alert">{remote.error} <button type="button" className="cd-link" onClick={() => deskStore.clearError()}>Скрыть</button></p> : null}
       {serverMode && remote.phase !== "ready" ? (
         <main className="cd-signin">

@@ -1,6 +1,6 @@
 "use client";
 
-import { deskStore, sendDesk, serverMode, type DeskCall } from "@/components/visit-planner/remote";
+import { deskStore, eraseClientRemote, sendDesk, serverMode, type DeskCall } from "@/components/visit-planner/remote";
 import * as store from "@/components/visit-planner/store";
 
 /**
@@ -56,6 +56,13 @@ export const mergeClients = wrap(store.mergeClients, ([, from, into]) => [{ meth
 export const keepApart = wrap(store.keepApart, ([, clientId]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/apart`, label: "разные клиенты" }]);
 /** the working mode shows server-verified links only — nothing to send */
 export const verifyLink = store.verifyLink;
+/** «Удалить данные клиента» — the working mode only (the demonstration has no such action); in the same queue as every other call */
+export function eraseClient(clientId: string): Promise<void> {
+  if (!serverMode) return Promise.resolve();
+  const job = queue.then(() => eraseClientRemote(clientId));
+  queue = job.catch(() => undefined);
+  return job;
+}
 
 /* ---------------- the schedule ---------------- */
 export const addBlock = wrap(store.addBlock, ([, block]) => [{ method: "POST", path: "/v1/desk/blocks", body: { propertyId: block.propertyId ?? undefined, staffId: block.staffId ?? undefined, date: block.date, from: block.from, to: block.to, reason: block.reason }, label: "блокировка времени" }]);
