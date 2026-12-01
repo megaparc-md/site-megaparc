@@ -148,7 +148,7 @@ function Booking({ t, locale, state, now, property, source, moving, onKeep, onDo
 
       <section className="vp-step" id={id("time")} aria-labelledby={id("time-h")}>
         <h2 className="vp-step__title" id={id("time-h")}><span className="vp-step__n">02</span>{t.steps.time}</h2>
-        {!date ? <p className="vp-empty">{t.slots.pick}</p> : slots.length ? <SlotList slots={slots} selected={slot?.startUtc ?? null} onSelect={pickSlot} labels={t.slots} /> : <p className="vp-empty">{t.slots.none}</p>}
+        {!date ? <p className="vp-empty">{t.slots.pick}</p> : slots.length ? <SlotList slots={slots} selected={slot?.startUtc ?? null} onSelect={pickSlot} /> : <p className="vp-empty">{t.slots.none}</p>}
         <p className={`vp-chosen${slot ? " is-set" : ""}`} aria-live="polite">
           {slot && date ? <><span>{t.slots.selected}</span><b>{formatDay(date, intl)} · {slot.time}–{slot.endTime}</b><span>{t.slots.zone}</span></> : null}
         </p>

@@ -1,3 +1,4 @@
+import { visitUrl } from "@/components/visit-planner/href";
 import { Accent } from "@/components/accent";
 import type { CSSProperties } from "react";
 import Link from "next/link";
@@ -35,6 +36,8 @@ export function LeasingHero({ x, offer, project, locale }: { x: LeasingExperienc
   const supportLines = x.hero.support[locale].split("\n");
   const support = supportLines.length > 1 ? null : supportLines[0];
   const tour = m20TourHeroLink(x.project, locale);
+  // the one Visit Planner where it is offered for the property (OWNER, 01.12.2026); otherwise the viewing scene as before
+  const planner = offer.open ? visitUrl(locale, x.project, "site") : null;
   return (
     <section className="lg-hero" aria-labelledby="lg-hero-title">
       <div className="xp-shell lg-hero__grid">
@@ -64,7 +67,7 @@ export function LeasingHero({ x, offer, project, locale }: { x: LeasingExperienc
             </p>
           ) : null}
           <div className={`lg-hero__actions lg-rise${support ? "" : " is-after-offer"}`} style={{ "--d": 5 } as CSSProperties}>
-            <a className="btn" href="#viewing" data-intent="viewing">
+            <a className="btn" href={planner ?? "#viewing"} data-intent="viewing" data-visit-planner={planner ? "" : undefined}>
               <span>{offer.primary}</span>
               <Icon />
             </a>

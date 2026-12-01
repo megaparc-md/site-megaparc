@@ -9,7 +9,7 @@ import { track } from "@/lib/track";
  * Replaces the one-action phone bar on the property that carries the toolkit. Never obstructs content; keyboard reachable only
  * while shown.
  */
-export function DecisionBar({ name, meta, plans, dossier, dossierHref, book, assistant, assistantOpen }: { name: string; meta: string; plans: string; dossier: string; dossierHref: string; book: string; /** OWNER «MOSCOVA 20 MOBILE EXPERIENCE R5» §10 (2026-11-30): the second action of the phone bar — the commercial assistant (absent → the bar keeps the viewing alone) */ assistant?: string; assistantOpen?: string }) {
+export function DecisionBar({ name, meta, plans, dossier, dossierHref, book, bookHref = null, assistant, assistantOpen }: { /** the Visit Planner where it is offered — the button opens it instead of the drawer */ bookHref?: string | null; name: string; meta: string; plans: string; dossier: string; dossierHref: string; book: string; /** OWNER «MOSCOVA 20 MOBILE EXPERIENCE R5» §10 (2026-11-30): the second action of the phone bar — the commercial assistant (absent → the bar keeps the viewing alone) */ assistant?: string; assistantOpen?: string }) {
   const [heroGone, setHeroGone] = useState(false);
   const [atForm, setAtForm] = useState(false);
   /** the site's floating assistant is on this page (its launcher is in the document) — the phone bar then carries its action */
@@ -58,7 +58,7 @@ export function DecisionBar({ name, meta, plans, dossier, dossierHref, book, ass
       <div className="lp-bar__actions">
         <a className="lp-bar__link" href="#plans" tabIndex={tab} onClick={() => track("m20_plan_open", { from: "bar" })}>{plans}</a>
         <a className="lp-bar__link" href={dossierHref} download="" tabIndex={tab} onClick={() => track("m20_dossier_download", { from: "bar" })}>{dossier}</a>
-        <a className="btn lp-bar__btn" href="#book" data-drawer="book" aria-haspopup="dialog" tabIndex={tab} onClick={() => track("m20_viewing_start", { from: "bar" })}><span>{book}</span></a>
+        <a className="btn lp-bar__btn" href={bookHref ?? "#book"} {...(bookHref ? { "data-visit-planner": "" } : { "data-drawer": "book", "aria-haspopup": "dialog" as const })} tabIndex={tab} onClick={() => track("m20_viewing_start", { from: "bar" })}><span>{book}</span></a>
         {assistant && hasAssistant ? (
           <button type="button" className="lp-bar__assist" tabIndex={tab} aria-label={assistantOpen ?? assistant} onClick={openAssistant}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">

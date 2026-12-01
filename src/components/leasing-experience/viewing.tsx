@@ -1,3 +1,4 @@
+import { VisitEntry } from "@/components/visit-planner/entry";
 import { offerLink } from "@/components/leasing-toolkit/commercial-terms";
 import { commercialCopy, m20Commercial, ratesLine } from "@/data/moscova-20-commercial";
 import Link from "next/link";
@@ -71,7 +72,7 @@ export function ViewingScene({ x, offer, project, locale }: { x: LeasingExperien
           ) : null}
           <div className="xp-form lg-viewing__form" data-reveal>
             {/* production edition: no form backend yet (n8n off) — direct contacts, never a form that cannot send */}
-            {isProductionEdition ? <DirectContact id="lg-form" locale={locale} subject="viewing" context={`${project.name} · ${label}`} /> : <ViewingForm locale={locale} mode={open ? "viewing" : "waitlist"} unitLabel={label} mailbox={company.email.value[locale]} property={project.name} />}
+            {planner ? <div id="lg-form"><VisitEntry locale={locale} slug={x.project} unitLabel={label} /></div> : isProductionEdition ? <DirectContact id="lg-form" locale={locale} subject="viewing" context={`${project.name} · ${label}`} /> : <ViewingForm locale={locale} mode={open ? "viewing" : "waitlist"} unitLabel={label} mailbox={company.email.value[locale]} property={project.name} />}
           </div>
           <aside className="lg-viewing__aside">
             <dl className="lg-steps" data-reveal>

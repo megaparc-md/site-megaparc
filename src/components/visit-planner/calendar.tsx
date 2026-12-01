@@ -67,23 +67,18 @@ export function Calendar({ start, weeks = CALENDAR_WEEKS, today, last, open, sel
   );
 }
 
-export function SlotList({ slots, selected, onSelect, labels }: { slots: Slot[]; selected: number | null; onSelect: (slot: Slot) => void; labels: { morning: string; afternoon: string } }) {
-  const groups = [{ key: "am", label: labels.morning, items: slots.filter((slot) => slot.time < "13:00") }, { key: "pm", label: labels.afternoon, items: slots.filter((slot) => slot.time >= "13:00") }].filter((group) => group.items.length);
+/** the exact free intervals of the day, in order — never vague parts of the day (OWNER, 01.12.2026) */
+export function SlotList({ slots, selected, onSelect }: { slots: Slot[]; selected: number | null; onSelect: (slot: Slot) => void }) {
   return (
     <div className="vp-slots">
-      {groups.map((group) => (
-        <div key={group.key} className="vp-slots__group">
-          <p className="vp-slots__label">{group.label}</p>
-          <div className="vp-slots__list">
-            {group.items.map((slot) => (
-              <button key={slot.startUtc} type="button" className={`vp-slot${slot.startUtc === selected ? " is-selected" : ""}`} aria-pressed={slot.startUtc === selected} onClick={() => onSelect(slot)}>
-                <span className="vp-slot__time">{slot.time}</span>
-                <span className="vp-slot__end">– {slot.endTime}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className="vp-slots__list">
+        {slots.map((slot) => (
+          <button key={slot.startUtc} type="button" className={`vp-slot${slot.startUtc === selected ? " is-selected" : ""}`} aria-pressed={slot.startUtc === selected} onClick={() => onSelect(slot)}>
+            <span className="vp-slot__time">{slot.time}</span>
+            <span className="vp-slot__end">– {slot.endTime}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

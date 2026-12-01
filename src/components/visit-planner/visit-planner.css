@@ -206,3 +206,10 @@
   .vp-day.is-open:hover, .vp-slot:hover { transform: none; }
   .vp-wait span { animation: none; }
 }
+
+/* the compact summary of the request above the submit button (OWNER, 01.12.2026) */
+.vp-summary { margin: 1.4rem 0 0; padding: 1rem 1.15rem; display: grid; gap: .2rem; border: 1px solid var(--vp-line, rgba(34, 34, 34, .14)); border-left: 2px solid var(--vp-red); background: #fff; }
+.vp-summary__k { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--vp-graphite); }
+.vp-summary__obj { font-size: 1.15rem; font-weight: 700; color: var(--vp-ink); }
+.vp-summary__when { font-size: 1rem; font-weight: 600; color: var(--vp-ink); font-variant-numeric: tabular-nums; }
+.vp-summary__note { font-size: .875rem; color: var(--vp-graphite); }

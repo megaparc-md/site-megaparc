@@ -1,3 +1,4 @@
+import { visitUrl } from "@/components/visit-planner/href";
 import Link from "next/link";
 import { accentLast } from "@/components/accent";
 import { DirectContact } from "@/components/direct-contact";
@@ -58,6 +59,8 @@ export function LeasingPackPage({ locale }: { locale: SiteLocale }) {
   const project = getProject(m20Toolkit.project)!;
   const unit = getSpace("moscova-20-corner") ?? null;
   const offer = templateOffer(x, unit, project.name, locale);
+  // the one Visit Planner where it is offered (OWNER, 01.12.2026); the #book drawer stays for the PDFs' and the QR's links
+  const planner = offer.open ? visitUrl(locale, project.slug, "site") : null;
   const passport = x.passport!;
   const number = cadastreNumbers[m20Toolkit.project]!;
   const premises = premisesCadastre[m20Toolkit.project] ?? [];
@@ -166,7 +169,7 @@ export function LeasingPackPage({ locale }: { locale: SiteLocale }) {
             </div>
             <HeroRates locale={locale} className="lpx-hero__rates" />
             <p className="lpx-hero__actions">
-              <a className="btn" href="#book" data-drawer="book" aria-haspopup="dialog"><span>{c.book[locale]}</span><Icon size={16} /></a>
+              <a className="btn" href={planner ?? "#book"} {...(planner ? { "data-visit-planner": "" } : { "data-drawer": "book", "aria-haspopup": "dialog" as const })}><span>{c.book[locale]}</span><Icon size={16} /></a>
               <a className="pm-link" href="#pack-terms"><span>{commercialCopy.title[locale]}</span><Icon size={16} /></a>
             </p>
           </div>
@@ -253,7 +256,7 @@ export function LeasingPackPage({ locale }: { locale: SiteLocale }) {
             <h2 className="lpx-next__title" id="lpx-next">{accentLast([r.finalTitle[locale]], 0, r.finalTitle[locale])}</h2>
             <p className="lp-lead">{r.finalSupport[locale]}</p>
             <p className="lpx-next__actions">
-              <a className="btn" href="#book" data-drawer="book" aria-haspopup="dialog"><span>{c.book[locale]}</span><Icon size={16} /></a>
+              <a className="btn" href={planner ?? "#book"} {...(planner ? { "data-visit-planner": "" } : { "data-drawer": "book", "aria-haspopup": "dialog" as const })}><span>{c.book[locale]}</span><Icon size={16} /></a>
             </p>
             <DirectContact locale={locale} subject="lease" title={null} note={null} context={unitLabel} />
             {/* secondary service entry for existing tenants (OWNER «TENANT CABINET ENTRY», 2026-11-11) — nothing until the cabinet exists */}

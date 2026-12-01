@@ -27,8 +27,9 @@ export function PreCheck({ locale }: { locale: SiteLocale }) {
 }
 
 export function BookViewing({ locale, unitLabel, project }: { locale: SiteLocale; unitLabel: string; /** the property of the pack — its planner, where one is offered */ project?: string }) {
-  if (isProductionEdition) return <DirectContact locale={locale} subject="viewing" context={unitLabel} note={productionNote.book[locale]} />;
-  // OWNER «VISIT PLANNER & COMMERCIAL DESK V1» (stage 1): a real date and time are chosen in the planner
+  // OWNER «VISIT PLANNER & COMMERCIAL DESK V1» (stage 1): a real date and time are chosen in the planner — in either edition where it is
+  // offered (OWNER «COMMERCIAL WORKFLOW FINALIZATION» §3, 01.12.2026: the #book drawer of the PDFs and the QR is the planner's entry too)
   if (plannerFor(project)) return <VisitEntry locale={locale} slug={project} unitLabel={unitLabel} />;
+  if (isProductionEdition) return <DirectContact locale={locale} subject="viewing" context={unitLabel} note={productionNote.book[locale]} />;
   return <ViewingRequest locale={locale} unitLabel={unitLabel} mailbox={company.email.value[locale]} />;
 }

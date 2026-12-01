@@ -1,3 +1,4 @@
+import { visitUrl } from "@/components/visit-planner/href";
 import { CapitalBase } from "@/components/leasing-experience/capital-base";
 import { DecisionNav, type Portal } from "@/components/leasing-experience/decision-nav";
 import { DecisionSheet, decisionKicker, decisionTitle } from "@/components/leasing-experience/decision-zone";
@@ -93,6 +94,8 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
     fourth,
   ].map((portal, i) => ({ key: portal.key, no: String(i + 1).padStart(2, "0"), label: portal.label[locale], word: portal.word[locale], href: portal.href, drawer: "drawer" in portal ? portal.drawer : undefined, visual: portal.visual }));
 
+  // OWNER «COMMERCIAL WORKFLOW FINALIZATION» §3: every viewing entry opens the one Visit Planner where it is offered
+  const plannerUrl = offer.open ? visitUrl(locale, project.slug, "site") : null;
   return (
     <PageShell locale={locale} experience mainClassName={`lg-page lg-page--${x.project}`}>
       <LeasingHero x={x} offer={offer} project={project} locale={locale} />
@@ -119,7 +122,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
       <ViewingScene x={x} offer={offer} project={project} locale={locale} />
       {/* Digital Leasing Toolkit (OWNER 2026-11-11): on the property that carries it, the three-action decision bar replaces the one-action phone bar */}
       {toolkit ? (
-        <DecisionBar name={project.name} meta={`${offer.figure} · ${offer.status}`} plans={toolkitCopy.bar.plans[locale]} dossier={toolkitCopy.bar.dossier[locale]} dossierHref={presentation} book={toolkitCopy.bar.book[locale]} assistant={toolkitCopy.bar.assistant[locale]} assistantOpen={toolkitCopy.bar.assistantOpen[locale]} />
+        <DecisionBar name={project.name} meta={`${offer.figure} · ${offer.status}`} plans={toolkitCopy.bar.plans[locale]} dossier={toolkitCopy.bar.dossier[locale]} dossierHref={presentation} book={toolkitCopy.bar.book[locale]} bookHref={plannerUrl} assistant={toolkitCopy.bar.assistant[locale]} assistantOpen={toolkitCopy.bar.assistantOpen[locale]} />
       ) : (
         <StickyCta name={project.name} meta={`${offer.figure} · ${offer.status}`} label={offer.primary} />
       )}
@@ -129,7 +132,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
             <PreCheck locale={locale} />
           </LgDrawer>
           <LgDrawer id="book" title={toolkitCopy.pack.book[locale]} kicker={project.name} closeLabel={ui.close[locale]}>
-            <BookViewing locale={locale} unitLabel={offer.unitLabel} />
+            <BookViewing locale={locale} unitLabel={offer.unitLabel} project={project.slug} />
           </LgDrawer>
           <LgDrawer id="qr" title={sc.qrTitle[locale]} kicker={project.name} closeLabel={ui.close[locale]} sheet>
             <QrHandoff qr={m20Toolkit.qr.byLocale[locale]} url={packUrl} text={sc.qrText[locale]} copyLabel={toolkitCopy.share.copy[locale]} copied={sc.copied[locale]} />

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Calendar, SlotList, formatDay, mondayOf } from "@/components/visit-planner/calendar";
 import { dateLocale, visitCopy, type VisitCopy } from "@/components/visit-planner/copy";
-import { Field, Missing, PrivacyNotice, PropertyPanel, StatusView, type StatusVisit } from "@/components/visit-planner/planner-parts";
+import { Field, Missing, PrivacyNotice, PropertyPanel, StatusView, fill, type StatusVisit } from "@/components/visit-planner/planner-parts";
 import { VisitsError, challenge, parseRequestKey, requestKey, visitorApi, type MaskedContact, type RemoteAvailability, type RemoteVisit } from "@/components/visit-planner/remote";
 import { emailOk, nameOk, phoneOk } from "@/components/visit-planner/contact-rule";
 import { liveConfigured } from "@/components/assistant/live";
@@ -291,9 +291,9 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
 
       <section className="vp-step" id={id("time")} aria-labelledby={id("time-h")}>
         <h2 className="vp-step__title" id={id("time-h")}><span className="vp-step__n">02</span>{t.steps.time}</h2>
-        {!date ? <p className="vp-empty">{t.slots.pick}</p> : slots.length ? <SlotList slots={slots} selected={slot?.startUtc ?? null} onSelect={pickSlot} labels={t.slots} /> : <p className="vp-empty">{t.slots.none}</p>}
+        {!date ? <p className="vp-empty">{t.slots.pick}</p> : slots.length ? <SlotList slots={slots} selected={slot?.startUtc ?? null} onSelect={pickSlot} /> : <p className="vp-empty">{t.slots.none}</p>}
         <p className={`vp-chosen${slot ? " is-set" : ""}`} aria-live="polite">
-          {slot && date ? <><span>{t.slots.selected}</span><b>{formatDay(date, intl)} · {slot.time}–{slot.endTime}</b><span>{t.slots.zone}</span></> : null}
+          {slot && date ? <><span>{t.slots.selected}</span><b>{formatDay(date, intl)} · {slot.time}–{slot.endTime}</b><span>{fill(t.facts.duration, { n: minutes })} · {t.slots.zone}</span></> : null}
         </p>
       </section>
 
@@ -340,6 +340,15 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
           <div className="vp-challenge" ref={challengeRef} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="vp-trap" />
           <PrivacyNotice t={t} locale={locale} />
+          {/* the request in one look before it is sent: the object, the day, the exact time, the duration */}
+          {slot && date ? (
+            <div className="vp-summary" aria-live="polite">
+              <span className="vp-summary__k">{t.slots.summary}</span>
+              <b className="vp-summary__obj">{property.name}</b>
+              <span className="vp-summary__when">{formatDay(date, intl)} · {slot.time}–{slot.endTime}</span>
+              <span className="vp-summary__note">{fill(t.facts.duration, { n: minutes })} · {t.slots.zone}</span>
+            </div>
+          ) : null}
           <div className="vp-submit">
             <button type="submit" className="btn vp-btn" disabled={sending}><span>{sending ? t.remote.sending : t.form.submit}</span></button>
             <p className="vp-note">{t.form.after}</p>

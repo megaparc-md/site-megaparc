@@ -42,7 +42,7 @@ type Key = "ticket" | "revenue" | "margin" | "conversion" | "days" | (typeof fix
 /** the money fields (OWNER «CALCULATOR CURRENCY R1»): converted by the currency switch; margin, conversion and days never are */
 const MONEY = new Set<Key>(["ticket", "revenue", "rent", "opex", "payroll", "utilities", "marketing", "other", "capex"]);
 
-export function EconomicsTool({ locale, property, example, rates, traffic, visitLabel, precheck = false, currencySwitch = false }: { locale: SiteLocale; property: string; example: Example; rates: number[]; traffic: TrafficSummary; /** the status of the unit decides the visit action (a RESERVED unit → the waitlist) */ visitLabel?: string; /** the property page carries the technical pre-check drawer (Digital Leasing Toolkit — Moscova 20 only) */ precheck?: boolean; /** the MDL / EUR switch (OWNER «CALCULATOR CURRENCY R1» — Moscova 20 only) */ currencySwitch?: boolean }) {
+export function EconomicsTool({ locale, property, example, rates, traffic, visitLabel, visitHref = null, precheck = false, currencySwitch = false }: { /** the Visit Planner where it is offered */ visitHref?: string | null; locale: SiteLocale; property: string; example: Example; rates: number[]; traffic: TrafficSummary; /** the status of the unit decides the visit action (a RESERVED unit → the waitlist) */ visitLabel?: string; /** the property page carries the technical pre-check drawer (Digital Leasing Toolkit — Moscova 20 only) */ precheck?: boolean; /** the MDL / EUR switch (OWNER «CALCULATOR CURRENCY R1» — Moscova 20 only) */ currencySwitch?: boolean }) {
   const t = economicsCopy[locale];
   const uid = useId();
   const nf = useMemo(() => new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }), [locale]);
@@ -238,7 +238,7 @@ export function EconomicsTool({ locale, property, example, rates, traffic, visit
               ) : (
                 <p>{t.compareNone}</p>
               )}
-              <a className="pm-link" href="#lg-form" data-intent="viewing"><span>{t.discuss}</span></a>
+              <a className="pm-link" href={visitHref ?? "#lg-form"} data-intent="viewing"><span>{t.discuss}</span></a>
             </div>
           )}
         </div>
@@ -246,7 +246,7 @@ export function EconomicsTool({ locale, property, example, rates, traffic, visit
 
       {/* the viewing action right after the result — never lost after a long form */}
       <div className="lg-calc__actions">
-        <a className="btn" href="#lg-form" data-intent="viewing"><span>{visitLabel ?? t.visit(property)}</span></a>
+        <a className="btn" href={visitHref ?? "#lg-form"} data-intent="viewing"><span>{visitLabel ?? t.visit(property)}</span></a>
         {/* production has no form backend (DirectContact): the calculation is not handed to a form there */}
         {isProductionEdition ? null : <button type="button" className="btn btn--ghost" onClick={handoff}><span>{t.handoff}</span></button>}
         {/* Digital Leasing Toolkit (OWNER 2026-11-11 §28): contextual navigation only — the formulas above are unchanged */}

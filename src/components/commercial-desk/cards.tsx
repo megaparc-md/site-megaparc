@@ -20,7 +20,6 @@ import { addDays, canDo, fromZoned, openDays, slotsForDate, toZoned, type DealSt
 export type Ctx = { state: DeskState; now: number; actor: Staff; may: (permission: Permission) => boolean; open: (target: { visit?: string; client?: string; create?: string; chat?: string } | null) => void };
 
 const calendarLabels = { prev: "Предыдущий месяц", next: "Следующий месяц", open: "есть свободное время", none: "нет свободного времени", today: "сегодня" };
-const slotLabels = { morning: "Утро", afternoon: "День" };
 
 export function Drawer({ title, kicker, onClose, children }: { title: string; kicker?: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -70,7 +69,7 @@ function SlotPicker({ ctx, propertyId, ignoreVisitId, staffId, value, onChange }
   return (
     <div className="cd-picker">
       <Calendar start={start} today={today} last={last} open={open} selected={date} intl="ru-RU" labels={calendarLabels} onStart={setStart} onSelect={(next) => { setDate(next); onChange(null); }} />
-      {date ? (slots.length ? <SlotList slots={slots} selected={value?.startUtc ?? null} onSelect={onChange} labels={slotLabels} /> : <p className="cd-muted">На этот день свободного времени нет.</p>) : <p className="cd-muted">Выберите день — покажем свободное время.</p>}
+      {date ? (slots.length ? <SlotList slots={slots} selected={value?.startUtc ?? null} onSelect={onChange} /> : <p className="cd-muted">На этот день свободного времени нет.</p>) : <p className="cd-muted">Выберите день — покажем свободное время.</p>}
     </div>
   );
 }
@@ -499,10 +498,10 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
           </label>
           {!clientId ? (
             <div className="cd-grid2">
-              <label className="cd-field"><span>Имя и фамилия</span><input name="name" type="text" autoComplete="off" /></label>
+              <label className="cd-field"><span>Имя и фамилия</span><input name="name" type="text" autoComplete="off" defaultValue={talk?.contact?.name ?? ""} /></label>
               <label className="cd-field"><span>Компания / бренд</span><input name="company" type="text" autoComplete="off" /></label>
-              <label className="cd-field"><span>Телефон</span><input name="phone" type="tel" autoComplete="off" /></label>
-              <label className="cd-field"><span>E-mail</span><input name="email" type="email" autoComplete="off" /></label>
+              <label className="cd-field"><span>Телефон</span><input name="phone" type="tel" autoComplete="off" defaultValue={talk?.contact?.phone ?? ""} /></label>
+              <label className="cd-field"><span>E-mail</span><input name="email" type="email" autoComplete="off" defaultValue={talk?.contact?.email ?? ""} /></label>
               <label className="cd-field"><span>Язык общения</span><select className="cd-select" value={language} onChange={(event) => setLanguage(event.target.value as Locale)}>{(["ro", "ru", "en"] as const).map((item) => <option key={item} value={item}>{localeLabel[item]}</option>)}</select></label>
               <label className="cd-field cd-grid2__full"><span>Потребности клиента <em>только для сотрудников</em></span><textarea name="needs" rows={2} /></label>
               <p className="cd-muted cd-grid2__full">Если телефон или e-mail уже есть в базе, новая карточка не создаётся — обращение добавляется к существующей.</p>

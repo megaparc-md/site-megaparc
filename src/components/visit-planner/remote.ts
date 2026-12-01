@@ -139,7 +139,8 @@ export const deskStore = {
   async start(): Promise<void> {
     const code = window.location.hash.match(/(?:^#|&)code=([A-Za-z0-9_-]{20,64})/)?.[1];
     if (code) {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      const rest = window.location.hash.replace(/^#/, "").split("&").filter((part) => part && !part.startsWith("code=")).join("&");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? `#${rest}` : ""));
       emit({ phase: "loading", error: "" });
       try {
         const session = await call<{ token: string }>("/v1/desk/session", { method: "POST", body: { code } });
