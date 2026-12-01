@@ -138,6 +138,12 @@ export type AssistantCopy = {
     status: string;
     /** the last line of the opening answer when the managers are connected: the conversation with a person comes first */
     invite: string;
+    /** the live messenger (OWNER «FINAL UX SIMPLIFICATION», 01.12.2026): its title, the contact step (A) and the menu (B) */
+    consultant: string;
+    form: { lead: string; comment: string; optional: string; commentHint: string; start: string };
+    menu: { label: string; newChat: string; call: string };
+    /** after a temporary refusal: when to try again — «{n}» is the minutes from the server's Retry-After */
+    retryIn: string;
     /** the question before a new conversation while a talk with the managers exists: it stays with them */
     newAsk: string;
     statusClosed: string;

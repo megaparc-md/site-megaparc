@@ -201,6 +201,10 @@ export const copy: AssistantCopy = {
   live: {
     status: "Chat cu un manager MEGAPARC. Mesajele ajung la angajați în Telegram.",
     invite: "Scrieți întrebarea în câmpul de mai jos — un manager MEGAPARC vă răspunde în această fereastră.",
+    consultant: "Consultant comercial",
+    form: { lead: "Lăsați datele de contact — un manager MEGAPARC vă va răspunde aici, în această fereastră.", comment: "Comentariu", optional: "opțional", commentHint: "Întrebarea sau dorințele dumneavoastră", start: "Începeți conversația" },
+    menu: { label: "Meniu", newChat: "Conversație nouă", call: "Sunați" },
+    retryIn: "Puteți încerca din nou peste {n} min.",
     newAsk: "Începeți un dialog nou? Conversația actuală rămâne la managerii MEGAPARC, iar în această fereastră începe una nouă.",
     statusClosed: "Acum este în afara programului. Managerii răspund în zilele lucrătoare, între 08:00 și 17:00. Ne puteți scrie și la receptie@imc.md.",
     with: (name) => `Vă răspunde: ${name}`,

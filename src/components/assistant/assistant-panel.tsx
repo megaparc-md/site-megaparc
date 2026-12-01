@@ -160,6 +160,10 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const [ready, setReady] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  /** the live messenger's two steps: the contact form (A), then the conversation (B) — B once the contacts are given */
+  const [contactDone, setContactDone] = useState(false);
+  const [comment, setComment] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   /** the one scrolling area of the window (status, thread, contact step, notice) — the head and the composer stay fixed */
   const body = useRef<HTMLDivElement>(null);
   const fromThread = useRef(false);
@@ -185,6 +189,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
     const check = checkContact(contactNow.current);
     if (check.ok) return true;
     setContactShown(true);
+    setContactDone(false);
     const first = (["name", "phone", "email"] as const).find((field) => check.errors[field]);
     if (first) contactFields.current[first]?.focus();
     return false;
@@ -676,7 +681,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
 
   const problem = (error: unknown) => {
     const code = error instanceof LiveError ? error.code : "server";
-    setNotice(lv.errors[code] ?? lv.errors.server);
+    const wait = error instanceof LiveError && error.retryAfter ? ` ${lv.retryIn.replace("{n}", String(Math.max(1, Math.ceil(error.retryAfter / 60))))}` : "";
+    setNotice(`${lv.errors[code] ?? lv.errors.server}${wait}`);
     // No answer at all (no network, the server down, or this site switched off on the server — a refused origin reaches the
     // browser as a network failure): is the chat itself still there? If the status does not answer either, the honest line
     // is «the chat with a manager is unavailable now — call or write an e-mail», not «check the internet and repeat».
@@ -745,6 +751,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         const who = checkContact(contactNow.current);
         if (!who.ok) {
           setContactShown(true);
+          setContactDone(false);
           return void mark(key, { state: "failed" });
         }
         // what opening needs first, before the lock: the server's status and a challenge when it asks (a visitor may take a while)
@@ -812,7 +819,10 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         }
       }
       mark(key, { state: "failed" });
-      if (error instanceof LiveError && ["name_required", "phone_invalid", "email_invalid"].includes(error.code)) setContactShown(true);
+      if (error instanceof LiveError && ["name_required", "phone_invalid", "email_invalid"].includes(error.code)) {
+        setContactShown(true);
+        setContactDone(false);
+      }
       problem(error);
     }
   };
@@ -832,13 +842,25 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
       void ask({ type: "text", text: said }, said);
       return;
     }
+    sendLive(said);
+  };
+
+  /** a message of the live conversation: shown at once as «sending», confirmed only by the server's answer (deliver) */
+  const sendLive = (said: string) => {
     const key = newClientId();
-    const human = state.turns.some((turn) => turn.from === "manager");
     setState((current) => ({ ...current, turns: [...current.turns, { from: "visitor" as const, text: said, at: clock(), live: { key, id: null, state: "sending" as const, channel: "site" as const } }].slice(-MAX_TURNS) }));
-    // until a person has answered, a question the assistant knows (the published terms, a viewing, a calculator) also gets
-    // its ready answer at once; after that the talk is between people and the assistant keeps quiet
-    if (!human && !["fallback", "menu", "start"].includes(intent)) void ask({ type: "text", text: said }, null);
     void deliver(said, key);
+  };
+
+  /** A · «Начать общение»: the contacts checked; an optional comment becomes the first message (it opens the conversation on the
+   *  server); without one nothing is created yet — the first message written in B opens it, with these contacts */
+  const startChat = (event: FormEvent) => {
+    event.preventDefault();
+    if (!contactReady()) return;
+    setContactDone(true);
+    const said = comment.trim().slice(0, status?.maxText ?? 2000);
+    setComment("");
+    if (said) sendLive(said);
   };
 
   const attach = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -865,6 +887,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         const who = checkContact(contactNow.current);
         if (!who.ok) {
           setContactShown(true);
+          setContactDone(false);
           setUnsent((files) => ({ ...files, [key]: file }));
           return void mark(key, { state: "failed" });
         }
@@ -1253,6 +1276,391 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const askedIndex = lastIndex > 0 && state.turns[lastIndex].from === "assistant" && state.turns[lastIndex - 1].from === "visitor" ? lastIndex - 1 : -1;
   const statusText = liveOn ? `${liveState?.open === false || (liveState === null && status?.open === false) ? lv.statusClosed : lv.status}${liveState?.manager ? ` ${lv.with(liveState.manager)}.` : ""}` : ui.status;
 
+  /* the live messenger's step and the Visit Planner of this page's property (where it is offered); after an erase or a conversation
+     the server let go, the contacts leave the window too — the contact step comes back */
+  const screenA = liveOn && !session && (!contactDone || (!contact.name && !contact.phone && !contact.email));
+  const plannerSlug = data.planner?.slugs.find((slug) => context.path.includes(`/${slug}`)) ?? null;
+  const plannerHref = plannerSlug ? `${localePath(locale, `/visit/${plannerSlug}/`)}?src=assistant` : null;
+
+  /* the parts both layouts share (the guided assistant and the live messenger) */
+  const threadView = (
+        <div ref={thread} className="mca-thread" role="log" aria-label={ui.thread} aria-live="polite">
+          {liveOn && !state.turns.some((turn) => turn.from !== "assistant") ? <p className="mca-invite">{tie(lv.invite)}</p> : null}
+          {state.turns.map((turn, index) => {
+            // the messenger shows the conversation with people only — the guided assistant's turns stay out of it
+            if (liveOn && turn.from === "assistant") return null;
+            const anchor = index === lastIndex ? last : index === askedIndex ? asked : undefined;
+            if (turn.from === "system")
+              return (
+                <div key={index} ref={anchor} className="mca-sys" data-code={turn.code} tabIndex={-1}>
+                  <p>{withMail(tie(lv.events[turn.code] ?? (turn.code === "sent" ? lv.sent : turn.code)))}</p>
+                </div>
+              );
+            if (turn.from === "manager")
+              return (
+                <div key={index} ref={anchor} className="mca-msg mca-msg--manager" data-id={turn.id} tabIndex={-1}>
+                  <p className="mca-msg__who mca-msg__meta">
+                    <span>{turn.author ? `${turn.author} · MEGAPARC` : lv.manager}</span>
+                    {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
+                  </p>
+                  <div className="mca-bubble">
+                    {turn.file && session ? <LiveFileView file={turn.file} session={session} label={lv.download} /> : null}
+                    {turn.text ? <p className="mca-pre">{turn.text}</p> : null}
+                  </div>
+                </div>
+              );
+            if (turn.from === "visitor") {
+              const live = turn.live;
+              return (
+                <div key={index} ref={anchor} className={`mca-msg mca-msg--visitor${live ? " mca-msg--live" : ""}`} data-state={live?.state} tabIndex={-1}>
+                  <p className="mca-msg__meta">
+                    <span>{ui.visitor}</span>
+                    {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
+                  </p>
+                  <div className="mca-msg__body">
+                    {live?.file ? live.file.id !== null && session ? <LiveFileView file={live.file} session={session} label={lv.download} own /> : <p className="mca-file mca-file--plain">{live.file.name}</p> : null}
+                    {turn.text && !(live?.file && turn.text.startsWith("📎")) ? <p className="mca-pre">{turn.text}</p> : null}
+                  </div>
+                  {live && (live.state !== "sent" || live.channel === "telegram") ? (
+                    <p className="mca-msg__state">
+                      {live.channel === "telegram" ? lv.fromTelegram : live.state === "sending" ? lv.states.sending : live.state === "pending" ? lv.states.pending : lv.states.failed}
+                      {live.state === "failed" && turn.text && !live.file ? (
+                        <button
+                          type="button"
+                          className="mca-msg__retry"
+                          onClick={() => {
+                            mark(live.key, { state: "sending" });
+                            void deliver(turn.text, live.key);
+                          }}
+                        >
+                          {lv.states.retry}
+                        </button>
+                      ) : null}
+                      {live.state === "failed" && live.file && unsent[live.key] ? (
+                        <button
+                          type="button"
+                          className="mca-msg__retry"
+                          data-retry="file"
+                          onClick={() => {
+                            mark(live.key, { state: "sending" });
+                            void pushFile(unsent[live.key], live.key);
+                          }}
+                        >
+                          {lv.states.retry}
+                        </button>
+                      ) : null}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }
+            const reply = turn.reply;
+            const current = index === lastAssistant && !state.turns.slice(index + 1).some((later) => later.from === "manager" || later.from === "visitor");
+            const actions = (reply.actions ?? []).filter(usable);
+            return (
+              <div key={index} ref={anchor} className="mca-msg mca-msg--assistant" tabIndex={-1}>
+                <p className="mca-msg__meta">
+                  <span>{ui.assistant}</span>
+                  {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
+                </p>
+                <div className="mca-bubble">
+                  {reply.text.map((line, i) => (
+                    <p key={i}>{tie(line)}</p>
+                  ))}
+                  {liveOn && turn.opening ? <p className="mca-bubble__invite">{tie(lv.invite)}</p> : null}
+                </div>
+                {reply.cards?.length ? (
+                  <ul className="mca-cards">
+                    {reply.cards.map((card, i) => (
+                      <li key={i} className="mca-card" data-tone={card.tone}>
+                        <p className="mca-card__title">{card.title}</p>
+                        <p className="mca-card__meta">
+                          {card.tone === "now" || card.tone === "soon" ? <span className="mca-card__dot" aria-hidden="true" /> : null}
+                          {card.meta}
+                        </p>
+                        {card.note ? <p className="mca-card__note">{tie(card.note)}</p> : null}
+                        {card.action && usable(card.action) ? renderAction(card.action, `c${i}`, true) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {actions.length ? (
+                  <div className="mca-acts">
+                    {actions.map((action, i) => renderAction(action, `a${i}`))}
+                    {actions.some((action) => action.kind === "mail") ? <p className="mca-hint">{tie(ui.mailHint)}</p> : null}
+                  </div>
+                ) : null}
+                {reply.note ? <p className="mca-note">{tie(reply.note)}</p> : null}
+                {current && reply.chips?.length ? (
+                  <div className="mca-quick">
+                    {/* a long set of choices can be folded away: the conversation keeps the room */}
+                    {reply.chips.length >= 4 ? (
+                      <div className="mca-quick__head">
+                        <span className="mca-quick__label">{ui.quick}</span>
+                        <button type="button" className="mca-quick__toggle" aria-expanded={!quickHidden} onClick={() => setQuickPref(!quickHidden)}>
+                          <span>{quickHidden ? `${ui.quickShow} · ${reply.chips.length}` : ui.quickHide}</span>
+                          <svg className="mca-quick__chevron" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                            <path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                      </div>
+                    ) : null}
+                    {quickHidden && reply.chips.length >= 4 ? null : (
+                      <div className="mca-chips" data-layout={reply.chips.some((chip) => chip.label.length > 16) ? "list" : "wrap"}>
+                        {reply.chips.map((chip, i) => (
+                          <button key={i} type="button" className="mca-chip" data-node={chip.node} onClick={() => choose(chip)}>
+                            <span>{chip.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+  );
+  const confirmView = confirmNew ? (
+        <div className="mca-confirm" role="alertdialog" aria-labelledby="mca-confirm-text">
+          <p id="mca-confirm-text">{tie(session ? lv.newAsk : ui.newAsk)}</p>
+          <div className="mca-confirm__acts">
+            <button ref={confirmYes} type="button" className="mca-confirm__yes" data-new="yes" onClick={() => void restart()}>
+              {ui.newYes}
+            </button>
+            <button type="button" className="mca-confirm__no" data-new="no" onClick={() => setConfirmNew(false)}>
+              {ui.newNo}
+            </button>
+          </div>
+        </div>
+      ) : null;
+  const alertsView = (
+    <>
+        {storeBroken && status?.live ? (
+          <p className="mca-alert" role="status">
+            {withMail(tie(lv.errors.browser_unsupported ?? lv.errors.not_connected))}
+          </p>
+        ) : null}
+
+        {notice ? (
+          <p className="mca-alert" role="alert">
+            {tie(notice)}
+          </p>
+        ) : null}
+    </>
+  );
+  const composerView = (
+        <form className="mca-form" onSubmit={submit}>
+          <div className="mca-form__field">
+          {liveOn ? (
+            <>
+              <input ref={picker} className="mca-sr" type="file" tabIndex={-1} aria-hidden="true" accept={ACCEPT} disabled={Boolean(session?.erasing)} onChange={(event) => void attach(event)} />
+              <button type="button" className="mca-form__attach" aria-label={lv.attach} title={lv.attach} disabled={Boolean(session?.erasing)} onClick={() => picker.current?.click()}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                  <path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </>
+          ) : null}
+          <label className="mca-sr" htmlFor="mca-input">
+            {liveOn ? lv.placeholder : ui.placeholder}
+          </label>
+          <textarea
+            id="mca-input"
+            ref={field}
+            className="mca-form__input"
+            rows={1}
+            inputMode="text"
+            autoComplete="off"
+            enterKeyHint="send"
+            maxLength={liveOn ? (status?.maxText ?? 2000) : 400}
+            placeholder={liveOn ? lv.placeholder : ui.placeholder}
+            value={text}
+            disabled={Boolean(session?.erasing)}
+            onChange={(event) => {
+              activity.current = clock();
+              setText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              // Enter sends, Shift + Enter starts a new line; never while an input method is composing a character
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }}
+          />
+          <button type="submit" className="mca-form__send" aria-label={ui.send} disabled={!text.trim() || Boolean(session?.erasing)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          </div>
+        </form>
+  );
+
+  /* the live messenger (the managers' server answers): A · the contact form, then B · the conversation */
+  if (liveOn)
+    return (
+      <section ref={panel} className="mca-panel mca-panel--live" role="dialog" aria-modal={sheet} aria-labelledby="mca-title" tabIndex={-1} lang={locale} data-live="">
+        <header className="mca-lhead">
+          <div className="mca-lhead__text">
+            <p className="mca-lhead__title" id="mca-title">
+              <span className="mca-sr">{brand.name} · </span>
+              <span>{lv.consultant}</span>
+              {TEST_MODE ? <strong className="mca-status__tag">{ui.trial}</strong> : null}
+            </p>
+            {/* one line under the title: the brand's own logo and the page's property — no repeated labels */}
+            <p className="mca-lhead__context">
+              <span className="mca-lhead__logo" aria-hidden="true" style={{ "--mca-logo": `url("${publicAsset("/brand/megaparc-logo-compact.svg")}")` } as React.CSSProperties} />
+              {context.name ? <span className="mca-lhead__place">{context.name}</span> : null}
+            </p>
+          </div>
+          <div className="mca-lhead__tools">
+            <button type="button" className="mca-head__tool mca-lhead__menu" aria-label={lv.menu.label} title={lv.menu.label} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((now) => !now)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <circle cx="6" cy="12" r="1.4" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+                <circle cx="18" cy="12" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+            <button type="button" className="mca-head__tool mca-head__min" aria-label={ui.minimise} title={ui.minimise} onClick={() => minimise()}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M6 17.5h12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button type="button" className="mca-head__tool mca-head__close" aria-label={ui.close} title={ui.close} onClick={shut}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+          {menuOpen ? (
+            <div className="mca-menu" role="menu" aria-label={lv.menu.label} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
+              <button type="button" role="menuitem" className="mca-menu__item" disabled={Boolean(session?.erasing)} onClick={() => { setMenuOpen(false); askNew(); }}>
+                {lv.menu.newChat}
+              </button>
+              {plannerHref ? (
+                <Link role="menuitem" className="mca-menu__item" href={plannerHref} prefetch={false} onClick={() => { setMenuOpen(false); track("assistant_action", { kind: "planner" }); }}>
+                  {data.planner?.label}
+                </Link>
+              ) : null}
+              {session && !session.erasing && liveState?.telegram && !liveState.linked ? (
+                <button type="button" role="menuitem" className="mca-menu__item" title={lv.telegramHint} onClick={() => { setMenuOpen(false); void toTelegram(); }}>
+                  {lv.telegram}
+                </button>
+              ) : null}
+              {session && !session.erasing ? (
+                <button type="button" role="menuitem" className="mca-menu__item" data-erase="ask" onClick={() => { setMenuOpen(false); setEraseAsk(true); }}>
+                  {lv.privacy.erase}
+                </button>
+              ) : null}
+              {data.privacyPage ? (
+                <Link role="menuitem" className="mca-menu__item" href={data.privacyPage} target="_blank" rel="noopener" prefetch={false} onClick={() => setMenuOpen(false)}>
+                  {lv.privacy.policy}
+                </Link>
+              ) : null}
+              <a role="menuitem" className="mca-menu__item" href={data.contacts.mobileHref} onClick={() => { setMenuOpen(false); track("assistant_action", { kind: "tel" }); }}>
+                {lv.menu.call} · {data.contacts.mobile}
+              </a>
+            </div>
+          ) : null}
+        </header>
+
+        {confirmView}
+
+        {screenA ? (
+          <form className="mca-start" onSubmit={startChat} noValidate>
+            <div ref={body} className="mca-body mca-start__body">
+              <p className="mca-start__lead">{tie(lv.form.lead)}</p>
+              {(["name", "phone", "email"] as const).map((field) => {
+                const invalid = contactShown && !checkContact(contact).ok && (checkContact(contact) as { errors: Partial<Record<ContactField, true>> }).errors[field];
+                return (
+                  <label key={field} className="mca-start__row">
+                    <span className="mca-start__label">{lv.contact[field]}</span>
+                    <input
+                      ref={(node) => {
+                        contactFields.current[field] = node;
+                      }}
+                      className="mca-contact__input mca-start__input"
+                      type={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+                      inputMode={field === "email" ? "email" : field === "phone" ? "tel" : "text"}
+                      autoComplete={field === "name" ? "name" : field === "phone" ? "tel" : "email"}
+                      maxLength={field === "name" ? 80 : field === "phone" ? 32 : 120}
+                      required
+                      aria-invalid={invalid ? true : undefined}
+                      aria-describedby={invalid ? `mca-contact-${field}` : undefined}
+                      value={contact[field]}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setContact((now) => ({ ...now, [field]: value }));
+                      }}
+                    />
+                    {invalid ? (
+                      <span id={`mca-contact-${field}`} className="mca-contact__error">
+                        {lv.contact.errors[field]}
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+              <label className="mca-start__row">
+                <span className="mca-start__label">
+                  {lv.form.comment} <span className="mca-start__optional">· {lv.form.optional}</span>
+                </span>
+                <textarea className="mca-contact__input mca-start__input mca-start__area" rows={3} maxLength={status?.maxText ?? 2000} placeholder={lv.form.commentHint} value={comment} onChange={(event) => setComment(event.target.value)} />
+              </label>
+              <div className="mca-start__privacy">
+                <p className="mca-privacy__short">
+                  {withMail(tie(lv.privacy.compact))}{" "}
+                  <button type="button" className="mca-privacy__more" aria-expanded={privacyOpen} aria-controls="mca-privacy-full" onClick={() => setPrivacyOpen((now) => !now)}>
+                    {privacyOpen ? lv.privacy.less : lv.privacy.details}
+                  </button>
+                  {data.privacyPage ? (
+                    <>
+                      {" · "}
+                      <Link className="mca-privacy__more" href={data.privacyPage} target="_blank" rel="noopener" prefetch={false}>
+                        {tie(lv.privacy.policy)}
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+                {privacyOpen ? (
+                  <p id="mca-privacy-full" className="mca-privacy__full">
+                    {withMail(tie(lv.privacy.short))}
+                  </p>
+                ) : null}
+                {TEST_MODE ? <p className="mca-privacy__test">{tie(lv.privacy.test)}</p> : null}
+              </div>
+              {alertsView}
+            </div>
+            <div className="mca-start__bar">
+              <button type="submit" className="mca-start__go">
+                {lv.form.start}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div ref={body} className="mca-body">
+              {threadView}
+            </div>
+            {eraseAsk && session && !session.erasing ? (
+              <div className="mca-erasebar" role="alertdialog" aria-label={lv.privacy.eraseConfirm}>
+                <span>{lv.privacy.eraseConfirm}</span>
+                <button type="button" data-erase="yes" onClick={() => void erase()}>
+                  {lv.privacy.eraseYes}
+                </button>
+                <button type="button" onClick={() => setEraseAsk(false)}>
+                  {lv.privacy.eraseNo}
+                </button>
+              </div>
+            ) : null}
+            {alertsView}
+            {composerView}
+          </>
+        )}
+      </section>
+    );
+
   return (
     <section ref={panel} className="mca-panel" role="dialog" aria-modal={sheet} aria-labelledby="mca-title" tabIndex={-1} lang={locale} data-live={liveOn ? "" : undefined}>
       <header className="mca-head">
@@ -1285,19 +1693,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         </div>
       </header>
 
-      {confirmNew ? (
-        <div className="mca-confirm" role="alertdialog" aria-labelledby="mca-confirm-text">
-          <p id="mca-confirm-text">{tie(session ? lv.newAsk : ui.newAsk)}</p>
-          <div className="mca-confirm__acts">
-            <button ref={confirmYes} type="button" className="mca-confirm__yes" data-new="yes" onClick={() => void restart()}>
-              {ui.newYes}
-            </button>
-            <button type="button" className="mca-confirm__no" data-new="no" onClick={() => setConfirmNew(false)}>
-              {ui.newNo}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {confirmView}
 
       <div ref={body} className="mca-body">
       <div className="mca-status" role="note" aria-label={ui.statusLabel}>
@@ -1305,139 +1701,7 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         <p className="mca-status__text">{withMail(tie(statusText))}</p>
       </div>
 
-      <div ref={thread} className="mca-thread" role="log" aria-label={ui.thread} aria-live="polite">
-        {state.turns.map((turn, index) => {
-          const anchor = index === lastIndex ? last : index === askedIndex ? asked : undefined;
-          if (turn.from === "system")
-            return (
-              <div key={index} ref={anchor} className="mca-sys" data-code={turn.code} tabIndex={-1}>
-                <p>{withMail(tie(lv.events[turn.code] ?? (turn.code === "sent" ? lv.sent : turn.code)))}</p>
-              </div>
-            );
-          if (turn.from === "manager")
-            return (
-              <div key={index} ref={anchor} className="mca-msg mca-msg--manager" data-id={turn.id} tabIndex={-1}>
-                <p className="mca-msg__who mca-msg__meta">
-                  <span>{turn.author ? `${turn.author} · MEGAPARC` : lv.manager}</span>
-                  {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
-                </p>
-                <div className="mca-bubble">
-                  {turn.file && session ? <LiveFileView file={turn.file} session={session} label={lv.download} /> : null}
-                  {turn.text ? <p className="mca-pre">{turn.text}</p> : null}
-                </div>
-              </div>
-            );
-          if (turn.from === "visitor") {
-            const live = turn.live;
-            return (
-              <div key={index} ref={anchor} className={`mca-msg mca-msg--visitor${live ? " mca-msg--live" : ""}`} data-state={live?.state} tabIndex={-1}>
-                <p className="mca-msg__meta">
-                  <span>{ui.visitor}</span>
-                  {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
-                </p>
-                <div className="mca-msg__body">
-                  {live?.file ? live.file.id !== null && session ? <LiveFileView file={live.file} session={session} label={lv.download} own /> : <p className="mca-file mca-file--plain">{live.file.name}</p> : null}
-                  {turn.text && !(live?.file && turn.text.startsWith("📎")) ? <p className="mca-pre">{turn.text}</p> : null}
-                </div>
-                {live && (live.state !== "sent" || live.channel === "telegram") ? (
-                  <p className="mca-msg__state">
-                    {live.channel === "telegram" ? lv.fromTelegram : live.state === "sending" ? lv.states.sending : live.state === "pending" ? lv.states.pending : lv.states.failed}
-                    {live.state === "failed" && turn.text && !live.file ? (
-                      <button
-                        type="button"
-                        className="mca-msg__retry"
-                        onClick={() => {
-                          mark(live.key, { state: "sending" });
-                          void deliver(turn.text, live.key);
-                        }}
-                      >
-                        {lv.states.retry}
-                      </button>
-                    ) : null}
-                    {live.state === "failed" && live.file && unsent[live.key] ? (
-                      <button
-                        type="button"
-                        className="mca-msg__retry"
-                        data-retry="file"
-                        onClick={() => {
-                          mark(live.key, { state: "sending" });
-                          void pushFile(unsent[live.key], live.key);
-                        }}
-                      >
-                        {lv.states.retry}
-                      </button>
-                    ) : null}
-                  </p>
-                ) : null}
-              </div>
-            );
-          }
-          const reply = turn.reply;
-          const current = index === lastAssistant && !state.turns.slice(index + 1).some((later) => later.from === "manager" || later.from === "visitor");
-          const actions = (reply.actions ?? []).filter(usable);
-          return (
-            <div key={index} ref={anchor} className="mca-msg mca-msg--assistant" tabIndex={-1}>
-              <p className="mca-msg__meta">
-                <span>{ui.assistant}</span>
-                {clockTime(turn.at) ? <time> · {clockTime(turn.at)}</time> : null}
-              </p>
-              <div className="mca-bubble">
-                {reply.text.map((line, i) => (
-                  <p key={i}>{tie(line)}</p>
-                ))}
-                {liveOn && turn.opening ? <p className="mca-bubble__invite">{tie(lv.invite)}</p> : null}
-              </div>
-              {reply.cards?.length ? (
-                <ul className="mca-cards">
-                  {reply.cards.map((card, i) => (
-                    <li key={i} className="mca-card" data-tone={card.tone}>
-                      <p className="mca-card__title">{card.title}</p>
-                      <p className="mca-card__meta">
-                        {card.tone === "now" || card.tone === "soon" ? <span className="mca-card__dot" aria-hidden="true" /> : null}
-                        {card.meta}
-                      </p>
-                      {card.note ? <p className="mca-card__note">{tie(card.note)}</p> : null}
-                      {card.action && usable(card.action) ? renderAction(card.action, `c${i}`, true) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {actions.length ? (
-                <div className="mca-acts">
-                  {actions.map((action, i) => renderAction(action, `a${i}`))}
-                  {actions.some((action) => action.kind === "mail") ? <p className="mca-hint">{tie(ui.mailHint)}</p> : null}
-                </div>
-              ) : null}
-              {reply.note ? <p className="mca-note">{tie(reply.note)}</p> : null}
-              {current && reply.chips?.length ? (
-                <div className="mca-quick">
-                  {/* a long set of choices can be folded away: the conversation keeps the room */}
-                  {reply.chips.length >= 4 ? (
-                    <div className="mca-quick__head">
-                      <span className="mca-quick__label">{ui.quick}</span>
-                      <button type="button" className="mca-quick__toggle" aria-expanded={!quickHidden} onClick={() => setQuickPref(!quickHidden)}>
-                        <span>{quickHidden ? `${ui.quickShow} · ${reply.chips.length}` : ui.quickHide}</span>
-                        <svg className="mca-quick__chevron" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-                          <path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    </div>
-                  ) : null}
-                  {quickHidden && reply.chips.length >= 4 ? null : (
-                    <div className="mca-chips" data-layout={reply.chips.some((chip) => chip.label.length > 16) ? "list" : "wrap"}>
-                      {reply.chips.map((chip, i) => (
-                        <button key={i} type="button" className="mca-chip" data-node={chip.node} onClick={() => choose(chip)}>
-                          <span>{chip.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+      {threadView}
 
       {liveOn && !session ? (
         <fieldset className="mca-contact">
@@ -1529,63 +1793,10 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
 
       </div>
 
-      {storeBroken && status?.live ? (
-        <p className="mca-alert" role="status">
-          {withMail(tie(lv.errors.browser_unsupported ?? lv.errors.not_connected))}
-        </p>
-      ) : null}
 
-      {notice ? (
-        <p className="mca-alert" role="alert">
-          {tie(notice)}
-        </p>
-      ) : null}
+      {alertsView}
 
-      <form className="mca-form" onSubmit={submit}>
-        <div className="mca-form__field">
-        {liveOn ? (
-          <>
-            <input ref={picker} className="mca-sr" type="file" tabIndex={-1} aria-hidden="true" accept={ACCEPT} disabled={Boolean(session?.erasing)} onChange={(event) => void attach(event)} />
-            <button type="button" className="mca-form__attach" aria-label={lv.attach} title={lv.attach} disabled={Boolean(session?.erasing)} onClick={() => picker.current?.click()}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-                <path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-7.8 7.8a1.6 1.6 0 0 1-2.3-2.3l7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </>
-        ) : null}
-        <label className="mca-sr" htmlFor="mca-input">
-          {liveOn ? lv.placeholder : ui.placeholder}
-        </label>
-        <textarea
-          id="mca-input"
-          ref={field}
-          className="mca-form__input"
-          rows={1}
-          inputMode="text"
-          autoComplete="off"
-          enterKeyHint="send"
-          maxLength={liveOn ? (status?.maxText ?? 2000) : 400}
-          placeholder={liveOn ? lv.placeholder : ui.placeholder}
-          value={text}
-          disabled={Boolean(session?.erasing)}
-          onChange={(event) => {
-            activity.current = clock();
-            setText(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            // Enter sends, Shift + Enter starts a new line; never while an input method is composing a character
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }}
-        />
-        <button type="submit" className="mca-form__send" aria-label={ui.send} disabled={!text.trim() || Boolean(session?.erasing)}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-            <path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        </div>
-      </form>
+      {composerView}
 
       <footer className="mca-foot">
         {liveOn ? null : <p className="mca-foot__note">{tie(ui.inputNote)}</p>}

@@ -201,6 +201,10 @@ export const copy: AssistantCopy = {
   live: {
     status: "Chat with a MEGAPARC manager. Messages reach the staff in Telegram.",
     invite: "Write your question in the field below — a MEGAPARC manager will answer in this window.",
+    consultant: "Commercial consultant",
+    form: { lead: "Leave your contact details — a MEGAPARC manager will reply here, in this window.", comment: "Comment", optional: "optional", commentHint: "Your question or wishes", start: "Start the conversation" },
+    menu: { label: "Menu", newChat: "New conversation", call: "Call" },
+    retryIn: "You can try again in {n} min.",
     newAsk: "Start a new conversation? The current one stays with MEGAPARC's managers, and a new one begins in this window.",
     statusClosed: "It is outside working hours. Managers answer on weekdays, 08:00–17:00. You can also write to receptie@imc.md.",
     with: (name) => `With you: ${name}`,

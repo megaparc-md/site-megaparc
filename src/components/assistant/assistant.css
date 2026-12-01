@@ -286,7 +286,49 @@
   /* 16 px: iOS does not zoom the page when the field takes the focus */
   .mca-form__input { padding: .62rem 0; font-size: 1rem; }
   html.mca-lock, html.mca-lock body { overflow: hidden; }
+  .mca-panel--live { width: auto; height: var(--mca-vvh, 100dvh); }
+  .mca-lhead { padding-top: calc(.55rem + env(safe-area-inset-top, 0px)); }
+  .mca-start__input { font-size: 1rem; }
 }
+
+/* ------------------------------------------------------------------ */
+/* The live messenger: A · the contact step, B · the conversation       */
+/* ------------------------------------------------------------------ */
+.mca-panel--live { width: 25rem; height: min(40rem, calc(100dvh - 2 * var(--mca-edge) - var(--mca-lift, 0px))); }
+.mca-lhead { flex: none; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .8rem; padding: .55rem .35rem .55rem 1.1rem; background: var(--mca-dark-grey); color: var(--mca-white); }
+.mca-lhead__logo { display: inline-block; width: 4.6rem; height: .62rem; flex: none; background: var(--mca-white); -webkit-mask: var(--mca-logo) left center / contain no-repeat; mask: var(--mca-logo) left center / contain no-repeat; }
+.mca-lhead__text { min-width: 0; }
+.mca-lhead__title { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .55rem; margin: 0; font-size: .95rem; font-weight: 700; line-height: 1.25; letter-spacing: -.005em; }
+.mca-lhead__title .mca-status__tag { font-size: .58rem; padding: .08rem .38rem; }
+.mca-lhead__context { display: flex; align-items: center; gap: .55rem; margin: .3rem 0 0; color: rgba(255, 255, 255, .78); font-size: .78rem; line-height: 1.3; white-space: nowrap; }
+.mca-lhead__place { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: .55rem; border-left: 1px solid rgba(255, 255, 255, .35); }
+.mca-lhead__tools { display: flex; }
+.mca-menu { position: absolute; top: calc(100% - .2rem); right: .5rem; z-index: 5; display: grid; min-width: 15.5rem; padding: .3rem 0; border: 1px solid var(--mca-line); border-radius: 6px; background: var(--mca-white); color: var(--mca-ink); box-shadow: 0 14px 36px rgba(34, 34, 34, .2); }
+.mca-menu__item { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-size: .875rem; font-weight: 500; line-height: 1.3; text-align: left; text-decoration: none; cursor: pointer; }
+.mca-menu__item:hover, .mca-menu__item:focus-visible { background: var(--mca-paper); outline: none; }
+.mca-menu__item:disabled { color: #8e8e8e; cursor: default; }
+
+/* A · the contact step: full-width fields, the compact notice, «Начать общение» fixed at the bottom */
+.mca-start { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.mca-start__body { gap: .8rem; padding: 1.15rem 1.25rem 1rem; background: var(--mca-white); }
+.mca-start__lead { margin: 0 0 .1rem; color: var(--mca-ink); font-size: .95rem; font-weight: 600; line-height: 1.4; }
+.mca-start__row { display: grid; gap: .3rem; min-width: 0; }
+.mca-start__label { color: var(--mca-graphite); font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.mca-start__optional { font-weight: 500; }
+.mca-start__input { min-height: 2.75rem; padding: .6rem .85rem; font-size: .95rem; }
+.mca-start__area { min-height: 4.75rem; resize: vertical; line-height: 1.45; font-family: inherit; }
+.mca-start__privacy { color: var(--mca-graphite); font-size: .75rem; line-height: 1.5; }
+.mca-start__privacy p { margin: 0; }
+.mca-start__bar { flex: none; padding: .75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--mca-line); background: var(--mca-white); }
+.mca-start__go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3rem; padding: 0 1rem; border: 0; border-radius: 2px; background: var(--mca-ink); color: var(--mca-white); font: inherit; font-size: .95rem; font-weight: 600; letter-spacing: .01em; cursor: pointer; }
+.mca-start__go:hover { background: #000000; }
+.mca-start__go:focus-visible { outline: 2px solid var(--mca-red); outline-offset: 2px; }
+
+/* B · the conversation: the empty state, the erase confirmation above the composer */
+.mca-invite { margin: auto 0 0; padding: .8rem 0 0; color: var(--mca-graphite); font-size: .875rem; line-height: 1.5; text-align: center; }
+.mca-erasebar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; padding: .45rem 1.25rem; border-top: 1px solid var(--mca-line); background: var(--mca-white); color: var(--mca-ink); font-size: .8125rem; line-height: 1.4; }
+.mca-erasebar button { min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.mca-panel--live .mca-form { padding-bottom: calc(.8rem + env(safe-area-inset-bottom, 0px)); }
 
 /* a low browser window (or a large Windows zoom): the head keeps one line, the composer stays in view */
 @media (min-width: 640px) and (max-height: 720px) {

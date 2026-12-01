@@ -40,6 +40,8 @@ export class LiveError extends Error {
   constructor(
     public status: number,
     public code: string,
+    /** seconds — the server's Retry-After of a temporary refusal (429 / 503), when it gave one */
+    public retryAfter?: number,
   ) {
     super(code);
   }
@@ -80,8 +82,8 @@ async function call<T>(path: string, init: RequestInit & { token?: string; timeo
     } catch {
       throw new LiveError(0, "offline");
     }
-    const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
-    if (!response.ok) throw new LiveError(response.status, data?.error ?? "server");
+    const data = (await response.json().catch(() => null)) as (T & { error?: string; retryAfter?: number }) | null;
+    if (!response.ok) throw new LiveError(response.status, data?.error ?? "server", typeof data?.retryAfter === "number" ? data.retryAfter : Number(response.headers.get("Retry-After")) || undefined);
     return data as T;
   } finally {
     if (stop) {

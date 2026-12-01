@@ -5,11 +5,11 @@ Public review source only. Private governance/source documents, briefs, QA repor
 ## Unified commercial-tools Preview (30.11.2026, Release Manager)
 
 Source repository: megaparc-md/megaparc-web
-Source: `integration/assistant-site-b-2026-11-30` @ d8f52c86 = the production source 2a30b28c (live megaparc-site dc7fbc0e, the updated 4K RO video) + the
+Source: `integration/assistant-site-b-2026-11-30` @ 6a836384 = the production source 2a30b28c (live megaparc-site dc7fbc0e, the updated 4K RO video) + the
 commercial assistant window with the contact step and the erase fix + the Visit Planner + the Commercial Desk at /desk/ + the site
 privacy policy page (/privacy/, /ru/privacy/, /en/privacy/ — draft for the OWNER and the lawyer, placeholders visible, noindex).
 Server: Preview Worker `megaparc-assistant` on `integration/assistant-server-a2-2026-11-30` @ fb2dc4a4 (code 0d36bc46; TEST DATA, the existing bot
-and group «MEGAPARC Commercial»; Turnstile off on the Preview). The tree mirrors d8f52c86's src, public and build configuration
+and group «MEGAPARC Commercial»; Turnstile off on the Preview). The tree mirrors 6a836384's src, public and build configuration
 exactly; earlier preview-only work (Dacia 31 plan navigator, Development Calculator 3.0, …) stays on its own branches and on
 backup/pre-assistant-rc6-window-2026-11-30 (= 738ba27).
 
