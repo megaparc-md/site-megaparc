@@ -70,7 +70,7 @@
 .vp-slots { display: grid; gap: 1.1rem; }
 .vp-slots__label { margin: 0 0 .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--vp-graphite); }
 .vp-slots__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: .5rem; }
-.vp-slot { position: relative; display: flex; align-items: baseline; justify-content: center; gap: .4rem; min-height: 3.25rem; padding: 0 .75rem; border: 1px solid var(--vp-line-strong); border-radius: 2px; background: #fff; font: inherit; color: var(--vp-ink); cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s var(--ease); }
+.vp-slot { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: center; gap: .4rem; min-height: 3.25rem; padding: 0 .75rem; border: 1px solid var(--vp-line-strong); border-radius: 2px; background: #fff; font: inherit; color: var(--vp-ink); cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s var(--ease); }
 .vp-slot:hover { border-color: var(--vp-ink); transform: translateY(-1px); }
 .vp-slot__time { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .vp-slot__end { font-size: .8125rem; color: var(--vp-graphite); font-variant-numeric: tabular-nums; }
