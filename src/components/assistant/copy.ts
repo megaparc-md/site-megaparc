@@ -161,7 +161,7 @@ export type AssistantCopy = {
      * The short notice under the contact fields (§1 of the final texts for the OWNER's and the lawyer's approval, not approved yet)
      * and `more`, its closing sentence — the link to the site's privacy policy page (/privacy/), opened in a new tab.
      */
-    privacy: { short: string; more: string; test: string; erase: string; eraseConfirm: string; eraseYes: string; eraseNo: string; erased: string };
+    privacy: { short: string; compact: string; details: string; less: string; policy: string; more: string; test: string; erase: string; eraseConfirm: string; eraseYes: string; eraseNo: string; erased: string };
   };
   /** words that route a typed question to a scenario (matched lower-case, without diacritics) */
   intents: Record<"returns" | "terms" | "viewing" | "calc" | "land" | "invest" | "rent" | "careers" | "manager" | "hello", string[]>;

@@ -258,6 +258,10 @@ export const copy: AssistantCopy = {
     // §1 of the final texts for the OWNER's and the lawyer's approval (records/master-release-2026-11-30 @ 36a65b70, privacy/PRIVACY_RO.md) — not approved by a lawyer yet; the full policy is the site page /privacy/
     privacy: {
       short: "Pentru a vă răspunde, „MEGAPARC” S.R.L. prelucrează numele, telefonul și e-mailul dumneavoastră, precum și mesajele și fișierele pe care le trimiteți în chat. Telefonul și e-mailul sunt necesare pentru ca managerul să vă poată contacta și să continue discuția; fără ele, chatul cu managerul nu este disponibil — ne puteți scrie la receptie@imc.md sau ne puteți suna. Numele și conversația sunt primite de angajații MEGAPARC printr-un grup de lucru închis în Telegram; telefonul și e-mailul nu sunt transmise în Telegram — sunt păstrate în cabinetul protejat al MEGAPARC, la Cloudflare. Nu folosim datele dumneavoastră în scopuri publicitare. Conversația se păstrează până la 180 de zile după ultimul mesaj; o puteți șterge oricând cu butonul «Ștergeți conversația».",
+      compact: "„MEGAPARC” S.R.L. prelucrează numele, telefonul, e-mailul și mesajele dumneavoastră pentru a vă răspunde; fără date de contact, chatul cu managerul nu este disponibil. Numele și mesajele ajung la angajați în Telegram, telefonul și e-mailul — doar în cabinetul MEGAPARC. Fără publicitate; păstrare până la 180 de zile, ștergere oricând.",
+      details: "Detalii",
+      less: "Restrângeți",
+      policy: "Politica de confidențialitate",
       more: "Detalii — Politica de confidențialitate",
       test: "Mod de test: nu trimiteți date personale reale.",
       erase: "Ștergeți conversația",

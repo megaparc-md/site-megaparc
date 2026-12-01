@@ -71,7 +71,7 @@
   flex-direction: column;
   width: 26.25rem;
   max-width: calc(100vw - 2 * var(--mca-edge));
-  height: 48.5rem;
+  height: min(48.5rem, calc(100dvh - 2 * var(--mca-edge) - var(--mca-lift, 0px)));
   max-height: calc(100dvh - 2 * var(--mca-edge) - var(--mca-lift, 0px));
   overflow: hidden;
   border: 1px solid var(--mca-line);
@@ -113,7 +113,9 @@
 .mca-confirm button:focus-visible { outline: 2px solid var(--mca-ink); outline-offset: 2px; }
 
 /* thread — the conversation: who speaks and when, then the words */
-.mca-thread { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; gap: 1.1rem; padding: 1.15rem 1.25rem 1.35rem; overflow-y: auto; overscroll-behavior: contain; background: var(--mca-paper); scrollbar-width: thin; }
+/* the ONE scrolling area: the status, the thread, the contact step and the notice — the head and the composer never scroll away */
+.mca-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--mca-paper); scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.mca-thread { flex: 1 0 auto; position: relative; display: flex; flex-direction: column; gap: 1.1rem; padding: 1.15rem 1.25rem 1.35rem; background: var(--mca-paper); }
 .mca-msg { animation: mca-msg .28s ease both; }
 .mca-msg:focus { outline: none; }
 @keyframes mca-msg { from { opacity: 0; transform: translateY(.35rem); } to { opacity: 1; transform: none; } }
@@ -222,17 +224,19 @@
 
 /* who receives the messages — said before the first one; the details and the erase control behind one toggle */
 /* the contact step before the first message (name · telephone · e-mail) */
-.mca-contact { flex: none; display: grid; gap: .45rem; min-width: 0; margin: 0; padding: .7rem 1.25rem .45rem; border: 0; border-top: 1px solid var(--mca-line); background: var(--mca-white); }
+.mca-contact { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem .55rem; min-width: 0; margin: 0; padding: .6rem 1.25rem .35rem; border: 0; border-top: 1px solid var(--mca-line); background: var(--mca-white); }
 .mca-contact__legend { float: left; width: 100%; margin: 0 0 .1rem; padding: 0; color: var(--mca-ink); font-size: .78rem; font-weight: 600; letter-spacing: .01em; }
 .mca-contact__row { display: grid; gap: .2rem; min-width: 0; }
+.mca-contact__legend, .mca-contact__row:first-of-type { grid-column: 1 / -1; }
 .mca-contact__label { color: var(--mca-graphite); font-size: .72rem; font-weight: 600; }
 .mca-contact__input { width: 100%; min-width: 0; min-height: 2.5rem; padding: .45rem .75rem; border: 1px solid var(--mca-field); border-radius: 4px; background: var(--mca-white); color: var(--mca-ink); font: inherit; font-size: .9rem; transition: border-color .2s ease, box-shadow .2s ease; }
 .mca-contact__input:focus { outline: none; border-color: var(--mca-ink); box-shadow: 0 0 0 3px rgba(34, 34, 34, .1); }
 .mca-contact__input[aria-invalid="true"] { border-color: var(--mca-red); }
 .mca-contact__error { color: var(--mca-red); font-size: .72rem; font-weight: 600; line-height: 1.35; }
 .mca-contact + .mca-privacy { padding-top: .1rem; border-top: 0; }
-.mca-privacy { flex: none; max-height: 42%; overflow-y: auto; padding: .6rem 1.25rem .5rem; border-top: 1px solid var(--mca-line); background: var(--mca-white); color: var(--mca-graphite); font-size: .78rem; line-height: 1.45; }
+.mca-privacy { flex: none; padding: .5rem 1.25rem .45rem; border-top: 1px solid var(--mca-line); background: var(--mca-white); color: var(--mca-graphite); font-size: .78rem; line-height: 1.45; }
 .mca-privacy p { margin: 0; }
+.mca-privacy__full { margin-top: .4rem !important; padding-top: .4rem; border-top: 1px solid var(--mca-line); }
 .mca-privacy__more, .mca-privacy__erase button { min-height: 1.6rem; padding: 0; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--mca-line-strong); text-underline-offset: .2em; cursor: pointer; }
 .mca-privacy__test { margin-top: .25rem !important; color: var(--mca-ink); font-weight: 600; }
 .mca-privacy__details { display: grid; gap: .35rem; margin-top: .45rem; padding-top: .45rem; border-top: 1px solid var(--mca-line); }
@@ -274,7 +278,8 @@
   .mca { --mca-edge: 1rem; }
   .mca-launch { width: 3.25rem; height: 3.25rem; padding: 0; justify-content: center; }
   .mca-launch__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mca-panel { inset: 0; width: auto; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+  /* the sheet follows the visual viewport (--mca-vvh / --mca-vvt from the panel): the keyboard shrinks it, never covers the composer */
+  .mca-panel { top: var(--mca-vvt, 0px); right: 0; bottom: auto; left: 0; width: auto; max-width: none; height: var(--mca-vvh, 100dvh); max-height: none; border: 0; border-radius: 0; box-shadow: none; }
   .mca-launch__talk { position: absolute; top: .5rem; right: .5rem; }
   .mca-head { padding-top: calc(.6rem + env(safe-area-inset-top, 0px)); }
   .mca-head__title { font-size: 1.2rem; }
@@ -283,8 +288,14 @@
   html.mca-lock, html.mca-lock body { overflow: hidden; }
 }
 
-/* narrow phones: one choice a row */
+/* a low browser window (or a large Windows zoom): the head keeps one line, the composer stays in view */
+@media (min-width: 640px) and (max-height: 720px) {
+  .mca-head__context { display: none; }
+}
+
+/* narrow phones: one choice a row; the contact fields one a row */
 @media (max-width: 359.98px) {
+  .mca-contact { grid-template-columns: minmax(0, 1fr); }
   .mca-chips[data-layout="list"] { grid-template-columns: minmax(0, 1fr); }
 }
 

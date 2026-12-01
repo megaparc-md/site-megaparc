@@ -258,6 +258,10 @@ export const copy: AssistantCopy = {
     // §1 of the final texts for the OWNER's and the lawyer's approval (records/master-release-2026-11-30 @ 36a65b70, privacy/PRIVACY_EN.md) — not approved by a lawyer yet; the full policy is the site page /privacy/
     privacy: {
       short: "To reply to you, „MEGAPARC” S.R.L. processes your name, phone number and e-mail address, as well as the messages and files you send in the chat. Your phone and e-mail are needed so that a manager can contact you and continue the conversation; without them the chat with a manager is not available — you can write to receptie@imc.md or call us. Your name and the conversation are received by MEGAPARC employees through a closed Telegram working group; your phone and e-mail are not sent to Telegram — they are kept in MEGAPARC's protected workspace with Cloudflare. We do not use your data for marketing. The conversation is kept for up to 180 days after the last message; you can delete it at any time with the «Erase the conversation» button.",
+      compact: "„MEGAPARC” S.R.L. processes your name, phone, e-mail and messages to reply to you; without contact details the chat with a manager is not available. Employees receive your name and messages in Telegram, your phone and e-mail only in MEGAPARC's workspace. No marketing; kept for up to 180 days, erasable at any time.",
+      details: "Details",
+      less: "Show less",
+      policy: "Privacy Policy",
       more: "Details — Privacy Policy",
       test: "Test mode: do not send real personal data.",
       erase: "Erase the conversation",

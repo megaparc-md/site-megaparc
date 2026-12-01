@@ -159,6 +159,9 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   const [state, setState] = useState<Thread>({ turns: [], answers: {} });
   const [ready, setReady] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  /** the one scrolling area of the window (status, thread, contact step, notice) — the head and the composer stay fixed */
+  const body = useRef<HTMLDivElement>(null);
   const fromThread = useRef(false);
 
   /* --- the live channel */
@@ -558,11 +561,25 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   useEffect(() => {
     if (!sheet) return;
     document.documentElement.classList.add("mca-lock");
+    const vv = window.visualViewport;
+    const box = panel.current;
+    const fit = () => {
+      if (!vv || !box) return;
+      box.style.setProperty("--mca-vvh", `${Math.round(vv.height)}px`);
+      box.style.setProperty("--mca-vvt", `${Math.round(vv.offsetTop)}px`);
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
     // a modal: the rest of the page is inert while the sheet covers it (the header, the content, the footer — never the assistant)
     const root = panel.current?.closest(".mca") ?? null;
     const others = root?.parentElement ? Array.from(root.parentElement.children).filter((node): node is HTMLElement => node instanceof HTMLElement && node !== root && !node.hasAttribute("inert")) : [];
     others.forEach((node) => node.setAttribute("inert", ""));
     return () => {
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      box?.style.removeProperty("--mca-vvh");
+      box?.style.removeProperty("--mca-vvt");
       document.documentElement.classList.remove("mca-lock");
       others.forEach((node) => node.removeAttribute("inert"));
     };
@@ -613,10 +630,11 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   /* --- a new turn: bring its beginning into view; a choice made in the thread moves the focus to the answer */
   const count = state.turns.length;
   useEffect(() => {
-    const box = thread.current;
+    const box = body.current;
     const node = last.current;
     if (!box || !node) return;
-    box.scrollTop = Math.max(0, (asked.current ?? node).offsetTop - 12);
+    const target = asked.current ?? node;
+    box.scrollTop = Math.max(0, box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 12);
     if (fromThread.current) node.focus({ preventScroll: true });
     fromThread.current = false;
   }, [count]);
@@ -1267,11 +1285,6 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         </div>
       </header>
 
-      <div className="mca-status" role="note" aria-label={ui.statusLabel}>
-        <span className="mca-status__dot" aria-hidden="true" />
-        <p className="mca-status__text">{withMail(tie(statusText))}</p>
-      </div>
-
       {confirmNew ? (
         <div className="mca-confirm" role="alertdialog" aria-labelledby="mca-confirm-text">
           <p id="mca-confirm-text">{tie(session ? lv.newAsk : ui.newAsk)}</p>
@@ -1285,6 +1298,12 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           </div>
         </div>
       ) : null}
+
+      <div ref={body} className="mca-body">
+      <div className="mca-status" role="note" aria-label={ui.statusLabel}>
+        <span className="mca-status__dot" aria-hidden="true" />
+        <p className="mca-status__text">{withMail(tie(statusText))}</p>
+      </div>
 
       <div ref={thread} className="mca-thread" role="log" aria-label={ui.thread} aria-live="polite">
         {state.turns.map((turn, index) => {
@@ -1464,14 +1483,27 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
               the production edition once the lawyer approved it, the OWNER preview always), never a dangling link */}
           {session && !data.privacyPage ? null : (
             <p className="mca-privacy__short">
-              {session ? null : <>{withMail(tie(lv.privacy.short))} </>}
+              {session ? null : <>{withMail(tie(lv.privacy.compact))} </>}
+              {session ? null : (
+                <button type="button" className="mca-privacy__more" aria-expanded={privacyOpen} aria-controls="mca-privacy-full" onClick={() => setPrivacyOpen((now) => !now)}>
+                  {privacyOpen ? lv.privacy.less : lv.privacy.details}
+                </button>
+              )}
               {data.privacyPage ? (
-                <Link className="mca-privacy__more" href={data.privacyPage} target="_blank" rel="noopener" prefetch={false}>
-                  {tie(lv.privacy.more)}
-                </Link>
+                <>
+                  {session ? null : " · "}
+                  <Link className="mca-privacy__more" href={data.privacyPage} target="_blank" rel="noopener" prefetch={false}>
+                    {tie(session ? lv.privacy.more : lv.privacy.policy)}
+                  </Link>
+                </>
               ) : null}
             </p>
           )}
+          {!session && privacyOpen ? (
+            <p id="mca-privacy-full" className="mca-privacy__full">
+              {withMail(tie(lv.privacy.short))}
+            </p>
+          ) : null}
           {TEST_MODE ? <p className="mca-privacy__test">{tie(lv.privacy.test)}</p> : null}
           {session && !session.erasing ? (
             eraseAsk ? (
@@ -1494,6 +1526,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           ) : null}
         </div>
       ) : null}
+
+      </div>
 
       {storeBroken && status?.live ? (
         <p className="mca-alert" role="status">
