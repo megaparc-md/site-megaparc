@@ -111,8 +111,11 @@ function Conversation({ ctx, talk, today, onBack }: { ctx: Ctx; talk: DemoConver
       <header className="cd-conv__head">
         <button type="button" className="cd-link cd-conv__back" onClick={onBack}>← Диалоги</button>
         <div className="cd-conv__title">
-          <h2>{client ? clientTitle(client) : `Посетитель · ${talk.code}`}</h2>
+          <h2>{client ? clientTitle(client) : talk.contact?.name || `Посетитель · ${talk.code}`}</h2>
           <p>{talk.pageName} · {channelLabel[talk.channel]} · {localeLabel[talk.locale]} · диалог {talk.code}</p>
+          {talk.contact && (talk.contact.phone || talk.contact.email) ? (
+            <p className="cd-conv__contact"><span>Контакты</span> <b>{[talk.contact.phone, talk.contact.email].filter(Boolean).join(" · ")}</b></p>
+          ) : null}
         </div>
         <div className="cd-conv__tools">
           {may("chat.assign") ? (

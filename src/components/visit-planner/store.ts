@@ -131,6 +131,8 @@ export type DemoConversation = {
   createdAt: number;
   lastVisitorAt: number;
   lastManagerAt: number | null;
+  /** variant B (OWNER, 01.12.2026): the contacts the visitor gave in the chat — in the cabinet only, never in Telegram (working mode) */
+  contact?: { name: string; phone: string; email: string };
 };
 export type DemoMessage = { id: string; conversationId: string; at: number; direction: "visitor" | "manager" | "system"; body: string; staffId: string | null; via: "site" | "telegram" | "desk" };
 
