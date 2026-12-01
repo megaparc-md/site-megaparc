@@ -1279,6 +1279,9 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
   /* the live messenger's step and the Visit Planner of this page's property (where it is offered); after an erase or a conversation
      the server let go, the contacts leave the window too — the contact step comes back */
   const screenA = liveOn && !session && (!contactDone || (!contact.name && !contact.phone && !contact.email));
+  /** after an erase the form comes back with the server's confirmation (and the state of the Telegram copy) on top */
+  const erasedTurn = screenA ? [...state.turns].reverse().find((turn) => turn.from === "system" && String(turn.code).startsWith("erased")) : undefined;
+  const erasedCode = erasedTurn && erasedTurn.from === "system" ? String(erasedTurn.code) : null;
   const plannerSlug = data.planner?.slugs.find((slug) => context.path.includes(`/${slug}`)) ?? null;
   const plannerHref = plannerSlug ? `${localePath(locale, `/visit/${plannerSlug}/`)}?src=assistant` : null;
 
@@ -1570,6 +1573,11 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         {screenA ? (
           <form className="mca-start" onSubmit={startChat} noValidate>
             <div ref={body} className="mca-body mca-start__body">
+              {erasedCode ? (
+                <p className="mca-start__done" data-code={erasedCode} role="status">
+                  {withMail(tie(lv.events[erasedCode] ?? erasedCode))}
+                </p>
+              ) : null}
               <p className="mca-start__lead">{tie(lv.form.lead)}</p>
               {(["name", "phone", "email"] as const).map((field) => {
                 const invalid = contactShown && !checkContact(contact).ok && (checkContact(contact) as { errors: Partial<Record<ContactField, true>> }).errors[field];

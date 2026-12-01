@@ -286,7 +286,6 @@
   /* 16 px: iOS does not zoom the page when the field takes the focus */
   .mca-form__input { padding: .62rem 0; font-size: 1rem; }
   html.mca-lock, html.mca-lock body { overflow: hidden; }
-  .mca-panel--live { width: auto; height: var(--mca-vvh, 100dvh); }
   .mca-lhead { padding-top: calc(.55rem + env(safe-area-inset-top, 0px)); }
   .mca-start__input { font-size: 1rem; }
 }
@@ -329,6 +328,12 @@
 .mca-erasebar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; padding: .45rem 1.25rem; border-top: 1px solid var(--mca-line); background: var(--mca-white); color: var(--mca-ink); font-size: .8125rem; line-height: 1.4; }
 .mca-erasebar button { min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--mca-ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .mca-panel--live .mca-form { padding-bottom: calc(.8rem + env(safe-area-inset-bottom, 0px)); }
+
+/* phones: the messenger is the full-screen sheet (after the desktop size above, so it wins) */
+@media (max-width: 639.98px) {
+  .mca-panel--live { width: auto; max-width: none; height: var(--mca-vvh, 100dvh); }
+}
+.mca-start__done { margin: 0; padding: .6rem .8rem; border-left: 2px solid var(--mca-red); background: var(--mca-paper); color: var(--mca-ink); font-size: .8125rem; line-height: 1.45; }
 
 /* a low browser window (or a large Windows zoom): the head keeps one line, the composer stays in view */
 @media (min-width: 640px) and (max-height: 720px) {
