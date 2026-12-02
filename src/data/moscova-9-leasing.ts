@@ -149,7 +149,7 @@ export const m9Spaces: Record<SpaceKey, {
   entrances: Localized[];
   delivery: Localized;
   exits: Localized;
-  formats: string[];
+  formats: SegmentKey[];
 }> = {
   a: {
     key: "a",
@@ -171,7 +171,7 @@ export const m9Spaces: Record<SpaceKey, {
     entrances: [T("Tambur propriu dinspre bulevard (nr. 2), două uși", "Собственный тамбур с бульвара (№ 2), две двери", "Own vestibule from the boulevard (no. 2), two doors"), T("Ieșire în spate prin scară (nr. 27 → 37)", "Задний выход по лестнице (№ 27 → 37)", "Rear exit by the stair (no. 27 → 37)")],
     delivery: T("Fără rampă proprie: livrări prin tambur sau prin scara din spate — pentru loturi mici.", "Без собственной рампы: поставки через тамбур или заднюю лестницу — для небольших партий.", "No own ramp: deliveries via the vestibule or the rear stair — for small consignments."),
     exits: T("Tamburul de pe bulevard și ieșirea din spate — evacuarea se confirmă de expert.", "Тамбур на бульвар и задний выход — эвакуацию подтверждает эксперт.", "The boulevard vestibule and the rear exit — evacuation to be confirmed by an expert."),
-    formats: ["nonfood", "showroom", "electronics", "brand", "health"],
+    formats: ["nonfood", "showroom", "electronics", "brand", "beauty"],
   },
   floor: {
     key: "floor",
