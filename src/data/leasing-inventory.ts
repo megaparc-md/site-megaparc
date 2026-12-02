@@ -194,10 +194,13 @@ const allSpaces: AvailableSpace[] = [
     floor: "ground",
     floorLabel: L("Parter · sală la nivelul străzii", "1\u2011й этаж · торговый зал на\u00a0уровне улицы", "Ground floor · street-level sales floor"),
     area: 1289.93,
-    areaMin: 400,
+    // OWNER «MOSCOVA 9 · R1.2» (2026-12-02): the smaller of the two blocks split on axis 6 (Block B 442,13 m², provisional)
+    areaMin: 442.13,
     uses: ["retail", "showroom"],
-    status: "LEASED", // OWNER CORRECTION 2026-11-23 — fully let
-    availableFrom: null,
+    // OWNER «MOSCOVA 9 · DEVELOPMENT DIRECTIVE R1» (2026-12-02): the ground floor is vacated on 15.01.2027 — published on the OWNER preview
+    // (AVAILABLE_FROM_DATE) until the OWNER GO; the public edition keeps it fully let (LEASED)
+    status: productionEdition ? "LEASED" : "AVAILABLE_FROM_DATE",
+    availableFrom: productionEdition ? null : "2027-01-15",
     headline: L(
       "Prima linie a bulevardului: fațadă lungă, două intrări, rampă de descărcare.",
       "Первая линия бульвара: длинный фасад, два входа, рампа для\u00a0разгрузки.",
@@ -233,8 +236,9 @@ const allSpaces: AvailableSpace[] = [
     dataStatus: "PROVISIONAL",
     // R3.3 data gate (2026-11-10): the 1st-floor area (1 289,93 m², the sum of the record zones) and the zone scheme are NOT
     // OWNER-confirmed (OWNER data 2026-10-09: «Moscova 9 shows no 1 289,93 m²») — only the floor and the date are (overnight brief)
-    confirmed: ["floor", "availableFrom", "uses", "parking", "entrance", "visibility", "highlights"],
-    updated: "2026-10-03",
+    // OWNER directive R1 (2026-12-02): the explication of the drawing 019/20c-SA is the source of the area (1 289,93 m²)
+    confirmed: ["area", "floor", "availableFrom", "uses", "parking", "entrance", "visibility", "highlights"],
+    updated: "2026-12-02",
     futureSource: "CMS — Available space record (leasing team); minimum part, date, height and technical values are DEMO; support-room area is derived (total − sales − unloading)",
   },
   {

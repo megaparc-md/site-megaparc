@@ -21,6 +21,7 @@ import "../m20-media.css";
 import "../m20-tour.css";
 import "../m20-mobile.css";
 import "../careers.css";
+import "../m9.css";
 import "../brand.css";
 
 /** Root layout for the RU edition: static HTML is served with lang="ru". */

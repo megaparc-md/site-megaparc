@@ -1,6 +1,8 @@
 import { LeasingPropertyTemplate } from "@/components/leasing-experience/property-template";
+import { Moscova9LeasingPage } from "@/components/moscova-9/m9-page";
 import { OperatingPropertyPage } from "@/components/operating-property";
 import { leasingExperienceFor, type ProjectEntry } from "@/content/source";
+import { m9Campaign, m9CampaignVisible } from "@/data/moscova-9-leasing";
 import type { SiteLocale } from "@/lib/site-data";
 
 /**
@@ -10,6 +12,9 @@ import type { SiteLocale } from "@/lib/site-data";
  * record or the property decides the status (src/content/source.ts → leasingExperienceFor).
  */
 export function IncomeProjectPage({ locale, project }: { locale: SiteLocale; project: ProjectEntry }) {
+  // OWNER «MOSCOVA 9 · DEVELOPMENT DIRECTIVE R1» (2026-12-02): the commercial leasing page of the vacated ground floor — on the OWNER
+  // preview until the OWNER GO; the public edition keeps the operating page (fully let) until then
+  if (project.slug === m9Campaign.slug && m9CampaignVisible) return <Moscova9LeasingPage locale={locale} project={project} />;
   const template = leasingExperienceFor(project.slug);
   if (!template) throw new Error(`No leasing dataset for ${project.slug} — every leasing object renders the shared template`);
   // OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part A (2026-11-23): a let property (Creangă 78, Moscova 9) renders the short page of an

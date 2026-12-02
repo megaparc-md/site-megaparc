@@ -8,6 +8,7 @@ import { availabilityCopy, spacesFor } from "@/content/source";
 import { company, contactLinks } from "@/data/demo-content";
 import { landAssetFor, moduleVisible } from "@/data/land/registry";
 import { m20Commercial } from "@/data/moscova-20-commercial";
+import { m9CampaignVisible } from "@/data/moscova-9-leasing";
 import { itemHref, landPortfolio, leasingProjects, portfolioCategories } from "@/lib/portfolio";
 import { isProductionEdition, localePath, type SiteLocale } from "@/lib/site-data";
 import { showSitePrivacy, sitePrivacyPath } from "@/lib/site-privacy";
@@ -34,7 +35,9 @@ import { showSitePrivacy, sitePrivacyPath } from "@/lib/site-privacy";
  * offers. On a build whose register is older than the correction (an OWNER-preview merge of an earlier branch) the assistant
  * still never offers them. When the OWNER decides to lease space in one of them again, its slug leaves this list.
  */
-const NEVER_OFFERED: ReadonlySet<string> = new Set(["moscova-9", "creanga-78"]);
+// OWNER «MOSCOVA 9 · DEVELOPMENT DIRECTIVE R1» (2026-12-02): the ground floor is vacated on 15.01.2027 — Moscova 9 leaves the guard where its
+// campaign is visible (the OWNER preview until the OWNER GO); the public edition keeps it fully let
+const NEVER_OFFERED: ReadonlySet<string> = new Set(m9CampaignVisible ? ["creanga-78"] : ["moscova-9", "creanga-78"]);
 
 /** the project calculator of a land page is published only where the page itself shows it (the same rule: registry.moduleVisible) */
 function landModel(page: string | null): boolean {
