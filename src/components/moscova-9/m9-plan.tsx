@@ -42,11 +42,13 @@ type Props = {
   layers: PlanLayer[];
   /** the test-fit to draw when the «fit» layer is on */
   fit?: TestFitKind | null;
+  /** rooms an answer lights up (keys of m9RoomShapes); the others dim */
+  highlight?: string[] | null;
   id: string;
   label: string;
 };
 
-export function M9Plan({ locale, space, segment, layers, fit, id, label }: Props) {
+export function M9Plan({ locale, space, segment, layers, fit, highlight = null, id, label }: Props) {
   const c = m9Copy.plan;
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<[number, number]>([0, 0]);
@@ -136,8 +138,8 @@ export function M9Plan({ locale, space, segment, layers, fit, id, label }: Props
             <g className="m9-ex" aria-hidden="true">
               <path d={path(m9Excluded.bank)} fill={`url(#${id}-hatch)`} />
               <path d={path(m9Excluded.bankTerrace)} fill={`url(#${id}-hatch)`} />
-              <text x={1982} y={Y(450)} className="m9-ex__t">{c.bank[locale]}</text>
-              <text x={2030} y={Y(262)} className="m9-ex__t">{c.terrace[locale]}</text>
+              <text x={1912} y={Y(450)} className="m9-ex__t">{c.bank[locale].split(" · ").map((t, i, all) => <tspan key={i} x={1912} dy={i ? 26 : all.length > 1 ? -13 : 0}>{t}</tspan>)}</text>
+              <text x={1912} y={Y(262)} className="m9-ex__t">{c.terrace[locale]}</text>
             </g>
             {/* rooms */}
             <g className="m9-rooms">
@@ -146,7 +148,7 @@ export function M9Plan({ locale, space, segment, layers, fit, id, label }: Props
                 const on = activeBlock(room, part);
                 const role = show("roles") ? roleFor(room) : null;
                 const blockClass = room.block === "verify" ? "is-verify" : `is-${(part ?? room.block).toLowerCase()}`;
-                const cls = ["m9-room", show("blocks") || !role ? blockClass : "", role ? ROLE_CLASS[role] : "", on ? "is-on" : "is-off", picked === key ? "is-picked" : "", fitDim && show("fit") && (part ?? room.block) !== fitDim ? "is-faded" : ""].filter(Boolean).join(" ");
+                const cls = ["m9-room", show("blocks") || !role ? blockClass : "", role ? ROLE_CLASS[role] : "", on ? "is-on" : "is-off", picked === key ? "is-picked" : "", fitDim && show("fit") && (part ?? room.block) !== fitDim ? "is-faded" : "", highlight ? (highlight.includes(key) ? "is-hl" : "is-dim") : ""].filter(Boolean).join(" ");
                 const area = key === "1A" || key === "1B" ? null : room.area;
                 const aria = `${c.room[locale].replace("{no}", room.no)}${key === "1A" || key === "1B" ? ` (${blockLabel(part!)})` : ""} · ${roomName(room)} · ${area != null ? `${fmt.format(area)} m²` : c.noArea[locale]}`;
                 return (

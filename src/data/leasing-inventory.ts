@@ -79,6 +79,8 @@ export type AvailableSpace = {
   breakdown?: AreaLevel[];
   uses: SpaceUse[];
   status: SpaceStatus;
+  /** The date is the vacating date of an occupied space (worded «Планируемое освобождение — …», never «Свободно с …»). */
+  scheduledVacancy?: boolean;
   /** ISO date the space can be occupied (used by AVAILABLE_FROM_DATE); null = now. */
   availableFrom: string | null;
   /** CMS switch: false hides the viewing action even while the unit is published. Default true. */
@@ -201,6 +203,8 @@ const allSpaces: AvailableSpace[] = [
     // (AVAILABLE_FROM_DATE) until the OWNER GO; the public edition keeps it fully let (LEASED)
     status: productionEdition ? "LEASED" : "AVAILABLE_FROM_DATE",
     availableFrom: productionEdition ? null : "2027-01-15",
+    // OWNER R2 §11: the current tenant occupies the floor until 15.01.2027 — a scheduled vacancy, not a hand-over date
+    scheduledVacancy: true,
     headline: L(
       "Prima linie a bulevardului: fațadă lungă, două intrări, rampă de descărcare.",
       "Первая линия бульвара: длинный фасад, два входа, рампа для\u00a0разгрузки.",

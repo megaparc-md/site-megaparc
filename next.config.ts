@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readFileSync } from "node:fs";
 
 const isGitHubPages = process.env.GITHUB_PAGES === "true";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -12,6 +13,8 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const productionEdition = (process.env.NEXT_PUBLIC_SITE_EDITION ?? "production") === "production";
 // the working mode of the Visit Planner and the Commercial Desk: with the endpoint in the build their code ships; without it, never
 const visitsLive = (process.env.NEXT_PUBLIC_VISITS_ENDPOINT ?? "").trim().length > 0;
+// OWNER «MOSCOVA 9 · DIRECTIVE R2» (2026-12-03): GO preview, NO-GO production — until m9Campaign.publicApproved the leasing page's code and copy never ship
+const m9Approved = /publicApproved:\s*true/.test(readFileSync("./src/data/moscova-9-campaign.ts", "utf8"));
 const productionStubs = {
   "@/components/enquiry-form": "./src/editions/production/enquiry-form.tsx",
   "@/components/leasing-experience/viewing-form": "./src/editions/production/viewing-form.tsx",
@@ -30,6 +33,7 @@ const productionStubs = {
   // the demonstration's content never ships in the production edition, with or without the booking server
   "@/components/visit-planner/seed": "./src/editions/production/visit-seed.ts",
   "@/components/commercial-desk/demo-band": "./src/editions/production/desk-demo-band.tsx",
+  ...(m9Approved ? {} : { "@/components/moscova-9/m9-page": "./src/editions/production/moscova-9-page.tsx" }),
   ...(visitsLive ? {} : { "@/components/visit-planner/planner": "./src/editions/production/visit-planner.tsx", "@/components/commercial-desk/desk": "./src/editions/production/commercial-desk.tsx" }),
 };
 

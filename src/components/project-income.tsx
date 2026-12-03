@@ -2,7 +2,7 @@ import { LeasingPropertyTemplate } from "@/components/leasing-experience/propert
 import { Moscova9LeasingPage } from "@/components/moscova-9/m9-page";
 import { OperatingPropertyPage } from "@/components/operating-property";
 import { leasingExperienceFor, type ProjectEntry } from "@/content/source";
-import { m9Campaign, m9CampaignVisible } from "@/data/moscova-9-leasing";
+import { m9Campaign, m9CampaignVisible } from "@/data/moscova-9-campaign";
 import type { SiteLocale } from "@/lib/site-data";
 
 /**

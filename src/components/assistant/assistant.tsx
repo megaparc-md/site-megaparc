@@ -8,7 +8,7 @@ import { availabilityCopy, spacesFor } from "@/content/source";
 import { company, contactLinks } from "@/data/demo-content";
 import { landAssetFor, moduleVisible } from "@/data/land/registry";
 import { m20Commercial } from "@/data/moscova-20-commercial";
-import { m9CampaignVisible } from "@/data/moscova-9-leasing";
+import { m9CampaignVisible } from "@/data/moscova-9-campaign";
 import { itemHref, landPortfolio, leasingProjects, portfolioCategories } from "@/lib/portfolio";
 import { isProductionEdition, localePath, type SiteLocale } from "@/lib/site-data";
 import { showSitePrivacy, sitePrivacyPath } from "@/lib/site-privacy";

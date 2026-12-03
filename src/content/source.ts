@@ -200,12 +200,15 @@ export function spaceStatusLine(space: AvailableSpace, locale: SiteLocale) {
 export const availabilityCopy = {
   now: { ro: "Disponibil acum", ru: "Свободно сейчас", en: "Available now" } satisfies Localized,
   soon: { ro: "Disponibil din", ru: "Свободно с", en: "Available from" } satisfies Localized,
+  // OWNER «MOSCOVA 9 · DIRECTIVE R2» §11 (2026-12-03): a scheduled vacancy is never worded as a guaranteed hand-over date
+  vacancy: { ro: "Eliberare planificată", ru: "Планируемое освобождение", en: "Scheduled vacancy" } satisfies Localized,
   reserved: { ro: "Rezervat", ru: "Забронировано", en: "Reserved" } satisfies Localized,
   leased: { ro: "Închiriat", ru: "Сдано", en: "Leased" } satisfies Localized,
 };
 
 export function availabilityLabel(space: AvailableSpace, locale: SiteLocale) {
   const a = availabilityOf(space);
+  if (a.key === "soon" && a.date && space.scheduledVacancy) return `${availabilityCopy.vacancy[locale]}\u00a0— ${formatDate(a.date, locale)}`;
   if (a.key === "soon" && a.date) return `${availabilityCopy.soon[locale]} ${formatDate(a.date, locale)}`;
   return availabilityCopy[a.key][locale];
 }

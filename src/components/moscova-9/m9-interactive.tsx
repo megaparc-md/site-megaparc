@@ -4,19 +4,27 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { M9Plan } from "@/components/moscova-9/m9-plan";
 import { m9Copy } from "@/components/moscova-9/m9-copy";
 import { NumberInput, numberOf } from "@/components/number-input";
-import { fitTotals, m9Segments, m9Spaces, m9Terms, monthlyCost, roleOrder, segmentByKey, spaceFromHash, spaceHash, spaceRooms, spaceTotals, type Fit, type RoomKind, type Segment, type SegmentKey, type SpaceKey } from "@/data/moscova-9-leasing";
+import { categoryAreas, fitTotals, m9Segments, m9Spaces, m9Terms, monthlyCost, priceCategories, roleOrder, segmentByKey, spaceFromHash, spaceHash, spaceRooms, spaceTotals, type Fit, type PriceCategory, type RoomKind, type Segment, type SegmentKey, type SpaceKey } from "@/data/moscova-9-leasing";
+import { m9Objections, objectionAnswer, objectionLimit, type ObjectionKey } from "@/data/moscova-9-objections";
 import { numberLocale, type Localized, type SiteLocale } from "@/lib/site-data";
 import { track } from "@/lib/track";
 
 /**
- * MOSCOVA 9 · the interactive core — Space Selector, Business Fit and the public calculators share one state: the chosen space
- * (#space-a · #space-b · #entire-floor, kept in the address) and the chosen business format (?format=…). Changing the space
- * updates the plan, the figures, the recommended formats, the terms line, the calculators' area and the actions; changing the
- * format recolours the plan by function, draws its test-fit and loads its arguments, questions and checks.
- * No MEGAPARC rate exists here: the calculators take the visitor's own base rent (OWNER R1.1 §9, R1.3).
+ * MOSCOVA 9 · the interactive core — Space Selector, Business Fit, the objection answers and the public calculators share one state:
+ * the chosen space (#space-a · #space-b · #entire-floor, kept in the address), the chosen business format (?format=…), the rooms an
+ * answer lights up on the plan and the calculator tab an answer opens. No MEGAPARC rate exists here: the calculators take the visitor's
+ * own base rent (OWNER R1.1 §9, R1.3, R2 §4 / §6); the income tax is the 12 % withheld by a legal-entity tenant, grossed up.
  */
 
-type State = { mailto: string; space: SpaceKey; setSpace: (s: SpaceKey, from: string) => void; segment: SegmentKey | null; setSegment: (s: SegmentKey | null, from: string) => void; cost: number | null; setCost: (n: number | null) => void };
+type CalcTab = "cost" | "turnover" | "forecast" | "efficiency";
+type State = {
+  mailto: string;
+  space: SpaceKey; setSpace: (s: SpaceKey, from: string) => void;
+  segment: SegmentKey | null; setSegment: (s: SegmentKey | null, from: string) => void;
+  cost: number | null; setCost: (n: number | null) => void;
+  highlight: string[] | null; setHighlight: (h: string[] | null) => void;
+  calcTab: CalcTab; setCalcTab: (t: CalcTab) => void;
+};
 const Ctx = createContext<State | null>(null);
 const useM9 = () => {
   const v = useContext(Ctx);
@@ -29,6 +37,8 @@ export function M9Provider({ children, mailto }: { children: ReactNode; mailto: 
   const [space, setSpaceState] = useState<SpaceKey>("floor");
   const [segment, setSegmentState] = useState<SegmentKey | null>(null);
   const [cost, setCost] = useState<number | null>(null);
+  const [highlight, setHighlight] = useState<string[] | null>(null);
+  const [calcTab, setCalcTab] = useState<CalcTab>("cost");
   const ready = useRef(false);
 
   useEffect(() => {
@@ -59,7 +69,7 @@ export function M9Provider({ children, mailto }: { children: ReactNode; mailto: 
       window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }, []);
-  const value = useMemo(() => ({ mailto, space, setSpace, segment, setSegment, cost, setCost }), [mailto, space, setSpace, segment, setSegment, cost]);
+  const value = useMemo(() => ({ mailto, space, setSpace, segment, setSegment, cost, setCost, highlight, setHighlight, calcTab, setCalcTab }), [mailto, space, setSpace, segment, setSegment, cost, highlight, calcTab]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -67,10 +77,12 @@ export function M9Provider({ children, mailto }: { children: ReactNode; mailto: 
 /* helpers                                                              */
 /* ------------------------------------------------------------------ */
 
-const fmtArea = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}\u00a0m²`;
-const fmtEur = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }).format(Math.round(v))}\u00a0€`;
-const fmtPct = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }).format(v * 100)}\u00a0%`;
+const fmtArea = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} m²`;
+const fmtEur = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }).format(Math.round(v))} €`;
+const fmtEur2 = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)} €`;
+const fmtPct = (locale: SiteLocale, v: number) => `${new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 0 }).format(v * 100)} %`;
 const fill = (text: string, map: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => map[k] ?? "");
+const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export function Bold({ text }: { text: string }) {
   const parts = text.split("**");
@@ -79,9 +91,9 @@ export function Bold({ text }: { text: string }) {
 
 export function mailHref(mailto: string, locale: SiteLocale, kind: "viewing" | "offer", space: SpaceKey | null, segment: Segment | null) {
   const m = m9Copy.mail;
-  const spaceName = space ? m9Spaces[space].label[locale] : m.any[locale];
+  const spaceName = space ? `${m9Spaces[space].label[locale]} — ${m9Spaces[space].product[locale]}` : m.any[locale];
   const segName = segment ? segment.name[locale] : m.any[locale];
-  const subject = fill((kind === "viewing" ? m.viewingSubject : m.offerSubject)[locale], { space: spaceName, segment: segName });
+  const subject = fill((kind === "viewing" ? m.viewingSubject : m.offerSubject)[locale], { space: m9Spaces[space ?? "floor"].label[locale], segment: segName });
   const body = fill(m.body[locale], { space: spaceName, segment: segName });
   return `${mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -116,7 +128,7 @@ const KIND_LABEL: Record<RoomKind, Localized> = {
   hall: { ro: "Săli comerciale", ru: "Торговые залы", en: "Sales halls" },
   production: { ro: "Producție", ru: "Производство", en: "Production" },
   unloading: { ro: "Descărcare", ru: "Разгрузка", en: "Unloading" },
-  storage: { ro: "Depozite", ru: "Кладовые", en: "Storerooms" },
+  storage: { ro: "Depozitare", ru: "Кладовые", en: "Storerooms" },
   office: { ro: "Birouri și personal", ru: "Офисы и персонал", en: "Offices and staff" },
   corridor: { ro: "Coridoare", ru: "Коридоры", en: "Corridors" },
   stair: { ro: "Scară", ru: "Лестница", en: "Stair" },
@@ -138,7 +150,7 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
   const seg = segmentByKey(segment);
   const items = (["a", "b", "floor"] as const).map((k) => {
     const t = spaceTotals(k);
-    return { key: k, label: (<><span className="m9-tab__k">{m9Spaces[k].label[locale]}</span><span className="m9-tab__v">{fmtArea(locale, t.total)}</span><span className="m9-tab__s">{m9Spaces[k].short[locale]}</span></>) };
+    return { key: k, label: (<><span className="m9-tab__k">{m9Spaces[k].label[locale]}</span><span className="m9-tab__v">{fmtArea(locale, t.total)}</span><span className="m9-tab__s">{m9Spaces[k].product[locale]}</span></>) };
   });
   return (
     <div className="m9-space">
@@ -149,6 +161,7 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
       <div className="m9-space__grid" role="tabpanel">
         <M9Plan locale={locale} space={space} segment={null} layers={["blocks", "access"]} id="m9-plan-space" label={m9Copy.plan.title[locale]} />
         <div className="m9-space__facts">
+          <p className="m9-space__product">{sp.product[locale]}</p>
           <p className="m9-space__lead">{sp.lead[locale]}</p>
           <dl className="m9-kpis">
             <div><dt>{c.total[locale]}</dt><dd>{fmtArea(locale, totals.total)}</dd></div>
@@ -156,6 +169,7 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
             <div><dt>{c.support[locale]}</dt><dd>{fmtArea(locale, totals.support)}</dd></div>
             <div><dt>{c.frontage[locale]}</dt><dd>≈&nbsp;{new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 1 }).format(sp.frontage)}&nbsp;m</dd></div>
           </dl>
+          {space === "floor" ? <p className="m9-note">{fill(c.verify[locale], { area: fmtArea(locale, totals.verify) })}</p> : null}
           <dl className="m9-rows">
             <div><dt>{c.entrances[locale]}</dt><dd>{sp.entrances.map((e) => <span key={e.ro}>{e[locale]}</span>)}</dd></div>
             <div><dt>{c.delivery[locale]}</dt><dd>{sp.delivery[locale]}</dd></div>
@@ -171,7 +185,6 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
                 ))}
               </tbody>
             </table>
-            {space === "floor" ? <p className="m9-note">{fill(c.verify[locale], { area: fmtArea(locale, totals.verify) })}</p> : null}
           </details>
           <div className="m9-formats">
             <p className="m9-formats__k">{c.formats[locale]}</p>
@@ -179,7 +192,7 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
               {sp.formats.map((key) => {
                 const s = segmentByKey(key);
                 if (!s) return null;
-                return <li key={key}><button type="button" className={`m9-chip m9-chip--btn${segment === key ? " is-on" : ""}`} onClick={() => { setSegment(s.key, "space"); document.getElementById("fit")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{s.name[locale]}</button></li>;
+                return <li key={key}><button type="button" className={`m9-chip m9-chip--btn${segment === key ? " is-on" : ""}`} onClick={() => { setSegment(s.key, "space"); scrollTo("fit"); }}>{s.name[locale]}</button></li>;
               })}
             </ul>
           </div>
@@ -192,17 +205,18 @@ export function M9SpaceSection({ locale }: { locale: SiteLocale }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 06 / 07 · Business Fit                                               */
+/* 06 / 07 · Business Fit + objection answers                           */
 /* ------------------------------------------------------------------ */
 
 const bestSpace = (s: Segment): SpaceKey => (["a", "b", "floor"] as const).reduce((best, k) => (rank(s.fit[k]) > rank(s.fit[best]) ? k : best), "floor" as SpaceKey);
 const rank = (f: Fit) => ({ best: 3, good: 2, possible: 1, limited: 0 })[f];
 
 export function M9FitSection({ locale }: { locale: SiteLocale }) {
-  const { mailto, space, setSpace, segment, setSegment } = useM9();
+  const { mailto, space, setSpace, segment, setSegment, highlight } = useM9();
   const c = m9Copy.fit;
   const seg = segmentByKey(segment) ?? m9Segments[0];
   const totals = fitTotals(seg, space);
+  const fit = seg.testFit && (seg.testFit === "grocery" || seg.testFit === "clinic" ? space !== "b" : space !== "a") ? seg.testFit : null;
   return (
     <div className="m9-fit">
       <div className="m9-fit__pick" role="radiogroup" aria-label={c.pick[locale]}>
@@ -226,11 +240,11 @@ export function M9FitSection({ locale }: { locale: SiteLocale }) {
             ))}
           </ul>
         </div>
-        <div className="m9-fit__grid">
-          <M9Plan locale={locale} space={space} segment={seg} layers={["roles", "fit"]} fit={seg.testFit && (seg.testFit === "grocery" || seg.testFit === "clinic" ? space !== "b" : space !== "a") ? seg.testFit : null} id="m9-plan-fit" label={`${m9Copy.plan.title[locale]} · ${seg.name[locale]}`} />
+        <div className="m9-fit__grid" id="fit-plan">
+          <M9Plan locale={locale} space={space} segment={seg} layers={["roles", "fit"]} fit={fit} highlight={highlight} id="m9-plan-fit" label={`${m9Copy.plan.title[locale]} · ${seg.name[locale]}`} />
           <div className="m9-fit__text">
             <dl className="m9-kpis m9-kpis--fit">
-              <div><dt>{c.customerShort[locale]}</dt><dd>{fmtArea(locale, totals.customer)}</dd></div>
+              <div><dt>{c.customerShort[locale]}</dt><dd>{fmtArea(locale, totals.customerArea)}</dd></div>
               <div><dt>{c.efficiencyShort[locale]}</dt><dd>{fmtPct(locale, totals.efficiency)}</dd></div>
               <div><dt>{c.surplusShort[locale]}</dt><dd>{fmtArea(locale, totals.surplus)}</dd></div>
             </dl>
@@ -257,17 +271,70 @@ export function M9FitSection({ locale }: { locale: SiteLocale }) {
             </div>
           </div>
         </div>
+        <M9Objections locale={locale} />
       </div>
     </div>
   );
 }
 
-/** Concept cards: pressing «show on the plan» selects the pairing's format and scrolls to the fit module. */
+/** The fourteen tenant questions, answered for the chosen space — lights the rooms on the plan above and opens the calculator. */
+function M9Objections({ locale }: { locale: SiteLocale }) {
+  const { space, setHighlight, highlight, setCalcTab } = useM9();
+  const c = m9Copy.objections;
+  const [key, setKey] = useState<ObjectionKey>("expensive");
+  const o = m9Objections.find((x) => x.key === key) ?? m9Objections[0];
+  const answer = objectionAnswer(o, space);
+  const limit = objectionLimit(o, space);
+  return (
+    <div className="m9-obj" id="objections">
+      <div className="m9-obj__head">
+        <p className="pm-kicker">{c.kicker[locale]}</p>
+        <h3 className="m9-obj__title"><Bold text={c.title[locale]} /></h3>
+        <p className="m9-note">{c.lead[locale]}</p>
+      </div>
+      <div className="m9-obj__grid">
+        <div className="m9-obj__list" role="radiogroup" aria-label={c.kicker[locale]}>
+          {m9Objections.map((x) => (
+            <button key={x.key} type="button" role="radio" aria-checked={x.key === key} className={`m9-objq${x.key === key ? " is-on" : ""}`} onClick={() => { setKey(x.key); setHighlight(null); track("m9_objection", { key: x.key, space }); }}>
+              {x.q[locale]}
+            </button>
+          ))}
+        </div>
+        <div className="m9-obj__answer" aria-live="polite">
+          <p className="m9-obj__space">{m9Spaces[space].label[locale]} · {m9Spaces[space].product[locale]}</p>
+          <h4 className="m9-obj__q">{o.q[locale]}</h4>
+          {answer ? <p className="m9-obj__a">{answer[locale]}</p> : null}
+          {limit ? <p className="m9-obj__limit"><b>{c.limit[locale]}.</b> {limit[locale]}</p> : null}
+          <div className="m9-actions">
+            {o.rooms ? (
+              highlight ? (
+                <button type="button" className="pm-link m9-linkbtn" onClick={() => setHighlight(null)}><span>{c.clear[locale]}</span></button>
+              ) : (
+                <button type="button" className="pm-link m9-linkbtn" onClick={() => { setHighlight(o.rooms ?? null); scrollTo("fit-plan"); track("m9_objection_plan", { key: o.key }); }}><span>{c.show[locale]}</span></button>
+              )
+            ) : null}
+            {o.calc ? <button type="button" className="pm-link m9-linkbtn" onClick={() => { setCalcTab(o.calc!); scrollTo("calculators"); track("m9_objection_calc", { key: o.key, calc: o.calc! }); }}><span>{c.calc[locale]}</span></button> : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Concept cards and the products scene: select a format / space and scroll. */
 export function M9ConceptButton({ locale, segment, space, label }: { locale: SiteLocale; segment: SegmentKey; space: SpaceKey; label: string }) {
   const { setSegment, setSpace } = useM9();
   void locale;
   return (
-    <button type="button" className="pm-link m9-linkbtn" onClick={() => { setSegment(segment, "concept"); setSpace(space, "concept"); document.getElementById("fit")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+    <button type="button" className="pm-link m9-linkbtn" onClick={() => { setSegment(segment, "concept"); setSpace(space, "concept"); scrollTo("fit"); }}>
+      <span>{label}</span>
+    </button>
+  );
+}
+export function M9CompareButton({ label, space }: { label: string; space: SpaceKey }) {
+  const { setCalcTab, setSpace } = useM9();
+  return (
+    <button type="button" className="pm-link pm-link--light m9-linkbtn" onClick={() => { setSpace(space, "products"); setCalcTab("efficiency"); scrollTo("calculators"); }}>
       <span>{label}</span>
     </button>
   );
@@ -276,8 +343,6 @@ export function M9ConceptButton({ locale, segment, space, label }: { locale: Sit
 /* ------------------------------------------------------------------ */
 /* 18 · Calculators                                                     */
 /* ------------------------------------------------------------------ */
-
-type CalcTab = "cost" | "turnover" | "forecast" | "efficiency";
 
 function Field({ id, label, hint, value, onChange, locale, group = false, decimals = 2 }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; locale: SiteLocale; group?: boolean; decimals?: number }) {
   return (
@@ -289,17 +354,12 @@ function Field({ id, label, hint, value, onChange, locale, group = false, decima
   );
 }
 
-/** category areas of a space for differentiated rents: sales halls · storage + unloading · everything else */
-function categoryAreas(space: SpaceKey) {
-  const t = spaceTotals(space);
-  const storage = t.byKind.storage + t.byKind.unloading;
-  return { commercial: t.trading, storage, support: Math.max(0, t.total - t.trading - storage) };
-}
+const CAT_COPY: Record<PriceCategory, "rateTrading" | "rateStorage" | "rateOperational" | "rateTechnical"> = { trading: "rateTrading", storage: "rateStorage", operational: "rateOperational", technical: "rateTechnical" };
 
 export function M9CalcSection({ locale }: { locale: SiteLocale }) {
-  const { space, setSpace, segment, setCost } = useM9();
+  const { space, setSpace, segment, setCost, calcTab: tab, setCalcTab: setTab } = useM9();
   const c = m9Copy.calc;
-  const [tab, setTab] = useState<CalcTab>("cost");
+  const e = m9Copy.ecac;
   const [started, setStarted] = useState(false);
   const total = spaceTotals(space).total;
   // the area follows the chosen space until the visitor types their own (kept per space)
@@ -308,20 +368,24 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
   const setArea = (value: string) => setAreaEdit({ space, value });
   const [rate, setRate] = useState("");
   const [split, setSplit] = useState(false);
-  const [rc, setRc] = useState(""), [rs, setRs] = useState(""), [ro, setRo] = useState("");
+  const [catRates, setCatRates] = useState<Record<PriceCategory, string>>({ trading: "", storage: "", operational: "", technical: "" });
   const [util, setUtil] = useState("");
-  const [tax, setTax] = useState(m9Terms.incomeTax.verified || process.env.NEXT_PUBLIC_SITE_EDITION === "preview" ? String(Math.round(m9Terms.incomeTax.rate * 1000) / 10) : "");
+  // OWNER R2 §4: a legal-entity tenant withholds 12 % (art. 90¹ (3)); the visitor may change it for another structure
+  const [tax, setTax] = useState(String(Math.round(m9Terms.incomeTax.rate * 1000) / 10));
   const begin = (calc: string) => { if (!started) { setStarted(true); track("m9_calc_start", { calc, space }); } };
 
-  const cat = categoryAreas(space);
+  const baseFor = useCallback((s: SpaceKey, areaOverride?: number) => {
+    if (split) { const cat = categoryAreas(s); return priceCategories.reduce((sum, k) => sum + (numberOf(catRates[k]) ?? 0) * cat[k], 0); }
+    return (numberOf(rate) ?? 0) * (areaOverride ?? spaceTotals(s).total);
+  }, [split, catRates, rate]);
   const areaN = numberOf(area) ?? 0;
-  const base = split
-    ? (numberOf(rc) ?? 0) * cat.commercial + (numberOf(rs) ?? 0) * cat.storage + (numberOf(ro) ?? 0) * cat.support
-    : (numberOf(rate) ?? 0) * areaN;
-  const cost = monthlyCost({ base, utilities: numberOf(util) ?? 0, taxRate: numberOf(tax) != null ? (numberOf(tax) as number) / 100 : null });
+  const taxRate = numberOf(tax) != null ? (numberOf(tax) as number) / 100 : null;
+  const utilN = numberOf(util) ?? 0;
+  const base = split ? baseFor(space) : (numberOf(rate) ?? 0) * areaN;
+  const cost = monthlyCost({ base, utilities: utilN, taxRate });
   const hasCost = base > 0;
   useEffect(() => { setCost(hasCost ? cost.total : null); }, [hasCost, cost.total, setCost]);
-  const effArea = split ? cat.commercial + cat.storage + cat.support : areaN;
+  const effArea = split ? total : areaN;
 
   // turnover
   const [occ, setOcc] = useState("");
@@ -343,13 +407,20 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
   let run = 0;
   const cumul = rows.map((r) => (run += r.annual));
 
-  // efficiency
+  // efficiency: the commercial-area cost of the chosen format in the chosen space, and A / B / floor at the same rent per m²
   const seg = segmentByKey(segment) ?? m9Segments[0];
   const eff = fitTotals(seg, space);
   const [sales, setSales] = useState("");
+  const compare = (["a", "b", "floor"] as const).map((s) => {
+    const t = spaceTotals(s).total;
+    const f = fitTotals(seg, s);
+    const cst = monthlyCost({ base: baseFor(s), utilities: total > 0 ? (utilN * t) / total : 0, taxRate });
+    return { s, t, f, cost: cst };
+  });
 
   const tabs = (Object.keys(c.tabs) as CalcTab[]).map((k) => ({ key: k, label: c.tabs[k][locale] }));
   const spaces = (["a", "b", "floor"] as const).map((k) => ({ key: k, label: m9Spaces[k].label[locale] }));
+  const cat = categoryAreas(space);
 
   return (
     <div className="m9-calc" onFocusCapture={() => begin(tab)}>
@@ -367,13 +438,11 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
                 <Field id="m9-rate" label={c.rate[locale]} hint={c.rateHint[locale]} value={rate} onChange={setRate} locale={locale} />
               </>
             ) : (
-              <>
-                <Field id="m9-rc" label={`${c.rateCommercial[locale]} · ${fmtArea(locale, cat.commercial)}`} value={rc} onChange={setRc} locale={locale} />
-                <Field id="m9-rs" label={`${c.rateStorage[locale]} · ${fmtArea(locale, cat.storage)}`} value={rs} onChange={setRs} locale={locale} />
-                <Field id="m9-ro" label={`${c.rateSupport[locale]} · ${fmtArea(locale, cat.support)}`} value={ro} onChange={setRo} locale={locale} />
-              </>
+              priceCategories.map((k) => (
+                <Field key={k} id={`m9-r-${k}`} label={`${c[CAT_COPY[k]][locale]} · ${fmtArea(locale, cat[k])}`} value={catRates[k]} onChange={(v) => setCatRates((r) => ({ ...r, [k]: v }))} locale={locale} />
+              ))
             )}
-            <label className="m9-check"><input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} /> <span>{c.split[locale]}</span></label>
+            <label className="m9-check"><input type="checkbox" checked={split} onChange={(ev) => setSplit(ev.target.checked)} /> <span>{c.split[locale]}</span></label>
             <Field id="m9-util" label={c.utilities[locale]} value={util} onChange={setUtil} locale={locale} group />
             <Field id="m9-tax" label={c.tax[locale]} hint={c.taxHint[locale]} value={tax} onChange={setTax} locale={locale} decimals={1} />
           </div>
@@ -383,13 +452,14 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
                 <dl className="m9-sum">
                   <div><dt>{c.out.base[locale]}</dt><dd>{fmtEur(locale, cost.base)}</dd></div>
                   <div><dt>{c.out.tax[locale]}</dt><dd>{fmtEur(locale, cost.tax)}</dd></div>
+                  <div className="is-sub"><dt>{c.out.gross[locale]}</dt><dd>{fmtEur(locale, cost.gross)}</dd></div>
                   <div><dt>{c.out.utilities[locale]}</dt><dd>{fmtEur(locale, cost.utilities)}</dd></div>
                   <div><dt>{c.out.engineering[locale]}</dt><dd>{fmtEur(locale, cost.engineering)}</dd></div>
                   <div className="is-total"><dt>{c.out.total[locale]}</dt><dd>{fmtEur(locale, cost.total)}</dd></div>
                 </dl>
                 <dl className="m9-sum m9-sum--quiet">
                   <div><dt>{c.out.year[locale]}</dt><dd>{fmtEur(locale, cost.total * 12)}</dd></div>
-                  <div><dt>{c.out.perM2[locale]}</dt><dd>{effArea > 0 ? `${new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 2 }).format(cost.total / effArea)}\u00a0€` : "—"}</dd></div>
+                  <div><dt>{c.out.perM2[locale]}</dt><dd>{effArea > 0 ? fmtEur2(locale, cost.total / effArea) : "—"}</dd></div>
                 </dl>
               </>
             ) : <p className="m9-empty">{c.empty[locale]}</p>}
@@ -440,23 +510,53 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
         </div>
       ) : null}
       {tab === "efficiency" ? (
-        <div className="m9-calc__grid" role="tabpanel">
-          <div className="m9-calc__in">
-            <p className="m9-field__l">{c.eff.format[locale]}: <strong>{seg.name[locale]}</strong></p>
-            <ul className="m9-roles">
-              {roleOrder.map((r) => eff.byRole[r] > 0 ? <li key={r}><i className={`m9-sw is-${r}`} /><span>{m9Copy.roles[r][locale]}</span><b>{fmtArea(locale, eff.byRole[r])}</b></li> : null)}
-            </ul>
-            <Field id="m9-sales" label={c.eff.sales[locale]} value={sales} onChange={setSales} locale={locale} group />
+        <div role="tabpanel">
+          <div className="m9-calc__grid">
+            <div className="m9-calc__in">
+              <p className="m9-field__l">{c.eff.format[locale]}: <strong>{seg.name[locale]}</strong></p>
+              <dl className="m9-areas">
+                <div><dt>{e.total[locale]}</dt><dd>{fmtArea(locale, eff.total)}</dd></div>
+                <div className="is-customer"><dt>{e.customer[locale]}<small>{e.customerHint[locale]}</small></dt><dd>{fmtArea(locale, eff.customerArea)}</dd></div>
+                {eff.production > 0 ? <div><dt>{e.production[locale]}</dt><dd>{fmtArea(locale, eff.production)}</dd></div> : null}
+                <div><dt>{e.operational[locale]}<small>{e.operationalHint[locale]}</small></dt><dd>{fmtArea(locale, eff.operationalUseful)}</dd></div>
+                <div className="is-aux"><dt>{e.auxiliary[locale]}<small>{e.auxiliaryHint[locale]}</small></dt><dd>{fmtArea(locale, eff.auxiliary)}</dd></div>
+                <div className="is-use"><dt>{e.commercial[locale]}</dt><dd>{fmtArea(locale, eff.commercialUse)} · {fmtPct(locale, eff.commercialUse / eff.total)}</dd></div>
+              </dl>
+              <Field id="m9-sales" label={c.eff.sales[locale]} value={sales} onChange={setSales} locale={locale} group />
+            </div>
+            <div className="m9-calc__out" aria-live="polite">
+              <p className="m9-calc__h">{e.title[locale]}</p>
+              {hasCost ? (
+                <dl className="m9-sum">
+                  <div><dt>{c.out.total[locale]}</dt><dd>{fmtEur(locale, cost.total)}</dd></div>
+                  <div className="is-total"><dt>{e.ecac[locale]}</dt><dd>{fmtEur2(locale, cost.total / eff.commercialUse)}</dd></div>
+                  <div><dt>{e.perCustomer[locale]}</dt><dd>{fmtEur2(locale, cost.total / eff.customerArea)}</dd></div>
+                  {(numberOf(sales) ?? 0) > 0 ? <div><dt>{c.eff.load[locale]}</dt><dd>{fmtPct(locale, cost.total / (numberOf(sales) as number))}</dd></div> : null}
+                </dl>
+              ) : <p className="m9-empty">{c.eff.needCost[locale]}</p>}
+              <p className="m9-note">{e.formula[locale]}</p>
+            </div>
           </div>
-          <div className="m9-calc__out" aria-live="polite">
-            <dl className="m9-sum">
-              <div><dt>{m9Copy.fit.customer[locale]}</dt><dd>{fmtArea(locale, eff.customer)} · {fmtPct(locale, eff.customer / eff.total)}</dd></div>
-              <div><dt>{m9Copy.fit.efficiency[locale]}</dt><dd>{fmtPct(locale, eff.efficiency)}</dd></div>
-              {hasCost ? <div className="is-total"><dt>{c.eff.customerCost[locale]}</dt><dd>{new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 2 }).format(cost.total / eff.customer)}&nbsp;€</dd></div> : null}
-              {hasCost && (numberOf(sales) ?? 0) > 0 ? <div><dt>{c.eff.load[locale]}</dt><dd>{fmtPct(locale, cost.total / (numberOf(sales) as number))}</dd></div> : null}
-            </dl>
-            {!hasCost ? <p className="m9-empty">{c.eff.needCost[locale]}</p> : null}
-            <p className="m9-note">{m9Copy.fit.efficiencyNote[locale]}</p>
+          <div className="m9-compare">
+            <p className="m9-calc__h">{e.compareTitle[locale]} · {seg.name[locale]}</p>
+            {split || (numberOf(rate) ?? 0) > 0 ? (
+              <div className="m9-scroll">
+                <table className="m9-table m9-table--compare">
+                  <thead><tr><th scope="col">{e.space[locale]}</th><th scope="col">{e.total[locale]}</th><th scope="col">{e.customer[locale]}</th><th scope="col">{e.commercial[locale]}</th><th scope="col">{c.out.total[locale]}</th><th scope="col">{e.ecac[locale]}</th><th scope="col">{e.perCustomer[locale]}</th></tr></thead>
+                  <tbody>{compare.map((r) => (
+                    <tr key={r.s} className={r.s === space ? "is-on" : undefined}>
+                      <th scope="row">{m9Spaces[r.s].label[locale]}</th>
+                      <td>{fmtArea(locale, r.t)}</td>
+                      <td>{fmtArea(locale, r.f.customerArea)}</td>
+                      <td>{fmtArea(locale, r.f.commercialUse)}</td>
+                      <td>{fmtEur(locale, r.cost.total)}</td>
+                      <td>{fmtEur2(locale, r.cost.total / r.f.commercialUse)}</td>
+                      <td>{fmtEur2(locale, r.cost.total / r.f.customerArea)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <p className="m9-empty">{e.needRate[locale]}</p>}
           </div>
         </div>
       ) : null}

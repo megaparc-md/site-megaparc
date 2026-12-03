@@ -1,5 +1,5 @@
 import { T } from "@/data/leasing-experience-model";
-import { isProductionEdition, type Localized } from "@/lib/site-data";
+import { type Localized } from "@/lib/site-data";
 
 /**
  * MOSCOVA 9 · COMMERCIAL LEASING R1 — the single source of the ground-floor campaign (OWNER «MOSCOVA 9 · OWNER DEVELOPMENT
@@ -20,19 +20,8 @@ import { isProductionEdition, type Localized } from "@/lib/site-data";
  * visitor's own figure.
  */
 
-/** Visible on the OWNER preview; the public edition keeps the current page until the OWNER GO (the Drochia precedent). */
-export const m9Campaign = {
-  slug: "moscova-9",
-  /** OWNER GO for the public edition — false until the OWNER approves the R1 page. */
-  publicApproved: false,
-  /** OWNER directive R1: the ground floor is vacated on this date (not a guaranteed hand-over or opening date). */
-  releaseDate: "2027-01-15",
-  address: T("Bd. Moscova 9, Chișinău, sectorul Rîșcani", "бул. Москова, 9, Кишинэу, сектор Рышкань", "9 Moscova Blvd, Chișinău, Rîșcani district"),
-  coordinates: { lat: 47.0485473, lon: 28.8624073 },
-  /** the drawing the plans are built from */
-  drawing: "019/20c-SA · Plan cota ±0.000 · Propunere de proiect · Sc. 1:100 · sheet 11",
-};
-export const m9CampaignVisible = !isProductionEdition || m9Campaign.publicApproved;
+/** The campaign switch lives in its own module (the assistant and the project page read it without this file's data). */
+export { m9Campaign, m9CampaignVisible } from "@/data/moscova-9-campaign";
 
 /* ------------------------------------------------------------------ */
 /* Rooms — the explication of the ground floor                          */
@@ -121,7 +110,8 @@ export const spaceFromHash = (hash: string): SpaceKey | null => (Object.entries(
 const round2 = (v: number) => Math.round(v * 100) / 100;
 /** the rooms of a space and the share of hall 1 it holds */
 export function spaceRooms(space: SpaceKey): { rooms: M9Room[]; hall1: number } {
-  if (space === "floor") return { rooms: m9Rooms.filter((r) => r.no !== "1"), hall1: m9Split.hall.total };
+  // OWNER R2 §1: unconfirmed rooms (block «verify») never enter an offer — the whole floor is offered without them
+  if (space === "floor") return { rooms: m9Rooms.filter((r) => r.no !== "1" && r.block !== "verify"), hall1: m9Split.hall.total };
   const block = space === "a" ? "A" : "B";
   return { rooms: m9Rooms.filter((r) => r.block === block), hall1: m9Split.hall[block] };
 }
@@ -143,6 +133,8 @@ export function spaceTotals(space: SpaceKey) {
 export const m9Spaces: Record<SpaceKey, {
   key: SpaceKey;
   label: Localized;
+  /** the commercial product (OWNER R2 §2) */
+  product: Localized;
   short: Localized;
   lead: Localized;
   frontage: number;
@@ -154,28 +146,31 @@ export const m9Spaces: Record<SpaceKey, {
   a: {
     key: "a",
     label: T("Blocul A", "Блок A", "Block A"),
+    product: T("Spațiu de afaceri integrat", "Интегрированное бизнес-пространство", "Integrated Business Space"),
     short: T("Partea stângă, până la axa 6", "Левая часть, до оси 6", "Left part, up to axis 6"),
-    lead: T("Sala principală, toate încăperile de serviciu, descărcarea cu rampă și secția de panificație — pentru un operator cu logistică proprie.", "Основной зал, все служебные помещения, разгрузка с рампой и цех выпечки — для оператора с собственной логистикой.", "The main hall, all back-of-house rooms, the unloading room with ramp and the bakery room — for an operator with its own logistics."),
+    lead: T("Sală de 433 m² plus 381 m² de încăperi care lucrează: descărcare cu rampă, secție de producție, depozitare, cabinete. Pentru un format în care aceste încăperi sunt necesare sau aduc venit — clinică, supermarket cu producție proprie, showroom cu spațiu de depozitare, producător.", "Зал 433 м² и 381 м² рабочих помещений: разгрузка с рампой, производственный цех, кладовые, кабинеты. Для формата, которому эти помещения нужны или приносят выручку, — клиника, супермаркет с собственным производством, шоурум со складом, производитель.", "A 433 m² hall plus 381 m² of working rooms: unloading with a ramp, a production room, storage, offices. For a format that needs these rooms or earns from them — a clinic, a supermarket with its own production, a showroom with stock, a manufacturer."),
     frontage: 30.9,
     entrances: [T("Intrare pentru clienți dinspre bulevard (stânga)", "Вход для покупателей с бульвара (слева)", "Customer entrance from the boulevard (left)"), T("Intrare de serviciu din curte (nr. 39.1)", "Служебный вход со двора (№ 39.1)", "Service entrance from the yard (no. 39.1)")],
     delivery: T("Descărcare proprie cu rampă (nr. 5), din curte.", "Собственная разгрузка с рампой (№ 5), со двора.", "Own unloading room with ramp (no. 5), from the yard."),
     exits: T("Intrarea principală, intrarea de serviciu și descărcarea — evacuarea se confirmă de expert.", "Главный вход, служебный вход и разгрузка — эвакуацию подтверждает эксперт.", "Main entrance, service entrance and unloading — evacuation to be confirmed by an expert."),
-    formats: ["supermarket", "food", "medical", "nonfood", "service"],
+    formats: ["medical", "supermarket", "food", "showroom", "brand", "service"],
   },
   b: {
     key: "b",
     label: T("Blocul B", "Блок B", "Block B"),
+    product: T("Spațiu comercial de înaltă eficiență", "Высокоэффективное торговое пространство", "High-Efficiency Retail Space"),
     short: T("Partea dreaptă, de la axa 6", "Правая часть, от оси 6", "Right part, from axis 6"),
-    lead: T("Aproape în întregime spațiu comercial, cu intrare proprie spre bulevard și ieșire în spate — pentru un format care lucrează cu clientul în sală.", "Почти полностью коммерческое пространство с собственным входом с бульвара и задним выходом — для формата, который работает с клиентом в зале.", "Almost entirely commercial space with its own boulevard entrance and a rear exit — for a format that serves customers on the floor."),
+    lead: T("Cca 95 % din suprafață este sală comercială, cu fațadă proprie de cca 19 m spre bulevard. Pentru un format care lucrează cu clientul în sală și primește marfa în loturi mici: fashion, non-food, casă, electronică, sport, magazine de brand.", "Около 95 % площади — торговый зал со своим фасадом около 19 м на бульвар. Для формата, который работает с клиентом в зале и получает товар небольшими партиями: fashion, non-food, дом, электроника, спорт, фирменные магазины.", "About 95 % of the area is sales floor, with its own frontage of about 19 m on the boulevard. For a format that serves customers on the floor and takes goods in small consignments: fashion, non-food, home, electronics, sport, brand stores."),
     frontage: 19.0,
-    entrances: [T("Tambur propriu dinspre bulevard (nr. 2), două uși", "Собственный тамбур с бульвара (№ 2), две двери", "Own vestibule from the boulevard (no. 2), two doors"), T("Ieșire în spate prin scară (nr. 27 → 37)", "Задний выход по лестнице (№ 27 → 37)", "Rear exit by the stair (no. 27 → 37)")],
+    entrances: [T("Tambur propriu dinspre bulevard (nr. 2), două uși — conform proiectului din 2020, se verifică la fața locului", "Собственный тамбур с бульвара (№ 2), две двери — по проекту 2020 г., проверяется на месте", "Own vestibule from the boulevard (no. 2), two doors — per the 2020 design, verified on site"), T("Ieșire în spate prin scară (nr. 27 → 37)", "Задний выход по лестнице (№ 27 → 37)", "Rear exit by the stair (no. 27 → 37)")],
     delivery: T("Fără rampă proprie: livrări prin tambur sau prin scara din spate — pentru loturi mici.", "Без собственной рампы: поставки через тамбур или заднюю лестницу — для небольших партий.", "No own ramp: deliveries via the vestibule or the rear stair — for small consignments."),
     exits: T("Tamburul de pe bulevard și ieșirea din spate — evacuarea se confirmă de expert.", "Тамбур на бульвар и задний выход — эвакуацию подтверждает эксперт.", "The boulevard vestibule and the rear exit — evacuation to be confirmed by an expert."),
-    formats: ["nonfood", "showroom", "electronics", "brand", "beauty"],
+    formats: ["nonfood", "electronics", "showroom", "brand", "beauty"],
   },
   floor: {
     key: "floor",
     label: T("Tot parterul", "Весь первый этаж", "Entire ground floor"),
+    product: T("Un singur concept pe tot etajul", "Единая концепция на весь этаж", "One concept for the whole floor"),
     short: T("Un singur operator", "Один оператор", "A single operator"),
     lead: T("Întregul etaj pentru un concept unic: sală continuă de-a lungul bulevardului, două intrări, logistică proprie.", "Весь этаж под единую концепцию: непрерывный зал вдоль бульвара, два входа, собственная логистика.", "The whole floor for one concept: a continuous hall along the boulevard, two entrances, own logistics."),
     frontage: 49.9,
@@ -392,11 +387,13 @@ export function fitTotals(segment: Segment, space: SpaceKey) {
   const { rooms, hall1 } = spaceRooms(space);
   const out: Record<Role, number> = { revenue: 0, client: 0, operational: 0, storage: 0, office: 0, circulation: 0, technical: 0 };
   let halls = hall1;
+  let production = 0; // revenue earned in a room without customers (bakery, kitchen, workshop)
   for (const room of rooms) {
     if (room.area == null) continue;
     const role = roleOf(segment, room);
     if (role === "hall") halls += room.area;
     else out[role] += room.area;
+    if (role === "revenue" && room.kind === "production") production += room.area;
   }
   out.revenue += halls * segment.hall.revenue;
   out.client += halls * segment.hall.client;
@@ -406,7 +403,25 @@ export function fitTotals(segment: Segment, space: SpaceKey) {
   const productive = out.revenue + out.client + Math.min(back, segment.backNorm * total);
   const surplus = Math.max(0, back - segment.backNorm * total);
   const rounded = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, round2(v)])) as Record<Role, number>;
-  return { byRole: rounded, total: round2(total), customer: round2(out.revenue + out.client), efficiency: total ? productive / total : 0, surplus: round2(surplus) };
+  const operationalUseful = Math.min(back, segment.backNorm * total);
+  const customerArea = out.revenue + out.client - production;
+  return {
+    byRole: rounded,
+    total: round2(total),
+    customer: round2(out.revenue + out.client),
+    efficiency: total ? productive / total : 0,
+    surplus: round2(surplus),
+    /** where the customer is served (sales floor, waiting, consulting rooms) */
+    customerArea: round2(customerArea),
+    /** revenue earned without customers present (production for sale) */
+    production: round2(production),
+    /** back-of-house the format genuinely needs (up to its own norm) */
+    operationalUseful: round2(operationalUseful),
+    /** corridors, stairs, vestibules, technical rooms and back-of-house beyond the need */
+    auxiliary: round2(out.circulation + out.technical + surplus),
+    /** the area used directly for the business: customer + production + needed back-of-house */
+    commercialUse: round2(customerArea + production + operationalUseful),
+  };
 }
 
 export const segmentByKey = (key: string | null | undefined) => m9Segments.find((s) => s.key === key) ?? null;
@@ -417,16 +432,15 @@ export const segmentByKey = (key: string | null | undefined) => m9Segments.find(
 
 export const m9Terms = {
   /** EUR / m² / month, excluding the individual's income tax. null = not approved for publication → «по запросу». */
-  rates: { a: null as number | null, b: null as number | null, floor: null as number | null, byCategory: { commercial: null as number | null, storage: null as number | null, support: null as number | null } },
+  rates: { a: null as number | null, b: null as number | null, floor: null as number | null, byCategory: { trading: null as number | null, storage: null as number | null, operational: null as number | null, technical: null as number | null } },
   /**
    * The owner is an individual: the base rent excludes the individual's income tax, which the tenant pays in addition.
-   * Fiscal Code of the Republic of Moldova: rental income of a non-entrepreneur individual — 7 % of the monthly contract value
-   * (sources in docs/moscova-9/MOSCOVA9_COMMERCIAL_CONDITIONS.md). Whether a legal-entity tenant withholds it at source and at which
-   * rate is NOT verified (Fisc.md answers of 2020–2021 conflict) → `verified: false`: the calculators show the rate as an editable
-   * assumption and the production edition shows no default until a tax adviser confirms it.
+   * OWNER R2 §4 (2026-12-03): the target tenants are legal entities, which withhold 12 % under art. 90¹ (3) of the Fiscal Code (the SFS
+   * explanation the OWNER cited). 7 % is the regime of an individual tenant and is never the default. The rule for 2027 is re-checked
+   * before the first offer (`review2027`; docs/moscova-9/MOSCOVA9_TAX_VERIFICATION.md).
    * Gross-up: the base rent is the owner's net amount; tax = base × t / (1 − t); the contract value = base / (1 − t).
    */
-  incomeTax: { rate: 0.07, method: "gross-up" as const, verified: false },
+  incomeTax: { rate: 0.12, method: "gross-up" as const, verified: true, basis: "Fiscal Code art. 90¹ (3) — withholding by the legal-entity tenant (SFS: https://sfs.md/ro/ordinele-de-baze-de-date-de-generalizare/1336)", review2027: true },
   utilities: "actual" as const,
   /** engineering networks maintenance: % of the utilities, never charged twice (OWNER R1.3) */
   engineeringFee: 15,
@@ -439,5 +453,33 @@ export function monthlyCost({ base, utilities, taxRate }: { base: number; utilit
   const t = taxRate != null && taxRate > 0 && taxRate < 0.5 ? taxRate : 0;
   const tax = t ? (base * t) / (1 - t) : 0;
   const engineering = (utilities * m9Terms.engineeringFee) / 100;
-  return { base, tax, utilities, engineering, total: base + tax + utilities + engineering };
+  return { base, tax, gross: base + tax, utilities, engineering, total: base + tax + utilities + engineering };
 }
+
+/** Gross rent from the owner's net rent: gross = net / (1 − t); the tax withheld = gross − net (OWNER R2 §4 control: 20 → 22,7272727). */
+export const grossRent = (net: number, t: number) => (t > 0 && t < 1 ? net / (1 - t) : net);
+
+/** Price categories of a space (OWNER R2 §6): sales halls · storage · operational (unloading, production, offices) · technical and
+ *  circulation (corridors, stairs, vestibules, security, server). The four always add up to the space's total. */
+export type PriceCategory = "trading" | "storage" | "operational" | "technical";
+export const priceCategories: PriceCategory[] = ["trading", "storage", "operational", "technical"];
+export function categoryAreas(space: SpaceKey): Record<PriceCategory, number> {
+  const k = spaceTotals(space).byKind;
+  return {
+    trading: round2(k.hall),
+    storage: round2(k.storage),
+    operational: round2(k.unloading + k.production + k.office),
+    technical: round2(k.corridor + k.stair + k.entrance + k.security + k.server),
+  };
+}
+
+/** Leasing Pack R1 (OWNER R2 §10): the property and each block, RO / RU / EN — public/assets/leasing/moscova-9/pack/. */
+export const m9Pack = {
+  code: "M9-LP-2026-12 R1",
+  editions: [
+    { key: "floor" as SpaceKey, suffix: "" },
+    { key: "a" as SpaceKey, suffix: "-A" },
+    { key: "b" as SpaceKey, suffix: "-B" },
+  ],
+  file: (suffix: string, lang: "ro" | "ru" | "en") => `/assets/leasing/moscova-9/pack/MEGAPARC-Moscova-9${suffix}-${lang.toUpperCase()}.pdf`,
+};
