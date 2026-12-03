@@ -172,7 +172,7 @@ export const m9Spaces: Record<SpaceKey, {
     label: T("Tot parterul", "Весь первый этаж", "Entire ground floor"),
     product: T("Un singur concept pe tot etajul", "Единая концепция на весь этаж", "One concept for the whole floor"),
     short: T("Un singur operator", "Один оператор", "A single operator"),
-    lead: T("Întregul etaj pentru un concept unic: sală continuă de-a lungul bulevardului, două intrări, logistică proprie.", "Весь этаж под единую концепцию: непрерывный зал вдоль бульвара, два входа, собственная логистика.", "The whole floor for one concept: a continuous hall along the boulevard, two entrances, own logistics."),
+    lead: T("Întregul etaj pentru un concept unic: sală continuă de-a lungul bulevardului, două intrări conform planului, logistică proprie.", "Весь этаж под единую концепцию: непрерывный зал вдоль бульвара, два входа по плану, собственная логистика.", "The whole floor for one concept: a continuous hall along the boulevard, two entrances per the plan, own logistics."),
     frontage: 49.9,
     entrances: [T("Două intrări pentru clienți dinspre bulevard", "Два входа для покупателей с бульвара", "Two customer entrances from the boulevard"), T("Intrare de serviciu și descărcare din curte", "Служебный вход и разгрузка со двора", "Service entrance and unloading from the yard")],
     delivery: T("Descărcare proprie cu rampă (nr. 5).", "Собственная разгрузка с рампой (№ 5).", "Own unloading room with ramp (no. 5)."),
