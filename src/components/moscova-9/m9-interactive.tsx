@@ -464,6 +464,7 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
               </>
             ) : <p className="m9-empty">{c.empty[locale]}</p>}
             <p className="m9-note">{c.formula[locale]}</p>
+            <p className="m9-note m9-note--method">{c.provisional[locale]}</p>
           </div>
         </div>
       ) : null}
@@ -557,6 +558,7 @@ export function M9CalcSection({ locale }: { locale: SiteLocale }) {
                 </table>
               </div>
             ) : <p className="m9-empty">{e.needRate[locale]}</p>}
+            <p className="m9-note m9-note--method">{c.provisional[locale]}</p>
           </div>
         </div>
       ) : null}

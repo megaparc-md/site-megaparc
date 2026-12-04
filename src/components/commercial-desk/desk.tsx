@@ -1,43 +1,102 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ClientCard, NewVisit, VisitCard, type Ctx } from "@/components/commercial-desk/cards";
 import { Chat } from "@/components/commercial-desk/chat";
-import { rolesLabel } from "@/components/commercial-desk/labels";
 import { StaffSection } from "@/components/commercial-desk/staff";
-import { Analytics, Clients, Deals, History, Requests, Schedule, Today, Visits, WeekCalendar, sectionCount, type SectionKey } from "@/components/commercial-desk/sections";
+import { Analytics, Clients, Deals, History, Offers, Requests, Schedule, Today, Visits, WeekCalendar, sectionCount, type SectionKey } from "@/components/commercial-desk/sections";
+import { Properties, type DeskProperty } from "@/components/commercial-desk/properties";
+import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
+import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
+import { Icon, type IconName } from "@/components/commercial-desk/icons";
+import { Avatar, setCompact, useCompact } from "@/components/commercial-desk/ui";
+import { chooseDeskLang, DESK_LANGS, useDeskLang, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
+import { useFmt } from "@/components/commercial-desk/labels";
 import { deskStore, serverMode } from "@/components/visit-planner/remote";
 import { setAddress, useDeskRemote, useDeskState, useHash, useNow, useQuery } from "@/components/visit-planner/use-store";
 import { can, type Permission } from "@/lib/visits/engine";
+import { publicAsset } from "@/lib/site-data";
+
+/** the approved logo file as the mask of .cd-logo — with the base path of the build (the OWNER preview lives under one) */
+const LOGO = { "--cd-logo-url": `url("${publicAsset("/brand/megaparc-logo-compact.svg")}")` } as CSSProperties;
 
 /**
- * COMMERCIAL DESK · OWNER DEMO — the employees' cabinet of the Visit Planner (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1,
- * 2026-11-27). A front-end demonstration on the browser's own record: no sign-in, no server, no real person — the «employee» is
- * chosen from demonstration roles to show what each role sees and may do. The real cabinet sits behind the server's sign-in and
- * every permission is enforced there (docs/VISIT_PLANNER_ARCHITECTURE.md §6). Russian; never linked from a public page.
+ * COMMERCIAL DESK — the workspace of the MEGAPARC commercial department (OWNER «COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE»,
+ * 04.12.2026, on top of «VISIT PLANNER & COMMERCIAL DESK» V1 / V2 and «FINALIZATION FOR PRODUCTION»). A persistent graphite sidebar
+ * groups the sections by purpose (workspace · commercial · management); phones get their own bottom bar and a «more» sheet. Every
+ * section shows only what the signed-in employee's roles allow — the server enforces the same table on every request; nothing here
+ * widens a right. In the OWNER preview (no endpoint) the same cabinet runs on the browser's own demonstration record.
  */
-const NAV: { key: SectionKey; label: string; needs?: Permission }[] = [
-  { key: "today", label: "Сегодня" },
-  { key: "chat", label: "Коммерческий чат", needs: "chat.read" },
-  { key: "calendar", label: "Календарь" },
-  { key: "requests", label: "Новые обращения" },
-  { key: "visits", label: "Запланированные визиты" },
-  { key: "clients", label: "Клиенты" },
-  { key: "deals", label: "Переговоры" },
-  { key: "history", label: "История взаимодействий" },
-  { key: "analytics", label: "Аналитика", needs: "analytics.read" },
-  { key: "schedule", label: "Расписание" },
-  { key: "staff", label: "Сотрудники и права", needs: "staff.read" },
+type Group = "workspace" | "commercial" | "management";
+type NavItem = { key: SectionKey; icon: IconName; group: Group; needs?: Permission };
+const NAV: NavItem[] = [
+  { key: "today", icon: "home", group: "workspace" },
+  { key: "chat", icon: "inbox", group: "workspace", needs: "chat.read" },
+  { key: "requests", icon: "requests", group: "workspace" },
+  { key: "deals", icon: "deals", group: "workspace" },
+  { key: "calendar", icon: "calendar", group: "workspace" },
+  { key: "visits", icon: "visits", group: "workspace" },
+  { key: "properties", icon: "building", group: "workspace" },
+  { key: "clients", icon: "users", group: "commercial", needs: "client.read" },
+  { key: "offers", icon: "offer", group: "commercial", needs: "client.read" },
+  { key: "analytics", icon: "chart", group: "commercial", needs: "analytics.read" },
+  { key: "history", icon: "log", group: "commercial" },
+  { key: "staff", icon: "team", group: "management", needs: "staff.read" },
+  { key: "schedule", icon: "clock", group: "management" },
+  { key: "settings", icon: "settings", group: "management" },
 ];
+const GROUPS: Group[] = ["workspace", "commercial", "management"];
+/** the phone's bottom bar: the four places of daily work, then «more» */
+const TABS: SectionKey[] = ["today", "chat", "calendar", "clients"];
 
-export function CommercialDesk({ plannerHref, siteHref }: { plannerHref: string; siteHref: string }) {
+/** P2-SCALE-001 — the server says how many rows exist behind its limits: never a silent cut */
+type Limits = Record<string, { shown: number; total?: number; more?: boolean }>;
+function LimitsBand({ limits, t }: { limits: Limits | null; t: DeskText }) {
+  if (!limits) return null;
+  const cut = Object.entries(limits).filter(([, item]) => (item.total !== undefined && item.total > item.shown) || item.more);
+  if (!cut.length) return null;
+  const name = (key: string) => t.limits.names[key] ?? key;
+  return <p className="cd-band cd-band--quiet" role="status"><Icon name="log" size={16} /><span>{t.limits.sentence(cut.map(([key, item]) => (item.total !== undefined ? t.limits.shownOf(name(key), item.shown, item.total) : t.limits.latest(name(key), item.shown))).join("; "))}</span></p>;
+}
+
+function ReadinessBand({ readiness, t, onOpen }: { readiness: Readiness | null; t: DeskText; onOpen: () => void }) {
+  const lines = readinessLines(readiness, t);
+  if (!lines.length) return null;
+  return (
+    <section className="cd-band cd-band--warn" role="status" aria-label={t.readiness.label}>
+      <Icon name="alert" size={18} />
+      <div>
+        <b>{t.readiness.title}</b>
+        <ul>{lines.map((line) => <li key={line.key}>{line.label}: {line.text}.</li>)}</ul>
+      </div>
+      <button type="button" className="cd-btn is-tertiary is-sm" onClick={onOpen}>{t.nav.settings}</button>
+    </section>
+  );
+}
+
+function LangSwitch({ className }: { className?: string }) {
+  const lang = useDeskLang();
+  const t = useDeskText();
+  return (
+    <div className={className ? `cd-lang ${className}` : "cd-lang"} role="group" aria-label={t.shell.language}>
+      {DESK_LANGS.map((code) => <button key={code} type="button" aria-pressed={lang === code} onClick={() => chooseDeskLang(code)}>{code.toUpperCase()}</button>)}
+    </div>
+  );
+}
+
+export function CommercialDesk({ plannerHref, siteHref, properties = [], signInImage = null }: { plannerHref: string; siteHref: string; properties?: DeskProperty[]; signInImage?: string | null }) {
   const state = useDeskState();
   const now = useNow();
   const hash = useHash();
   const query = useQuery();
+  const lang = useDeskLang();
+  const t = useDeskText();
+  const fmt = useFmt();
+  const compact = useCompact();
   const [actorId, setActorId] = useState("s-m1");
+  const [sheet, setSheet] = useState(false);
   const remote = useDeskRemote();
   // the working mode: the code of the bot's link becomes a session; the working set is read again every half minute
   useEffect(() => {
@@ -65,60 +124,168 @@ export function CommercialDesk({ plannerHref, siteHref }: { plannerHref: string;
   const visit = ctx && params.get("visit") ? ctx.state.visits.find((item) => item.id === params.get("visit")) ?? null : null;
   const client = ctx && params.get("client") ? ctx.state.clients.find((item) => item.id === params.get("client")) ?? null : null;
   const create = ctx?.may("visit.create") ? params.get("create") : null;
+  const current = nav.find((item) => item.key === section);
+  const readiness = (remote.state?.readiness ?? null) as Readiness | null;
+  const goSettings = () => setAddress({ hash: "settings" });
+
+  if (serverMode && remote.phase !== "ready") {
+    return (
+      <div className="cd cd--signin" lang={lang} style={LOGO}>
+        <SignIn reason={remote.reason} loading={remote.phase === "loading"} payload={deskPayload(params, hash, NAV.map((item) => item.key))} siteHref={siteHref} image={signInImage} />
+      </div>
+    );
+  }
+
+  const link = (item: NavItem, onClick?: () => void) => {
+    const count = state ? sectionCount(state, item.key) : 0;
+    return (
+      <a key={item.key} href={`#${item.key}`} className="cd-nav__item" aria-current={item.key === section ? "page" : undefined} title={compact ? t.nav[item.key] : undefined} onClick={onClick}>
+        <Icon name={item.icon} />
+        <span className="cd-nav__label">{t.nav[item.key]}</span>
+        {count ? <b className="cd-nav__count" aria-label={`${count}`}>{count}</b> : null}
+      </a>
+    );
+  };
 
   return (
-    <div className="cd" lang="ru">
+    <div className={`cd${compact ? " is-compact" : ""}${section === "chat" && params.get("chat") ? " in-talk" : ""}`} lang={lang} style={LOGO}>
       {serverMode ? null : <DemoBand />}
-      <header className="cd-top">
-        <div className="cd-top__brand"><span className="cd-top__mark">MEGAPARC</span><span className="cd-top__product">Commercial Desk</span><span className="cd-top__sub">коммерческий отдел · чат · визиты · переговоры</span></div>
-        {serverMode ? (
-          actor ? <div className="cd-top__who cd-top__who--me"><span className="cd-label">Вы вошли</span><b>{actor.name}</b><span className="cd-muted">{rolesLabel(actor.roles)}</span><button type="button" className="cd-link" onClick={() => void deskStore.signOut()}>Выйти</button></div> : null
-        ) : (
-          <div className="cd-top__who">
-            <label className="cd-label" htmlFor="cd-actor">Вы вошли как (демо)</label>
-            <select id="cd-actor" className="cd-select" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)}>
-              {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{person.name} — {rolesLabel(person.roles)}</option>)}
-            </select>
+      <div className="cd-app">
+        {/* ---------- the sidebar (≥ 768 px) ---------- */}
+        <aside className="cd-side" aria-label={t.shell.sections}>
+          <div className="cd-side__inner">
+          <div className="cd-side__brand">
+            <span className="cd-logo" aria-hidden="true" />
+            <span className="cd-side__product">{t.brand.product}</span>
+            <span className="cd-visually-hidden">MEGAPARC</span>
           </div>
-        )}
-      </header>
-      {serverMode && remote.notice ? <p className="cd-alert cd-alert--ok" role="status">{remote.notice} <button type="button" className="cd-link" onClick={() => deskStore.clearError()}>Скрыть</button></p> : null}
-      {serverMode && remote.error ? <p className="cd-alert" role="alert">{remote.error} <button type="button" className="cd-link" onClick={() => deskStore.clearError()}>Скрыть</button></p> : null}
-      {serverMode && remote.phase !== "ready" ? (
-        <main className="cd-signin">
-          <h1 className="cd-title">{remote.phase === "loading" ? "Вход…" : "Вход в Commercial Desk"}</h1>
-          {remote.phase === "signed-out" ? <p className="cd-lead">Откройте личный чат с ботом MEGAPARC в Telegram и отправьте команду /desk — бот пришлёт одноразовую ссылку для входа. Ссылка действует 5 минут.</p> : null}
-        </main>
-      ) : null}
-      {serverMode && remote.phase !== "ready" ? null : (
-      <div className="cd-frame">
-        <nav className="cd-nav-list" aria-label="Разделы кабинета">
-          {nav.map((item) => {
-            const count = state ? sectionCount(state, item.key) : 0;
-            return <a key={item.key} href={`#${item.key}`} className="cd-nav-item" aria-current={item.key === section ? "page" : undefined}><span>{item.label}</span>{count ? <b>{count}</b> : null}</a>;
-          })}
-          <div className="cd-nav-list__foot">
-            {serverMode ? null : <Link href={plannerHref}>Запись на просмотр — как видит клиент →</Link>}
-            <Link href={siteHref}>← Сайт MEGAPARC</Link>
+          <nav className="cd-nav" aria-label={t.shell.sections}>
+            {GROUPS.map((group) => {
+              const items = nav.filter((item) => item.group === group);
+              if (!items.length) return null;
+              return (
+                <div key={group} className="cd-nav__group">
+                  <p className="cd-nav__heading">{t.groups[group]}</p>
+                  {items.map((item) => link(item))}
+                </div>
+              );
+            })}
+          </nav>
+          <div className="cd-side__foot">
+            {serverMode ? null : <Link className="cd-side__link" href={plannerHref} title={compact ? t.shell.planner : undefined}><Icon name="external" size={18} /><span className="cd-nav__label">{t.shell.planner}</span></Link>}
+            <Link className="cd-side__link" href={siteHref} title={compact ? t.shell.site : undefined}><Icon name="globe" size={18} /><span className="cd-nav__label">{t.shell.site}</span></Link>
+            <button type="button" className="cd-side__link cd-side__toggle" onClick={() => setCompact(!compact)} aria-pressed={compact} title={compact ? t.shell.expand : t.shell.collapse}>
+              <Icon name="sidebar" size={18} /><span className="cd-nav__label">{compact ? t.shell.expand : t.shell.collapse}</span>
+            </button>
           </div>
-        </nav>
-        <main className="cd-main" id="cd-main">
-          {!ctx ? <p className="cd-muted">Загрузка…</p>
-            : section === "today" ? <Today ctx={ctx} />
-            : section === "chat" ? <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />
-            : section === "calendar" ? <WeekCalendar ctx={ctx} />
-            : section === "requests" ? <Requests ctx={ctx} />
-            : section === "visits" ? <Visits ctx={ctx} />
-            : section === "clients" ? <Clients ctx={ctx} />
-            : section === "deals" ? <Deals ctx={ctx} />
-            : section === "history" ? <History ctx={ctx} />
-            : section === "analytics" ? <Analytics ctx={ctx} />
-            : section === "staff" ? <StaffSection ctx={ctx} />
-            : <Schedule ctx={ctx} />}
-        </main>
+          </div>
+        </aside>
+
+        <div className="cd-work">
+          {/* ---------- the top bar ---------- */}
+          <header className="cd-bar">
+            <div className="cd-bar__where">
+              <span className="cd-bar__mark" aria-hidden="true"><span className="cd-logo" /></span>
+              <span className="cd-bar__group">{current ? t.groups[current.group] : ""}</span>
+              <Icon name="chevronRight" size={14} className="cd-bar__sep" />
+              <span className="cd-bar__section">{t.nav[section]}</span>
+            </div>
+            <div className="cd-bar__tools">
+              <LangSwitch className="cd-bar__lang" />
+              {ctx?.may("visit.create") ? <button type="button" className="cd-btn is-primary is-sm cd-bar__new" onClick={() => open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.shell.newVisit}</span></button> : null}
+              {serverMode ? (
+                actor ? (
+                  <div className="cd-me">
+                    <Avatar name={actor.name} size="sm" />
+                    <span className="cd-me__text"><b>{actor.name}</b><span>{fmt.rolesLabel(actor.roles)}</span></span>
+                    <button type="button" className="cd-iconbtn" onClick={() => void deskStore.signOut()} aria-label={t.shell.signOut} title={t.shell.signOut}><Icon name="logout" size={18} /></button>
+                  </div>
+                ) : null
+              ) : (
+                <label className="cd-me cd-me--demo">
+                  <span className="cd-visually-hidden">{t.shell.demoAs}</span>
+                  <Avatar name={actor?.name ?? "·"} size="sm" />
+                  <select className="cd-select cd-select--bare" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
+                    {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{person.name} — {fmt.rolesLabel(person.roles)}</option>)}
+                  </select>
+                </label>
+              )}
+              <button type="button" className="cd-iconbtn cd-bar__menu" onClick={() => setSheet(true)} aria-label={t.shell.menu} aria-expanded={sheet}><Icon name="menu" /></button>
+            </div>
+          </header>
+
+          {serverMode && remote.notice ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{remote.notice}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
+          {serverMode && remote.error ? <p className="cd-band cd-band--error" role="alert"><Icon name="alert" size={18} /><span>{remote.error}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
+          {serverMode && section !== "settings" ? <ReadinessBand readiness={readiness} t={t} onOpen={goSettings} /> : null}
+          {serverMode ? <LimitsBand limits={(remote.state?.limits ?? null) as Limits | null} t={t} /> : null}
+
+          <main className={`cd-main is-${section}`} id="cd-main">
+            {!ctx ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{t.common.loading}</p>
+              : section === "today" ? <Today ctx={ctx} />
+              : section === "chat" ? <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />
+              : section === "calendar" ? <WeekCalendar ctx={ctx} />
+              : section === "requests" ? <Requests ctx={ctx} />
+              : section === "visits" ? <Visits ctx={ctx} />
+              : section === "properties" ? <Properties ctx={ctx} properties={properties} />
+              : section === "clients" ? <Clients ctx={ctx} />
+              : section === "deals" ? <Deals ctx={ctx} />
+              : section === "offers" ? <Offers ctx={ctx} />
+              : section === "history" ? <History ctx={ctx} />
+              : section === "analytics" ? <Analytics ctx={ctx} />
+              : section === "staff" ? <StaffSection ctx={ctx} />
+              : section === "settings" ? <Settings ctx={ctx} readiness={readiness} />
+              : <Schedule ctx={ctx} />}
+          </main>
+        </div>
       </div>
-      )}
+
+      {/* ---------- phones: the bottom bar ---------- */}
+      <nav className="cd-tabs-bar" aria-label={t.shell.sections}>
+        {TABS.map((key) => nav.find((item) => item.key === key)).filter((item): item is NavItem => Boolean(item)).map((item) => {
+          const count = state ? sectionCount(state, item.key) : 0;
+          return <a key={item.key} href={`#${item.key}`} className="cd-tabs-bar__item" aria-current={item.key === section ? "page" : undefined}><span className="cd-tabs-bar__icon"><Icon name={item.icon} />{count ? <b>{count}</b> : null}</span><span>{t.navTab[item.key] ?? t.nav[item.key]}</span></a>;
+        })}
+        <button type="button" className="cd-tabs-bar__item" onClick={() => setSheet(true)} aria-expanded={sheet}><span className="cd-tabs-bar__icon"><Icon name="more" /></span><span>{t.shell.more}</span></button>
+      </nav>
+      {sheet ? <MoreSheet onClose={() => setSheet(false)} nav={nav} link={link} t={t} actor={actor} siteHref={siteHref} plannerHref={plannerHref} roles={actor ? fmt.rolesLabel(actor.roles) : ""} /> : null}
+
       {ctx && create ? <NewVisit key={`n-${create}`} ctx={ctx} preset={create} /> : ctx && visit ? <VisitCard key={visit.id} ctx={ctx} visit={visit} /> : ctx && client ? <ClientCard key={client.id} ctx={ctx} client={client} /> : null}
+    </div>
+  );
+}
+
+/** phones and tablets: every section, the language and the account in one sheet */
+function MoreSheet({ onClose, nav, link, t, actor, siteHref, plannerHref, roles }: { onClose: () => void; nav: NavItem[]; link: (item: NavItem, onClick?: () => void) => ReactNode; t: DeskText; actor: { name: string } | null; siteHref: string; plannerHref: string; roles: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    document.documentElement.classList.add("cd-locked");
+    return () => { document.removeEventListener("keydown", onKey); document.documentElement.classList.remove("cd-locked"); previous?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className="cd-sheet" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="cd-sheet__panel" role="dialog" aria-modal="true" aria-label={t.shell.menu} tabIndex={-1} ref={ref}>
+        <header className="cd-sheet__head">
+          {actor ? <span className="cd-sheet__me"><Avatar name={actor.name} /><span><b>{actor.name}</b><span>{roles}</span></span></span> : <span />}
+          <button type="button" className="cd-iconbtn" onClick={onClose} aria-label={t.common.close}><Icon name="close" /></button>
+        </header>
+        <LangSwitch className="cd-sheet__lang" />
+        <nav className="cd-nav cd-nav--sheet" aria-label={t.shell.sections}>
+          {GROUPS.map((group) => {
+            const items = nav.filter((item) => item.group === group);
+            if (!items.length) return null;
+            return <div key={group} className="cd-nav__group"><p className="cd-nav__heading">{t.groups[group]}</p>{items.map((item) => link(item, onClose))}</div>;
+          })}
+        </nav>
+        <div className="cd-sheet__foot">
+          {serverMode ? null : <Link className="cd-side__link" href={plannerHref}><Icon name="external" size={18} /><span>{t.shell.planner}</span></Link>}
+          <Link className="cd-side__link" href={siteHref}><Icon name="globe" size={18} /><span>{t.shell.site}</span></Link>
+          {serverMode && actor ? <button type="button" className="cd-side__link" onClick={() => void deskStore.signOut()}><Icon name="logout" size={18} /><span>{t.shell.signOut}</span></button> : null}
+        </div>
+      </div>
     </div>
   );
 }

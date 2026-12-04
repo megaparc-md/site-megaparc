@@ -9,8 +9,9 @@ import { isProductionEdition } from "@/lib/site-data";
  */
 export const m9Campaign = {
   slug: "moscova-9",
-  /** OWNER GO for the public edition — false until the OWNER approves the page. */
-  publicApproved: false,
+  /** OWNER GO for the public edition — OWNER «MOSCOVA 9 · FINAL OWNER GO» (03.12.2026): the final release candidate is prepared with the
+   *  page public; production itself is published only by the single Release Manager within MASTER RELEASE (R3). */
+  publicApproved: true,
   /** OWNER directive R1 / R2: the ground floor's scheduled vacancy (not a guaranteed hand-over or opening date). */
   releaseDate: "2027-01-15",
   address: T("Bd. Moscova 9, Chișinău, sectorul Rîșcani", "бул. Москова, 9, Кишинэу, сектор Рышкань", "9 Moscova Blvd, Chișinău, Rîșcani district"),

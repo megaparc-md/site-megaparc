@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CommercialDesk } from "@/components/commercial-desk/desk";
+import { deskProperties, deskSignInImage } from "@/components/commercial-desk/properties-data";
 import { visitProperties, visitRoute, visitsEndpoint } from "@/data/visit-planner";
 import { localePath } from "@/lib/site-data";
 import "@/components/visit-planner/visit-planner.css";
@@ -21,10 +22,23 @@ export const metadata: Metadata = {
   alternates: { canonical: null, languages: {} },
   openGraph: null,
   twitter: null,
+  // independent audit P2-SEC-001 (interim, until the hosting can send headers): the cabinet's address never travels as a Referer
+  referrer: "no-referrer",
   other: { "visits-mode": "server" },
 };
 
+/**
+ * P2-SEC-001 (interim): GitHub Pages cannot send X-Frame-Options / CSP frame-ancestors, so the cabinet refuses to work inside another
+ * page's frame (clickjacking): the page stays blank when framed. Runs before the cabinet renders; nothing else changes.
+ */
+const FRAME_GUARD = "if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.self.location.href); } catch (e) {} }";
+
 export default function Page() {
   if (!visitsEndpoint) notFound();
-  return <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" />;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: FRAME_GUARD }} />
+      <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} />
+    </>
+  );
 }

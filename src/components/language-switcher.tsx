@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand, localePath, locales, neutralPath, ui, type SiteLocale } from "@/lib/site-data";
+import { track } from "@/lib/track";
 
 /**
  * Context-preserving RO / RU / EN switch.
@@ -27,7 +28,7 @@ export function LanguageSwitcher({
             {l.toUpperCase()}
           </span>
         ) : (
-          <Link key={l} href={localePath(l, path)} hrefLang={l} lang={l} title={brand.languageNames[l]}>
+          <Link key={l} href={localePath(l, path)} hrefLang={l} lang={l} title={brand.languageNames[l]} onClick={() => track("language_change", { from: locale, to: l })}>
             {l.toUpperCase()}
           </Link>
         ),

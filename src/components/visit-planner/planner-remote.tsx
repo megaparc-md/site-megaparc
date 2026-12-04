@@ -11,6 +11,7 @@ import { readWithin } from "@/components/assistant/live-store";
 import type { Locale } from "@/components/visit-planner/store";
 import { setAddress, useHash, useNow, useQuery } from "@/components/visit-planner/use-store";
 import { addDays, type LocalDate, type Slot, type VisitSource } from "@/lib/visits/engine";
+import { registrationKey } from "@/lib/analytics/registration";
 import { track } from "@/lib/track";
 import type { PlannerProperty } from "@/components/visit-planner/types";
 
@@ -58,6 +59,12 @@ export function RemotePlanner({ locale, property, contact }: { locale: Locale; p
   const query = useQuery();
   const hash = useHash();
   const params = useMemo(() => new URLSearchParams(query), [query]);
+  // the planner opened for a new request (never a personal link of an existing one): where the visitor came from on the site
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    if (asked.get("r") || /(?:^|[#&])r=/.test(window.location.hash)) return;
+    track("visit_open", { property: property.slug, source: asked.get("src") ?? "site" });
+  }, [property.slug]);
   const source = (SOURCES.find((item) => item === params.get("src")) ?? "site") as VisitSource;
   const keyText = new URLSearchParams(hash.replace(/^#/, "")).get("r") ?? params.get("r");
   const key = useMemo(() => parseRequestKey(keyText), [keyText]);
@@ -193,6 +200,9 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
     return () => { live = false; };
   }, [isMoving]);
   const fromChat = known !== null;
+  // the calendar came back without a single free time
+  const none = Boolean(data) && data?.days.length === 0 && !isMoving;
+  useEffect(() => { if (none) track("visit_none", { property: property.slug }); }, [none, property.slug]);
 
   const open = useMemo(() => Object.fromEntries((data?.days ?? []).map((day) => [day.date, day.slots.length])) as Record<LocalDate, number>, [data]);
   const minutes = data?.visitMinutes ?? 45;
@@ -213,6 +223,7 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
   const fail = (found: Record<string, string>) => { setErrors(found); window.requestAnimationFrame(() => errorRef.current?.focus()); };
   const refused = (error: unknown) => {
     const code = codeOf(error);
+    track("visit_error", { property: property.slug, code });
     if (code === "slot_taken" || code === "slot") { setStart(null); availability.reload(); return fail({ slot: t.form.errors.taken }); }
     if (code === "name" || code === "phone" || code === "email") return fail({ [code]: t.form.errors[code] });
     // the chat's conversation was erased or is no longer readable meanwhile: nothing was booked — the form asks for the contacts
@@ -253,7 +264,9 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
       // EITHER the chat's conversation (the server reads the contacts from it) OR the typed contacts — never both (Codex P1-01)
       const who = known ? { conversation: known.conversation } : { name: get("name"), phone: get("phone"), email: get("email") };
       const made = await visitorApi.request({ property: property.slug, start: slot.startUtc, ...who, company: get("company"), note: get("note"), locale: language, source, clientId, challenge: proof, website: get("website") });
-      track("visit_request", { property: property.slug, source });
+      // after the server's answer only: `confirmed` is what the analytics counts; `lead` — the contacts were typed here, not taken from the
+      // chat; `reg` — the one-way mark of the registered request (a repeated send returns the same request and is counted once)
+      track("visit_request", { property: property.slug, source, confirmed: true, lead: !known, reg: registrationKey(made.id) });
       onBooked({ id: made.id, token: made.token }, null);
     } catch (error) {
       refused(error);
@@ -289,6 +302,9 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
         )}
       </section>
 
+      {/* P2-UX-001: with no bookable interval the time step and the request form are not shown — only the telephone and e-mail above;
+          a form that cannot be sent never looks active */}
+      {any || moving ? (
       <section className="vp-step" id={id("time")} aria-labelledby={id("time-h")}>
         <h2 className="vp-step__title" id={id("time-h")}><span className="vp-step__n">02</span>{t.steps.time}</h2>
         {!date ? <p className="vp-empty">{t.slots.pick}</p> : slots.length ? <SlotList slots={slots} selected={slot?.startUtc ?? null} onSelect={pickSlot} /> : <p className="vp-empty">{t.slots.none}</p>}
@@ -296,13 +312,14 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
           {slot && date ? <><span>{t.slots.selected}</span><b>{formatDay(date, intl)} · {slot.time}–{slot.endTime}</b><span>{fill(t.facts.duration, { n: minutes })} · {t.slots.zone}</span></> : null}
         </p>
       </section>
+      ) : null}
 
       {moving ? (
         <div className="vp-submit">
           <button type="submit" className="btn vp-btn" disabled={!slot || sending}><span>{sending ? t.remote.sending : t.status.moveSubmit}</span></button>
           <button type="button" className="vp-text" onClick={onKeep}>{t.status.keep}</button>
         </div>
-      ) : (
+      ) : !any ? null : (
         <section className="vp-step" aria-labelledby={id("contact-h")}>
           <h2 className="vp-step__title" id={id("contact-h")}><span className="vp-step__n">03</span>{t.steps.contact}</h2>
           <div className="vp-fields">

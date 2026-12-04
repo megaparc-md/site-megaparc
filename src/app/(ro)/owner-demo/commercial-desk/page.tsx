@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CommercialDesk } from "@/components/commercial-desk/desk";
+import { deskProperties, deskSignInImage } from "@/components/commercial-desk/properties-data";
 import { visitPlannerOpen, visitProperties, visitRoute } from "@/data/visit-planner";
 import { localePath } from "@/lib/site-data";
 import "@/components/visit-planner/visit-planner.css";
@@ -23,5 +24,5 @@ export const metadata: Metadata = {
 
 export default function Page() {
   if (!visitPlannerOpen) notFound();
-  return <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" />;
+  return <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} />;
 }

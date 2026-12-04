@@ -1,6 +1,6 @@
 "use client";
 
-import { deskStore, eraseClientRemote, sendDesk, serverMode, type DeskCall } from "@/components/visit-planner/remote";
+import { deskStore, eraseClientRemote, eraseConversationRemote, sendDesk, serverMode, type DeskCall } from "@/components/visit-planner/remote";
 import * as store from "@/components/visit-planner/store";
 
 /**
@@ -43,11 +43,17 @@ export const recordResult = wrap(store.recordResult, ([, id, outcome, text]) => 
 /* ---------------- clients ---------------- */
 export const registerClient = wrap(store.registerClient, ([, input]) => [{
   method: "POST", path: "/v1/desk/clients", label: "карточка клиента",
-  body: { name: input.name, company: input.company, phone: input.phone, email: input.email, needs: input.needs, source: input.source, locale: input.locale, propertyId: input.propertyId },
+  // a card made from a dialogue is linked to it by the server in the same write (the guides check of 02.12.2026: the separate link call
+  // skipped a card the cabinet did not know yet, so the dialogue stayed unlinked)
+  body: { name: input.name, company: input.company, phone: input.phone, email: input.email, needs: input.needs, source: input.source, locale: input.locale, propertyId: input.propertyId, conversationId: known("conversations", input.conversationId) ? input.conversationId : undefined },
 }]);
 export const addNote = wrap(store.addNote, ([, clientId, visitId, text]) => (known("clients", clientId) ? [{ method: "POST", path: `/v1/desk/clients/${clientId}/notes`, body: { text, visitId: visitId ?? undefined }, label: "комментарий" }] : []));
 export const setNextAction = wrap(store.setNextAction, ([, clientId, text, dueUtc]) => [{ method: "PATCH", path: `/v1/desk/clients/${clientId}`, body: { nextAction: text, nextDue: dueUtc ?? undefined }, label: "следующее действие" }]);
-export const sendOffer = wrap(store.sendOffer, ([, clientId, title, note]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/offers`, body: { title, note }, label: "коммерческое предложение" }]);
+export const sendOffer = wrap(store.sendOffer, ([, clientId, title, note, , , channel, sentAt]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/offers`, body: { title, note, channel, sentAt }, label: "отметка о переданном предложении" }]);
+/** «Показать контакты» — a supervisor opens a masked card or a dialogue's contacts (the server journals it, 30 minutes) — the working mode only */
+export function revealContacts(kind: "clients" | "conversations", id: string): void {
+  send([{ method: "POST", path: `/v1/desk/${kind}/${id}/reveal`, label: "просмотр контактов" }]);
+}
 export const setStage = wrap(store.setStage, ([, clientId, stage, reason]) => [{ method: "PATCH", path: `/v1/desk/clients/${clientId}`, body: { stage, lostReason: reason }, label: "этап переговоров" }]);
 export const setOwner = wrap(store.setOwner, ([, clientId, staffId]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/duties`, body: { duties: ["owner"], to: staffId }, label: "ответственный" }]);
 export const assignDuties = wrap(store.assignDuties, ([, clientId, duties, to, note]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/duties`, body: { duties: duties.filter((duty) => duty !== "viewing"), to, note }, label: "назначение ответственных" }]);
@@ -60,6 +66,13 @@ export const verifyLink = store.verifyLink;
 export function eraseClient(clientId: string): Promise<void> {
   if (!serverMode) return Promise.resolve();
   const job = queue.then(() => eraseClientRemote(clientId));
+  queue = job.catch(() => undefined);
+  return job;
+}
+/** «Удалить диалог по запросу клиента» — a 999.md dialogue without a card, the administrator, the working mode only (Codex P1-999-05) */
+export function eraseConversation(conversationId: string): Promise<void> {
+  if (!serverMode) return Promise.resolve();
+  const job = queue.then(() => eraseConversationRemote(conversationId));
   queue = job.catch(() => undefined);
   return job;
 }

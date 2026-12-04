@@ -25,6 +25,8 @@ const p = {
   // OWNER R2 §2: a commercial proposal never counts the rooms whose ownership is being verified — the whole-floor offer is 1 256,85 m²
   coverOffer: T("în ofertă — întregul etaj, fără încăperile a căror apartenență se verifică", "в предложении — весь этаж без помещений, принадлежность которых проверяется", "offered — the whole floor, without the rooms whose ownership is being verified"),
   provisional: T("Suprafețele blocurilor sunt provizorii — se confirmă de arhitect. Datele marcate «se verifică» nu sunt definitive.", "Площади блоков предварительные — подтверждает архитектор. Данные с пометкой «проверяется» не окончательные.", "Block areas are provisional — to be confirmed by the architect. Data marked «being checked» are not final."),
+  photoNote: T("Fotografie aeriană, decembrie 2025: firmele și reclamele chiriașilor actuali sunt ascunse; clădirea nu este modificată.", "Аэрофото, декабрь 2025: вывески и реклама действующих арендаторов скрыты; здание не изменено.", "Aerial photograph, December 2025: the current tenants' signs and advertising are hidden; the building is unchanged."),
+  coverProvisional: T("suprafață provizorie — se confirmă de arhitect", "площадь предварительная — подтверждает архитектор", "provisional area — to be confirmed by the architect"),
   page: T("pag.", "стр.", "p."),
   overview: T("Obiectul", "Объект", "The property"),
   location: T("Locația", "Локация", "Location"),
@@ -42,7 +44,7 @@ const p = {
   cats: { trading: T("Săli comerciale", "Торговые залы", "Sales halls"), storage: T("Depozitare", "Складские", "Storage"), operational: T("Operaționale (descărcare, producție, birouri)", "Операционные (разгрузка, производство, офисы)", "Operational (unloading, production, offices)"), technical: T("Tehnice și circulație", "Технические и коммуникации", "Technical and circulation") },
   total: T("Total", "Итого", "Total"),
   split: T("Împărțire pe axa 6: peretele nou de la fațadă până la axa Г (cca 1,25 m²); de la Г la Д linia o continuă peretele de rigidizare existent.", "Раздел по оси 6: новая перегородка от фасада до оси Г (около 1,25 м²); от Г до Д линию продолжает существующая диафрагма.", "Split on axis 6: a new partition from the facade to axis Г (about 1.25 m²); from Г to Д the existing shear wall continues the line."),
-  taxNote: T("Proprietarul — persoană fizică. Chiriașul — persoană juridică reține 12 % (art. 90¹ alin. (3) Cod fiscal): chiria din contract = chiria de bază / (1 − 0,12). Chiriile — la cerere.", "Собственник — физическое лицо. Арендатор-юрлицо удерживает 12 % (ст. 90¹ ч. (3) НК): арендная плата по договору = базовая ставка / (1 − 0,12). Ставки — по запросу.", "The owner is an individual. A legal-entity tenant withholds 12 % (art. 90¹ (3) Fiscal Code): contract rent = base rent / (1 − 0.12). Rents on request."),
+  taxNote: T("Proprietarul — persoană fizică. Chiriașul — persoană juridică reține impozitul la sursă (art. 90¹ alin. (3) Cod fiscal; în redacția în vigoare — 12 %): chiria din contract = chiria de bază / (1 − cota); cota pentru 2027 se confirmă în ofertă. Chiriile — la cerere.", "Собственник — физическое лицо. Арендатор-юрлицо удерживает налог у источника (ст. 90¹ ч. (3) НК; в действующей редакции — 12 %): арендная плата по договору = базовая ставка / (1 − ставка); ставка на 2027 год подтверждается в предложении. Ставки — по запросу.", "The owner is an individual. A legal-entity tenant withholds the tax at source (art. 90¹ (3) Fiscal Code; 12 % in the current wording): contract rent = base rent / (1 − rate); the 2027 rate is confirmed in the offer. Rents on request."),
 };
 const nfOf = (locale: SiteLocale, d = 2) => new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -83,12 +85,12 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
           <p className="m9pk-kicker">{L(p.kicker)}</p>
           <h1>Moscova 9</h1>
           <p className="m9pk-cover__t">{L(p.coverTitle[edition])}</p>
-          <p className="m9pk-cover__fig">{area(spaceTotals(edition).total)}<small>{edition === "floor" ? L(p.coverOffer) : L(m9Spaces[edition].short)}</small></p>
+          <p className="m9pk-cover__fig">{area(spaceTotals(edition).total)}<small>{edition === "floor" ? L(p.coverOffer) : `${L(m9Spaces[edition].short)} · ${L(p.coverProvisional)}`}</small></p>
           <p className="m9pk-cover__st">{L(c.hero.status)}</p>
-          <p className="m9pk-cover__addr">{L(m9Campaign.address)}</p>
+          <p className="m9pk-cover__addr">{L(m9Campaign.address)}<br />{L(p.photoNote)}</p>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="m9pk-cover__photo" src={publicAsset("/assets/leasing/moscova-9/photos/m9-front-print.jpg")} alt="" />
+        <img className="m9pk-cover__photo" src={publicAsset("/assets/leasing/moscova-9/photos/m9-front-neutral-print.jpg")} alt="" />
       </div>
     </Page>
   ));
@@ -115,7 +117,7 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
     <Page key="location" n={n} of={of} locale={locale} title={L(p.location)}>
       <figure className="m9pk-aerial">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={publicAsset("/assets/leasing/moscova-9/photos/m9-boulevard-print.jpg")} alt="" />
+        <img src={publicAsset("/assets/leasing/moscova-9/photos/m9-boulevard-neutral-print.jpg")} alt="" />
         <svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path className="m9-aerial__outline" d="M472 256 L1226 250 L1222 362 L470 368 Z" /><g transform="translate(505 372)"><circle r="16" /><text dy="6">A</text></g><g transform="translate(1150 352)"><circle r="16" /><text dy="6">B</text></g></svg>
         <figcaption>{L(c.location.aerialCaption)}</figcaption>
       </figure>

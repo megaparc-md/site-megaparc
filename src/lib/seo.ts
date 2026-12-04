@@ -263,6 +263,44 @@ export function vacancyMetadata(locale: SiteLocale, slug: string): Metadata {
 }
 
 const absolute = (locale: SiteLocale, path: string) => `${siteUrl}${localePath(locale, path)}/`;
+
+/**
+ * Independent audit P2-SEO-001 (02.12.2026) — the company and the site, on the home pages. Published facts only: the brand, the site,
+ * the founding year of MEGAPARC (2005 — AGENTS heritage hierarchy; never 1991 / 1995), the operator's name and legal address as the
+ * published privacy policy states them, the three public contacts. No logo (the approved logo is a mask file, not an image), no
+ * profiles (none confirmed), no figures.
+ */
+export function organizationJsonLd(locale: SiteLocale): Record<string, unknown>[] {
+  const home = `${siteUrl}${locale === "ro" ? "" : `/${locale}`}/`;
+  const contact = (telephone: string) => ({ "@type": "ContactPoint", telephone, email: "receptie@imc.md", contactType: "customer service", areaServed: "MD", availableLanguage: ["ro", "ru", "en"] });
+  return [
+    {
+      "@context": "https://schema.org", "@type": "Organization", "@id": `${siteUrl}/#organization`, name: brand.name, legalName: "MEGAPARC S.R.L.", url: `${siteUrl}/`,
+      foundingDate: "2005", email: "receptie@imc.md", telephone: "+373 78 803 010",
+      address: { "@type": "PostalAddress", streetAddress: "bd. Dacia 31", postalCode: "MD-2060", addressLocality: "Chișinău", addressCountry: "MD" },
+      contactPoint: [contact("+373 78 803 010"), contact("+373 22 882 035")],
+    },
+    { "@context": "https://schema.org", "@type": "WebSite", "@id": `${siteUrl}/#website`, name: brand.name, url: home, inLanguage: locale, publisher: { "@id": `${siteUrl}/#organization` } },
+  ];
+}
+
+/** P2-SEO-001 — a project page: the breadcrumbs (home → projects → the project) and the property as a Place (its name and city only) */
+export function projectJsonLd(locale: SiteLocale, project: { slug: string; name: string; city: Localized }): Record<string, unknown>[] {
+  const projects: Localized = { ro: "Proiecte", ru: "Проекты", en: "Projects" };
+  const url = absolute(locale, `/projects/${project.slug}`);
+  return [
+    {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: brand.name, item: `${siteUrl}${locale === "ro" ? "" : `/${locale}`}/` },
+        { "@type": "ListItem", position: 2, name: projects[locale], item: absolute(locale, "/projects") },
+        { "@type": "ListItem", position: 3, name: project.name, item: url },
+      ],
+    },
+    { "@context": "https://schema.org", "@type": "Place", name: project.name, url, address: { "@type": "PostalAddress", addressLocality: plainText(project.city[locale]), addressCountry: "MD" } },
+  ];
+}
+const plainText = (text: string) => text.split(String.fromCharCode(160)).join(" ");
 const plain = (text: string) => text.split(String.fromCharCode(160)).join(" ").split(String.fromCharCode(8209)).join("-");
 const html = (text: string) => plain(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

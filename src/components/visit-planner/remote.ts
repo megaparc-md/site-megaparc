@@ -113,14 +113,86 @@ export async function challenge(host: HTMLElement, locale: string): Promise<stri
 /* ------------------------------------------------------------------ */
 
 export type DeskMe = { id: string; name: string; roles: string[] };
-export type RemoteDeskState = DeskState & { me: DeskMe };
+type ReadyArea = { ready: boolean; reasons: string[] };
+/** P2-SCALE-001 the totals behind the limits; P1-MON-001 the readiness (administrator and management only) */
+export type RemoteDeskState = DeskState & {
+  me: DeskMe;
+  limits?: Record<string, { shown: number; total?: number; more?: boolean }>;
+  readiness?: { checkedAt: number; technical: ReadyArea; chat: ReadyArea; desk: ReadyArea; planner: ReadyArea; operations: ReadyArea } | null;
+};
 
 const TOKEN_KEY = "megaparc:desk:session";
 const readToken = () => { try { return window.sessionStorage.getItem(TOKEN_KEY); } catch { return null; } };
 const writeToken = (token: string | null) => { try { if (token) window.sessionStorage.setItem(TOKEN_KEY, token); else window.sessionStorage.removeItem(TOKEN_KEY); } catch { /* the tab keeps it in memory */ } };
 
-type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; notice: string; busy: number };
-let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", notice: "", busy: 0 };
+/** why the Desk is signed out (the sign-in page words it in RO / RU / EN); "" — never signed in on this tab, or signed out */
+export type SignInReason = "" | "link" | "session" | "not_member" | "unverified" | "no_role" | "network";
+type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; notice: string; busy: number; reason: SignInReason };
+let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", notice: "", busy: 0, reason: "" };
+const reasonOf = (code: string, status: number): SignInReason => (code === "not_member" || code === "unverified" || code === "no_role" ? code : status === 401 ? "link" : "network");
+
+/*
+ * P2-SCALE-001 — the rows the pages read (search, more, a whole card, older visits / journal / dialogues / offers, a whole dialogue), merged
+ * by id with the working set (the fresh working set always wins). Codex re-audit 02.12.2026: they are never kept on trust — every page is
+ * remembered by its address and READ AGAIN in the employee's scope of now (every fourth refresh, ≈ 2 minutes, and right after the
+ * employee's own action); only what the server answers now stays. A card handed over, a specialist's 48 hours over, a record erased leave
+ * the screen within two minutes — never only at sign-out. A page the server no longer gives (403, 404, 410 or any failure) is dropped.
+ */
+type Extra = Pick<DeskState, "clients" | "visits" | "events" | "offers" | "conversations" | "messages">;
+type Loaded = { pick: (answer: never) => Partial<Extra>; part: Partial<Extra> };
+/** the pages read since the sign-in, by address (the newest last); the oldest go beyond MAX_LOADED */
+const loaded = new Map<string, Loaded>();
+const MAX_LOADED = 30;
+/** every fourth refresh of the working set (30 s each) reads the loaded pages again; an own action does it at once */
+const RECHECK_EVERY = 4;
+let refreshes = 0;
+let recheckNow = false;
+const cursors: Record<"clients" | "visits" | "events" | "conversations" | "offers", string | null | undefined> = { clients: undefined, visits: undefined, events: undefined, conversations: undefined, offers: undefined };
+let base: RemoteDeskState | null = null;
+const mergeBy = <T extends { id: string }>(first: T[], then: T[]): T[] => { const seen = new Set(first.map((item) => item.id)); return [...first, ...then.filter((item) => !seen.has(item.id))]; };
+/** the union of the loaded pages, the newest page first for a row read twice */
+function extraOf(): Extra {
+  const all: Extra = { clients: [], visits: [], events: [], offers: [], conversations: [], messages: [] };
+  for (const { part } of [...loaded.values()].reverse()) {
+    for (const key of Object.keys(all) as (keyof Extra)[]) all[key] = mergeBy(all[key] as never[], (part[key] ?? []) as never[]) as never;
+  }
+  return all;
+}
+const withExtra = (state: RemoteDeskState): RemoteDeskState => {
+  const extra = extraOf();
+  return {
+    ...state,
+    clients: mergeBy(state.clients, extra.clients), visits: mergeBy(state.visits, extra.visits), offers: mergeBy(state.offers, extra.offers),
+    conversations: mergeBy(state.conversations, extra.conversations),
+    events: mergeBy(state.events, extra.events).sort((a, b) => a.at - b.at), messages: mergeBy(state.messages, extra.messages).sort((a, b) => a.at - b.at),
+  };
+};
+const resetExtra = () => {
+  loaded.clear();
+  cursors.clients = undefined; cursors.visits = undefined; cursors.events = undefined; cursors.conversations = undefined; cursors.offers = undefined;
+  base = null;
+  refreshes = 0;
+  recheckNow = false;
+};
+/**
+ * every loaded page asked again in the scope of now — the answer replaces what it gave before; a refused or failed page is dropped, and
+ * then the «more» cursors start again from what is shown (Codex re-audit round 2: a dropped page left a gap the next «more» skipped).
+ * Four requests at a time, never the whole list at once.
+ */
+async function recheckLoaded(token: string): Promise<void> {
+  const entries = [...loaded.entries()];
+  let dropped = false;
+  for (let index = 0; index < entries.length; index += 4) {
+    const batch = entries.slice(index, index + 4);
+    const answers = await Promise.allSettled(batch.map(([path]) => call<unknown>(path, { token })));
+    answers.forEach((answer, offset) => {
+      const [path, entry] = batch[offset];
+      if (answer.status === "fulfilled" && answer.value) loaded.set(path, { ...entry, part: entry.pick(answer.value as never) });
+      else { loaded.delete(path); dropped = true; }
+    });
+  }
+  if (dropped) { cursors.clients = undefined; cursors.visits = undefined; cursors.events = undefined; cursors.conversations = undefined; cursors.offers = undefined; }
+}
 let memoryToken: string | null = null;
 /** OWNER «TELEGRAM OPERATOR ACCESS»: the cabinet opens to members of the managers' group; short answers, no contact, no id */
 const access: Record<string, string> = {
@@ -141,14 +213,14 @@ export const deskStore = {
     if (code) {
       const rest = window.location.hash.replace(/^#/, "").split("&").filter((part) => part && !part.startsWith("code=")).join("&");
       window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? `#${rest}` : ""));
-      emit({ phase: "loading", error: "" });
+      emit({ phase: "loading", error: "", reason: "" });
       try {
         const session = await call<{ token: string }>("/v1/desk/session", { method: "POST", body: { code } });
         memoryToken = session.token;
         writeToken(session.token);
       } catch (error) {
         const code = error instanceof VisitsError ? error.code : "";
-        emit({ phase: "signed-out", error: access[code] ?? (error instanceof VisitsError && error.status === 401 ? "Ссылка для входа недействительна или уже использована. Запросите новую командой /desk у бота MEGAPARC." : "Не удалось войти. Проверьте соединение и запросите новую ссылку.") });
+        emit({ phase: "signed-out", reason: reasonOf(code, error instanceof VisitsError ? error.status : 0), error: access[code] ?? (error instanceof VisitsError && error.status === 401 ? "Ссылка для входа недействительна или уже использована. Запросите новую командой /desk у бота MEGAPARC." : "Не удалось войти. Проверьте соединение и запросите новую ссылку.") });
         return;
       }
     }
@@ -160,11 +232,17 @@ export const deskStore = {
     if (!token) return emit({ phase: "signed-out", state: null });
     try {
       const state = await call<RemoteDeskState>("/v1/desk/state", { token });
-      emit({ state, phase: "ready" });
+      refreshes += 1;
+      if (recheckNow || refreshes % RECHECK_EVERY === 0) { recheckNow = false; await recheckLoaded(token); }
+      base = state;
+      emit({ state: withExtra(state), phase: "ready", reason: "" });
     } catch (error) {
       // a member without a role keeps the session: once an administrator gives the role, reloading the page opens the cabinet
-      if (error instanceof VisitsError && error.status === 403 && error.code === "no_role") { emit({ phase: "signed-out", state: null, error: access.no_role }); return; }
-      if (error instanceof VisitsError && error.status === 401) { memoryToken = null; writeToken(null); emit({ phase: "signed-out", state: null, error: access[error.code] ?? "Сессия закончилась или доступ отключён. Запросите новую ссылку командой /desk." }); return; }
+      if (error instanceof VisitsError && error.status === 403 && error.code === "no_role") { emit({ phase: "signed-out", state: null, reason: "no_role", error: access.no_role }); return; }
+      if (error instanceof VisitsError && error.status === 401) { memoryToken = null; writeToken(null); emit({ phase: "signed-out", state: null, reason: error.code === "not_member" || error.code === "unverified" ? error.code : "session", error: access[error.code] ?? "Сессия закончилась или доступ отключён. Запросите новую ссылку командой /desk." }); return; }
+      // (Codex P2-SITE-R6-01) before the cabinet opened, the sign-in page says the server did not answer — never an endless «checking the
+      // link»; the session stays, the next refresh (every 30 s) opens the cabinet; on the open cabinet the banner as before
+      if (snapshot.phase !== "ready") { emit({ phase: "signed-out", state: null, reason: "network", error: "" }); return; }
       emit({ error: "Сервер не ответил — данные на экране могут быть неактуальны." });
     }
   },
@@ -173,20 +251,154 @@ export const deskStore = {
     if (token) await call("/v1/desk/session", { method: "DELETE", token }).catch(() => undefined);
     memoryToken = null;
     writeToken(null);
-    emit({ phase: "signed-out", state: null, error: "" });
+    resetExtra();
+    emit({ phase: "signed-out", state: null, error: "", reason: "" });
   },
   /** the optimistic state on the screen at once; the server's answer decides */
   optimistic(state: DeskState) { if (snapshot.state) emit({ state: { ...state, me: snapshot.state.me } }); },
   clearError() { emit({ error: "", notice: "" }); },
 };
 
+/** a page read is remembered by its address with the rule that turns its answer into rows; shown at once, read again later (see above) */
+function remember<T>(path: string, pick: (answer: T) => Partial<Extra>, answer: T) {
+  loaded.delete(path);
+  loaded.set(path, { pick: pick as Loaded["pick"], part: pick(answer) });
+  while (loaded.size > MAX_LOADED) loaded.delete(loaded.keys().next().value as string);
+  if (base) emit({ state: withExtra(base) });
+}
+
+type CardAnswer = { client: DeskState["clients"][number]; visits: DeskState["visits"]; offers: DeskState["offers"]; events: DeskState["events"]; conversations: DeskState["conversations"] };
+type TalkAnswer = { conversation: DeskState["conversations"][number]; messages: DeskState["messages"]; next?: string | null };
+const pickClients = (answer: { clients: DeskState["clients"] }) => ({ clients: answer.clients });
+const pickVisits = (answer: { visits: DeskState["visits"] }) => ({ visits: answer.visits });
+const pickEvents = (answer: { events: DeskState["events"] }) => ({ events: answer.events });
+const pickTalks = (answer: { conversations: DeskState["conversations"] }) => ({ conversations: answer.conversations });
+const pickOffers = (answer: { offers: DeskState["offers"] }) => ({ offers: answer.offers });
+const pickCard = (card: CardAnswer) => ({ clients: [card.client], visits: card.visits, offers: card.offers, events: card.events, conversations: card.conversations });
+const pickTalk = (talk: TalkAnswer) => ({ conversations: [talk.conversation], messages: talk.messages });
+const oldestOf = <T extends { id: string }>(rows: T[], at: (row: T) => number | undefined) => [...rows].sort((a, b) => (at(a) ?? 0) - (at(b) ?? 0) || (a.id < b.id ? -1 : 1))[0];
+
+/** one page; a server without the pages (an older version) answers 404 — then nothing more is offered, nothing breaks */
+async function readPage<T>(path: string): Promise<T | null> {
+  const token = deskStore.token();
+  if (!token) return null;
+  try {
+    return await call<T>(path, { token });
+  } catch (error) {
+    if (error instanceof VisitsError && error.status === 404) return null;
+    const code = error instanceof VisitsError ? error.code : "server";
+    emit({ error: `Не выполнено: загрузка записей — ${reasons[code] ?? code}.` });
+    return null;
+  }
+}
+
+const cursorFrom = (at: number | undefined, id: string | undefined) => (at !== undefined && id ? `${at}.${id}` : "");
+const query = (params: Record<string, string>) => Object.entries(params).filter(([, value]) => value).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+
+/** P2-SCALE-001 — the pages of the cabinet, always in the employee's scope (the server decides) */
+export const deskPages = {
+  /** there may be more rows of this kind on the server (unknown until the first page answered) */
+  more: (kind: keyof typeof cursors) => cursors[kind] !== null,
+  async searchClients(text: string): Promise<void> {
+    const path = `/v1/desk/clients?${query({ q: text, limit: "100" })}`;
+    const found = await readPage<{ clients: DeskState["clients"] }>(path);
+    if (found) remember(path, pickClients, found);
+  },
+  async moreClients(): Promise<void> {
+    if (cursors.clients === null) return;
+    // the first page starts after the oldest card the working set already holds
+    const oldest = oldestOf(base?.clients ?? [], (row) => row.updatedAt);
+    const path = `/v1/desk/clients?${query({ limit: "100", cursor: cursors.clients ?? cursorFrom(oldest?.updatedAt, oldest?.id) })}`;
+    const page = await readPage<{ clients: DeskState["clients"]; next: string | null }>(path);
+    if (!page) { cursors.clients = null; return; }
+    cursors.clients = page.next;
+    remember(path, pickClients, page);
+  },
+  async card(clientId: string): Promise<void> {
+    const path = `/v1/desk/clients/${encodeURIComponent(clientId)}`;
+    const card = await readPage<CardAnswer>(path);
+    if (!card) return;
+    remember(path, pickCard, card);
+    // Codex re-audit 02.12.2026: a card answers with its 200 latest offers — the older ones follow by the offer pages of this card
+    let cursor: string | null = card.offers.length >= 200 ? cursorFrom(oldestOf(card.offers, (row) => row.at)?.at, oldestOf(card.offers, (row) => row.at)?.id) : null;
+    for (let i = 0; cursor && i < 20; i += 1) {
+      const more = `/v1/desk/offers?${query({ client: clientId, limit: "100", cursor })}`;
+      const page = await readPage<{ offers: DeskState["offers"]; next: string | null }>(more);
+      if (!page) break;
+      remember(more, pickOffers, page);
+      cursor = page.next;
+    }
+  },
+  async moreVisits(): Promise<void> {
+    if (cursors.visits === null) return;
+    const oldest = oldestOf(base?.visits ?? [], (row) => row.startUtc);
+    const path = `/v1/desk/visits?${query({ limit: "100", cursor: cursors.visits ?? cursorFrom(oldest?.startUtc, oldest?.id) })}`;
+    const page = await readPage<{ visits: DeskState["visits"]; next: string | null }>(path);
+    if (!page) { cursors.visits = null; return; }
+    cursors.visits = page.next;
+    remember(path, pickVisits, page);
+  },
+  async moreEvents(): Promise<void> {
+    if (cursors.events === null) return;
+    // (Codex re-audit round 3) the first page — and the first after a reset — starts from the WORKING SET, never from a loaded page:
+    // a dropped middle page would otherwise be skipped for good
+    const ids = (base?.events ?? []).map((event) => Number(event.id.slice(1))).filter(Number.isFinite);
+    const path = `/v1/desk/events?${query({ limit: "100", cursor: cursors.events ?? (ids.length ? `${Math.min(...ids)}.a` : "") })}`;
+    const page = await readPage<{ events: DeskState["events"]; next: string | null }>(path);
+    if (!page) { cursors.events = null; return; }
+    cursors.events = page.next;
+    remember(path, pickEvents, page);
+  },
+  async moreConversations(): Promise<void> {
+    if (cursors.conversations === null) return;
+    const oldest = oldestOf(base?.conversations ?? [], (row) => row.updatedAt);
+    const path = `/v1/desk/conversations?${query({ limit: "100", cursor: cursors.conversations ?? cursorFrom(oldest?.updatedAt, oldest?.id) })}`;
+    const page = await readPage<{ conversations: DeskState["conversations"]; next: string | null }>(path);
+    if (!page) { cursors.conversations = null; return; }
+    cursors.conversations = page.next;
+    remember(path, pickTalks, page);
+  },
+  /** Codex re-audit 02.12.2026: the offers beyond the working set's newest 500 (the analytics counts them) */
+  async moreOffers(): Promise<void> {
+    if (cursors.offers === null) return;
+    const oldest = oldestOf(base?.offers ?? [], (row) => row.at);
+    const path = `/v1/desk/offers?${query({ limit: "100", cursor: cursors.offers ?? cursorFrom(oldest?.at, oldest?.id) })}`;
+    const page = await readPage<{ offers: DeskState["offers"]; next: string | null }>(path);
+    if (!page) { cursors.offers = null; return; }
+    cursors.offers = page.next;
+    remember(path, pickOffers, page);
+  },
+  async conversation(id: string): Promise<void> {
+    const path = `/v1/desk/conversations/${encodeURIComponent(id)}`;
+    const talk = await readPage<TalkAnswer>(path);
+    if (!talk) return;
+    remember(path, pickTalk, talk);
+    // Codex re-audit 02.12.2026: a dialogue answers with its 2 000 latest messages — the earlier ones follow (up to 10 000 in all)
+    let cursor = talk.next ?? null;
+    for (let i = 0; cursor && i < 4; i += 1) {
+      const more = `${path}?${query({ cursor })}`;
+      const page = await readPage<TalkAnswer>(more);
+      if (!page) break;
+      remember(more, pickTalk, page);
+      cursor = page.next ?? null;
+    }
+  },
+};
+
 export type DeskCall = { method: "POST" | "PATCH" | "PUT" | "DELETE"; path: string; body?: unknown; label: string };
 
 const reasons: Record<string, string> = {
+  // the erase of a 999.md dialogue without a card (Codex P1-999-05)
+  linked: "у диалога есть карточка клиента — удалите данные через карточку", not_999: "здесь удаляется только диалог 999.md без карточки",
   forbidden: "у вашей роли нет этого права", slot_taken: "это время уже занято", staff_busy: "сотрудник занят в это время", state: "состояние уже изменилось", not_yet: "просмотр ещё не начался",
   already_accepted: "обращение уже принял другой сотрудник", last_admin: "нельзя оставить кабинет без администратора", protected_admin: "этот администратор защищён настройками сервера", duplicate: "такой Telegram ID или e-mail уже есть",
-  receiver: "выберите активного сотрудника", erased: "запись удалена", deleted: "диалог удалён", rate: "слишком много действий подряд — подождите минуту", offline: "нет соединения с сервером",
+  receiver: "выберите активного сотрудника, чья роль позволяет принять эту работу", erased: "запись удалена", deleted: "диалог удалён", rate: "слишком много действий подряд — подождите минуту", offline: "нет соединения с сервером",
   unverified: "не удалось проверить доступ в Telegram — повторите позже", no_role: "у вас ещё нет роли",
+  // P1-ACC-001 / P1-BIZ-001
+  scope: "эта запись закреплена за другим сотрудником", known_client: "этот контакт уже есть в карточке, которую ведёт другой сотрудник: запись не создана — передайте обращение администратору или ответственному сотруднику",
+  // Codex re-audit 02.12.2026
+  ended: "просмотр уже прошёл — новую дату назначает сотрудник, который ведёт клиента",
+  channel: "укажите канал, через который предложение передано клиенту", sent_at: "укажите, когда предложение передано клиенту (не позже текущего момента)",
 };
 
 /**
@@ -206,16 +418,40 @@ export async function eraseClientRemote(clientId: string): Promise<void> {
     emit({ error: `Не выполнено: удаление данных клиента — ${reasons[code] ?? code}.` });
   } finally {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
+    recheckNow = true;
     await deskStore.refresh();
   }
 }
 
-/** the calls of one action, in order; then the working set is read again (on success and on failure) */
+/**
+ * «Удалить диалог по запросу клиента» — a 999.md client has no window to erase their dialogue themselves (Codex P1-999-05): the
+ * administrator does it on their request, for a 999 dialogue without a card (one with a card is erased with its card). ONE call to the
+ * server's erase (begun at once, completed by the server); the answer is shown as it came, then the working set is read again.
+ */
+export async function eraseConversationRemote(conversationId: string): Promise<void> {
+  const token = deskStore.token();
+  if (!token) return;
+  emit({ busy: snapshot.busy + 1, error: "", notice: "" });
+  try {
+    const done = await call<{ ok: boolean; erasing: boolean }>(`/v1/desk/conversations/${conversationId}/erase`, { method: "POST", body: {}, token });
+    emit({ notice: done.ok ? "Диалог 999.md удаляется по запросу клиента: переписка и тема в группе будут удалены сервером." : "" });
+  } catch (error) {
+    const code = error instanceof VisitsError ? error.code : "server";
+    emit({ error: `Не выполнено: удаление диалога — ${reasons[code] ?? code}.` });
+  } finally {
+    emit({ busy: Math.max(0, snapshot.busy - 1) });
+    recheckNow = true;
+    await deskStore.refresh();
+  }
+}
+
+/** the calls of one action, in order; then the working set and the loaded pages are read again (on success and on failure) */
 export async function sendDesk(calls: DeskCall[]): Promise<void> {
   const token = deskStore.token();
   if (!token || !calls.length) return;
   emit({ busy: snapshot.busy + 1 });
   try {
+    // (Codex re-audit 02.12.2026: a known contact of a colleague's card is refused by the server — 409 «known_client», shown as an error)
     for (const item of calls) await call(item.path, { method: item.method, body: item.body ?? (item.method === "DELETE" ? undefined : {}), token });
     emit({ error: "" });
   } catch (error) {
@@ -223,6 +459,7 @@ export async function sendDesk(calls: DeskCall[]): Promise<void> {
     emit({ error: `Не выполнено: ${calls[0].label} — ${reasons[code] ?? code}.` });
   } finally {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
+    recheckNow = true;
     await deskStore.refresh();
   }
 }

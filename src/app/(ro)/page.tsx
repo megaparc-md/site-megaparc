@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/pages/home";
-import { pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
+import { organizationJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata("ro", "home", "/");
 
 export default function Page() {
-  return <HomePage locale="ro" />;
+  return <><JsonLd data={organizationJsonLd("ro")} /><HomePage locale="ro" /></>;
 }

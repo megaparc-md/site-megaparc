@@ -25,15 +25,15 @@ export const moscova9Experience: LeasingExperience = {
     status: T("Închiriat · 100\u00a0%", "Сдан в\u00a0аренду · 100\u00a0%", "Leased · 100%"),
     title: T("O clădire independentă pe prima linie a bulevardului.", "Отдельное здание на первой линии бульвара.", "A stand-alone building directly on the boulevard."),
     lead: T(
-      "Proprietate MEGAPARC în sectorul Rîșcani, închiriată integral: fațadă lungă spre bulevardul Moscova, două intrări pentru clienți, rampă de descărcare și parcare de-a lungul bulevardului.",
-      "Объект MEGAPARC в секторе Рышкань, сдан полностью: протяжённый фасад на бульвар Москова, два входа для покупателей, рампа для разгрузки и парковка вдоль бульвара.",
-      "A MEGAPARC property in the Rîșcani district, fully let: a long frontage on Moscova Boulevard, two customer entrances, an unloading ramp and parking along the boulevard.",
+      "Proprietate MEGAPARC în sectorul Rîșcani, închiriată integral: fațadă lungă spre bulevardul Moscova cu intrare pentru clienți, rampă de descărcare și parcare de-a lungul bulevardului.",
+      "Объект MEGAPARC в секторе Рышкань, сдан полностью: протяжённый фасад на бульвар Москова с\u00a0входом для покупателей, рампа для разгрузки и парковка вдоль бульвара.",
+      "A MEGAPARC property in the Rîșcani district, fully let: a long frontage on Moscova Boulevard with customer entry, an unloading ramp and parking along the boulevard.",
     ),
     facts: [
       { key: "status", label: T("Statut", "Статус", "Status"), value: T("Închiriat integral", "Сдан полностью", "Fully let"), evidence: "OWNER_CONFIRMED", source: OWNER },
       { key: "area", label: T("Suprafața clădirii", "Площадь здания", "Building area"), value: T("2 561,3 m²", "2 561,3 м²", "2,561.3 m²"), note: T("Suprafața înregistrată.", "Зарегистрированная площадь.", "The registered area."), evidence: "DOCUMENT_CONFIRMED", source: "OWNER tax records R3.3.1 §6" },
       { key: "format", label: T("Format", "Формат", "Format"), value: T("Clădire independentă", "Отдельное здание", "Stand-alone building"), note: T("Prima linie a bulevardului Moscova.", "Первая линия бульвара Москова.", "Directly on Moscova Boulevard."), evidence: "OWNER_CONFIRMED", source: ASSET },
-      { key: "access", label: T("Acces", "Доступ", "Access"), value: T("Două intrări · rampă", "Два входа · рампа", "Two entrances · ramp"), note: T("Clienții — dinspre bulevard, marfa — prin rampă.", "Покупатели — с бульвара, товар — через рампу.", "Customers from the boulevard, goods via the ramp."), evidence: "OWNER_CONFIRMED", source: OWNER },
+      { key: "access", label: T("Acces", "Доступ", "Access"), value: T("Intrare dinspre bulevard · rampă", "Вход с\u00a0бульвара · рампа", "Entry from the boulevard · ramp"), note: T("Clienții — dinspre bulevard, marfa — prin rampă.", "Покупатели — с бульвара, товар — через рампу.", "Customers from the boulevard, goods via the ramp."), evidence: "OWNER_CONFIRMED", source: OWNER },
     ],
     // one real photograph today (the hero) — the gallery waits for the OWNER shoot, never repeats the hero frame
     gallery: [],
@@ -171,7 +171,7 @@ export const moscova9Experience: LeasingExperience = {
     photo: null,
     readyTitle: T("Deja există", "Уже есть", "Already in place"),
     ready: [
-      fact(T("Două intrări dinspre bulevard", "Два входа с бульвара", "Two entrances from the boulevard"), "OWNER_CONFIRMED", OWNER),
+      fact(T("Intrare pentru clienți dinspre bulevard", "Вход для покупателей с\u00a0бульвара", "Customer entry from the boulevard"), "OWNER_CONFIRMED", OWNER),
       fact(T("Rampă de descărcare", "Рампа для разгрузки", "An unloading ramp"), "OWNER_CONFIRMED", OWNER),
       fact(T("Sală la nivelul străzii", "Зал на уровне улицы", "A street-level hall"), "OWNER_CONFIRMED", OWNER),
       fact(T("Parcare de-a lungul bulevardului", "Парковка вдоль бульвара", "Parking along the boulevard"), "OWNER_CONFIRMED", OWNER),
@@ -199,7 +199,7 @@ export const moscova9Experience: LeasingExperience = {
         question: T("Mă vor observa?", "Увидят ли меня?", "Will they notice me?"),
         evidence: [
           { text: T("Fațadă lungă pe prima linie a bulevardului.", "Протяжённый фасад на первой линии бульвара.", "A long frontage directly on the boulevard."), ref: "photos", evidence: "OWNER_CONFIRMED", source: OWNER },
-          { text: T("Două intrări pentru clienți, dinspre bulevard.", "Два входа для покупателей с бульвара.", "Two customer entrances from the boulevard."), ref: "tech", evidence: "OWNER_CONFIRMED", source: OWNER },
+          { text: T("Intrare pentru clienți dinspre bulevard.", "Вход для покупателей с\u00a0бульвара.", "Customer entry from the boulevard."), ref: "tech", evidence: "OWNER_CONFIRMED", source: OWNER },
           { text: T("Flux constant de mașini și pietoni pe bulevard.", "Постоянный автомобильный и пешеходный поток на бульваре.", "A steady flow of cars and pedestrians on the boulevard."), ref: "location", evidence: "OWNER_CONFIRMED", source: ASSET },
           { text: T("Cartier rezidențial dens în jur.", "Вокруг — плотный жилой район.", "Surrounded by a dense residential district."), ref: "location", evidence: "OWNER_CONFIRMED", source: ASSET },
         ],

@@ -84,6 +84,12 @@ export type DemoClient = {
   duplicateOf?: { clientId: string; by: "phone" | "email" } | null;
   /** the channels this record is known by; a link is «verified» only after the contact was confirmed */
   links: { channel: VisitSource; label: string; verified: boolean }[];
+  /** the working mode, a supervisor's view (P1-ACC-001): the server sent the card masked — «Показать контакты» opens it, journaled */
+  masked?: boolean;
+  /** the working mode, a specialist's view (P1-ACC-001): the minimum of the viewing (name, telephone, company) */
+  minimal?: boolean;
+  /** the working mode: the card's last change (the cursor of the client pages, P2-SCALE-001) */
+  updatedAt?: number;
 };
 
 export type EventKind = "request" | "confirm" | "decline" | "move" | "cancel" | "assign" | "result" | "no_show" | "note" | "offer" | "stage" | "next" | "client" | "link" | "schedule" | "message" | "accept" | "reply" | "transfer" | "status" | "staff";
@@ -106,7 +112,8 @@ export type DemoEvent = {
   internal: boolean;
 };
 
-export type DemoOffer = { id: string; clientId: string; at: number; by: string; title: string; note: string };
+/** an offer the employee handed to the client OUTSIDE the cabinet (P1-BIZ-001): the channel and when — the cabinet never sends it */
+export type DemoOffer = { id: string; clientId: string; at: number; by: string; title: string; note: string; channel?: string; sentAt?: number | null };
 
 /**
  * THE COMMERCIAL CHAT (OWNER «VISIT PLANNER & COMMERCIAL DESK V2» §3) — the shapes of the server's own tables `conversations` and
@@ -117,8 +124,8 @@ export type DemoConversation = {
   id: string;
   /** the short code of the dialogue — the same one the Telegram topic carries */
   code: string;
-  /** where the visitor writes: the site's window, or their own Telegram after «continue in Telegram» */
-  channel: "site" | "telegram";
+  /** where the visitor writes: the site's window, their own Telegram after «continue in Telegram», or the chat of a 999.md advert */
+  channel: "site" | "telegram" | "999";
   locale: Locale;
   pageName: string;
   propertyId: string;
@@ -132,9 +139,11 @@ export type DemoConversation = {
   lastVisitorAt: number;
   lastManagerAt: number | null;
   /** variant B (OWNER, 01.12.2026): the contacts the visitor gave in the chat — in the cabinet only, never in Telegram (working mode) */
-  contact?: { name: string; phone: string; email: string };
+  contact?: { name: string; phone: string; email: string; masked?: boolean };
+  /** the working mode: the dialogue's last change (the cursor of the dialogue pages) */
+  updatedAt?: number;
 };
-export type DemoMessage = { id: string; conversationId: string; at: number; direction: "visitor" | "manager" | "system"; body: string; staffId: string | null; via: "site" | "telegram" | "desk" };
+export type DemoMessage = { id: string; conversationId: string; at: number; direction: "visitor" | "manager" | "system"; body: string; staffId: string | null; via: "site" | "telegram" | "desk" | "999" };
 
 /** an enquiry that arrived by telephone and has no visit yet */
 export type DemoEnquiry = { id: string; channel: VisitSource; at: number; title: string; excerpt: string; locale: Locale; propertyId: string; clientId: string | null; handled: boolean };
@@ -153,6 +162,8 @@ export type DeskState = {
   conversations: DemoConversation[];
   messages: DemoMessage[];
   seq: number;
+  /** the server's external channels that are on (the working mode; absent in the demonstration = off) — the 999.md sources need «999» */
+  channels?: { "999"?: boolean };
 };
 
 const KEY = "megaparc:visit-demo:v1";
@@ -375,12 +386,16 @@ export const setNextAction = (current: DeskState, clientId: string, text: string
     push(state, { at: nowMs, actor: by, clientId: client.id, visitId: null, kind: "next", text: client.nextAction ? `Следующее действие: ${text}` : "Следующее действие снято.", internal: true });
   });
 
-export const sendOffer = (current: DeskState, clientId: string, title: string, note: string, by: string, nowMs: number) =>
+/** P1-BIZ-001: records that the employee ALREADY handed the offer to the client outside the cabinet (channel + time) — nothing is sent from here */
+export const sendOffer = (current: DeskState, clientId: string, title: string, note: string, by: string, nowMs: number, channel = "email", sentAt: number = nowMs) =>
   withClient(current, clientId, (state, client) => {
-    state.offers.push({ id: uid("o"), clientId, at: nowMs, by, title, note });
+    state.offers.push({ id: uid("o"), clientId, at: nowMs, by, title, note, channel, sentAt });
     if (["new", "visit_planned", "visited"].includes(client.stage)) client.stage = "offer_sent";
-    push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "offer", text: `Отправлено коммерческое предложение: ${title}.`, internal: true });
+    push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "offer", text: `Отмечено: коммерческое предложение передано клиенту вне кабинета (${offerChannelLabel[channel] ?? channel}).`, internal: true });
   });
+
+/** how the offer reached the client — the same list as the server's (desk.ts OFFER_CHANNELS) */
+export const offerChannelLabel: Record<string, string> = { email: "E-mail", telegram: "Telegram", whatsapp: "WhatsApp", viber: "Viber", meeting: "Лично на встрече", phone: "По телефону", other: "Другой канал" };
 
 export const setStage = (current: DeskState, clientId: string, stage: DealStage, reason: string, by: string, nowMs: number) =>
   withClient(current, clientId, (state, client) => {
@@ -403,7 +418,7 @@ export const verifyLink = (current: DeskState, clientId: string, index: number, 
     push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "link", text: "Связь записей подтверждена сотрудником.", internal: true });
   });
 
-export type NewClient = { name: string; company: string; phone: string; email: string; needs: string; source: VisitSource; locale: Locale; propertyId: string; enquiryId?: string };
+export type NewClient = { name: string; company: string; phone: string; email: string; needs: string; source: VisitSource; locale: Locale; propertyId: string; enquiryId?: string; conversationId?: string };
 
 /** register a client after a call or from a conversation — or return the existing record when the contact is already known */
 export function registerClient(current: DeskState, input: NewClient, by: string, nowMs: number): { state: DeskState; clientId: string; existed: boolean } {

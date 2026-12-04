@@ -2,6 +2,11 @@
 
 Public review source only. Private governance/source documents, briefs, QA reports and internal scripts are not mirrored here.
 
+## Commercial Desk · Premium Real Estate Workspace (04.12.2026, OWNER «MEGAPARC COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE», P0)
+
+Source repository: megaparc-md/megaparc-web
+Source: `feature/desk-premium-2026-12-04` @ c1b75324 = the live production source `release/site-r2-2026-12-04` @ dcf444c3 (megaparc-site d1cff360: Moscova 9, analytics, privacy R3) + the 999.md cabinet commits of `feature/desk-999-sources-2026-12-04` (25750672 · 9ff9d5d5 · 338e31f4, cherry-picked) + the premium redesign of the Commercial Desk (4c57f92b) and its fixes after the browser runs (c1b75324). The interactive review is the demonstration cabinet at /owner-demo/commercial-desk/ (every section, a role switcher, RO / RU / EN, test data only; nothing is sent). This publication builds without NEXT_PUBLIC_VISITS_ENDPOINT (the preview Worker is disconnected), so the planner and the cabinet use the browser's own demonstration record. The tree mirrors c1b75324's src, public and build configuration exactly. Previous public candidate b5d3867 kept on backup/pre-desk-premium-2026-12-04.
+
 ## Moscova 9 · Commercial Leasing R2 (03.12.2026, OWNER «MOSCOVA 9 · DIRECTIVE R2 · Commercial Excellence & Website Completion»)
 
 Source repository: megaparc-md/megaparc-web

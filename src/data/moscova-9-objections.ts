@@ -90,7 +90,7 @@ export const m9Objections: Objection[] = [
     a: {
       a: T("Intrarea pentru clienți a Blocului A — dinspre bulevard, la capătul din stânga; cea de serviciu — din curte.", "Вход для покупателей блока A — с бульвара у левого торца; служебный — со двора.", "Block A's customer entrance is from the boulevard at the left end; the service entrance is from the yard."),
       b: T("Conform proiectului din 2020, Blocul B are tamburul lui spre bulevard, cu două uși; execuția reală o confirmăm la fața locului.", "По проекту 2020 г. у блока B свой тамбур с бульвара с двумя дверями; фактическое исполнение подтверждаем на месте.", "Per the 2020 design Block B has its own vestibule onto the boulevard with two doors; the built state is confirmed on site."),
-      floor: T("Tot etajul păstrează ambele intrări pentru clienți — de exemplu pentru două zone ale aceluiași operator.", "Весь этаж сохраняет оба входа для покупателей — например, для двух зон одного оператора.", "The whole floor keeps both customer entrances — for example for two zones of one operator."),
+      floor: T("Tot etajul are intrarea pentru clienți a Blocului A; a doua intrare (tamburul nr. 2, proiectul din 2020) o confirmăm la fața locului — de exemplu pentru două zone ale aceluiași operator.", "У всего этажа есть вход для покупателей блока A; второй вход (тамбур №\u00a02, проект 2020\u00a0г.) подтверждаем на\u00a0месте\u00a0— например, для двух зон одного оператора.", "The whole floor has Block A's customer entrance; the second one (vestibule no. 2, 2020 design) is confirmed on site — for example for two zones of one operator."),
     },
   },
   {

@@ -148,7 +148,8 @@ export type Staff = {
 export type Block = { id: string; propertyId: string | null; staffId: string | null; date: LocalDate; from: LocalTime; to: LocalTime; reason: string };
 
 export type VisitStatus = "requested" | "confirmed" | "completed" | "no_show" | "cancelled" | "declined";
-export type VisitSource = "site" | "tour" | "assistant" | "telegram" | "phone" | "terms" | "desk";
+/** «999» — a client of the 999.md chat, «999-call» — a call to the number in a 999.md advert (the origin 999.md, kept apart by channel for the statistics) */
+export type VisitSource = "site" | "tour" | "assistant" | "telegram" | "phone" | "terms" | "desk" | "999" | "999-call";
 
 /** what the availability check needs to know about a visit */
 export type BusyVisit = { id: string; propertyId: string; staffId: string | null; startUtc: number; endUtc: number; status: VisitStatus };
@@ -357,15 +358,34 @@ const ALL: Permission[] = [
 export const PERMISSIONS: Record<StaffRole, Permission[]> = {
   administrator: ALL,
   manager: ALL.filter((p) => !["staff.manage", "client.erase", "audit.read", "schedule.edit"].includes(p)),
-  // the chat operator answers and registers: dialogues, a visit for a client, the client's card — never a confirmation or an assignment
-  operator: ["visit.read", "visit.create", "visit.reschedule", "visit.cancel", "client.read", "client.edit", "note.write", "chat.read", "chat.reply"],
-  // the property specialist shows the property: sees the visits and the clients, records the result, keeps their own availability
-  specialist: ["visit.read", "visit.reschedule", "visit.result", "client.read", "note.write", "chat.read", "availability.own"],
+  // the chat operator (the secretary) holds the common queue: answers, registers, distributes the dialogues (chat.assign — OWNER matrix
+  // 02.12.2026, Codex re-audit); never a confirmation of a viewing
+  operator: ["visit.read", "visit.create", "visit.reschedule", "visit.cancel", "client.read", "client.edit", "note.write", "chat.read", "chat.reply", "chat.assign"],
+  // the property specialist shows the property: the minimum of the viewings they conduct (server scope), confirms or declines a request for
+  // their own viewing (Codex re-audit 02.12.2026: nobody else could), records the result, keeps their own availability
+  specialist: ["visit.read", "visit.confirm", "visit.reschedule", "visit.result", "client.read", "note.write", "chat.read", "availability.own"],
   management: ["visit.read", "client.read", "chat.read", "staff.read", "analytics.read", "analytics.export", "audit.read"],
 };
 
 /** the rights of a person are the union of the rights of their roles (a single role may be passed too) */
 export const can = (roles: StaffRole | readonly StaffRole[], permission: Permission) => (typeof roles === "string" ? [roles] : roles).some((role) => PERMISSIONS[role]?.includes(permission));
+
+/**
+ * who confirms or declines a viewing request on ANY visit of the cards in their scope: the administrator and the commercial manager. The
+ * specialist's `visit.confirm` covers only a visit they conduct themselves — never a queue visit a second role (operator) puts in their
+ * scope (Codex re-audit 02.12.2026). The server enforces it (desk.ts, notices.ts); the cabinet hides the buttons by the same rule.
+ */
+export const confirmsAnyVisit = (roles: readonly StaffRole[]) => roles.includes("administrator") || roles.includes("manager");
+
+/**
+ * who may RECEIVE a duty (Codex re-audit round 2, 02.12.2026): a client's owner or negotiator only a role that leads clients (administrator,
+ * commercial manager) — a secretary or a specialist owner would take the card out of the common queue without leading it; a client's
+ * dialogues only a role that answers dialogues (administrator, secretary, commercial manager); a viewing anyone but management alone.
+ */
+export const takesDuty = (roles: readonly StaffRole[], duty: "owner" | "negotiator" | "chat" | "viewing") =>
+  duty === "owner" || duty === "negotiator" ? confirmsAnyVisit(roles)
+    : duty === "chat" ? roles.includes("administrator") || roles.includes("operator") || roles.includes("manager")
+      : roles.some((role) => role !== "management");
 
 /** every right a set of roles gives — for the cabinet's «rights» table */
 export const permissionsOf = (roles: readonly StaffRole[]): Permission[] => ALL.filter((permission) => can(roles, permission));

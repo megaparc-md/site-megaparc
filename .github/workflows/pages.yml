@@ -38,7 +38,8 @@ jobs:
           # live chat test: the public address of the MEGAPARC Worker (not a secret) and the visible test mode
           NEXT_PUBLIC_ASSISTANT_ENDPOINT: "https://megaparc-assistant.megaparc-assistant-server.workers.dev"
           NEXT_PUBLIC_ASSISTANT_MODE: "test"
-          NEXT_PUBLIC_VISITS_ENDPOINT: "https://megaparc-assistant.megaparc-assistant-server.workers.dev"
+          # NEXT_PUBLIC_VISITS_ENDPOINT left out (04.12.2026, Commercial Desk premium preview, RM-approved): the preview Worker is disconnected, so the
+          # planner and the demonstration cabinet /owner-demo/commercial-desk/ run on the browser's own demonstration record (test data only)
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

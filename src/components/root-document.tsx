@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/analytics/analytics";
 import { RouteTransition } from "@/components/route-transition";
 import { publicAsset, type SiteLocale } from "@/lib/site-data";
 
@@ -48,6 +49,8 @@ export function RootDocument({ locale, children }: { locale: SiteLocale; childre
       </head>
       <body>
         <RouteTransition />
+        {/* the cookie choice and, after the consent only, Google Analytics (OWNER mandate, 2026-12-02) — before the page, so it hears the page's first events */}
+        <Analytics locale={locale} />
         {children}
       </body>
     </html>

@@ -239,7 +239,7 @@ export const assetProfiles: Record<"dacia-31" | "moscova-9" | "moscova-20" | "cr
     availability: confirmed("asset.moscova-9.availability", "LEASING", P("moscova-9"), "Availability", { ro: "Fără spații libere · ocupat 100 %", ru: `Свободных помещений нет · занят на 100 %`, en: "No space available · 100% occupied" }, "OWNER 2026-10-09"),
     levers: [
       lever("frontage", "moscova-9", { ro: "Fațada ca vitrină a brandului", ru: "Фасад как витрина бренда", en: "The facade as a brand window" }, { ro: "Fațada lungă de pe prima linie poate purta identitatea completă a unui brand — firmă, vitrine, iluminat.", ru: "Протяжённый фасад первой линии может нести полную идентичность бренда — вывеска, витрины, подсветка.", en: "The long boulevard frontage can carry a brand's full identity — signage, windows, lighting." }),
-      lever("split", "moscova-9", { ro: "Integral sau în două blocuri", ru: "Целиком или двумя блоками", en: "Whole or as two units" }, { ro: "Două intrări pentru clienți permit închirierea către un singur brand sau împărțirea în două spații independente.", ru: "Два входа для покупателей позволяют сдать объект одному бренду или разделить его на два независимых помещения.", en: "Two customer entrances allow one brand to take the whole or the space to be split into two independent units." }),
+      lever("split", "moscova-9", { ro: "Integral sau în două blocuri", ru: "Целиком или двумя блоками", en: "Whole or as two units" }, { ro: "Spațiul se poate închiria unui singur brand sau, după verificarea tehnică, se poate împărți în două spații.", ru: "Помещение можно сдать одному бренду или, после технической проверки, разделить на\u00a0два.", en: "The space can go to one brand or, after a technical check, be split into two units." }),
       lever("logistics", "moscova-9", { ro: "Logistică separată de clienți", ru: "Логистика отдельно от покупателей", en: "Logistics apart from customers" }, { ro: "Rampa și spațiile auxiliare păstrează fluxul de marfă în spatele clădirii.", ru: "Рампа и вспомогательные помещения держат товарный поток за зданием.", en: "The ramp and support rooms keep the goods flow behind the building." }),
     ],
   },
@@ -344,7 +344,7 @@ export const tenantFit: Record<"dacia-31" | "moscova-9" | "moscova-20" | "creang
     bestForStatus: "CONFIRMED",
     why: [
       { ro: "Fațadă lungă pe prima linie a bulevardului", ru: "Протяжённый фасад на первой линии бульвара", en: "A long frontage directly on the boulevard" },
-      { ro: "Două intrări pentru clienți", ru: "Два входа для покупателей", en: "Two customer entrances" },
+      { ro: "Intrare pentru clienți dinspre bulevard", ru: "Вход для покупателей с\u00a0бульвара", en: "Customer entry from the boulevard" },
       { ro: "Rampă și zonă de descărcare separate", ru: "Отдельная рампа и зона разгрузки", en: "Separate ramp and unloading zone" },
       { ro: "Integral sau parțial", ru: "Целиком или частью", en: "Whole or in part" },
     ],
@@ -352,7 +352,7 @@ export const tenantFit: Record<"dacia-31" | "moscova-9" | "moscova-20" | "creang
       visibility: cap("moscova-9", "visibility", "strong", { ro: "Fațadă lungă, bine vizibilă dinspre bulevard", ru: "Протяжённый фасад, хорошо виден с\u00a0бульвара", en: "Long frontage, clearly visible from the boulevard" }, "CONFIRMED"),
       ground: cap("moscova-9", "ground", "strong", { ro: "Sală de vânzare de 737 m² la nivelul străzii", ru: "Торговый зал 737 м² на уровне улицы", en: "A 737 m² sales floor at street level" }, "CONFIRMED"),
       parking: cap("moscova-9", "parking", "possible", { ro: "Parcare de-a lungul bulevardului", ru: "Парковка вдоль бульвара", en: "Parking along the boulevard" }, "CONFIRMED"),
-      entrance: cap("moscova-9", "entrance", "strong", { ro: "Clădire independentă, două intrări proprii", ru: "Отдельное здание, два собственных входа", en: "Stand-alone building, two own entrances" }, "CONFIRMED"),
+      entrance: cap("moscova-9", "entrance", "strong", { ro: "Clădire independentă, intrare proprie dinspre bulevard", ru: "Отдельное здание, собственный вход с\u00a0бульвара", en: "Stand-alone building, own entry from the boulevard" }, "CONFIRMED"),
       power: cap("moscova-9", "power", "possible", { ro: "Capacitatea se confirmă pentru formatul ales", ru: "Мощность уточняется под формат", en: "Capacity to be confirmed for the chosen format" }, "DEMO"),
       ventilation: cap("moscova-9", "ventilation", "possible", { ro: "Ventilație de retail; adaptare la format", ru: "Торговая вентиляция; адаптация под формат", en: "Retail ventilation; adapted to the format" }, "DEMO"),
       delivery: cap("moscova-9", "delivery", "strong", { ro: "Rampă, 69 m² de descărcare, flux separat", ru: "Рампа, 69 м² разгрузки, отдельный поток", en: "Ramp, 69 m² unloading, separate flow" }, "CONFIRMED"),
@@ -451,9 +451,9 @@ export const caseStudy: { slug: "moscova-9"; stages: CaseStage[] } = {
       key: "start",
       label: { ro: "Punctul de plecare", ru: "Исходная точка", en: "Starting point" },
       text: C("start", "Starting point", {
-        ro: "O clădire comercială independentă pe prima linie a bulevardului Moscova, în afara centrelor comerciale: suprafața obiectului 2\u00a0536 m², sala principală de 737,07 m², zonă de descărcare cu rampă, două intrări dinspre bulevard.",
-        ru: "Отдельно стоящее торговое здание на первой линии бульвара Москова, вне торговых центров: площадь объекта 2 536 м², основной зал 737,07 м², зона разгрузки с рампой, два входа с бульвара.",
-        en: "A stand-alone retail building directly on Moscova Boulevard, outside shopping centres: a total property area of 2,536 m², a 737.07 m² main hall, a loading zone with a ramp, two entrances from the boulevard.",
+        ro: "O clădire comercială independentă pe prima linie a bulevardului Moscova, în afara centrelor comerciale: suprafața obiectului 2\u00a0536 m², sala principală de 737,07 m², zonă de descărcare cu rampă, intrare pentru clienți dinspre bulevard.",
+        ru: "Отдельно стоящее торговое здание на первой линии бульвара Москова, вне торговых центров: площадь объекта 2 536 м², основной зал 737,07 м², зона разгрузки с\u00a0рампой, вход для покупателей с\u00a0бульвара.",
+        en: "A stand-alone retail building directly on Moscova Boulevard, outside shopping centres: a total property area of 2,536 m², a 737.07 m² main hall, a loading zone with a ramp, customer entry from the boulevard.",
       }, "CONFIRMED"),
     },
     {

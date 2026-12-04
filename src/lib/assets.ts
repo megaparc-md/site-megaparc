@@ -1,4 +1,5 @@
 import { publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
+import { m9CampaignVisible } from "@/data/moscova-9-campaign";
 
 /**
  * Public asset and project data — editorial profiles.
@@ -222,7 +223,9 @@ export const portfolioAssets: PortfolioAsset[] = [
     name: "Moscova 9",
     district: { ro: "Rîșcani", ru: "Рышкань", en: "Rîșcani" },
     city: { ro: "Chișinău", ru: "Кишинэу", en: "Chișinău" },
-    media: media("portfolio", "moscova-9", "50% 50%"),
+    // OWNER «MOSCOVA 9 · FINAL OWNER GO» §3: where the leasing campaign is public the card shows the copy without the current tenants'
+    // signs (docs/moscova-9/tools/signage); elsewhere the documentary photograph
+    media: media("portfolio", m9CampaignVisible ? "moscova-9-neutral" : "moscova-9", "50% 50%"),
     status: operating,
     positioning: { ro: "Clădire comercială independentă", ru: "Отдельно стоящий торговый объект", en: "Stand-alone retail building" },
     headline: {
@@ -242,9 +245,9 @@ export const portfolioAssets: PortfolioAsset[] = [
       en: "Retail brands that want their own boulevard address instead of a unit in a shopping centre: a flagship store, a showroom or specialist retail.",
     },
     lead: {
-      ro: "Clădire comercială independentă pe bulevardul Moscova, în afara centrelor comerciale: fațadă lungă, două intrări pentru clienți și zonă separată de descărcare.",
-      ru: "Отдельно стоящий торговый объект на бульваре Москова, вне торговых центров: протяжённый фасад, два входа для покупателей и отдельная зона разгрузки.",
-      en: "A stand-alone retail property on Moscova Boulevard, outside shopping centres: a long frontage, two customer entrances and a separate unloading zone.",
+      ro: "Clădire comercială independentă pe bulevardul Moscova, în afara centrelor comerciale: fațadă lungă, intrare pentru clienți dinspre bulevard și zonă separată de descărcare.",
+      ru: "Отдельно стоящий торговый объект на бульваре Москова, вне торговых центров: протяжённый фасад, вход для покупателей с\u00a0бульвара и отдельная зона разгрузки.",
+      en: "A stand-alone retail property on Moscova Boulevard, outside shopping centres: a long frontage, customer entry from the boulevard and a separate unloading zone.",
     },
     story: {
       ro: [
@@ -289,7 +292,7 @@ export const portfolioAssets: PortfolioAsset[] = [
       programme: [],
       features: [
         { ro: "Fațadă lungă la bulevard, bine vizibilă din stradă", ru: "Протяжённый фасад на\u00a0бульвар, хорошо виден с\u00a0улицы", en: "Long boulevard frontage, clearly visible from the street" },
-        { ro: "Două intrări pentru clienți", ru: "Два входа для покупателей", en: "Two customer entrances" },
+        { ro: "Intrare pentru clienți dinspre bulevard", ru: "Вход для покупателей с\u00a0бульвара", en: "Customer entry from the boulevard" },
         { ro: "Zonă de descărcare cu rampă", ru: "Зона разгрузки с рампой", en: "Unloading zone with ramp" },
         { ro: "Spații auxiliare: logistică, stoc, birou, pază", ru: "Вспомогательные помещения: логистика, склад, офис, охрана", en: "Support rooms: logistics, stock, office, security" },
         { ro: "Parcare de-a lungul bulevardului", ru: "Парковка вдоль бульвара", en: "Parking along the boulevard" },

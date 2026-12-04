@@ -100,6 +100,8 @@ export function ImmersiveTour({ src, directUrl, lang, scenes, levels, thumb, sta
   /** MEGAPARC 360° Signature: the words, the signs and the label written into the running package (tour-layer.ts) */
   layer?: TourLayerData | null;
 }) {
+  /** how many scenes the tour has — the analytics' criterion of a tour seen to the end */
+  const sceneCount = scenes.length;
   const [phase, setPhase] = useState<Phase>("idle");
   const [openAt, setOpenAt] = useState(startScene);
   const [current, setCurrent] = useState(startScene);
@@ -174,8 +176,8 @@ export function ImmersiveTour({ src, directUrl, lang, scenes, levels, thumb, sta
     setCurrent(at);
     setPhase("loading");
     if (!auto) setEngaged(true);
-    track("virtual_tour_start", { scene: at, auto });
-  }, [startScene]);
+    track("virtual_tour_start", { scene: at, auto, total: sceneCount });
+  }, [startScene, sceneCount]);
 
   /* the automatic start: near the section, at #tour, at #tour-NN — the manual action of the cover stays where this cannot run */
   useEffect(() => {
@@ -372,7 +374,6 @@ export function ImmersiveTour({ src, directUrl, lang, scenes, levels, thumb, sta
   const text = `${copy.shareText} ${shareUrl}`;
   const index = Math.max(0, scenes.findIndex((scene) => scene.id === current)) + 1;
   const sceneOf = copy.sceneOf.replace("{n}", String(index));
-  const startLabel = `${copy.start} — ${copy.region}`;
 
   return (
     <div className={`imt is-${phase}`}>
@@ -401,9 +402,10 @@ export function ImmersiveTour({ src, directUrl, lang, scenes, levels, thumb, sta
         </div>
         {phase === "idle" ? (
           <>
-            <button type="button" className="imt-start" onClick={() => start()} aria-label={startLabel}>
+            {/* P2-A11Y-001: the name comes from the visible text; the place is added unseen (no aria-label that differs from what is shown) */}
+            <button type="button" className="imt-start" onClick={() => start()}>
               <span className="imt-360" aria-hidden="true"><i /><b>360°</b></span>
-              <span className="imt-cover__cta"><Icon /> {copy.start}</span>
+              <span className="imt-cover__cta"><Icon /> {copy.start}<span className="sr-only"> — {copy.region}</span></span>
             </button>
             <noscript><a className="imt-noscript" href={`${src}#${startScene}`}>{copy.openPage}</a></noscript>
           </>
@@ -417,8 +419,8 @@ export function ImmersiveTour({ src, directUrl, lang, scenes, levels, thumb, sta
         {/* a tour that started by itself runs under this layer until the visitor acts: the page keeps its scroll, one click hands the tour over;
             the action stands in the middle of the stage, clear of the package's own controls along its edges */}
         {phase === "on" && !engaged ? (
-          <button type="button" className="imt-start imt-start--live" onClick={engage} aria-label={startLabel}>
-            <span className="imt-cover__cta"><Icon /> {copy.start}</span>
+          <button type="button" className="imt-start imt-start--live" onClick={engage}>
+            <span className="imt-cover__cta"><Icon /> {copy.start}<span className="sr-only"> — {copy.region}</span></span>
           </button>
         ) : null}
       </div>

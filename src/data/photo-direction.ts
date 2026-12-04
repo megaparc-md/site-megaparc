@@ -108,7 +108,7 @@ export const propertyBriefs: PropertyBrief[] = [
     slug: "moscova-9",
     name: "Moscova 9",
     status: "Operating property · stand-alone retail building on Moscova Boulevard · whole or in part (confirmed).",
-    mood: L("Energie de retail cu reținere: fațadă lungă pe prima linie, două intrări, curte de serviciu separată.", "Энергия ритейла со сдержанностью: длинный фасад первой линии, два входа, отдельный служебный двор.", "Retail energy with restraint: a long boulevard frontage, two entrances, a separate service yard."),
+    mood: L("Energie de retail cu reținere: fațadă lungă pe prima linie, intrare dinspre bulevard, curte de serviciu separată.", "Энергия ритейла со сдержанностью: длинный фасад первой линии, вход с\u00a0бульвара, отдельный служебный двор.", "Retail energy with restraint: a long boulevard frontage, street entry, a separate service yard."),
     avoid: L("Sigla chiriașului actual fără permisiune; bannere temporare; trafic care acoperă fațada.", "Логотип нынешнего арендатора без разрешения; временные баннеры; трафик, закрывающий фасад.", "The current tenant's logo without permission; temporary banners; traffic hiding the frontage."),
     notApplicable: [],
     covered: ["hero"],

@@ -56,7 +56,7 @@ const n = {
 
 export const m9Rooms: M9Room[] = [
   { no: "1", kind: "hall", name: n.hall, area: 737.07, trading: true, block: "split", note: T("Rețea de stâlpi 6,40 m; se împarte pe axa 6 — stâlpii și pereții de rigidizare rămân.", "Сетка колонн 6,40 м; делится по оси 6 — колонны и диафрагмы сохраняются.", "6.40 m column grid; divided on axis 6 — columns and shear walls stay."), status: "DOCUMENT" },
-  { no: "2", kind: "entrance", name: n.tambour, area: null, trading: false, block: "B", level: "−0,020", note: T("Intrare proprie dinspre bulevard, două uși; suprafața nu figurează în explicație.", "Собственный вход с бульвара, две двери; площадь в экспликации не указана.", "Own entrance from the boulevard, two doors; no area in the explication."), status: "DOCUMENT" },
+  { no: "2", kind: "entrance", name: n.tambour, area: null, trading: false, block: "B", level: "−0,020", note: T("Conform proiectului din 2020 — intrare proprie dinspre bulevard, două uși; execuția reală se verifică la fața locului; suprafața nu figurează în explicație.", "По проекту 2020\u00a0г.\u00a0— собственный вход с\u00a0бульвара, две двери; фактическое исполнение проверяется на\u00a0месте; площадь в\u00a0экспликации не\u00a0указана.", "Per the 2020 design — own entrance from the boulevard, two doors; the built state is verified on site; no area in the explication."), status: "DOCUMENT" },
   { no: "4", kind: "hall", name: n.hall, area: 37.74, trading: true, block: "B", note: T("Deschis spre sala principală.", "Открыт в основной зал.", "Open to the main hall."), status: "DOCUMENT" },
   { no: "5", kind: "unloading", name: T("Zonă de descărcare cu rampă", "Разгрузочная с рампой", "Unloading room with ramp"), area: 69.46, trading: false, block: "A", level: "−0,600", note: T("Rampa (nr. 6) este inclusă în suprafață; acces din curte.", "Рампа (№ 6) входит в площадь; доступ со двора.", "The ramp (no. 6) is included; access from the yard."), status: "DOCUMENT" },
   { no: "7", kind: "corridor", name: n.corridor, area: 32.62, trading: false, block: "A", status: "DOCUMENT" },
@@ -172,9 +172,9 @@ export const m9Spaces: Record<SpaceKey, {
     label: T("Tot parterul", "Весь первый этаж", "Entire ground floor"),
     product: T("Un singur concept pe tot etajul", "Единая концепция на весь этаж", "One concept for the whole floor"),
     short: T("Un singur operator", "Один оператор", "A single operator"),
-    lead: T("Întregul etaj pentru un concept unic: sală continuă de-a lungul bulevardului, două intrări conform planului, logistică proprie.", "Весь этаж под единую концепцию: непрерывный зал вдоль бульвара, два входа по плану, собственная логистика.", "The whole floor for one concept: a continuous hall along the boulevard, two entrances per the plan, own logistics."),
+    lead: T("Întregul etaj pentru un concept unic: sală continuă de-a lungul bulevardului, intrare dinspre bulevard, logistică proprie.", "Весь этаж под единую концепцию: непрерывный зал вдоль бульвара, вход с\u00a0бульвара, собственная логистика.", "The whole floor for one concept: a continuous hall along the boulevard, an entrance from the boulevard, own logistics."),
     frontage: 49.9,
-    entrances: [T("Două intrări pentru clienți dinspre bulevard", "Два входа для покупателей с бульвара", "Two customer entrances from the boulevard"), T("Intrare de serviciu și descărcare din curte", "Служебный вход и разгрузка со двора", "Service entrance and unloading from the yard")],
+    entrances: [T("Intrare pentru clienți dinspre bulevard (Blocul A); a doua — tamburul nr. 2 conform proiectului din 2020, se verifică la fața locului", "Вход для покупателей с\u00a0бульвара (блок A); второй\u00a0— тамбур №\u00a02 по\u00a0проекту 2020\u00a0г., проверяется на\u00a0месте", "Customer entrance from the boulevard (Block A); a second one — vestibule no. 2 per the 2020 design, verified on site"), T("Intrare de serviciu și descărcare din curte", "Служебный вход и разгрузка со двора", "Service entrance and unloading from the yard")],
     delivery: T("Descărcare proprie cu rampă (nr. 5).", "Собственная разгрузка с рампой (№ 5).", "Own unloading room with ramp (no. 5)."),
     exits: T("Patru ieșiri conform planului — evacuarea se confirmă de expert.", "Четыре выхода по плану — эвакуацию подтверждает эксперт.", "Four exits on the plan — evacuation to be confirmed by an expert."),
     formats: ["supermarket", "medical", "showroom", "mixed"],
@@ -234,7 +234,7 @@ export const m9Segments: Segment[] = [
     key: "nonfood", name: T("Retail non-food", "Non-food ритейл", "Non-food retail"), line: T("Îmbrăcăminte, casă, discounter, articole zilnice", "Одежда, дом, дискаунтер, товары на каждый день", "Fashion, home, discount, everyday goods"),
     fit: { a: "good", b: "best", floor: "possible" }, hall: { revenue: 0.84, client: 0.1 }, roles: RETAIL_ROLES, backNorm: 0.15, testFit: "retail",
     argue: [
-      T("Blocul B e aproape în întregime sală: peste 95 % din suprafață e spațiu comercial, cu intrare proprie spre bulevard.", "Блок B почти целиком зал: более 95 % площади — коммерческое пространство с собственным входом с бульвара.", "Block B is almost all floor: over 95 % of its area is commercial space with its own boulevard entrance."),
+      T("Blocul B e aproape în întregime sală: peste 95 % din suprafață e spațiu comercial, cu fațadă spre bulevard.", "Блок B почти целиком зал: более 95 % площади — коммерческое пространство с\u00a0фасадом на\u00a0бульвар.", "Block B is almost all floor: over 95 % of its area is commercial space with a boulevard frontage."),
       T("Fațadă de cca 19 m pe prima linie — vitrină și firmă proprie.", "Фасад около 19 м на первой линии — собственная витрина и вывеска.", "About 19 m of frontage directly on the boulevard — own shop window and signage."),
     ],
     objections: [
@@ -365,10 +365,10 @@ export const m9Segments: Segment[] = [
     fit: { a: "possible", b: "possible", floor: "good" }, hall: { revenue: 0.78, client: 0.12 }, roles: RETAIL_ROLES, backNorm: 0.25,
     argue: [
       T("Tot etajul permite o ancoră în Blocul A și operatori complementari în Blocul B sub un singur contract.", "Весь этаж позволяет якорь в блоке A и дополняющих операторов в блоке B по одному договору.", "The whole floor allows an anchor in Block A and complementary operators in Block B under one lease."),
-      T("Două intrări separate deja există.", "Два раздельных входа уже есть.", "Two separate entrances already exist."),
+      T("Blocul A are intrare dinspre bulevard; tamburul Blocului B (proiectul din 2020) se verifică la fața locului.", "У блока A есть вход с\u00a0бульвара; тамбур блока B (проект 2020\u00a0г.) проверяется на\u00a0месте.", "Block A has an entrance from the boulevard; Block B's vestibule (2020 design) is verified on site."),
     ],
     objections: [
-      { q: T("Cine administrează subchiriașii?", "Кто управляет субарендаторами?", "Who manages the sub-tenants?"), a: T("Se convine în contract; MEGAPARC rămâne proprietarul și locatorul.", "Определяется договором; MEGAPARC остаётся собственником и арендодателем.", "Agreed in the lease; MEGAPARC remains the owner and landlord.") },
+      { q: T("Cine administrează subchiriașii?", "Кто управляет субарендаторами?", "Who manages the sub-tenants?"), a: T("Se convine în contractul de închiriere.", "Определяется договором аренды.", "Agreed in the lease.") },
       { q: T("Contoare separate?", "Раздельный учёт?", "Separate meters?"), a: T("Se verifică posibilitatea contorizării separate pe blocuri.", "Проверяем возможность раздельного учёта по блокам.", "Separate metering per block is being checked.") },
     ],
     needs: [T("Contorizare separată", "Раздельный учёт", "Separate metering"), T("Reguli de utilizare comună", "Правила совместного использования", "Shared-use rules"), T("Firme coordonate", "Согласованные вывески", "Coordinated signage")],

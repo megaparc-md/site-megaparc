@@ -1,0 +1,68 @@
+/* ==========================================================================
+   THE COOKIE CHOICE (OWNER «COOKIE CONSENT — PREMIUM DESIGN», 2026-12-02)
+   A compact card, never a wall: the page stays usable behind it. Manrope, the approved palette (ink #222222, Graphite #545454,
+   white, hairlines), a 2 px radius on the controls; the two answers have the same size and weight (a refusal is as easy as an
+   acceptance), the settings are a quiet text action. Phones: a sheet along the bottom edge, above the page's own bars.
+   Components: src/components/analytics/analytics.tsx. Self-contained — it overrides nothing and nothing overrides it.
+   ========================================================================== */
+.ck {
+  position: fixed; z-index: 140; left: clamp(1rem, 2.4vw, 2rem); bottom: clamp(1rem, 2.4vw, 2rem);
+  width: min(26.5rem, calc(100vw - 2rem)); box-sizing: border-box; padding: 1.35rem 1.5rem 1.25rem;
+  background: #ffffff; color: #222222; border: 1px solid rgba(18, 18, 18, .14); border-top: 2px solid #222222; border-radius: 2px;
+  box-shadow: 0 18px 48px rgba(18, 18, 18, .16), 0 2px 6px rgba(18, 18, 18, .06);
+  font-family: var(--font, "Manrope", "Manrope Fallback", Arial, sans-serif); font-feature-settings: "liga" 0;
+  animation: ck-in .5s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes ck-in { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: none; } }
+.ck__title { margin: 0 0 .5rem; font-size: .75rem; line-height: 1.3; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: #222222; outline: none; }
+.ck__text { margin: 0; font-size: .875rem; line-height: 1.55; font-weight: 400; color: #545454; }
+.ck__policy { color: #222222; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; white-space: nowrap; }
+.ck__policy:hover { color: #cb0102; }
+.ck__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.1rem; }
+.ck__btn {
+  flex: 1 1 7.5rem; min-height: 2.75rem; padding: .55rem 1rem; box-sizing: border-box; cursor: pointer;
+  font: inherit; font-size: .875rem; font-weight: 600; line-height: 1.2; letter-spacing: .01em; text-align: center;
+  color: #222222; background: #ffffff; border: 1px solid #222222; border-radius: 2px;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.ck__btn:hover { background: #f1f1f1; }
+.ck__btn--solid { color: #ffffff; background: #222222; }
+.ck__btn--solid:hover { background: #3a3a3a; border-color: #3a3a3a; }
+.ck__link {
+  flex: 0 0 auto; min-height: 2.75rem; padding: .55rem .35rem; cursor: pointer; font: inherit; font-size: .875rem; font-weight: 500; color: #545454;
+  background: none; border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em;
+}
+.ck__link:hover { color: #222222; }
+.ck__btn:focus-visible, .ck__link:focus-visible, .ck__switch:focus-visible, .ck__policy:focus-visible, .ck-open:focus-visible { outline: 2px solid #cb0102; outline-offset: 2px; }
+
+.ck__rows { list-style: none; margin: .2rem 0 0; padding: 0; }
+.ck__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .85rem 0; border-top: 1px solid rgba(18, 18, 18, .14); }
+.ck__row:last-child { border-bottom: 1px solid rgba(18, 18, 18, .14); }
+.ck__name { margin: 0 0 .2rem; font-size: .9375rem; line-height: 1.3; font-weight: 600; color: #222222; }
+.ck__note { margin: 0; font-size: .8125rem; line-height: 1.5; color: #545454; }
+.ck__always { font-size: .75rem; font-weight: 600; letter-spacing: .04em; color: #545454; white-space: nowrap; }
+.ck__switch { display: inline-flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 3.25rem; min-height: 2.75rem; padding: .2rem 0; cursor: pointer; font: inherit; color: #545454; background: none; border: 0; }
+.ck__knob { position: relative; display: block; width: 2.6rem; height: 1.45rem; border-radius: 1rem; background: #c9c9c9; transition: background-color .2s ease; }
+.ck__knob::after { content: ""; position: absolute; top: .16rem; left: .16rem; width: 1.13rem; height: 1.13rem; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(18, 18, 18, .3); transition: transform .2s ease; }
+.ck__switch[aria-checked="true"] .ck__knob { background: #222222; }
+.ck__switch[aria-checked="true"] .ck__knob::after { transform: translateX(1.15rem); }
+.ck__state { font-size: .6875rem; font-weight: 600; letter-spacing: .03em; line-height: 1; }
+
+/* the footer's link: one more quiet item of the legal row */
+.ck-open { padding: 0; cursor: pointer; font: inherit; color: inherit; background: none; border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.ck-open:hover { color: #ffffff; }
+
+/* the language entrance owns the first screen: the card waits behind it */
+html[data-entry="overlay"] .ck { display: none; }
+
+@media (max-width: 719px) {
+  .ck { left: 0; right: 0; bottom: 0; width: 100%; padding: 1.15rem 1.15rem calc(1rem + env(safe-area-inset-bottom, 0px)); border-left: 0; border-right: 0; border-bottom: 0; box-shadow: 0 -12px 36px rgba(18, 18, 18, .16); }
+  .ck__actions { gap: .5rem; }
+  .ck__btn { flex: 1 1 calc(50% - .25rem); }
+  .ck__link { flex: 1 1 100%; min-height: 2.5rem; text-align: center; }
+  .ck--settings .ck__btn { flex: 1 1 100%; }
+  /* the assistant's button stays reachable: it rises above the sheet while the sheet is shown */
+  html.ck-on .mca-launch { translate: 0 calc(-1 * var(--ck-h, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .ck { animation: none; } .ck__knob, .ck__knob::after, .ck__btn { transition: none; } }
+@media print { .ck, .ck-open { display: none; } }

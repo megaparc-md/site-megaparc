@@ -29,10 +29,12 @@ import { isProductionEdition, localePath, numberLocale, publicAsset, type Locali
 
 const photo = (file: string, width: number, height: number) => ({ src: publicAsset(`/assets/leasing/moscova-9/photos/${file}.webp`), small: publicAsset(`/assets/leasing/moscova-9/photos/${file}-s.webp`), width, height });
 const PHOTOS = {
-  front: photo("m9-front", 1600, 899),
-  phone: photo("m9-front-phone", 1080, 1079),
-  boulevard: photo("m9-boulevard", 1600, 600),
-  angle: photo("m9-angle", 1600, 711),
+  // OWNER «FINAL OWNER GO» §3 (03.12.2026): neutralised copies — the current tenants' signs and advertising faces replaced by neutral
+  // surfaces of the same size (docs/moscova-9/tools/signage); the documentary derivatives stay in the folder, the originals are untouched
+  front: photo("m9-front-neutral", 1600, 899),
+  phone: photo("m9-front-phone-neutral", 1080, 1080),
+  boulevard: photo("m9-boulevard-neutral", 1600, 600),
+  angle: photo("m9-angle-neutral", 1600, 711),
 };
 const ALT = {
   front: { ro: "Moscova 9 din aer: clădirea cu un nivel pe prima linie a bulevardului Moscova, parcarea de-a lungul drumului", ru: "Moscova 9 с высоты: одноэтажное здание на первой линии бульвара Москова, парковка вдоль дороги", en: "Moscova 9 from the air: the single-storey building directly on Moscova Boulevard, parking along the road" },
@@ -281,7 +283,7 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
                   <li>{L({ ro: "Prima linie a bulevardului Moscova, sectorul Rîșcani.", ru: "Первая линия бульвара Москова, сектор Рышкань.", en: "Directly on Moscova Boulevard, Rîșcani district." })}</li>
                   <li>{L({ ro: "Cartier rezidențial dens — blocuri de locuit chiar în spatele clădirii.", ru: "Плотный жилой район — жилые дома прямо за зданием.", en: "A dense residential district — apartment blocks directly behind the building." })}</li>
                   <li>{L({ ro: "Parcare de-a lungul bulevardului.", ru: "Парковка вдоль бульвара.", en: "Parking along the boulevard." })}</li>
-                  <li>{L({ ro: "Două intrări pentru clienți dinspre bulevard; logistică din curte.", ru: "Два входа для покупателей с бульвара; логистика со двора.", en: "Two customer entrances from the boulevard; logistics from the yard." })}</li>
+                  <li>{L({ ro: "Intrarea pentru clienți a Blocului A — dinspre bulevard; intrarea Blocului B (tamburul nr. 2, proiectul din 2020) se verifică la fața locului; logistică din curte.", ru: "Вход для покупателей блока A\u00a0— с\u00a0бульвара; вход блока B (тамбур №\u00a02, проект 2020\u00a0г.) проверяется на\u00a0месте; логистика со двора.", en: "Block A's customer entrance is from the boulevard; Block B's entrance (vestibule no. 2, 2020 design) is verified on site; logistics from the yard." })}</li>
                 </ul>
               </div>
               <div className="m9-loc__actions">

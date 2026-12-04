@@ -34,6 +34,7 @@ import { onFinalGone } from "@/components/assistant/gone";
 import { draftKey, dropGoneThreads, liveTurn, readThread, threadKey, type StoredThread } from "@/components/assistant/stored-thread";
 import type { AssistantAction, AssistantAnswers, AssistantChip, AssistantContext, AssistantData, AssistantFile, AssistantReply, AssistantRequest, AssistantTurn } from "@/components/assistant/types";
 import { brand, localePath, locales, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
+import { registrationKey } from "@/lib/analytics/registration";
 import { track } from "@/lib/track";
 
 /**
@@ -786,7 +787,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           absorb(opened.created.messages);
           // said once, when the conversation starts: who has the message and where the answer will appear
           setState((thread) => ({ ...thread, turns: [...thread.turns, { from: "system" as const, id: null, code: "sent" }] }));
-          track("assistant_live_open", { context: context.key });
+          // the conversation the server registered — its one-way mark only (the analytics counts a registration once)
+          track("assistant_live_open", { context: context.key, reg: registrationKey(opened.created.id) });
           return;
         }
       }
@@ -819,6 +821,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
         }
       }
       mark(key, { state: "failed" });
+      // a refused contact field is the form's matter, not a failed delivery
+      if (!(error instanceof LiveError && ["name_required", "phone_invalid", "email_invalid"].includes(error.code))) track("assistant_live_error", { code: error instanceof LiveError ? error.code : "offline" });
       if (error instanceof LiveError && ["name_required", "phone_invalid", "email_invalid"].includes(error.code)) {
         setContactShown(true);
         setContactDone(false);
@@ -917,6 +921,8 @@ export function AssistantPanel({ data, copy, context, onClose }: AssistantPanelP
           sync(current, { line: null, keep: key });
           setLiveState(opened.created.state);
           absorb(opened.created.messages);
+          // a conversation the server registered with a file as its first message is an enquiry as well (its one-way mark only)
+          track("assistant_live_open", { context: context.key, reg: registrationKey(opened.created.id) });
         }
       }
       if (current.erasing) return void mark(key, { state: "failed" });

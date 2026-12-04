@@ -190,34 +190,35 @@ const allSpaces: AvailableSpace[] = [
     id: "moscova-9-building",
     code: "M9-01",
     project: "moscova-9",
-    // OWNER CORRECTION — MOSCOVA 9 (2026-11-23): the building is fully let, like Creangă 78 — LEASED, so the record leaves every public view
-    // (lists of available and future spaces, the unit page, counts); the earlier vacancy and its date are withdrawn.
+    // OWNER «MOSCOVA 9 · R1 / R2 / FINAL OWNER GO» (2026-12-02 / 03): the ground floor is offered from the scheduled vacancy on 15.01.2027.
     unit: L("Parterul clădirii comerciale", "1\u2011й этаж торгового здания", "Ground floor, retail building"),
     floor: "ground",
     floorLabel: L("Parter · sală la nivelul străzii", "1\u2011й этаж · торговый зал на\u00a0уровне улицы", "Ground floor · street-level sales floor"),
-    area: 1289.93,
+    // the marketed area = the whole-floor offer without the rooms whose ownership is being verified (1 289,93 by the explication − 33,08,
+    // OWNER R2: «не включать неподтверждённые площади в окончательные коммерческие предложения»)
+    area: 1256.85,
     // OWNER «MOSCOVA 9 · R1.2» (2026-12-02): the smaller of the two blocks split on axis 6 (Block B 442,13 m², provisional)
     areaMin: 442.13,
     uses: ["retail", "showroom"],
     // OWNER «MOSCOVA 9 · DEVELOPMENT DIRECTIVE R1» (2026-12-02): the ground floor is vacated on 15.01.2027 — published on the OWNER preview
-    // (AVAILABLE_FROM_DATE) until the OWNER GO; the public edition keeps it fully let (LEASED)
-    status: productionEdition ? "LEASED" : "AVAILABLE_FROM_DATE",
-    availableFrom: productionEdition ? null : "2027-01-15",
+    // (AVAILABLE_FROM_DATE); OWNER «FINAL OWNER GO» (2026-12-03): the same status in both editions — «Планируемое освобождение — 15 января 2027»
+    status: "AVAILABLE_FROM_DATE",
+    availableFrom: "2027-01-15",
     // OWNER R2 §11: the current tenant occupies the floor until 15.01.2027 — a scheduled vacancy, not a hand-over date
     scheduledVacancy: true,
     headline: L(
-      "Prima linie a bulevardului: fațadă lungă, două intrări, rampă de descărcare.",
-      "Первая линия бульвара: длинный фасад, два входа, рампа для\u00a0разгрузки.",
-      "Directly on the boulevard: a long frontage, two entrances, an unloading ramp.",
+      "Prima linie a bulevardului: fațadă lungă, intrare dinspre bulevard, rampă de descărcare.",
+      "Первая линия бульвара: длинный фасад, вход с\u00a0бульвара, рампа для\u00a0разгрузки.",
+      "Directly on the boulevard: a long frontage, street entry, an unloading ramp.",
     ),
     highlights: [
       L("Sală de vânzare de 737,07 m²", "Торговый зал 737,07 м²", "A 737.07 m² sales floor"),
-      L("Două intrări pentru clienți, dinspre bulevard", "Два входа для покупателей с бульвара", "Two customer entrances from the boulevard"),
+      L("Intrare pentru clienți dinspre bulevard", "Вход для покупателей с\u00a0бульвара", "Customer entry from the boulevard"),
       L("Descărcare 69,46 m² cu rampă", "Разгрузка 69,46 м² с рампой", "69.46 m² unloading with ramp"),
       L("Integral sau o parte convenită", "Целиком или согласованной частью", "Whole or an agreed part"),
     ],
     parking: L("Parcare de-a lungul bulevardului", "Парковка вдоль бульвара", "Parking along the boulevard"),
-    entrance: L("Clădire independentă · două intrări proprii", "Отдельное здание · два собственных входа", "Stand-alone building · two own entrances"),
+    entrance: L("Clădire independentă · intrare proprie dinspre bulevard", "Отдельное здание · собственный вход с\u00a0бульвара", "Stand-alone building · own entry from the boulevard"),
     visibility: L("Fațadă lungă pe prima linie a bulevardului", "Длинный фасад на первой линии бульвара", "A long frontage directly on the boulevard"),
     technical: {
       power: L("Se confirmă pentru formatul ales", "Уточняется под формат", "To be confirmed for the chosen format"),

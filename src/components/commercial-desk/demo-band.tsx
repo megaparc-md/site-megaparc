@@ -1,4 +1,18 @@
-/** the band of the demonstration cabinet (OWNER preview); the production edition aliases it to an empty stub (next.config.ts) */
+"use client";
+
+import { useDeskLang } from "@/components/commercial-desk/i18n";
+
+/**
+ * the band of the demonstration cabinet (OWNER preview); the production edition aliases this module to an empty stub (next.config.ts), so its
+ * words — and the demonstration marker the production gate refuses — live here and never in a shipped chunk
+ */
+const BAND = {
+  ro: ["OWNER DEMO · DATE DE TEST", "Demonstrația cabinetului: clienții, vizitele și comentariile sunt fictive; nimic nu se trimite."],
+  ru: ["OWNER DEMO · ТЕСТОВЫЕ ДАННЫЕ", "Демонстрация кабинета: клиенты, визиты и комментарии вымышлены; ничего не отправляется."],
+  en: ["OWNER DEMO · TEST DATA", "A demonstration of the Desk: clients, visits and comments are invented; nothing is sent."],
+} as const;
+
 export function DemoBand() {
-  return <p className="cd-band" role="note"><strong>OWNER DEMO · ТЕСТОВЫЕ ДАННЫЕ</strong><span>Прототип кабинета сотрудников. Клиенты, визиты и комментарии вымышлены; ничего не отправляется и не собирается.</span></p>;
+  const [mark, text] = BAND[useDeskLang()];
+  return <p className="cd-demo-band" role="note"><strong>{mark}</strong><span>{text}</span></p>;
 }

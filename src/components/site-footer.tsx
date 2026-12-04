@@ -6,6 +6,7 @@ import { developmentPortfolio, itemHref, landPortfolio, leasingProjects, portfol
 import { company, contactLinks } from "@/data/demo-content";
 import { businessStatement } from "@/lib/business";
 import { brand, localePath, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
+import { CookieSettingsLink } from "@/components/analytics/analytics";
 import { showSitePrivacy, sitePrivacyCopy, sitePrivacyPath } from "@/lib/site-privacy";
 
 /**
@@ -136,8 +137,8 @@ export function SiteFooter({ locale, statement = true }: { locale: SiteLocale; s
       <TenantEntry locale={locale} className="r3-shell r3-ftr__tenant" />
       <div className="r3-shell r3-ftr__base">
         {showSitePrivacy ? (
-          <span>{copy.legalShort[locale]} <Link href={sitePrivacyPath(locale)}>{sitePrivacyCopy.title[locale]}</Link></span>
-        ) : <span>{copy.legal[locale]}</span>}
+          <span>{copy.legalShort[locale]} <Link href={sitePrivacyPath(locale)}>{sitePrivacyCopy.title[locale]}</Link> <CookieSettingsLink locale={locale} /></span>
+        ) : <span>{copy.legal[locale]} <CookieSettingsLink locale={locale} /></span>}
         <div className="r3-ftr__lang">
           <span className="sr-only">{copy.language[locale]}</span>
           <LanguageSwitcher locale={locale} variant="footer" />

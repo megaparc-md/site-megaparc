@@ -31,6 +31,8 @@ export function FilmPlayer({ src, poster, posterSmall, durationSec, title, copy 
   const hideTimer = useRef<number | null>(null);
   const raf = useRef<number | null>(null);
   const attached = useRef(false);
+  /** the quarters of the film already reported (25 · 50 · 75 %) */
+  const quarters = useRef(new Set<number>());
   const [phase, setPhase] = useState<Phase>("idle");
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
@@ -134,6 +136,12 @@ export function FilmPlayer({ src, poster, posterSmall, durationSec, title, copy 
         onClick={() => { if (started) toggle(); }}
         onPlay={() => { setPhase("playing"); setFailed(false); wake(); }}
         onPause={() => { const v = video.current; setPhase(v?.ended ? "ended" : "paused"); setQuiet(false); sync(); }}
+        onTimeUpdate={() => {
+          const v = video.current;
+          if (!v || !(v.duration > 0)) return;
+          const percent = (v.currentTime / v.duration) * 100;
+          for (const step of [25, 50, 75]) if (percent >= step && !quarters.current.has(step)) { quarters.current.add(step); track("promo_film_progress", { percent: step }); }
+        }}
         onEnded={() => { setPhase("ended"); setQuiet(false); track("promo_film_complete"); }}
         onLoadedMetadata={() => { const v = video.current; if (v && Number.isFinite(v.duration) && v.duration > 0) setDur(v.duration); }}
         onProgress={() => { const v = video.current; if (v && v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1)); }}
@@ -144,13 +152,15 @@ export function FilmPlayer({ src, poster, posterSmall, durationSec, title, copy 
 
       {/* the cover: the poster frame, the play mark, the duration — until the first press; and again when the film has ended */}
       {phase === "idle" || phase === "ended" ? (
-        <button type="button" className="fp__cover" onClick={play} aria-label={`${phase === "ended" ? copy.replay : copy.play} — ${title}`}>
+        // P2-A11Y-001: the name comes from the visible text (never an aria-label that differs from it); the film's title is added unseen
+        <button type="button" className="fp__cover" onClick={play}>
           {phase === "idle" ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img className="fp__poster" src={posterSmall} srcSet={`${posterSmall} 640w, ${poster} 1280w`} sizes="(min-width: 1280px) 1200px, 100vw" alt="" decoding="async" />
           ) : null}
           <span className="fp__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg></span>
           <span className="fp__label">{phase === "ended" ? copy.replay : copy.play}</span>
+          <span className="sr-only"> — {title}</span>
           {phase === "idle" ? <span className="fp__badge">{copy.badge}</span> : null}
         </button>
       ) : null}
