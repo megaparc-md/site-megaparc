@@ -2,6 +2,7 @@
 
 import { deskStore, eraseClientRemote, eraseConversationRemote, sendDesk, serverMode, type DeskCall } from "@/components/visit-planner/remote";
 import * as store from "@/components/visit-planner/store";
+import { cleanFinance } from "@/components/commercial-desk/lost-deals";
 
 /**
  * The actions of the cabinet in BOTH modes, with the signatures of the store. The demonstration (no endpoint) works on the browser's
@@ -14,7 +15,7 @@ export * from "@/components/visit-planner/store";
 let queue: Promise<void> = Promise.resolve();
 const send = (calls: DeskCall[]) => { if (!serverMode || !calls.length) return; queue = queue.then(() => sendDesk(calls)).catch(() => undefined); };
 /** an id the server knows (the last working set it sent) — an optimistic id is never sent */
-const known = (kind: "clients" | "visits" | "conversations" | "staff", id: string | null | undefined) => Boolean(id) && Boolean(deskStore.get().state?.[kind].some((item) => item.id === id));
+const known = (kind: "clients" | "visits" | "conversations" | "staff" | "opportunities", id: string | null | undefined) => Boolean(id) && Boolean((deskStore.get().state?.[kind] as { id: string }[] | undefined)?.some((item) => item.id === id));
 
 function wrap<A extends unknown[], R>(fn: (...args: A) => R, calls: (args: A, result: R) => DeskCall[]): (...args: A) => R {
   return (...args: A) => {
@@ -54,6 +55,10 @@ export const sendOffer = wrap(store.sendOffer, ([, clientId, title, note, , , ch
 export function revealContacts(kind: "clients" | "conversations", id: string): void {
   send([{ method: "POST", path: `/v1/desk/${kind}/${id}/reveal`, label: "просмотр контактов" }]);
 }
+/** Stage A — the administrator ends every Commercial Desk session of an employee (the server may ask for the step-up first) — the working mode only */
+export function endStaffSessions(staffId: string): void {
+  send([{ method: "DELETE", path: `/v1/desk/staff/${staffId}/sessions`, label: "завершение сеансов сотрудника" }]);
+}
 export const setStage = wrap(store.setStage, ([, clientId, stage, reason]) => [{ method: "PATCH", path: `/v1/desk/clients/${clientId}`, body: { stage, lostReason: reason }, label: "этап переговоров" }]);
 export const setOwner = wrap(store.setOwner, ([, clientId, staffId]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/duties`, body: { duties: ["owner"], to: staffId }, label: "ответственный" }]);
 export const assignDuties = wrap(store.assignDuties, ([, clientId, duties, to, note]) => [{ method: "POST", path: `/v1/desk/clients/${clientId}/duties`, body: { duties: duties.filter((duty) => duty !== "viewing"), to, note }, label: "назначение ответственных" }]);
@@ -76,6 +81,22 @@ export function eraseConversation(conversationId: string): Promise<void> {
   queue = job.catch(() => undefined);
   return job;
 }
+
+/* ---------------- commercial opportunities (OWNER «LOST DEALS MANAGEMENT & COMMERCIAL INTELLIGENCE», 04.12.2026) ---------------- */
+// sent only to a server that knows them (the record carries opportunities): an older server never gets a call it cannot answer
+export const addOpportunity = wrap(store.addOpportunity, ([, clientId, input], result) => (result.ok && known("clients", clientId) && Array.isArray(deskStore.get().state?.opportunities) ? [{
+  method: "POST", path: `/v1/desk/clients/${clientId}/opportunities`, label: "коммерческая возможность",
+  body: { propertyId: input.propertyId, unit: input.unit || undefined, category: input.category || undefined, area: input.area ?? undefined },
+}] : []));
+export const editOpportunity = wrap(store.editOpportunity, ([, id, patch], result) => (result.ok && known("opportunities", id) ? [{
+  method: "PATCH", path: `/v1/desk/opportunities/${id}`, label: "коммерческая возможность",
+  body: { ...patch, ...(patch.finance !== undefined ? { finance: cleanFinance(patch.finance) } : {}) },
+}] : []));
+export const closeOpportunity = wrap(store.closeOpportunity, ([, id, input], result) => (result.ok && known("opportunities", id) ? [{
+  method: "POST", path: `/v1/desk/opportunities/${id}/close`, label: "итог переговоров",
+  body: { outcome: input.outcome, primaryReason: input.primaryReason || undefined, secondaryReasons: input.secondaryReasons?.length ? input.secondaryReasons : undefined, reasonBasis: input.reasonBasis ?? undefined, note: input.note?.trim() || undefined, finance: cleanFinance(input.finance) ?? undefined, nextContactAt: input.outcome === "postponed" ? input.nextContactAt ?? undefined : undefined, closedAt: input.closedAt },
+}] : []));
+export const reopenOpportunity = wrap(store.reopenOpportunity, ([, id, note], result) => (result.ok && known("opportunities", id) ? [{ method: "POST", path: `/v1/desk/opportunities/${id}/reopen`, body: { note: note.trim() || undefined }, label: "возобновление переговоров" }] : []));
 
 /* ---------------- the schedule ---------------- */
 export const addBlock = wrap(store.addBlock, ([, block]) => [{ method: "POST", path: "/v1/desk/blocks", body: { propertyId: block.propertyId ?? undefined, staffId: block.staffId ?? undefined, date: block.date, from: block.from, to: block.to, reason: block.reason }, label: "блокировка времени" }]);

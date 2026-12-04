@@ -54,7 +54,7 @@ export const moscova9Experience: LeasingExperience = {
     place: T("Chișinău · Rîșcani", "Кишинэу · Рышкань", "Chișinău · Rîșcani"),
     // short, like the master «предлагается в аренду» (the 1st-floor area on request is said by the support line, the summary and the plans)
     offer: T("suprafața clădirii, conform registrului", "площадь здания по реестру", "registered building area"),
-    support: T("O clădire independentă pe prima linie a bulevardului — se eliberează parterul.", "Отдельное здание на первой линии бульвара — освобождается 1-й этаж.", "A stand-alone building directly on the boulevard — the ground floor is becoming available."),
+    support: T("O clădire independentă pe prima linie a bulevardului — parterul, deschiși pentru propuneri comerciale.", "Отдельное здание на первой линии бульвара — 1-й этаж, открыты к коммерческим предложениям.", "A stand-alone building directly on the boulevard — the ground floor, open to commercial proposals."),
   },
   cta: {
     primary: T("Exprimați-vă interesul din timp", "Сообщить об интересе", "Register interest early"),
@@ -62,7 +62,7 @@ export const moscova9Experience: LeasingExperience = {
   },
   figure: 2561.3,
   summary: [
-    { key: "readiness", label: T("Pregătire", "Готовность", "Readiness"), title: T("De la 1 ianuarie 2027", "С 1 января 2027", "From 1 January 2027"), text: T("Parterul se eliberează la această dată — ne puteți scrie de pe acum.", "1-й этаж освобождается к этой дате — написать нам можно уже сейчас.", "The floor becomes available on this date — you can write to us now.") },
+    { key: "readiness", label: T("Configurații", "Конфигурации", "Configurations"), title: T("Tot etajul, A sau B", "Весь этаж, A или B", "Whole floor, A or B"), text: T("Termenele de începere a închirierii le convenim pentru proiectul dumneavoastră — ne puteți scrie oricând.", "Сроки начала аренды согласуем под ваш проект — написать нам можно в любой момент.", "The lease start is agreed around your project — write to us at any time.") },
     { key: "visibility", label: T("Vizibilitate", "Видимость", "Visibility"), title: T("Prima linie", "Первая линия", "Boulevard frontage"), text: T("Fațadă lungă, bine vizibilă dinspre bulevard.", "Протяжённый фасад хорошо виден с бульвара.", "A long frontage, clearly visible from the boulevard.") },
     { key: "area", label: T("Suprafață", "Площадь", "Area"), title: T("{area} înregistrați", "{area} зарегистрировано", "{area} registered"), text: T("Suprafața înregistrată a clădirii; suprafața parterului — la cerere.", "Зарегистрированная площадь здания; площадь 1-го этажа — по запросу.", "The registered building area; the ground-floor area on request.") },
   ],
@@ -71,7 +71,7 @@ export const moscova9Experience: LeasingExperience = {
     kind: "economics",
     teaser: {
       title: T("De câți clienți pe zi are nevoie afacerea dumneavoastră?", "Сколько клиентов в день нужно вашему бизнесу?", "How many customers a day does your business need?"),
-      text: T("Verificați-vă modelul cu propriile date înainte ca parterul să se elibereze.", "Проверьте свою модель на собственных цифрах — до того, как освободится 1-й этаж.", "Check your model using your own figures before the ground floor becomes available."),
+      text: T("Verificați-vă modelul cu propriile date înainte de negocieri.", "Проверьте свою модель на собственных цифрах — до переговоров.", "Check your model using your own figures before the negotiation."),
     },
   },
 
@@ -98,7 +98,7 @@ export const moscova9Experience: LeasingExperience = {
     visibility: null,
     verdict: {
       title: T("Această locație merită verificată pentru afacerea dumneavoastră.", "Эту локацию стоит проверить для вашего бизнеса.", "This location is worth checking for your business."),
-      text: T("Fluxul de pe bulevard creează potențial comercial. Cât de potrivit este pentru modelul dumneavoastră — verificăm împreună, înainte ca parterul să se elibereze.", "Поток на бульваре создаёт коммерческий потенциал. Насколько он подходит именно вашей модели — проверим вместе, до того как освободится 1-й этаж.", "The flow on the boulevard creates commercial potential. How well it suits your model is something we'll check together, before the ground floor becomes available."),
+      text: T("Fluxul de pe bulevard creează potențial comercial. Cât de potrivit este pentru modelul dumneavoastră — verificăm împreună, înainte de condițiile comerciale.", "Поток на бульваре создаёт коммерческий потенциал. Насколько он подходит именно вашей модели — проверим вместе, до коммерческих условий.", "The flow on the boulevard creates commercial potential. How well it suits your model is something we'll check together, before the commercial terms."),
     },
     cta: {
       title: T("Se potrivește această adresă afacerii dumneavoastră?", "Подходит ли этот адрес вашему бизнесу?", "Does this address suit your business?"),
@@ -160,7 +160,7 @@ export const moscova9Experience: LeasingExperience = {
       tab: T("Parter", "1-й этаж", "Ground floor"),
       title: T("Planul parterului", "План 1-го этажа", "Ground-floor plan"),
       text: T("Îl pregătim pentru vizionare și pentru verificarea tehnică a formatului dumneavoastră.", "Подготовим к просмотру и технической проверке вашего формата.", "We'll prepare it for the viewing and the technical check of your format."),
-      floors: [T("Parterul — se eliberează la 1 ianuarie 2027", "1-й этаж — освобождается 1 января 2027", "Ground floor — becomes available on 1 January 2027"), T("Suprafața parterului — la cerere", "Площадь 1-го этажа — по запросу", "The ground-floor area — on request")],
+      floors: [T("Parterul — tot etajul, Blocul A sau Blocul B", "1-й этаж — весь этаж, блок A или блок B", "Ground floor — the whole floor, Block A or Block B"), T("Suprafața parterului — la cerere", "Площадь 1-го этажа — по запросу", "The ground-floor area — on request")],
     },
   },
 
@@ -226,7 +226,7 @@ export const moscova9Experience: LeasingExperience = {
   viewing: {
     kicker: T("Interes din timp", "Ранний интерес", "Early interest"),
     title: T("Nu decideți după fotografii.\nSolicitați din timp vizionarea Moscova 9.", "Не решайте по фотографиям.\nЗапросите просмотр заранее.", "Don't judge by photographs alone.\nRequest your Moscova 9 viewing in advance."),
-    lead: T("Parterul se eliberează la 1 ianuarie 2027. Trimiteți o cerere — revenim pentru vizionare și pentru verificarea tehnică a formatului dumneavoastră.", "1-й этаж освобождается 1 января 2027. Напишите нам — свяжемся для просмотра и технической проверки вашего формата.", "The ground floor becomes available on 1 January 2027. Write to us — we'll contact you about the viewing and the technical check of your format."),
+    lead: T("Parterul — deschiși pentru propuneri comerciale. Trimiteți o cerere — revenim pentru vizionare și pentru verificarea tehnică a formatului dumneavoastră.", "1-й этаж — открыты к коммерческим предложениям. Напишите нам — свяжемся для просмотра и технической проверки вашего формата.", "The ground floor — open to commercial proposals. Write to us — we'll contact you about the viewing and the technical check of your format."),
     steps: [
       { title: T("Înainte", "До просмотра", "Before"), text: T("formatul, cerințele tehnice, suprafața necesară, data deschiderii", "формат, технические требования, нужная площадь, срок открытия", "format, technical requirements, the area you need, opening date") },
       { title: T("La vizionare", "На просмотре", "At the viewing"), text: T("clădirea, intrările, descărcarea, punctele de racord, accesul", "здание, входы, разгрузка, точки подключения, доступ", "the building, entrances, unloading, service connection points, access") },

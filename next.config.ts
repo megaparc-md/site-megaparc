@@ -25,9 +25,7 @@ const productionStubs = {
   "@/components/leasing-toolkit/precheck-copy": "./src/editions/production/precheck-copy.ts",
   // OWNER R10 §04 (2026-11-13): the CFO-model prototype is OWNER preview only until its methodology is verified
   "@/components/producer-economics": "./src/editions/production/producer-economics.tsx",
-  // OWNER «DROCHIA R3 · DESIGN PRODUCTION RELEASE» (2026-11-24): the land calculator (2.1 or 3.0) never reaches the artifact until the Codex
-  // re-audit of Calculator 3.0 — the public land page shows the consultation block instead
-  "@/components/land-experience/model": "./src/editions/production/land-model.tsx",
+  // the land calculator: Development Calculator 3.0.1 is public since the Codex re-audit remediation (c59fe6db) — no longer stubbed here
   // OWNER «VISIT PLANNER & COMMERCIAL DESK V1» (stage 1, 2026-11-27): the planner and the employees' cabinet are an OWNER preview on test data —
   // their code and wording never reach the production artifact (the routes are removed by scripts/package-production.mjs as well)
   // the demonstration's content never ships in the production edition, with or without the booking server

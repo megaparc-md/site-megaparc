@@ -82,7 +82,7 @@ export function assistantData(locale: SiteLocale): AssistantData {
       landline: company.landline.value[locale],
       landlineHref: contactLinks.landline,
     },
-    m20Offer: m20Commercial.offer.published ? m20Commercial.offer.file[locale] : null,
+    m20Offer: m20Commercial.offer.published && m20Commercial.offer.current ? m20Commercial.offer.file[locale] : null,
     planner: plannerSlugs.length ? { slugs: plannerSlugs, label: visitCopy[locale].entry.cta } : null,
     // the same rule as the planner's link and the package step: never a link to a page the edition does not ship (computed here, on
     // the server — the policy's text never reaches the window's bundle)

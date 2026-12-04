@@ -5,7 +5,7 @@ import { LgPhoto, ui } from "@/components/leasing-experience/parts";
 import { LocationMap } from "@/components/location-section";
 import { PageShell } from "@/components/page-shell";
 import { Icon } from "@/components/ui";
-import { availabilityOf, formatArea, formatDate, getProject, isDemoField, leasingExperienceFor, publicSpaces, sortSpaces, type ProjectEntry } from "@/content/source";
+import { availabilityLabel, availabilityOf, formatArea, formatDate, getProject, isDemoField, leasingExperienceFor, publicSpaces, sortSpaces, type ProjectEntry } from "@/content/source";
 import { company, contactLinks } from "@/data/demo-content";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import { mailHref } from "@/lib/contact-mail";
@@ -60,7 +60,7 @@ function freeElsewhere(slug: string, locale: SiteLocale): Free[] {
       // an area that is not confirmed is never shown (Moscova 9: the ground floor, area on request)
       what: isDemoField(space, "area") ? space.unit[locale] : `${space.unit[locale]} · ${formatArea(space.area, locale)}`,
       // a future date the OWNER has not confirmed is never shown as a fact (Moscova 9 — OWNER DECISION 2026-11-23)
-      status: a.key === "soon" ? (a.date && leasingExperienceFor(space.project)?.experience.operating?.future?.dateConfirmed !== false ? `${copy.soon[locale]} ${formatDate(a.date, locale)}` : copy.soonOpen[locale]) : copy.now[locale],
+      status: space.scheduledVacancy ? availabilityLabel(space, locale) : a.key === "soon" ? (a.date && leasingExperienceFor(space.project)?.experience.operating?.future?.dateConfirmed !== false ? `${copy.soon[locale]} ${formatDate(a.date, locale)}` : copy.soonOpen[locale]) : copy.now[locale],
     };
   });
   // the property's own confirmed future vacancy is shown in its own block, never in this list

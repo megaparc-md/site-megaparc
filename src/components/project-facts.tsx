@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { viewingHref } from "@/components/leasing/unit-card";
 import { TextLink } from "@/components/ui";
-import { availabilityOf, formatDate, propertyOccupancy, spaceArea, spaceStatusLine, spacesFor, type ProjectEntry } from "@/content/source";
+import { availabilityLabel, availabilityOf, formatDate, propertyOccupancy, spaceArea, spaceStatusLine, spacesFor, type ProjectEntry } from "@/content/source";
 import type { OperatingSlug } from "@/data/demo-content";
 import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
 
@@ -74,7 +74,7 @@ export function ProjectEditorial({ project, locale, nameAs: Name = "h2", nameCla
   const href = localePath(locale, `/projects/${project.slug}`);
   const space = spacesFor(project.slug)[0];
   const when = space ? availabilityOf(space) : null;
-  const status = when ? (when.key === "soon" && when.date ? `${editorialCopy.soon[locale]} ${formatDate(when.date, locale)}` : editorialCopy[when.key][locale]) : null;
+  const status = when ? (space?.scheduledVacancy ? availabilityLabel(space, locale) : when.key === "soon" && when.date ? `${editorialCopy.soon[locale]} ${formatDate(when.date, locale)}` : editorialCopy[when.key][locale]) : null;
   const { place, size, status: stage } = project.card;
   return (
     <div className="pj-ed">

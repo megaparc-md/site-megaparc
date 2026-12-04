@@ -7,7 +7,7 @@ import { publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
  * PRICING & PREMIUM LEASING OFFER» and R7 «PREMIUM LEASING EXPERIENCE», 2026-11-12, with the addendum «Ежегодная индексация
  * арендной платы»). This supersedes, for Moscova 20 only, the earlier rule «no rent, price or payment term anywhere».
  *
- * APPROVED (OWNER_CONFIRMED): the two unit rates — ground floor € 25 / m² / month, lower ground € 15 / m² / month, VAT excluded —
+ * APPROVED (OWNER_CONFIRMED): the two unit rates — ground floor € 16,67 / m² / month, lower ground € 12,50 / m² / month, VAT excluded —
  * and the indexation wording below. Nothing else:
  *   · the areas are never typed here — they are read from the unit record M20-01 (src/data/leasing-inventory.ts → breakdown);
  *   · the monthly figure is a PRELIMINARY CALCULATION on the full area of the two levels without the terrace; the charging basis
@@ -28,8 +28,9 @@ export const m20Commercial = {
   project: "moscova-20",
   decision: "OWNER R6 / R7 · 2026-11-12",
   currency: "EUR",
-  /** € per m² per month, VAT excluded — OWNER_CONFIRMED */
-  rates: { ground: 25, lower: 15 } satisfies Record<RateLevel, number>,
+  /** € per m² per month, VAT excluded — OWNER_CONFIRMED. OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): the ground floor is computed
+   *  with the exact 20 / 1,20 (€ 20 with VAT), never with the rounded 16,67 shown; the lower ground € 12,50 (€ 15 with VAT); before: € 25 / € 15 */
+  rates: { ground: 20 / 1.2, lower: 12.5 } satisfies Record<RateLevel, number>,
   /** PROVISIONAL until the OWNER confirms the charging area: the full area of each level (the unit record), the terrace not charged in the calculation */
   basis: "FULL_FLOOR_AREA_PROVISIONAL" as const,
   /** the terrace: commercial regime not approved */
@@ -48,6 +49,12 @@ export const m20Commercial = {
    */
   offer: {
     published: true, // FINAL OWNER GO · FULL PRODUCTION RELEASE AUTHORIZED (2026-11-12)
+    // OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): `current` says the printed documents carry the published rates. While it is false
+    // no page offers a commercial-document download (the proposal PDF, the technical sheet, the ZIP kit, the Corporate Profile): every
+    // such action falls back to the individual-offer e-mail; no file is removed — the earlier files stay at their URLs as the archive
+    // (qa-static / qa-crawl fail on a document link while false). True again since the B5 reprint (04.12.2026): every linked document
+    // prints € 16,67 / € 12,50 — scripts/qa-m20-pdf-rates.mjs reads their text. A future rate change sets it to false until the reprint.
+    current: true,
     // OWNER «2-DAY FINISH TO IDEAL STANDARD» + «FINAL 2-DAY DELIVERY MANDATE» (2026-11-14): the commercial presentation R4.1 — the one
     // public commercial PDF of each language (a design rework of R4, ten pages, src/components/leasing-toolkit/offer-print-r41.tsx).
     // The print reads this version, date and page count — one source with every button of the site and the Pack. The R4, R3 and R2
@@ -64,8 +71,10 @@ export const m20Commercial = {
     // edition stay here, in the document kit and in the PDF metadata (Subject / Keywords); data, areas, rates and calculations unchanged
     // OWNER «MOSCOVA 20 COMMERCIAL DOCUMENTS UPDATE» (2026-11-26): edition B4 — the lease term on page 5, the QR and the link of the 360° tour
     // on page 2, the lower level named «Нижний уровень» / «Nivel inferior» / «Lower ground floor»; rates, areas, deposit, indexation, calculations unchanged
-    version: "M20-CO-2026-11 B4",
-    updated: "26.11.2026",
+    // OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): edition B5 — the new rates (€ 16,67 / € 12,50 excl. VAT) and the recalculated rent;
+    // layout, wording and every other term unchanged
+    version: "M20-CO-2026-12 B5",
+    updated: "04.12.2026",
     pages: 11,
     // OWNER «PREMIUM DOCUMENT NAMES» (2026-11-16): the file the visitor downloads carries a clear name — MEGAPARC-Moscova-20-<LANG>.pdf,
     // byte-identical to the approved R4.1 of the language (offer/r4-1/…); the earlier URLs stay published for links, QR codes and
@@ -81,23 +90,30 @@ export const m20Commercial = {
 const N = " ";
 
 
-/** «€6 024» · «€4 405,50» (RU) — «6 024 €» · «4 405,50 €» (RO) — «€6,024» · «€4,405.50» (EN); two decimals only where the amount has cents */
+/** «€4 016» · «€3 671,25» (RU) — «4 016 €» · «3 671,25 €» (RO) — «€4,016» · «€3,671.25» (EN); two decimals only where the amount has cents */
 export function euro(amount: number, locale: SiteLocale): string {
   // grouped by hand, not by Intl: the site sets thousands with a no-break space in RU and RO («10 939 м²», «1 200 m») and Intl's ro-RO
-  // would print «10.429,50»; EN keeps the comma group and the decimal point
+  // would print «7.687,25»; EN keeps the comma group and the decimal point
   const cents = Math.round(amount * 100) % 100 !== 0;
   const [whole, decimals] = (cents ? amount.toFixed(2) : String(Math.round(amount))).split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, locale === "en" ? "," : N);
   const figure = decimals ? `${grouped}${locale === "en" ? "." : ","}${decimals}` : grouped;
   return locale === "ro" ? `${figure}${N}€` : `€${figure}`;
 }
-/** the rate in the OWNER wording: «€25/м²/мес.» · «25 €/m²/lună» · «€25/m²/month» */
+/** the displayed figure of a rate: a whole rate as it is, otherwise two decimals in the language's notation (20 / 1,20 → «16,67», 12,5 → «12,50»; EN «16.67») */
+function rateFigure(rate: number, locale: SiteLocale): string {
+  const text = Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+  return locale === "en" ? text : text.replace(".", ",");
+}
+/** the rate in the OWNER wording: «€16,67/м²/мес.» · «16,67 €/m²/lună» · «€16.67/m²/month» */
 export function rateText(rate: number, locale: SiteLocale): string {
-  return locale === "ru" ? `€${rate}/м²/мес.` : locale === "ro" ? `${rate}${N}€/m²/lună` : `€${rate}/m²/month`;
+  const r = rateFigure(rate, locale);
+  return locale === "ru" ? `€${r}/м²/мес.` : locale === "ro" ? `${r}${N}€/m²/lună` : `€${r}/m²/month`;
 }
 /** the same rate in two parts for display: the figure and its unit */
 export function rateParts(rate: number, locale: SiteLocale): { figure: string; unit: string } {
-  return locale === "ru" ? { figure: `€${rate}`, unit: "/м²/мес." } : locale === "ro" ? { figure: `${rate}${N}€`, unit: "/m²/lună" } : { figure: `€${rate}`, unit: "/m²/month" };
+  const r = rateFigure(rate, locale);
+  return locale === "ru" ? { figure: `€${r}`, unit: "/м²/мес." } : locale === "ro" ? { figure: `${r}${N}€`, unit: "/m²/lună" } : { figure: `€${r}`, unit: "/m²/month" };
 }
 export const perMonth: Localized = { ro: "/lună", ru: "/мес.", en: "/month" };
 
@@ -238,7 +254,7 @@ export function individualOfferHref(locale: SiteLocale): string {
   return `${contactLinks.email}?subject=${enc(commercialCopy.individualSubject[locale])}&body=${enc(commercialCopy.individualBody[locale].join("\r\n"))}`;
 }
 
-/** «Первый этаж — €25/м²/мес. · Нижний уровень — €15/м²/мес.» — one line for the lease-terms sheet and metadata */
+/** «Первый этаж — €16,67/м²/мес. · Нижний уровень — €12,50/м²/мес.» — one line for the lease-terms sheet and metadata */
 export function ratesLine(locale: SiteLocale): string {
   return (Object.keys(m20Commercial.rates) as RateLevel[]).map((key) => `${commercialCopy.level[key][locale]}${N}— ${rateText(m20Commercial.rates[key], locale)}`).join(" · ");
 }

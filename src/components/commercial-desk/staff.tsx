@@ -6,7 +6,8 @@ import { propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, PageHead, Panel } from "@/components/commercial-desk/ui";
-import { addStaff, clock, dutiesOf, editStaff, handOver, type Duty, type StaffCard, type StaffInput } from "@/components/visit-planner/actions";
+import { addStaff, clock, dutiesOf, editStaff, endStaffSessions, handOver, type Duty, type StaffCard, type StaffInput } from "@/components/visit-planner/actions";
+import { serverMode } from "@/components/visit-planner/remote";
 import { commit } from "@/components/visit-planner/use-store";
 import { visitProperties } from "@/data/visit-planner";
 import { PERMISSIONS, STAFF_ROLES, permissionsOf, takesDuty, type Permission, type StaffRole } from "@/lib/visits/engine";
@@ -116,7 +117,7 @@ function HandOver({ ctx, person, onDone }: { ctx: Ctx; person: StaffCard; onDone
       <label className="cd-field"><span className="cd-field__label">{t.client.to}</span>
         <select className="cd-select" value={to} onChange={(event) => setTo(event.target.value)}>
           <option value="" disabled>{t.client.pick}</option>
-          {receivers.map((item) => <option key={item.id} value={item.id}>{item.name} — {fmt.rolesLabel(item.roles)}</option>)}
+          {receivers.map((item) => <option key={item.id} value={item.id}>{fmt.person(item.name)} — {fmt.rolesLabel(item.roles)}</option>)}
         </select>
       </label>
       <fieldset className="cd-roles cd-roles--inline">
@@ -164,7 +165,7 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
               <div className="cd-people__head">
                 <Avatar name={person.name} size="lg" tone={person.active ? undefined : "light"} />
                 <div className="cd-people__who">
-                  <b>{person.name}</b>
+                  <b>{fmt.person(person.name)}</b>
                   <p className="cd-people__roles">{person.roles.length ? person.roles.map((role) => <span key={role} className="cd-tag">{t.role[role]}</span>) : <span className="cd-tag is-attention">{f.waitsRole}</span>}</p>
                 </div>
                 <p className={`cd-people__state${person.active ? " is-on" : ""}`}><Icon name={person.active ? "checkCircle" : "ban"} size={14} />{person.active ? f.on : f.off}{person.telegramId ? "" : ` · ${f.noTelegram}`}</p>
@@ -179,6 +180,7 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
                   <button type="button" className="cd-btn is-secondary is-sm" aria-expanded={editing === person.id} onClick={() => { setEditing(editing === person.id ? null : person.id); setHanding(null); }}>{f.edit}</button>
                   <button type="button" className="cd-btn is-secondary is-sm" aria-expanded={handing === person.id} onClick={() => { setHanding(handing === person.id ? null : person.id); setEditing(null); }}>{f.handOver}</button>
                   <button type="button" className={`cd-btn is-sm ${person.active ? "is-danger-quiet" : "is-tertiary"}`} onClick={() => toggle(person)}>{person.active ? f.disable : f.enable}</button>
+                  {serverMode ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => endStaffSessions(person.id)}>{t.session.endAll}</button> : null}
                 </div>
               ) : null}
               {editing === person.id ? <StaffForm key={person.id} ctx={ctx} person={person} onDone={() => setEditing(null)} /> : null}
@@ -204,7 +206,7 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
 
       {may("audit.read") || manage ? (
         <Panel title={f.journal}>
-          {journal.length ? <ol className="cd-timeline">{journal.map((event) => <li key={event.id}><p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, event.at)}</span> · {fmt.staffName(state, event.actor)}</p><p className="cd-timeline__text">{event.text}</p></li>)}</ol> : <p className="cd-muted">{f.journalEmpty}</p>}
+          {journal.length ? <ol className="cd-timeline">{journal.map((event) => <li key={event.id}><p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, event.at)}</span> · {fmt.staffName(state, event.actor)}</p><p className="cd-timeline__text">{fmt.server(event.text)}</p></li>)}</ol> : <p className="cd-muted">{f.journalEmpty}</p>}
         </Panel>
       ) : null}
     </>

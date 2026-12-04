@@ -6,6 +6,8 @@ import { clientTitle, propertyName, useFmt, whenOf, type Fmt } from "@/component
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { LostDealsIntelligence, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { useLostText } from "@/components/commercial-desk/lost-deals-text";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
 import { addBlock, clock, confirmVisit, dutiesOf, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/actions";
 import { commit, setAddress } from "@/components/visit-planner/use-store";
@@ -256,7 +258,7 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
           </div>
           <select className="cd-select cd-select--auto" value={staffId} onChange={(changeEvent) => setStaffId(changeEvent.target.value)} aria-label={t.calendar.staff}>
             <option value="">{t.common.allStaff}</option>
-            {conductors.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            {conductors.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
           </select>
           <button type="button" className="cd-btn is-secondary is-sm" onClick={feed} title={t.calendar.icsTitle}><Icon name="download" size={16} /><span>{t.calendar.ics}</span></button>
         </div>
@@ -272,7 +274,7 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
           return (
             <div key={date} className={`cd-week__day${date === today ? " is-today" : ""}`}>
               <b>{fmt.dayShort(date)}</b>
-              {holiday ? <span className="cd-week__note">{t.calendar.holiday(holiday.name)}</span> : null}
+              {holiday ? <span className="cd-week__note">{t.calendar.holiday(fmt.server(holiday.name))}</span> : null}
               {away.map((person) => <span key={person.id} className="cd-week__note">{t.calendar.away(person.name)}</span>)}
             </div>
           );
@@ -302,7 +304,7 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
           return (
             <section key={date} className={`cd-agenda__day${date === today ? " is-today" : ""}`}>
               <h2>{fmt.dayLong(date)}{date === today ? <span className="cd-agenda__today">{t.common.today}</span> : null}</h2>
-              {holiday ? <p className="cd-muted">{t.calendar.holiday(holiday.name)}</p> : null}
+              {holiday ? <p className="cd-muted">{t.calendar.holiday(fmt.server(holiday.name))}</p> : null}
               {conductors.filter((person) => onTimeOff(person, date)).map((person) => <p key={person.id} className="cd-muted">{t.calendar.away(person.name)}</p>)}
               {cells.flatMap((item) => item.visits.map((visit) => event(visit, item.time)))}
               {cells.filter((item) => !item.visits.length && item.block).map((item) => <span key={item.time} className="cd-event is-block"><b>{t.calendar.closedAt(item.time)}</b><span>{item.block?.reason || t.calendar.block}</span></span>)}
@@ -467,9 +469,19 @@ export function Deals({ ctx }: { ctx: Ctx }) {
   const fmt = useFmt();
   const today = todayOf(ctx);
   const columns: DealStage[] = ["visit_planned", "visited", "offer_sent", "negotiation", "won", "lost"];
+  const lostText = useLostText();
+  // the negotiating roles and management: the board by commercial opportunities and the reactivation list (OWNER «LOST DEALS …»)
+  if (negotiates(ctx) && opportunitiesReady(state)) return (
+    <>
+      <PageHead eyebrow={t.nav.deals} title={t.deals.title} lead={t.deals.lead} />
+      <ReactivationPanel ctx={ctx} />
+      <OpportunityBoard ctx={ctx} />
+    </>
+  );
   return (
     <>
       <PageHead eyebrow={t.nav.deals} title={t.deals.title} lead={t.deals.lead} />
+      {serverMode && negotiates(ctx) ? <p className="cd-muted cd-muted--note">{lostText.board.older}</p> : null}
       <div className="cd-board">
         {columns.map((stage) => {
           const items = state.clients.filter((client) => client.stage === stage);
@@ -566,7 +578,7 @@ function Timeline({ fmt, t, state, events, ctx }: { fmt: Fmt; t: DeskText; state
         return (
           <li key={event.id} className={event.internal ? "is-internal" : event.actor === "client" ? "is-client" : ""}>
             <p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, event.at)}</span> · {fmt.staffName(state, event.actor)}{event.internal ? <span className="cd-internal"><Icon name="lock" size={12} />{t.common.internalShort}</span> : null}</p>
-            <p className="cd-timeline__text">{event.text}{client ? <> — <button type="button" className="cd-link" onClick={() => ctx.open(event.visitId ? { visit: event.visitId } : { client: client.id })}>{clientTitle(client)}</button></> : event.conversationId ? <> — <button type="button" className="cd-link" onClick={() => ctx.open({ chat: event.conversationId as string })}>{t.history.dialogue}</button></> : null}</p>
+            <p className="cd-timeline__text">{fmt.server(event.text)}{client ? <> — <button type="button" className="cd-link" onClick={() => ctx.open(event.visitId ? { visit: event.visitId } : { client: client.id })}>{clientTitle(client)}</button></> : event.conversationId ? <> — <button type="button" className="cd-link" onClick={() => ctx.open({ chat: event.conversationId as string })}>{t.history.dialogue}</button></> : null}</p>
           </li>
         );
       })}
@@ -640,6 +652,7 @@ export function Analytics({ ctx }: { ctx: Ctx }) {
       <Panel title={t.analytics.staff} className="cd-panelbox--table">
         <div className="cd-scroll"><table className="cd-table"><thead><tr><th scope="col">{t.analytics.cols.person}</th><th scope="col" className="is-num">{t.analytics.cols.visits}</th><th scope="col" className="is-num">{t.analytics.cols.heldPerson}</th><th scope="col" className="is-num">{t.analytics.cols.leases}</th><th scope="col" className="is-num">{t.analytics.cols.response}</th></tr></thead><tbody>{Object.entries(data.byStaff).map(([id, row]) => <tr key={id}><th scope="row"><span className="cd-person"><Avatar name={fmt.staffName(state, id)} size="sm" />{fmt.staffName(state, id)}</span></th><td className="is-num">{row.visits}</td><td className="is-num">{row.held}</td><td className="is-num">{row.leases}</td><td className="is-num">{fmt.minutes(row.responseMinutes)}</td></tr>)}</tbody></table></div>
       </Panel>
+      {opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null}
     </>
   );
 }
@@ -750,7 +763,7 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
         <Panel title={s.holidays}>
           <ul className="cd-rows cd-rows--tight">
             {state.config.holidays.filter((item) => item.date >= today).map((item) => (
-              <li key={item.date} className="cd-line"><div className="cd-row is-static"><span className="cd-row__body"><span className="cd-row__main cd-mono">{fmt.dayNumeric(item.date)}</span><span className="cd-row__meta">{item.name}</span></span>{edit ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(updateConfig(state, { holidays: state.config.holidays.filter((other) => other.date !== item.date) }, actor.id, at()))}>{t.common.remove}</button> : null}</div></li>
+              <li key={item.date} className="cd-line"><div className="cd-row is-static"><span className="cd-row__body"><span className="cd-row__main cd-mono">{fmt.dayNumeric(item.date)}</span><span className="cd-row__meta">{fmt.server(item.name)}</span></span>{edit ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(updateConfig(state, { holidays: state.config.holidays.filter((other) => other.date !== item.date) }, actor.id, at()))}>{t.common.remove}</button> : null}</div></li>
             ))}
           </ul>
           {edit ? <form className="cd-inline" onSubmit={addHoliday}><input type="date" name="date" min={today} aria-label={s.holidayDate} required /><input type="text" name="name" placeholder={s.holidayName} aria-label={s.holidayName} /><button type="submit" className="cd-btn is-secondary is-sm"><Icon name="plus" size={16} /><span>{t.common.add}</span></button></form> : null}
@@ -762,11 +775,11 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
           {state.staff.map((person) => (
             <li key={person.id}>
               <div className="cd-staff__head">
-                <span className="cd-person"><Avatar name={person.name} /><b>{person.name}</b></span><span className="cd-muted">{fmt.rolesLabel(person.roles)}{person.conducts ? ` · ${s.conducts}` : ""}{person.active ? "" : ` · ${s.off}`}</span>
+                <span className="cd-person"><Avatar name={person.name} /><b>{fmt.person(person.name)}</b></span><span className="cd-muted">{fmt.rolesLabel(person.roles)}{person.conducts ? ` · ${s.conducts}` : ""}{person.active ? "" : ` · ${s.off}`}</span>
               </div>
               {person.conducts ? (
                 <>
-                  {person.timeOff.map((off, index) => <p key={`${off.from}-${index}`} className="cd-staff__off"><span className="cd-mono">{fmt.dayNumeric(off.from)} — {fmt.dayNumeric(off.to)}</span> · {off.reason}{avail ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(updateStaff(state, person.id, { timeOff: person.timeOff.filter((_, i) => i !== index) }, actor.id, at()))}>{t.common.remove}</button> : null}</p>)}
+                  {person.timeOff.map((off, index) => <p key={`${off.from}-${index}`} className="cd-staff__off"><span className="cd-mono">{fmt.dayNumeric(off.from)} — {fmt.dayNumeric(off.to)}</span> · {fmt.server(off.reason)}{avail ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(updateStaff(state, person.id, { timeOff: person.timeOff.filter((_, i) => i !== index) }, actor.id, at()))}>{t.common.remove}</button> : null}</p>)}
                   {avail ? <form className="cd-inline" onSubmit={addOff(person.id)}><input type="date" name="from" min={today} aria-label={s.offFrom} required /><input type="date" name="to" min={today} aria-label={s.offTo} /><input type="text" name="reason" placeholder={s.offReason} aria-label={s.blockReason} /><button type="submit" className="cd-btn is-secondary is-sm"><Icon name="plus" size={16} /><span>{s.addOff}</span></button></form> : null}
                   <details className="cd-own">
                     <summary><Icon name="chevronDown" size={16} />{s.ownHours} · {person.week ? s.ownSet : s.ownProperty}</summary>

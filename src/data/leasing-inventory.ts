@@ -215,7 +215,8 @@ const allSpaces: AvailableSpace[] = [
       L("Sală de vânzare de 737,07 m²", "Торговый зал 737,07 м²", "A 737.07 m² sales floor"),
       L("Intrare pentru clienți dinspre bulevard", "Вход для покупателей с\u00a0бульвара", "Customer entry from the boulevard"),
       L("Descărcare 69,46 m² cu rampă", "Разгрузка 69,46 м² с рампой", "69.46 m² unloading with ramp"),
-      L("Integral sau o parte convenită", "Целиком или согласованной частью", "Whole or an agreed part"),
+      // OWNER «MOSCOVA 9 · EVERGREEN» §3 (2026-12-04): three configurations only — the whole floor, Block A, Block B
+      L("Tot etajul, Blocul A sau Blocul B", "Весь этаж, блок A или блок B", "The whole floor, Block A or Block B"),
     ],
     parking: L("Parcare de-a lungul bulevardului", "Парковка вдоль бульвара", "Parking along the boulevard"),
     entrance: L("Clădire independentă · intrare proprie dinspre bulevard", "Отдельное здание · собственный вход с\u00a0бульвара", "Stand-alone building · own entry from the boulevard"),

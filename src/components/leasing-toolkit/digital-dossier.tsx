@@ -15,7 +15,7 @@ import { track } from "@/lib/track";
  */
 export type DossierCopy = { label: string; title: string; lead: string; pack: string; pdf: string; pdfMeta: string; plans: string; plansMeta: string; qr: string };
 
-export function DigitalDossier({ copy, packHref, pdfHref, plansHref }: { copy: DossierCopy; packHref: string; pdfHref: string; plansHref: string }) {
+export function DigitalDossier({ copy, packHref, pdfHref, plansHref }: { copy: DossierCopy; packHref: string; pdfHref: string | null; plansHref: string }) {
   return (
     <section className="lt-dossier" id="digital-dossier" aria-labelledby="lt-dossier-title">
       <div className="xp-shell lt-dossier__grid">
@@ -30,13 +30,13 @@ export function DigitalDossier({ copy, packHref, pdfHref, plansHref }: { copy: D
             <Icon size={16} />
           </Link>
           <ul className="lt-dossier__rows">
-            <li>
+            {pdfHref ? <li>
               <a className="lt-dossier__row" href={pdfHref} download="" onClick={() => track("m20_dossier_download", { from: "property" })}>
                 <span className="lt-dossier__row-label">{copy.pdf}</span>
                 <span className="lt-dossier__row-meta">{copy.pdfMeta}</span>
                 <UtilityIcon name="download" size={18} />
               </a>
-            </li>
+            </li> : null}
             <li>
               <a className="lt-dossier__row" href={plansHref} onClick={() => track("m20_plan_open", { from: "property" })}>
                 <span className="lt-dossier__row-label">{copy.plans}</span>

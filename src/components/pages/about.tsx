@@ -8,6 +8,7 @@ import { getProject } from "@/content/source";
 import { developmentPortfolio } from "@/lib/portfolio";
 import { assetProfiles, portfolioFigures } from "@/data/demo-content";
 import { corporateProfile } from "@/data/corporate-profile";
+import { m20Commercial } from "@/data/moscova-20-commercial";
 import { businessStatement, directions, geography, operations, principles } from "@/lib/business";
 import { localePath, publicAsset, type SiteLocale } from "@/lib/site-data";
 
@@ -118,10 +119,11 @@ export function AboutPage({ locale }: { locale: SiteLocale }) {
             <div>
               <p className="r3-lead">{c.lead}</p>
               {/* OWNER «COMMERCIAL BRAND PACK 2026» §11 (2026-11-20): the Corporate Profile 2026 — one quiet download in the existing composition */}
-              <div className="r3-actions">
+              {/* OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): the profile prints the Moscova 20 rates — offered again with the B5 reprint */}
+              {m20Commercial.offer.current ? <div className="r3-actions">
                 <R3Link href={corporateProfile.file[locale]} external>{corporateProfile.card.cta[locale]}</R3Link>
                 <span className="r3-note">{corporateProfile.card.meta[locale].replace("{pages}", String(corporateProfile.pages))}</span>
-              </div>
+              </div> : null}
             </div>
           </div>
         </div>

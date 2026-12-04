@@ -5,6 +5,7 @@ import { clientTitle, propertyName, useFmt, whenOf, type Fmt } from "@/component
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
   addNote, assignDuties, assignVisit, clock, type Duty, cancelVisit, eraseClient, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, revealContacts, sendOffer, offerChannelLabel, setNextAction, setStage, snapshotOf, verifyLink,
@@ -138,7 +139,7 @@ export function VisitCard({ ctx, visit }: { ctx: Ctx; visit: DemoVisit }) {
           <dd>
             {may("visit.assign") && canDo(visit.status, "assign") ? (
               <select className="cd-select" value={visit.staffId ?? ""} onChange={(event) => assign(event.target.value)} aria-label={c.responsibleAria}>
-                {conductors.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                {conductors.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
               </select>
             ) : <span className="cd-person"><Avatar name={fmt.staffName(state, visit.staffId)} size="sm" />{fmt.staffName(state, visit.staffId)}</span>}
           </dd>
@@ -258,7 +259,7 @@ function Timeline({ state, events, fmt, t }: { state: DeskState; events: DeskSta
       {events.map((event) => (
         <li key={event.id} className={event.internal ? "is-internal" : event.actor === "client" ? "is-client" : ""}>
           <p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, event.at)}</span> · {fmt.staffName(state, event.actor)}{event.internal ? <span className="cd-internal"><Icon name="lock" size={12} />{t.common.internalShort}</span> : null}</p>
-          <p className="cd-timeline__text">{event.text}</p>
+          <p className="cd-timeline__text">{fmt.server(event.text)}</p>
         </li>
       ))}
     </ol>
@@ -375,6 +376,9 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
             </dl>
           </Section>
 
+          {/* the client's commercial opportunities — one per property and block, each with its stage or structured outcome (OWNER «LOST DEALS …») */}
+          <OpportunitiesSection ctx={ctx} client={client} />
+
           <Section title={k.next} icon="flag">
             {edit && !closed ? (
               <form className="cd-next" onSubmit={(event: FormEvent) => { event.preventDefault(); commit(setNextAction(state, client.id, next.trim(), next.trim() ? fromZoned(due, "10:00", state.config.timezone) : null, actor.id, at())); }}>
@@ -453,7 +457,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
             <ul className="cd-links">
               {client.links.map((link, index) => (
                 <li key={`${link.channel}-${index}`}>
-                  <span><SourceTag source={link.channel} label={sourceName(t, link.channel)} /> <span className="cd-muted">{link.label}</span></span>
+                  <span><SourceTag source={link.channel} label={sourceName(t, link.channel)} /> <span className="cd-muted">{fmt.server(link.label)}</span></span>
                   {link.verified ? <span className="cd-ok"><Icon name="checkCircle" size={14} />{k.linkOk}</span> : may("client.merge") ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(verifyLink(state, client.id, index, actor.id, at()))}>{k.linkVerify}</button> : <span className="cd-warn"><Icon name="hourglass" size={14} />{k.linkWait}</span>}
                 </li>
               ))}
@@ -461,7 +465,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
             <p className="cd-muted">{k.linksNote}</p>
           </Section>
 
-          {may("deal.close") && !closed ? (
+          {may("deal.close") && !closed && !(negotiates(ctx) && opportunitiesReady(state)) ? (
             <Section title={k.close} icon="checkCircle">
               {closing ? (
                 <div className="cd-panel">
@@ -515,6 +519,7 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
   const { state, actor } = ctx;
   const t = useDeskText();
   const n = t.newVisit;
+  const fmt = useFmt();
   const [presetId, mode] = preset.split(":");
   const enquiry: DemoEnquiry | null = state.enquiries.find((item) => item.id === presetId) ?? null;
   const talk = state.conversations.find((item) => item.id === presetId) ?? null;
@@ -598,7 +603,7 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
             <label className="cd-field"><span className="cd-field__label">{n.conductor}</span>
               <select className="cd-select" value={staffId} onChange={(event) => { setStaffId(event.target.value); setSlot(null); }}>
                 <option value="">{n.anyone}</option>
-                {conductors.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                {conductors.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
               </select>
             </label>
             <SlotPicker ctx={ctx} propertyId={propertyId} staffId={staffId} value={slot} onChange={setSlot} />

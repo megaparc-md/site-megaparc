@@ -10,6 +10,7 @@ import { Properties, type DeskProperty } from "@/components/commercial-desk/prop
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
+import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, setCompact, useCompact } from "@/components/commercial-desk/ui";
 import { chooseDeskLang, DESK_LANGS, useDeskLang, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
@@ -48,6 +49,8 @@ const NAV: NavItem[] = [
   { key: "settings", icon: "settings", group: "management" },
 ];
 const GROUPS: Group[] = ["workspace", "commercial", "management"];
+/** the transport's notice when a refresh failed (remote.ts) — cleared by the next refresh that succeeds */
+const SERVER_LOST = "Сервер не ответил — данные на экране могут быть неактуальны.";
 /** the phone's bottom bar: the four places of daily work, then «more» */
 const TABS: SectionKey[] = ["today", "chat", "calendar", "clients"];
 
@@ -97,6 +100,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const compact = useCompact();
   const [actorId, setActorId] = useState("s-m1");
   const [sheet, setSheet] = useState(false);
+  const [devices, setDevices] = useState(false);
+  const closeDevices = useCallback(() => setDevices(false), []);
   const remote = useDeskRemote();
   // the working mode: the code of the bot's link becomes a session; the working set is read again every half minute
   useEffect(() => {
@@ -108,6 +113,15 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
     const timer = window.setInterval(() => { if (!document.hidden) void deskStore.refresh(); }, 30_000);
     return () => { window.clearInterval(timer); window.removeEventListener("hashchange", onHash); };
   }, []);
+  // «the server did not answer» clears itself once a later refresh has brought the working set again (stand check, 04.12.2026: it stayed until
+  // «Скрыть» after the connection returned) — the transport's own notice, matched by its text; any other error stays for the employee to read
+  const lostAt = useRef<unknown>(null);
+  useEffect(() => {
+    if (!serverMode) return;
+    if (remote.error !== SERVER_LOST) { lostAt.current = null; return; }
+    if (lostAt.current === null) { lostAt.current = remote.state; return; }
+    if (remote.state !== lostAt.current) { lostAt.current = null; deskStore.clearError(); }
+  }, [remote.error, remote.state]);
   const me = serverMode ? remote.state?.me ?? null : null;
   const params = useMemo(() => new URLSearchParams(query), [query]);
   // a card over the page (a visit, a client, a new visit) or a dialogue of the chat section — the address carries it, so a link can be shared
@@ -198,6 +212,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
                   <div className="cd-me">
                     <Avatar name={actor.name} size="sm" />
                     <span className="cd-me__text"><b>{actor.name}</b><span>{fmt.rolesLabel(actor.roles)}</span></span>
+                    <button type="button" className="cd-iconbtn" onClick={() => setDevices(true)} aria-label={t.session.devices} title={t.session.devices}><Icon name="shield" size={18} /></button>
                     <button type="button" className="cd-iconbtn" onClick={() => void deskStore.signOut()} aria-label={t.shell.signOut} title={t.shell.signOut}><Icon name="logout" size={18} /></button>
                   </div>
                 ) : null
@@ -206,7 +221,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
                   <span className="cd-visually-hidden">{t.shell.demoAs}</span>
                   <Avatar name={actor?.name ?? "·"} size="sm" />
                   <select className="cd-select cd-select--bare" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
-                    {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{person.name} — {fmt.rolesLabel(person.roles)}</option>)}
+                    {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)} — {fmt.rolesLabel(person.roles)}</option>)}
                   </select>
                 </label>
               )}
@@ -214,8 +229,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
             </div>
           </header>
 
-          {serverMode && remote.notice ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{remote.notice}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
-          {serverMode && remote.error ? <p className="cd-band cd-band--error" role="alert"><Icon name="alert" size={18} /><span>{remote.error}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
+          {serverMode && remote.notice ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{fmt.server(remote.notice)}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
+          {serverMode && remote.error ? <p className="cd-band cd-band--error" role="alert"><Icon name="alert" size={18} /><span>{fmt.server(remote.error)}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
           {serverMode && section !== "settings" ? <ReadinessBand readiness={readiness} t={t} onOpen={goSettings} /> : null}
           {serverMode ? <LimitsBand limits={(remote.state?.limits ?? null) as Limits | null} t={t} /> : null}
 
@@ -247,7 +262,9 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
         })}
         <button type="button" className="cd-tabs-bar__item" onClick={() => setSheet(true)} aria-expanded={sheet}><span className="cd-tabs-bar__icon"><Icon name="more" /></span><span>{t.shell.more}</span></button>
       </nav>
-      {sheet ? <MoreSheet onClose={() => setSheet(false)} nav={nav} link={link} t={t} actor={actor} siteHref={siteHref} plannerHref={plannerHref} roles={actor ? fmt.rolesLabel(actor.roles) : ""} /> : null}
+      {sheet ? <MoreSheet onClose={() => setSheet(false)} nav={nav} link={link} t={t} actor={actor} siteHref={siteHref} plannerHref={plannerHref} roles={actor ? fmt.rolesLabel(actor.roles) : ""} onDevices={() => { setSheet(false); setDevices(true); }} /> : null}
+      {serverMode && devices ? <DevicesDrawer onClose={closeDevices} /> : null}
+      {serverMode ? <StepUpDialog /> : null}
 
       {ctx && create ? <NewVisit key={`n-${create}`} ctx={ctx} preset={create} /> : ctx && visit ? <VisitCard key={visit.id} ctx={ctx} visit={visit} /> : ctx && client ? <ClientCard key={client.id} ctx={ctx} client={client} /> : null}
     </div>
@@ -255,7 +272,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
 }
 
 /** phones and tablets: every section, the language and the account in one sheet */
-function MoreSheet({ onClose, nav, link, t, actor, siteHref, plannerHref, roles }: { onClose: () => void; nav: NavItem[]; link: (item: NavItem, onClick?: () => void) => ReactNode; t: DeskText; actor: { name: string } | null; siteHref: string; plannerHref: string; roles: string }) {
+function MoreSheet({ onClose, nav, link, t, actor, siteHref, plannerHref, roles, onDevices }: { onClose: () => void; nav: NavItem[]; link: (item: NavItem, onClick?: () => void) => ReactNode; t: DeskText; actor: { name: string } | null; siteHref: string; plannerHref: string; roles: string; onDevices: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -283,6 +300,7 @@ function MoreSheet({ onClose, nav, link, t, actor, siteHref, plannerHref, roles 
         <div className="cd-sheet__foot">
           {serverMode ? null : <Link className="cd-side__link" href={plannerHref}><Icon name="external" size={18} /><span>{t.shell.planner}</span></Link>}
           <Link className="cd-side__link" href={siteHref}><Icon name="globe" size={18} /><span>{t.shell.site}</span></Link>
+          {serverMode && actor ? <button type="button" className="cd-side__link" onClick={onDevices}><Icon name="shield" size={18} /><span>{t.session.devices}</span></button> : null}
           {serverMode && actor ? <button type="button" className="cd-side__link" onClick={() => void deskStore.signOut()}><Icon name="logout" size={18} /><span>{t.shell.signOut}</span></button> : null}
         </div>
       </div>

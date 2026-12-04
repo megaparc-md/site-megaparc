@@ -66,7 +66,7 @@ export function Chat({ ctx, selected, onSelect }: { ctx: Ctx; selected: string |
                     <Avatar name={name} />
                     <span className="cd-talk__body">
                       <span className="cd-talk__top"><b>{name}</b><span className="cd-mono">{fmt.clock(state, Math.max(item.lastVisitorAt, item.lastManagerAt ?? 0), today)}</span></span>
-                      <span className="cd-talk__text">{last ? `${last.direction === "manager" ? t.chat.you : ""}${last.body}` : "—"}</span>
+                      <span className="cd-talk__text">{last ? `${last.direction === "manager" ? t.chat.you : ""}${fmt.server(last.body)}` : "—"}</span>
                       <span className="cd-talk__meta">
                         <SourceTag source={item.channel} label={t.channelShort[item.channel] ?? item.channel} />
                         <ChatStatusChip status={item.status} />
@@ -151,7 +151,7 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
               <label className="cd-conv__field"><span>{ch.operator}</span>
                 <select className="cd-select cd-select--sm" value={talk.assigneeId ?? ""} onChange={(event) => commit(assignConversation(state, talk.id, event.target.value, actor.id, clock()))}>
                   <option value="" disabled>{t.common.notAssigned}</option>
-                  {operators.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                  {operators.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
                 </select>
               </label>
             ) : <p className="cd-conv__field"><span>{ch.operator}</span><b>{talk.assigneeId ? fmt.staffName(state, talk.assigneeId) : t.common.notAssigned}</b></p>}
@@ -182,17 +182,17 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
             const separator = index === 0 || dayOf(feed[index - 1].at) !== day ? <p key={`d-${day}`} className="cd-daysep"><span>{day === today ? t.common.today : fmt.dayRelative(day, today) === fmt.dayShort(day) ? fmt.dayLong(day) : fmt.dayRelative(day, today)}</span></p> : null;
             const item = message ? (
               <div key={message.id} className={`cd-msg is-${message.direction}`}>
-                {message.direction === "system" ? <p className="cd-msg__system">{message.body} · {fmt.clock(state, message.at, today)}</p> : (
+                {message.direction === "system" ? <p className="cd-msg__system">{fmt.server(message.body)} · {fmt.clock(state, message.at, today)}</p> : (
                   <>
                     <p className="cd-msg__meta">{message.direction === "visitor" ? (client ? client.name : t.common.client) : fmt.staffName(state, message.staffId)} · <span className="cd-mono">{fmt.clock(state, message.at, today)}</span>{message.direction === "manager" ? ` · ${message.via === "telegram" ? ch.fromTelegram : ch.fromDesk}` : ""}</p>
-                    <p className="cd-msg__body">{message.body}</p>
+                    <p className="cd-msg__body">{fmt.server(message.body)}</p>
                   </>
                 )}
               </div>
             ) : note ? (
               <div key={note.id} className="cd-msg is-note">
                 <p className="cd-msg__meta"><Icon name="lock" size={12} /> {ch.note} · {fmt.staffName(state, note.actor)} · <span className="cd-mono">{fmt.clock(state, note.at, today)}</span> <span className="cd-internal">{t.common.internal}</span></p>
-                <p className="cd-msg__body">{note.text}</p>
+                <p className="cd-msg__body">{fmt.server(note.text)}</p>
               </div>
             ) : null;
             return separator ? [separator, item] : item;

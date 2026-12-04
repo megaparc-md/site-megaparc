@@ -22,6 +22,8 @@ import { isProductionEdition, type SiteLocale } from "@/lib/site-data";
  */
 export function offerLink(locale: SiteLocale, fallbackHref: string): { href: string; pdf: boolean; draft: boolean } {
   const { offer } = m20Commercial;
+  // OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): no document with the former rates is offered — the individual-offer e-mail instead
+  if (!offer.current) return { href: individualOfferHref(locale), pdf: false, draft: false };
   if (offer.published) return { href: offer.file[locale], pdf: true, draft: false };
   if (!isProductionEdition) return { href: offer.file[locale], pdf: true, draft: true };
   return { href: fallbackHref, pdf: false, draft: false };
@@ -156,7 +158,7 @@ export function CommercialTerms({ breakdown, locale, fallbackHref, id = "commerc
         {action ? (
           <p className="ct__action">
             <a className="btn" href={link.href} {...(link.pdf ? { download: "" } : { "data-intent": "offer" })}>
-              <span>{c.offerCta[locale]}</span>
+              <span>{m20Commercial.offer.current ? c.offerCta[locale] : c.individualCta[locale]}</span>
               {link.pdf ? <UtilityIcon name="download" size={16} /> : <Icon size={16} />}
             </a>
             <span className="ct__action-meta">{link.pdf ? c.offerMeta[locale].replace("{pages}", String(m20Commercial.offer.pages)) : c.offerContactMeta[locale]}{link.draft ? ` · ${c.candidate[locale]}` : ""}</span>

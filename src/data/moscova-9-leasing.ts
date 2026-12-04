@@ -273,11 +273,11 @@ export const m9Segments: Segment[] = [
     key: "pharmacy", name: T("Farmacie", "Аптека", "Pharmacy"), line: T("Farmacie cu produse pentru sănătate și optică", "Аптека с товарами для здоровья и оптикой", "Pharmacy with health goods and optics"),
     fit: { a: "possible", b: "possible", floor: "limited" }, hall: { revenue: 0.75, client: 0.15 }, roles: RETAIL_ROLES, backNorm: 0.12, testFit: "health",
     argue: [
-      T("O farmacie obișnuită ocupă mai puțin decât Blocul B — aici are sens ca hub de sănătate: farmacie, optică, ortopedie.", "Обычная аптека занимает меньше блока B — здесь она имеет смысл как центр здоровья: аптека, оптика, ортопедия.", "A typical pharmacy needs less than Block B — here it makes sense as a health hub: pharmacy, optics, orthopaedics."),
+      T("Blocul B se potrivește unui centru de sănătate: farmacie, optică și ortopedie sub o singură firmă.", "Блок B раскрывается как центр здоровья: аптека, оптика и ортопедия под одной вывеской.", "Block B works as a health centre: pharmacy, optics and orthopaedics under one sign."),
       T("Lângă un centru medical din Blocul A, cele două formate își trimit clienți unul altuia.", "Рядом с медицинским центром в блоке A два формата передают друг другу клиентов.", "Next to a medical centre in Block A the two formats send customers to each other."),
     ],
     objections: [
-      { q: T("Spațiul e prea mare pentru o farmacie?", "Помещение слишком большое для аптеки?", "Is the space too big for a pharmacy?"), a: T("Da, pentru farmacie singură — iar în apropiere farmaciile există deja. Recomandăm Blocul B ca hub de sănătate (farmacie, optică, ortopedie) sau farmacia în cadrul centrului medical din Blocul A.", "Да, для одной аптеки — и аптеки рядом уже работают. Рекомендуем блок B как центр здоровья (аптека, оптика, ортопедия) или аптеку в составе медицинского центра в блоке A.", "Yes, for a pharmacy alone — and pharmacies already operate nearby. We recommend Block B as a health hub (pharmacy, optics, orthopaedics) or the pharmacy within a medical centre in Block A.") },
+      { q: T("Spațiul este gândit pentru o singură farmacie?", "Пространство рассчитано на одну аптеку?", "Is the space sized for a single pharmacy?"), a: T("Pentru o farmacie separată este mare — valoarea lui o pune în valoare un centru de sănătate: farmacie, optică și ortopedie în Blocul B sau farmacia în cadrul unui centru medical în Blocul A.", "Для отдельной аптеки оно велико — его ценность раскрывает центр здоровья: аптека, оптика и ортопедия в блоке B или аптека в составе медицинского центра в блоке A.", "For a stand-alone pharmacy it is large — its value comes out as a health centre: pharmacy, optics and orthopaedics in Block B, or a pharmacy within a medical centre in Block A.") },
       { q: T("Licențierea farmaceutică?", "Фармацевтическая лицензия?", "Pharmacy licensing?"), a: T("Cerințele spațiului se verifică pentru concept înainte de condițiile comerciale.", "Требования к помещению проверяем под концепцию до коммерческих условий.", "The premises requirements are checked for the concept before the commercial terms.") },
     ],
     needs: [T("Depozitare cu temperatură controlată", "Хранение с контролем температуры", "Temperature-controlled storage"), T("Acces fără bariere — se verifică", "Безбарьерный доступ — проверяется", "Step-free access — to be verified"), T("Firmă luminoasă", "Световая вывеска", "Illuminated sign")],
@@ -300,7 +300,7 @@ export const m9Segments: Segment[] = [
     fit: { a: "good", b: "good", floor: "possible" }, hall: { revenue: 0.85, client: 0.08 }, roles: RETAIL_ROLES, backNorm: 0.18, testFit: "retail",
     argue: [
       T("Blocul B are dimensiunea unui magazin de cartier al unei rețele de electronice.", "Блок B — размер районного магазина сети электроники.", "Block B is the size of a chain's neighbourhood electronics store."),
-      T("Blocul A adaugă spații de depozitare și rampă pentru electrocasnice mari.", "Блок A добавляет склад и рампу для крупной техники.", "Block A adds storage and a ramp for large appliances."),
+      T("Blocul A are depozite și rampă pentru electrocasnicele mari.", "В блоке A есть кладовые и рампа для крупной техники.", "Block A has storerooms and a ramp for large appliances."),
     ],
     objections: [
       { q: T("Unde țin stocul de electrocasnice mari?", "Где хранить крупную технику?", "Where do I keep large appliances?"), a: T("În Blocul A — depozite și descărcare; în Blocul B — doar stoc de sală și livrare de la depozitul central.", "В блоке A — кладовые и разгрузка; в блоке B — только торговый запас и доставка с центрального склада.", "In Block A — storerooms and unloading; in Block B — floor stock only with delivery from a central warehouse.") },
@@ -330,7 +330,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Ventilația secției e funcțională?", "Вытяжка цеха рабочая?", "Is the bakery extraction working?"), a: T("Parametrii se verifică la inspecția tehnică — nu promitem nimic înainte de verificare.", "Параметры проверяем при технической инспекции — до проверки ничего не обещаем.", "The parameters are checked at the technical inspection — nothing is promised before it.") },
-      { q: T("Pot vedea secția înainte de eliberare?", "Можно увидеть цех до освобождения?", "Can I see the room before it is vacated?"), a: T("Vizionarea interioară se coordonează cu chiriașul actual; planul și verificarea tehnică — acum.", "Внутренний осмотр согласуем с текущим арендатором; план и техническую проверку — уже сейчас.", "An interior viewing is coordinated with the current tenant; the plan and the technical check are available now.") },
+      { q: T("Pot vedea secția?", "Можно увидеть цех?", "Can I see the production room?"), a: T("Da — la o vizionare convenită din timp; planul și verificarea tehnică le pregătim înainte.", "Да — на показе, который согласуем заранее; план и техническую проверку подготовим до показа.", "Yes — at a viewing arranged in advance; the plan and the technical check are ready before it.") },
     ],
     needs: [T("Ventilație și hotă", "Вытяжка и вентиляция", "Extraction and ventilation"), T("Putere pentru cuptoare", "Мощность под печи", "Power for ovens"), T("Avize sanitare", "Санитарные согласования", "Sanitary approvals")],
   },
@@ -355,7 +355,7 @@ export const m9Segments: Segment[] = [
       T("Parcare de-a lungul bulevardului pentru o oprire scurtă.", "Парковка вдоль бульвара для короткой остановки.", "Parking along the boulevard for a short stop."),
     ],
     objections: [
-      { q: T("Sala de 433 m² nu e prea mare?", "Зал 433 м² не слишком большой?", "Isn't the 433 m² hall too big?"), a: T("Pentru un punct de ridicare — da; în combinație cu un showroom sau service — devine utilă.", "Для пункта выдачи — да; в сочетании с шоурумом или сервисом становится полезным.", "For a pickup point — yes; combined with a showroom or service it becomes useful.") },
+      { q: T("Cum se folosește sala de 433 m²?", "Как использовать зал 433 м²?", "How is the 433 m² hall used?"), a: T("Punctul de ridicare pune sala în valoare împreună cu un showroom sau o zonă de service, iar depozitele și rampa lucrează pentru logistică.", "Пункт выдачи раскрывает зал в сочетании с шоурумом или сервисной зоной, а кладовые и рампа работают на логистику.", "A pickup point uses the hall together with a showroom or a service zone, while the storerooms and the ramp work for logistics.") },
       { q: T("Accesul curierilor?", "Доступ курьеров?", "Courier access?"), a: T("Prin curte și rampă, conform programului convenit.", "Через двор и рампу по согласованному графику.", "Through the yard and ramp to an agreed schedule.") },
     ],
     needs: [T("Program de acces în curte", "График доступа во двор", "Yard access schedule"), T("Rafturi de stocare", "Стеллажи хранения", "Storage racking"), T("Securitate", "Охрана", "Security")],
@@ -425,6 +425,167 @@ export function fitTotals(segment: Segment, space: SpaceKey) {
 }
 
 export const segmentByKey = (key: string | null | undefined) => m9Segments.find((s) => s.key === key) ?? null;
+
+/* ------------------------------------------------------------------ */
+/* Business Fit per configuration (OWNER «MOSCOVA 9 · EVERGREEN» §4–§5) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * BUSINESS FORMAT × LEASING CONFIGURATION — each combination shows only its own rooms, advantages, limits and requirements: an item
+ * that names Block A's rooms (the ramp, the bakery room no. 33, the storerooms) is never shown for Block B, and the reverse. The scope
+ * lists, per segment and in the order of its arrays, the configurations an item belongs to (null = all three); `add` holds the items
+ * written for one configuration only; `limit` is the honest limit of a configuration that suits the format less, always with the
+ * configuration that suits it. Checked at load: a scope that no longer matches its segment's arrays stops the build.
+ * The planning estimates of fitTotals (customer area, efficiency, back-of-house beyond the need) stay in the data for the internal
+ * commercial analysis and the Commercial Desk — the public page never shows them.
+ */
+type Scope = SpaceKey[] | null;
+type Pair = { q: Localized; a: Localized };
+const A_F: SpaceKey[] = ["a", "floor"];
+const m9FitScope: Record<SegmentKey, {
+  argue: Scope[];
+  objections: Scope[];
+  needs: Scope[];
+  add?: Partial<Record<SpaceKey, { argue?: Localized[]; objections?: Pair[] }>>;
+  limit?: Partial<Record<SpaceKey, Localized>>;
+}> = {
+  supermarket: {
+    argue: [A_F, A_F], objections: [null, A_F], needs: [null, A_F, A_F],
+    add: { floor: { argue: [T("Tot etajul: cca 855 m² de săli comerciale de-a lungul unei fațade de cca 50 m și toată logistica Blocului A — formatul unui supermarket mare.", "Весь этаж: около 855 м² торговых залов вдоль фасада около 50 м и вся логистика блока A — формат большого супермаркета.", "The whole floor: about 855 m² of sales halls along some 50 m of frontage and all of Block A's logistics — the format of a large supermarket.")] } },
+    limit: { b: T("Unui supermarket în Blocul B îi lipsește logistica: nu are rampă, iar depozitul are 16 m². Pentru supermarket se potrivesc Blocul A sau tot etajul.", "Супермаркету в блоке B не хватит логистики: нет рампы, а кладовая — 16 м². Для супермаркета подходят блок A или весь этаж.", "In Block B a supermarket lacks logistics: there is no ramp and the storeroom is 16 m². Block A or the whole floor suits a supermarket.") },
+  },
+  nonfood: {
+    argue: [["b"], ["b"]], objections: [["b"], null], needs: [["a", "b"], null, null],
+    add: {
+      a: { argue: [T("Blocul A: o sală de 433 m² cu o fațadă de cca 31 m, iar descărcarea cu rampă și depozitele primesc marfa în loturi mari.", "Блок A: зал 433 м² с фасадом около 31 м, а разгрузка с рампой и кладовые принимают товар крупными партиями.", "Block A: a 433 m² hall with about 31 m of frontage, while the unloading ramp and the storerooms take goods in large consignments.")] },
+      floor: { argue: [T("Tot etajul: o sală continuă de cca 855 m² de-a lungul bulevardului și rampă pentru livrări — pentru un format non-food mare.", "Весь этаж: непрерывный зал около 855 м² вдоль бульвара и рампа для поставок — для крупного non-food формата.", "The whole floor: a continuous hall of about 855 m² along the boulevard and a ramp for deliveries — for a large non-food format.")] },
+    },
+    limit: { floor: T("Tot etajul este pentru un format mare; unui magazin de mărime medie i se potrivește mai bine Blocul B.", "Весь этаж рассчитан на крупный формат; магазину среднего размера лучше подходит блок B.", "The whole floor is for a large format; a mid-size store is better served by Block B.") },
+  },
+  medical: {
+    argue: [A_F, ["a"]], objections: [["a"], null], needs: [null, null, null],
+    add: {
+      b: { argue: [T("Sălile nr. 23, 27 și 4 din Blocul B sunt deja separate prin pereți — potrivite pentru cabinete; sala deschisă de lângă vitrină — pentru recepție și așteptare.", "Залы № 23, 27 и 4 в блоке B уже отделены стенами — подходят под кабинеты; открытый зал у витрины — под ресепшен и ожидание.", "Halls no. 23, 27 and 4 in Block B are already walled — suitable as consulting rooms; the open hall by the window takes reception and waiting.")] },
+      floor: { argue: [T("Pe tot etajul cabinetele ocupă încăperile separate ale Blocului A, iar sala de-a lungul bulevardului — recepția, așteptarea și zonele de diagnostic.", "На всём этаже кабинеты занимают изолированные помещения блока A, а зал вдоль бульвара — ресепшен, ожидание и диагностические зоны.", "On the whole floor the consulting rooms take Block A's separate rooms, while the hall along the boulevard takes reception, waiting and diagnostic zones.")] },
+    },
+    limit: { b: T("Blocul B aproape nu are încăperi separate — majoritatea cabinetelor ar trebui construite în sală. Pentru o clinică se potrivește mai bine Blocul A.", "В блоке B почти нет изолированных помещений — большую часть кабинетов придётся строить в зале. Для клиники лучше подходит блок A.", "Block B has almost no separate rooms — most consulting rooms would have to be built in the hall. Block A suits a clinic better.") },
+  },
+  beauty: {
+    argue: [["b"], ["b"]], objections: [["b"], null], needs: [null, null, null],
+    add: { a: { argue: [T("Încăperile separate ale Blocului A se potrivesc pentru cabinete de proceduri, iar sala — pentru zona deschisă de servicii a unui centru de frumusețe și sănătate.", "Изолированные помещения блока A подходят под кабинеты процедур, а зал — под открытую сервисную зону центра красоты и здоровья.", "Block A's separate rooms suit treatment rooms, and the hall an open service zone of a beauty and health centre.")] } },
+    limit: {
+      a: T("Blocul A este gândit pentru un format cu logistică; pentru Health & Beauty el se potrivește unui centru cu mai multe servicii. Pentru un salon se potrivește mai bine Blocul B.", "Блок A рассчитан на формат с логистикой; для Health & Beauty он раскрывается как центр с несколькими услугами. Для салона лучше подходит блок B.", "Block A is built for a format with logistics; for Health & Beauty it works as a centre with several services. Block B suits a salon better."),
+      floor: T("Tot etajul nu este un format Health & Beauty; vedeți Blocul B.", "Весь этаж — не формат Health & Beauty; смотрите блок B.", "The whole floor is not a Health & Beauty format; see Block B."),
+    },
+  },
+  pharmacy: {
+    argue: [["b"], ["b"]], objections: [["a", "b"], null], needs: [null, null, null],
+    add: { a: { argue: [T("În Blocul A farmacia funcționează în cadrul unui centru medical: cabinetele în încăperile separate, farmacia — la intrarea dinspre bulevard.", "В блоке A аптека работает в составе медицинского центра: кабинеты — в изолированных помещениях, аптека — у входа с бульвара.", "In Block A the pharmacy works within a medical centre: consulting rooms in the separate rooms, the pharmacy by the boulevard entrance.")] } },
+    limit: { floor: T("Tot etajul nu este un format de farmacie; vedeți Blocul B ca centru de sănătate.", "Весь этаж — не формат аптеки; смотрите блок B как центр здоровья.", "The whole floor is not a pharmacy format; see Block B as a health centre.") },
+  },
+  showroom: {
+    argue: [["b"], null], objections: [["b"], null], needs: [null, null, null],
+    add: {
+      a: {
+        argue: [T("Blocul A: o sală de 433 m² pentru expoziție și depozit cu rampă pentru mobila voluminoasă — fără a trece prin sală.", "Блок A: зал 433 м² под экспозицию и склад с рампой для габаритной мебели — без прохода через зал.", "Block A: a 433 m² hall for the display and a stock room with a ramp for bulky furniture — without crossing the floor.")],
+        objections: [{ q: T("Cum se aduce mobila voluminoasă?", "Как завозить габаритную мебель?", "How is bulky furniture brought in?"), a: T("Prin descărcarea cu rampa nr. 5 din curte — marfa nu trece prin sală.", "Через разгрузку с рампой № 5 со двора — товар не идёт через зал.", "Through the unloading room with ramp no. 5 from the yard — goods never cross the floor.") }],
+      },
+      floor: {
+        argue: [T("Tot etajul: o expoziție de cca 855 m² de-a lungul fațadei și depozit cu rampă în același spațiu.", "Весь этаж: экспозиция около 855 м² вдоль фасада и склад с рампой в одном пространстве.", "The whole floor: a display of about 855 m² along the frontage and a stock room with a ramp in one space.")],
+        objections: [{ q: T("Cum se aduce mobila voluminoasă?", "Как завозить габаритную мебель?", "How is bulky furniture brought in?"), a: T("Prin descărcarea cu rampa nr. 5 din curte — marfa nu trece prin sală.", "Через разгрузку с рампой № 5 со двора — товар не идёт через зал.", "Through the unloading room with ramp no. 5 from the yard — goods never cross the floor.") }],
+      },
+    },
+  },
+  electronics: {
+    argue: [["b"], A_F], objections: [null, null], needs: [null, null, null],
+    limit: { floor: T("Tot etajul este pentru un format mare de electronice; unui magazin de cartier i se potrivește Blocul B, iar unui magazin cu depozit — Blocul A.", "Весь этаж — для большого формата электроники; районному магазину подходит блок B, а магазину со складом — блок A.", "The whole floor is for a large electronics format; a neighbourhood store suits Block B, a store with its own stock suits Block A.") },
+  },
+  brand: {
+    argue: [null, A_F], objections: [null, null], needs: [null, null, ["a", "b"]],
+    add: { b: { argue: [T("Blocul B: cca 95 % din suprafață este sală, cu fațadă proprie de cca 19 m pentru un magazin de brand.", "Блок B: около 95 % площади — зал с собственным фасадом около 19 м для фирменного магазина.", "Block B: about 95 % of the area is sales floor, with its own frontage of about 19 m for a brand store.")] } },
+    limit: { floor: T("Tot etajul este pentru un producător cu producție, depozit și o sală mare; unui magazin de brand i se potrivește Blocul B.", "Весь этаж — для производителя с производством, складом и большим залом; фирменному магазину подходит блок B.", "The whole floor is for a manufacturer with production, stock and a large hall; a brand store suits Block B.") },
+  },
+  food: {
+    argue: [A_F, A_F], objections: [A_F, A_F], needs: [null, null, null],
+    add: {
+      b: {
+        argue: [T("Fațadă proprie de cca 19 m și aproape tot blocul — sală: pentru vânzarea produselor gata.", "Собственный фасад около 19 м и почти весь блок — зал: для продажи готовой продукции.", "Its own frontage of about 19 m and almost the whole block as a hall: for selling finished products.")],
+        objections: [{ q: T("Se poate coace pe loc?", "Можно ли печь на месте?", "Can we bake on site?"), a: T("Doar după verificarea tehnică a traseului de ventilație — până atunci nu promitem nimic. Pentru producție pe loc se potrivește Blocul A cu secția nr. 33.", "Только после технической проверки трассы вытяжки — до проверки ничего не обещаем. Для производства на месте подходит блок A с цехом № 33.", "Only after a technical check of the extraction route — we promise nothing before it. Block A with production room no. 33 suits on-site production.") }],
+      },
+    },
+    limit: { b: T("Blocul B nu are secție, rampă și depozite pentru materii prime: se potrivește vânzarea produselor gata. Pentru o brutărie cu producție — Blocul A.", "В блоке B нет цеха, рампы и кладовых для сырья: подходит продажа готовой продукции. Для пекарни с производством — блок A.", "Block B has no production room, ramp or storerooms for raw materials: it suits selling finished products. For a bakery with production — Block A.") },
+  },
+  horeca: {
+    argue: [null, A_F], objections: [null, null], needs: [null, null, null],
+    limit: {
+      a: T("Bucătăria pe baza secției nr. 33 o analizăm doar după verificarea tehnică a ventilației.", "Кухню на базе цеха № 33 рассматриваем только после технической проверки вытяжки.", "A kitchen based on room no. 33 is considered only after a technical check of the extraction."),
+      b: T("Blocul B nu are secție de producție: bucătăria o analizăm doar după verificarea traseului de ventilație.", "В блоке B нет производственного цеха: кухню рассматриваем только после проверки трассы вытяжки.", "Block B has no production room: a kitchen is considered only after the extraction route is checked."),
+      floor: T("Tot etajul nu este formatul unui singur local de alimentație; vedeți Blocul A sau Blocul B.", "Весь этаж — не формат одного заведения общепита; смотрите блок A или блок B.", "The whole floor is not a single food-service outlet; see Block A or Block B."),
+    },
+  },
+  service: {
+    argue: [A_F, null], objections: [["a"], A_F], needs: [A_F, null, null],
+    limit: {
+      b: T("Blocul B nu are rampă și depozite: se potrivește un punct de ridicare compact cu livrări în loturi mici. Pentru logistica comenzilor — Blocul A.", "В блоке B нет рампы и кладовых: подходит компактный пункт выдачи с поставками небольшими партиями. Для логистики заказов — блок A.", "Block B has no ramp or storerooms: it suits a compact pickup point with small consignments. For order logistics — Block A."),
+      floor: T("Tot etajul nu este un format de service și punct de ridicare; vedeți Blocul A.", "Весь этаж — не формат сервиса и пункта выдачи; смотрите блок A.", "The whole floor is not a service and pickup format; see Block A."),
+    },
+  },
+  mixed: {
+    argue: [["floor"], ["floor"]], objections: [["floor"], ["floor"]], needs: [null, null, null],
+    limit: {
+      a: T("Formatul mixt se pune în valoare pe tot etajul: ancora în Blocul A și operatori complementari în Blocul B, cu un singur contract.", "Смешанный формат раскрывается на всём этаже: якорь в блоке A и дополняющие операторы в блоке B по одному договору.", "The mixed format works on the whole floor: an anchor in Block A and complementary operators in Block B under one lease."),
+      b: T("Formatul mixt se pune în valoare pe tot etajul: ancora în Blocul A și operatori complementari în Blocul B, cu un singur contract.", "Смешанный формат раскрывается на всём этаже: якорь в блоке A и дополняющие операторы в блоке B по одному договору.", "The mixed format works on the whole floor: an anchor in Block A and complementary operators in Block B under one lease."),
+    },
+  },
+};
+for (const seg of m9Segments) {
+  const sc = m9FitScope[seg.key];
+  if (sc.argue.length !== seg.argue.length || sc.objections.length !== seg.objections.length || sc.needs.length !== seg.needs.length) {
+    throw new Error(`Moscova 9 · m9FitScope «${seg.key}» no longer matches the segment's arguments, questions or requirements`);
+  }
+}
+
+export const fitRank = (f: Fit) => ({ best: 3, good: 2, possible: 1, limited: 0 })[f];
+/** the configuration that suits the format best (the first of A · B · floor on a tie) */
+export const bestSpace = (seg: Segment): SpaceKey => (["a", "b", "floor"] as const).reduce((best, k) => (fitRank(seg.fit[k]) > fitRank(seg.fit[best]) ? k : best), "a" as SpaceKey);
+/** true when the configuration suits the format less than its best one — the page then shows the limit and the better configuration */
+export const fitLimited = (seg: Segment, space: SpaceKey) => fitRank(seg.fit[space]) < 2;
+
+/** what the page shows for one format in one configuration — only that configuration's own items */
+export function fitView(seg: Segment, space: SpaceKey) {
+  const sc = m9FitScope[seg.key];
+  const mine = (scope: Scope) => scope === null || scope.includes(space);
+  return {
+    argue: [...seg.argue.filter((_, i) => mine(sc.argue[i])), ...(sc.add?.[space]?.argue ?? [])],
+    objections: [...seg.objections.filter((_, i) => mine(sc.objections[i])), ...(sc.add?.[space]?.objections ?? [])],
+    needs: seg.needs.filter((_, i) => mine(sc.needs[i])),
+    limit: fitLimited(seg, space) ? sc.limit?.[space] ?? null : null,
+    /** every configuration with the format's best fit (A and B both, when they suit it equally) */
+    recommended: ((["a", "b", "floor"] as const).filter((k) => fitRank(seg.fit[k]) === Math.max(fitRank(seg.fit.a), fitRank(seg.fit.b), fitRank(seg.fit.floor))) as SpaceKey[]),
+  };
+}
+
+/** Functional zoning: the configuration's rooms grouped by the use the format gives them, with the explication areas. */
+export type ZoneKey = "hall" | "revenue" | "client" | "operational" | "storage" | "office" | "auxiliary";
+const zoneOrder: ZoneKey[] = ["hall", "revenue", "client", "operational", "storage", "office", "auxiliary"];
+export function fitZones(seg: Segment, space: SpaceKey): { zone: ZoneKey; rooms: string[]; area: number }[] {
+  const { rooms, hall1 } = spaceRooms(space);
+  const acc = new Map<ZoneKey, { rooms: string[]; area: number }>();
+  const add = (zone: ZoneKey, no: string, area: number) => {
+    const v = acc.get(zone) ?? { rooms: [], area: 0 };
+    v.rooms.push(no);
+    v.area += area;
+    acc.set(zone, v);
+  };
+  if (hall1 > 0) add("hall", "1", hall1);
+  for (const room of rooms) {
+    if (room.area == null) continue;
+    const role = roleOf(seg, room);
+    add(role === "hall" ? "hall" : role === "circulation" || role === "technical" ? "auxiliary" : role, room.no, room.area);
+  }
+  return zoneOrder.filter((z) => acc.has(z)).map((z) => ({ zone: z, rooms: acc.get(z)!.rooms, area: round2(acc.get(z)!.area) }));
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Commercial terms (OWNER correction R1.3) — rates are NOT approved     */

@@ -52,8 +52,10 @@
 .ck-open { padding: 0; cursor: pointer; font: inherit; color: inherit; background: none; border: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .ck-open:hover { color: #ffffff; }
 
-/* the language entrance owns the first screen: the card waits behind it */
-html[data-entry="overlay"] .ck { display: none; }
+/* the language entrance owns the first screen: the card waits behind it — out of the page and the accessibility tree while the
+   entrance dialog is open (or the remembered-language redirect runs), shown when the entrance closes (Codex R1-RELEASE-01) */
+html[data-entry="entrance"] .ck,
+html[data-entry="redirect"] .ck { display: none; }
 
 @media (max-width: 719px) {
   .ck { left: 0; right: 0; bottom: 0; width: 100%; padding: 1.15rem 1.15rem calc(1rem + env(safe-area-inset-bottom, 0px)); border-left: 0; border-right: 0; border-bottom: 0; box-shadow: 0 -12px 36px rgba(18, 18, 18, .16); }

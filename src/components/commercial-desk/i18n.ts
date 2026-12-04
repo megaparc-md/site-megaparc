@@ -53,6 +53,16 @@ const ru = {
     yes: "да", no: "нет",
   },
   brand: { product: "Commercial Desk", tagline: "Коммерческий отдел MEGAPARC" },
+  /** Stage A — the employee's sessions and the step-up of a critical action (session-controls.tsx) */
+  session: {
+    devices: "Мои устройства", devicesKicker: "Сеансы Commercial Desk", unavailable: "Список устройств сейчас недоступен.", thisDevice: "это устройство", signOutDevice: "Выйти",
+    line: (signedIn: string, seen: string) => `Вход ${signedIn} · активность ${seen}`, trusted: (until: string) => `доверенное устройство до ${until}`, tab: (until: string) => `до ${until} (вкладка)`,
+    everywhere: "Выйти на всех устройствах", everywhereNote: "Завершает каждый сеанс, включая этот. Если вход выполнен с доверенного устройства, понадобится подтверждение кодом из Telegram.",
+    endAll: "Завершить все сеансы",
+    stepUpTitle: "Подтверждение действия", stepUpKicker: "Безопасность",
+    stepUpLead: (label: string) => `Действие «${label}» требует подтверждения. Бот MEGAPARC пришлёт шестизначный код в ваш личный чат в Telegram: код действует 5 минут, подтверждение — 10 минут.`,
+    getCode: "Получить код в Telegram", code: "Код из Telegram", confirm: "Подтвердить", resend: "Отправить код ещё раз",
+  },
   groups: { workspace: "Рабочее пространство", commercial: "Коммерция", management: "Управление" },
   nav: {
     today: "Главная", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь показов", visits: "Визиты", properties: "Объекты",
@@ -331,6 +341,15 @@ const ro: DeskText = {
     yes: "da", no: "nu",
   },
   brand: { product: "Commercial Desk", tagline: "Departamentul comercial MEGAPARC" },
+  session: {
+    devices: "Dispozitivele mele", devicesKicker: "Sesiuni Commercial Desk", unavailable: "Lista dispozitivelor nu este disponibilă acum.", thisDevice: "acest dispozitiv", signOutDevice: "Ieșire",
+    line: (signedIn, seen) => `Autentificare ${signedIn} · activitate ${seen}`, trusted: (until) => `dispozitiv de încredere până la ${until}`, tab: (until) => `până la ${until} (filă)`,
+    everywhere: "Ieșire de pe toate dispozitivele", everywhereNote: "Încheie fiecare sesiune, inclusiv aceasta. Dacă v-ați autentificat de pe un dispozitiv de încredere, va fi nevoie de confirmarea cu un cod din Telegram.",
+    endAll: "Încheie toate sesiunile",
+    stepUpTitle: "Confirmarea acțiunii", stepUpKicker: "Securitate",
+    stepUpLead: (label) => `Acțiunea „${label}” necesită confirmare. Botul MEGAPARC vă trimite un cod din șase cifre în chatul privat din Telegram: codul este valabil 5 minute, confirmarea — 10 minute.`,
+    getCode: "Primiți codul în Telegram", code: "Codul din Telegram", confirm: "Confirmă", resend: "Trimite codul din nou",
+  },
   groups: { workspace: "Spațiu de lucru", commercial: "Comercial", management: "Administrare" },
   nav: {
     today: "Acasă", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendarul vizionărilor", visits: "Vizite", properties: "Obiecte",
@@ -607,6 +626,15 @@ const en: DeskText = {
     yes: "yes", no: "no",
   },
   brand: { product: "Commercial Desk", tagline: "MEGAPARC commercial team" },
+  session: {
+    devices: "My devices", devicesKicker: "Commercial Desk sessions", unavailable: "The list of devices is not available right now.", thisDevice: "this device", signOutDevice: "Sign out",
+    line: (signedIn, seen) => `Signed in ${signedIn} · active ${seen}`, trusted: (until) => `trusted device until ${until}`, tab: (until) => `until ${until} (tab)`,
+    everywhere: "Sign out on every device", everywhereNote: "Ends every session, this one included. On a trusted device a confirmation with a code from Telegram is needed.",
+    endAll: "End all sessions",
+    stepUpTitle: "Confirm the action", stepUpKicker: "Security",
+    stepUpLead: (label) => `The action “${label}” needs a confirmation. The MEGAPARC bot sends a six-digit code to your private Telegram chat: the code is valid for 5 minutes, the confirmation for 10 minutes.`,
+    getCode: "Get the code in Telegram", code: "Code from Telegram", confirm: "Confirm", resend: "Send the code again",
+  },
   groups: { workspace: "Workspace", commercial: "Commercial", management: "Management" },
   nav: {
     today: "Home", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Viewing calendar", visits: "Visits", properties: "Properties",

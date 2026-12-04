@@ -2,6 +2,12 @@
 
 Public review source only. Private governance/source documents, briefs, QA reports and internal scripts are not mirrored here.
 
+## Today's full preview (04.12.2026, Release Manager — OWNER «show every result of today»)
+
+Source repository: megaparc-md/megaparc-web
+Source: `release/site-r5-2026-12-04` @ 1e96fc19 = the live production source `release/site-r4-2026-12-04` @ dc78dc25 (megaparc-site 922ead84: Moscova 20 rates 16,67 / 12,50 + documents B5, Desk premium + localisation, Entrance A + Arcs A, Land calculator 3.0.1) + Stage A site (persistent sign-in, devices, sign out everywhere, step-up) + Lost Deals site (structured close, reasons, opportunities per property, reactivation, analytics) + Moscova 9 R5 (eight architectural 3D renders, evergreen availability without the vacancy date, Business Fit rework, reprinted Leasing Pack and Corporate Profile). The Commercial Desk demo cabinet runs on the browser's demonstration record (test data only) at /owner-demo/commercial-desk/ — the preview Worker is disconnected, so NEXT_PUBLIC_VISITS_ENDPOINT stays out of pages.yml. Backup: backup/pre-today-preview-2026-12-04 = 877a75a1.
+
+
 ## Commercial Desk · Premium Real Estate Workspace (04.12.2026, OWNER «MEGAPARC COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE», P0)
 
 Source repository: megaparc-md/megaparc-web

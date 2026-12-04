@@ -59,9 +59,9 @@ export function Avatar({ name, size = "md", tone }: { name: string; size?: "sm" 
   return <span className={`cd-avatar is-${size}${tone ? ` is-${tone}` : ""}`} aria-hidden="true">{initialsOf(name)}</span>;
 }
 
-type Tone = "attention" | "success" | "info" | "pending" | "neutral" | "done";
+export type Tone = "attention" | "success" | "info" | "pending" | "neutral" | "done";
 
-function Chip({ tone, icon, label }: { tone: Tone; icon: IconName; label: string }) {
+export function Chip({ tone, icon, label }: { tone: Tone; icon: IconName; label: string }) {
   return <span className={`cd-chip is-${tone}`}><Icon name={icon} size={14} /><span>{label}</span></span>;
 }
 

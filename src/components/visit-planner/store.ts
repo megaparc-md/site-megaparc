@@ -3,6 +3,8 @@ import {
   addDays, book, canDo, matchClient, slotsForDate, toZoned,
   type Block, type DealStage, type LocalDate, type ScheduleConfig, type ScheduleSnapshot, type Staff, type StaffRole, type VisitSource, type VisitStatus,
 } from "@/lib/visits/engine";
+import { LOST_OUTCOMES, OPEN_STAGES, closeProblem, cleanFinance, derivedOpportunities, type CloseInput, type Finance, type Opportunity } from "@/components/commercial-desk/lost-deals";
+import { serverMode } from "@/components/visit-planner/remote";
 
 /**
  * VISIT PLANNER — THE DEMONSTRATION STORE (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1, 2026-11-27).
@@ -114,6 +116,8 @@ export type DemoEvent = {
 
 /** an offer the employee handed to the client OUTSIDE the cabinet (P1-BIZ-001): the channel and when — the cabinet never sends it */
 export type DemoOffer = { id: string; clientId: string; at: number; by: string; title: string; note: string; channel?: string; sentAt?: number | null };
+/** a commercial opportunity: a client's interest in ONE property (and block) and the outcome of those negotiations (OWNER «LOST DEALS …», 04.12.2026) */
+export type DemoOpportunity = Opportunity;
 
 /**
  * THE COMMERCIAL CHAT (OWNER «VISIT PLANNER & COMMERCIAL DESK V2» §3) — the shapes of the server's own tables `conversations` and
@@ -162,6 +166,9 @@ export type DeskState = {
   conversations: DemoConversation[];
   messages: DemoMessage[];
   seq: number;
+  /** the commercial opportunities (the working mode: in the scope of the negotiating roles and management; absent from an older server —
+   *  then, and in an older demonstration record, every card stands for one opportunity: opportunitiesOf) */
+  opportunities?: DemoOpportunity[];
   /** the server's external channels that are on (the working mode; absent in the demonstration = off) — the 999.md sources need «999» */
   channels?: { "999"?: boolean };
 };
@@ -402,8 +409,138 @@ export const setStage = (current: DeskState, clientId: string, stage: DealStage,
     client.stage = stage;
     client.lostReason = stage === "lost" ? reason : "";
     if (stage === "won" || stage === "lost") client.nextAction = null;
+    const primary = (state.opportunities ?? []).find((item) => item.clientId === clientId && item.propertyId === client.propertyId && (item.outcome === null || item.outcome === "postponed" || stage === "won" || stage === "lost"));
+    if (primary) {
+      if (stage === "won" || stage === "lost") {
+        if (primary.outcome === null || primary.outcome === "postponed") primary.lostStage = primary.stage;
+        primary.outcome = stage === "won" ? "won" : "client_declined";
+        primary.primaryReason = stage === "lost" ? "unknown" : null;
+        primary.reasonBasis = stage === "lost" ? "manager" : null;
+        if (stage === "lost") primary.note = reason;
+        primary.closedAt ??= nowMs;
+        primary.closedBy ??= by;
+      } else primary.stage = stage;
+      primary.updatedAt = nowMs;
+    }
     push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "stage", text: stage === "won" ? "Переговоры завершены: договор аренды." : stage === "lost" ? `Переговоры завершены без договора${reason ? `: ${reason}` : "."}` : `Этап: ${stage}.`, internal: true });
   });
+
+/* ------------------------------------------------------------------ */
+/* Commercial opportunities (OWNER «LOST DEALS MANAGEMENT & COMMERCIAL INTELLIGENCE», 04.12.2026) — the same rules and journal lines as   */
+/* the server (server/assistant/src/visits/desk.ts, opportunities.ts); the server decides in the working mode                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * the opportunities of the record — an older record (or an older server) has none: every card then stands for one. In the demonstration
+ * a card registered later gets its opportunity the way the server's trigger gives it (migration 0011); in the working mode only the server
+ * says which opportunities exist — nothing is derived next to its answer.
+ */
+const withMissing = (state: DeskState, list: DemoOpportunity[]): DemoOpportunity[] => {
+  if (serverMode) return list;
+  const have = new Set(list.map((item) => item.clientId));
+  const missing = state.clients.filter((client) => !have.has(client.id));
+  return missing.length ? [...list, ...derivedOpportunities(missing)] : list;
+};
+export const opportunitiesOf = (state: DeskState): DemoOpportunity[] => (state.opportunities ? withMissing(state, state.opportunities) : derivedOpportunities(state.clients));
+const ensureOpportunities = (state: DeskState): DemoOpportunity[] => (state.opportunities = state.opportunities ? withMissing(state, state.opportunities) : derivedOpportunities(state.clients));
+const placeOf = (propertyId: string, unit: string | null | undefined) => `${propertyId}${unit ? ` · ${unit}` : ""}`;
+const withNote = (line: string, note: string | null | undefined) => (note?.trim() ? `${line} — ${note.trim()}` : line);
+/** the card's stage after its opportunities change (the server's syncCard): won while one is won; lost when none is open or postponed */
+function syncCardStage(state: DeskState, client: DemoClient) {
+  const mine = ensureOpportunities(state).filter((item) => item.clientId === client.id);
+  if (mine.some((item) => item.outcome === "won")) client.stage = "won";
+  else if (!mine.some((item) => item.outcome === null || item.outcome === "postponed")) client.stage = "lost";
+  else if (client.stage === "won" || client.stage === "lost") client.stage = (([...mine].filter((item) => item.outcome === null).sort((a, b) => b.updatedAt - a.updatedAt)[0]?.stage ?? "negotiation") as DealStage);
+}
+export type OpportunityResult = { state: DeskState; ok: boolean; error?: string; id?: string };
+/** another live opportunity of the same client, property and unit (the server's opportunities_live index, Codex LD-P1-002) */
+const liveTwin = (state: DeskState, item: DemoOpportunity) => ensureOpportunities(state).some((row) => row.id !== item.id && row.clientId === item.clientId && row.propertyId === item.propertyId && row.unit === item.unit && (row.outcome === null || row.outcome === "postponed"));
+const PROPERTY_ID = /^[a-z0-9-]{2,40}$/;
+
+/** a new opportunity of a card: another property or block the client is interested in — one open one per client, property and unit */
+export function addOpportunity(current: DeskState, clientId: string, input: { propertyId: string; unit: string; category: string; area: number | null }, by: string, nowMs: number): OpportunityResult {
+  if (!PROPERTY_ID.test(input.propertyId)) return { state: current, ok: false, error: "property" };
+  if (input.area !== null && (!Number.isFinite(input.area) || input.area <= 0 || input.area > 1e6)) return { state: current, ok: false, error: "area" };
+  const state = clone(current);
+  const client = state.clients.find((item) => item.id === clientId);
+  if (!client) return { state: current, ok: false, error: "client" };
+  const list = ensureOpportunities(state);
+  const unit = input.unit.trim().slice(0, 40);
+  if (list.some((item) => item.clientId === clientId && item.propertyId === input.propertyId && item.unit === unit && (item.outcome === null || item.outcome === "postponed"))) return { state: current, ok: false, error: "exists" };
+  const id = uid("op");
+  list.push({ id, clientId, propertyId: input.propertyId, unit, category: input.category, area: input.area, stage: "new", outcome: null, primaryReason: null, secondaryReasons: [], reasonBasis: null, note: "", finance: null, ownerId: client.ownerId, lostStage: null, closedAt: null, closedBy: null, reopenedAt: null, reopenCount: 0, nextContactAt: null, createdAt: nowMs, updatedAt: nowMs });
+  syncCardStage(state, client);
+  push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "stage", text: `Новая коммерческая возможность · ${placeOf(input.propertyId, unit)}.`, internal: true });
+  return { state, ok: true, id };
+}
+
+/** an open opportunity's own fields: the stage on the open path, the block, the category, the area, the figures */
+export function editOpportunity(current: DeskState, id: string, patch: { stage?: string; unit?: string; category?: string; area?: number | null; finance?: Finance | null }, by: string, nowMs: number): OpportunityResult {
+  const state = clone(current);
+  const item = ensureOpportunities(state).find((row) => row.id === id);
+  const client = item ? state.clients.find((row) => row.id === item.clientId) : undefined;
+  if (!item || !client) return { state: current, ok: false, error: "not_found" };
+  if (patch.stage !== undefined && !OPEN_STAGES.includes(patch.stage as (typeof OPEN_STAGES)[number])) return { state: current, ok: false, error: "stage" };
+  if (patch.stage !== undefined && item.outcome !== null && item.outcome !== "postponed") return { state: current, ok: false, error: "state" };
+  if (patch.area !== undefined && patch.area !== null && (!Number.isFinite(patch.area) || patch.area <= 0 || patch.area > 1e6)) return { state: current, ok: false, error: "area" };
+  if (patch.stage !== undefined) item.stage = patch.stage;
+  if (patch.unit !== undefined) item.unit = patch.unit.trim().slice(0, 40);
+  if (patch.category !== undefined) item.category = patch.category;
+  if (patch.area !== undefined) item.area = patch.area;
+  if (patch.finance !== undefined) item.finance = cleanFinance(patch.finance);
+  item.updatedAt = nowMs;
+  if (patch.stage !== undefined && client.stage !== "won" && client.stage !== "lost" && client.propertyId === item.propertyId) client.stage = patch.stage as DealStage;
+  push(state, { at: nowMs, actor: by, clientId: client.id, visitId: null, kind: "stage", text: `Коммерческая возможность изменена · ${placeOf(item.propertyId, item.unit)}.`, internal: true });
+  return { state, ok: true };
+}
+
+/** the close: a structured outcome (never deletes); a changed result is a new journal line, the record holds the current one */
+export function closeOpportunity(current: DeskState, id: string, input: CloseInput, by: string, nowMs: number): OpportunityResult {
+  const problem = closeProblem(input, nowMs);
+  if (problem) return { state: current, ok: false, error: problem };
+  const state = clone(current);
+  const item = ensureOpportunities(state).find((row) => row.id === id);
+  const client = item ? state.clients.find((row) => row.id === item.clientId) : undefined;
+  if (!item || !client) return { state: current, ok: false, error: "not_found" };
+  if (input.closedAt !== undefined && input.closedAt < item.createdAt) return { state: current, ok: false, error: "closed_at" };
+  const outcome = input.outcome as DemoOpportunity["outcome"] & string;
+  if (outcome === "postponed" && liveTwin(state, item)) return { state: current, ok: false, error: "exists" };
+  const lost = LOST_OUTCOMES.includes(outcome);
+  const primary = input.primaryReason || null;
+  if (item.outcome === null || item.outcome === "postponed") item.lostStage = item.stage;
+  item.outcome = outcome;
+  item.primaryReason = lost || primary ? primary : null;
+  item.secondaryReasons = lost ? [...new Set(input.secondaryReasons ?? [])].filter((code) => code !== primary) : [];
+  item.reasonBasis = lost ? input.reasonBasis ?? "manager" : null;
+  item.note = (input.note ?? "").trim().slice(0, 1000);
+  const finance = cleanFinance(input.finance);
+  // the figures sent with a close are merged into the earlier ones, as the server does (json_patch): a later change never wipes the offer
+  if (finance) item.finance = { ...(item.finance ?? {}), ...finance };
+  item.closedAt = input.closedAt && input.closedAt <= nowMs + 60_000 ? input.closedAt : nowMs;
+  item.closedBy = by;
+  item.nextContactAt = outcome === "postponed" ? Number(input.nextContactAt) : null;
+  item.updatedAt = nowMs;
+  syncCardStage(state, client);
+  if (outcome === "postponed") client.nextAction = { text: `Повторный контакт по отложенным переговорам · ${placeOf(item.propertyId, item.unit)}.`, dueUtc: Number(input.nextContactAt) };
+  push(state, { at: nowMs, actor: by, clientId: client.id, visitId: null, kind: "stage", text: withNote(`Итог переговоров · ${placeOf(item.propertyId, item.unit)}: ${outcome}${lost && primary ? ` (${primary})` : ""}.`, item.note), internal: true });
+  return { state, ok: true };
+}
+
+/** reopening: open again at the stage it closed at, the reasons cleared, counted and journaled */
+export function reopenOpportunity(current: DeskState, id: string, note: string, by: string, nowMs: number): OpportunityResult {
+  const state = clone(current);
+  const item = ensureOpportunities(state).find((row) => row.id === id);
+  const client = item ? state.clients.find((row) => row.id === item.clientId) : undefined;
+  if (!item || !client) return { state: current, ok: false, error: "not_found" };
+  if (item.outcome === null) return { state: current, ok: false, error: "state" };
+  if (liveTwin(state, item)) return { state: current, ok: false, error: "exists" };
+  item.outcome = null; item.primaryReason = null; item.secondaryReasons = []; item.reasonBasis = null; item.note = "";
+  item.stage = item.lostStage ?? item.stage; item.closedAt = null; item.closedBy = null; item.nextContactAt = null;
+  item.reopenedAt = nowMs; item.reopenCount += 1; item.updatedAt = nowMs;
+  syncCardStage(state, client);
+  push(state, { at: nowMs, actor: by, clientId: client.id, visitId: null, kind: "stage", text: withNote(`Переговоры возобновлены · ${placeOf(item.propertyId, item.unit)}.`, note), internal: true });
+  return { state, ok: true };
+}
 
 export const setOwner = (current: DeskState, clientId: string, staffId: string, by: string, nowMs: number) =>
   withClient(current, clientId, (state, client) => {
@@ -571,6 +708,16 @@ export function mergeClients(current: DeskState, fromId: string, intoId: string,
   for (const visit of state.visits) if (visit.clientId === fromId) visit.clientId = intoId;
   for (const talk of state.conversations) if (talk.clientId === fromId) talk.clientId = intoId;
   for (const offer of state.offers) if (offer.clientId === fromId) offer.clientId = intoId;
+  for (const opportunity of state.opportunities ?? []) {
+    if (opportunity.clientId !== fromId) continue;
+    const live = (row: DemoOpportunity) => row.outcome === null || row.outcome === "postponed";
+    if (live(opportunity) && (state.opportunities ?? []).some((row) => row.clientId === intoId && row.propertyId === opportunity.propertyId && row.unit === opportunity.unit && live(row))) {
+      opportunity.lostStage = opportunity.stage; opportunity.outcome = "duplicate"; opportunity.primaryReason = null; opportunity.secondaryReasons = []; opportunity.reasonBasis = null;
+      opportunity.closedAt = nowMs; opportunity.closedBy = by; opportunity.nextContactAt = null; opportunity.updatedAt = nowMs;
+      push(state, { at: nowMs, actor: by, clientId: intoId, visitId: null, kind: "stage", text: `Итог переговоров · ${opportunity.propertyId}${opportunity.unit ? ` · ${opportunity.unit}` : ""}: duplicate.`, internal: true });
+    }
+    opportunity.clientId = intoId;
+  }
   for (const event of state.events) if (event.clientId === fromId) event.clientId = intoId;
   for (const enquiry of state.enquiries) if (enquiry.clientId === fromId) enquiry.clientId = intoId;
   for (const link of from.links) if (!into.links.some((item) => item.channel === link.channel && item.label === link.label)) into.links.push({ ...link, verified: true });

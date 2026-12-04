@@ -78,7 +78,10 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
     plans: sc.plans[locale], plansMeta: toolkitCopy.pack.plansMeta[locale], qr: sc.qr[locale],
   };
 
-  const presentation = offerLink(locale, "#commercial").href;
+  // OWNER «MOSCOVA 20 PRICING UPDATE» (2026-12-04): while no current PDF exists the dossier row is not offered and the bar's «Предложение»
+  // opens the commercial terms (their individual-offer action) — never a document with the former rates
+  const presentationLink = offerLink(locale, "#commercial");
+  const presentation = presentationLink.pdf ? presentationLink.href : "#commercial";
 
   const ground = x.plans.levels.find((level) => level.key === "ground");
   const photo = (key: string | undefined) => (key && x.photos[key] ? <LgPhoto photo={x.photos[key]} locale={locale} sizes="(min-width: 1024px) 22vw, 30vw" className="lg-portal__photo" /> : null);
@@ -108,7 +111,7 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
           detail — the dossier, the commercial terms, the formats, the location, the plans (Moscova 20 only; renders while the package is delivered) */}
       {toolkit ? <M20ImmersiveTour locale={locale} x={x} map={project.asset?.map ?? null} /> : null}
       {/* the digital property dossier — only on the property that carries the Digital Leasing Toolkit */}
-      {toolkit ? <DigitalDossier copy={dossierCopy} packHref={packPath} pdfHref={presentation} plansHref="#plans" /> : null}
+      {toolkit ? <DigitalDossier copy={dossierCopy} packHref={packPath} pdfHref={presentationLink.pdf ? presentation : null} plansHref="#plans" /> : null}
       {/* OWNER R6 §03 / R7 (2026-11-12): the commercial terms — the two rates, the preliminary calculation, the indexation, the offer */}
       {toolkit ? <CommercialTerms breakdown={offer.breakdown} locale={locale} fallbackHref="#viewing" /> : null}
       <Reasons x={x} offer={offer} locale={locale} />

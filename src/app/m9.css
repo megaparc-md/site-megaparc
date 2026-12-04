@@ -9,7 +9,6 @@
 
 .m9-hero .lg-hero__status { min-width: 0; }
 .m9-preview-flag { margin-top: 1.25rem; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.m9-flag { display: inline-block; margin-left: .35rem; padding: .1rem .4rem; border: 1px solid var(--line-strong); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: normal; max-width: 100%; }
 .m9-sec .lg-head { margin-bottom: clamp(1.75rem, 3.5vw, 3rem); }
 .m9-note { margin-top: .9rem; font-size: .875rem; line-height: 1.55; color: var(--muted); max-width: 46rem; }
 .m9-note--wide { max-width: none; }
@@ -193,7 +192,6 @@ html.m9-plan-lock, html.m9-plan-lock body { overflow: hidden; }
 .m9-fit__grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--m9-gap); align-items: start; }
 .m9-fit__k { margin-top: 1.5rem; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
 .m9-list { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .45rem; font-size: .9375rem; line-height: 1.55; color: var(--ink); }
-.m9-list li::marker { color: var(--brand); }
 .m9-list--quiet { color: var(--muted); }
 .m9-rolebar { display: flex; height: 10px; margin: 1rem 0 0; padding: 0; list-style: none; gap: 2px; }
 .m9-rolebar li { min-width: 3px; }
@@ -357,35 +355,88 @@ html.m9-plan-lock, html.m9-plan-lock body { overflow: hidden; }
 .m9-portal svg { position: absolute; right: 1.1rem; bottom: 1.1rem; width: 1rem; height: 1rem; transition: transform .25s; }
 .m9-portal:hover svg { transform: translateX(4px); }
 
-/* two products — the dark signature scene */
-.m9-products { background: #222; color: var(--white); padding: clamp(3.5rem, 7vw, 6.5rem) 0; }
-.m9-products .pm-kicker { color: rgba(255, 255, 255, .7); }
+/* two products — the dark signature scene (R4, OWNER «R4 PREMIUM VISUAL REFINEMENT» §3–§5): one card structure for Block A and Block B —
+   identity · the area as the main figure · the sales-floor share as a floor plate · facts on hairlines (never a vertical divider beside a
+   figure) · «who it suits» as format categories · advantage / check · actions. From 901 px the two cards share their rows (subgrid), so
+   every section starts on the same line in both. Block A's tone is the light architectural grey, Block B's the Megaparc Red rule — red
+   only as a line or a fill on dark, never as text. */
+.m9-products { background: #222; color: var(--white); padding: clamp(4rem, 8vw, 7.5rem) 0; }
+.m9-products .pm-kicker { color: rgba(255, 255, 255, .72); }
 .m9-products .lg-head__title, .m9-products .lg-head__title .t-accent { color: var(--white); }
-.m9-products .lg-head__lead { color: rgba(255, 255, 255, .75); }
-.m9-products__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--m9-gap); }
-.m9-product { background: #2b2b2b; border-top: 3px solid rgba(255, 255, 255, .35); padding: clamp(1.4rem, 2.8vw, 2.4rem); display: grid; gap: 1.1rem; align-content: start; }
-.m9-product.is-b { border-top-color: var(--brand); }
-.m9-product__k { font-size: .75rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-.m9-product__n { font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 300; line-height: 1.15; color: var(--white); }
-.m9-product__kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgba(255, 255, 255, .12); margin: 0; }
-.m9-product__kpi > div { background: #2b2b2b; padding: .75rem .25rem .75rem 0; }
-.m9-product__kpi dt { font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
-.m9-product__kpi dd { margin: .3rem 0 0; font-size: clamp(1.15rem, 1.9vw, 1.55rem); font-weight: 300; font-variant-numeric: tabular-nums; color: var(--white); }
-.m9-product__bar { height: 6px; background: rgba(255, 255, 255, .15); margin: 0; }
-.m9-product__bar i { display: block; height: 100%; background: var(--white); }
-.m9-product.is-b .m9-product__bar i { background: var(--brand); }
-.m9-product__rows { margin: 0; display: grid; gap: .85rem; }
-.m9-product__rows dt { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
-.m9-product__rows dd { margin: .3rem 0 0; font-size: .9375rem; line-height: 1.55; color: rgba(255, 255, 255, .88); }
+.m9-products .lg-head__lead { color: rgba(255, 255, 255, .76); max-width: 40rem; }
+.m9-products :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.m9-products__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.75rem); align-items: stretch; }
+.m9-product, .m9-floorband { position: relative; background: #2a2a2a; border: 1px solid rgba(255, 255, 255, .09); padding: var(--m9-pad); }
+.m9-product { display: grid; align-content: start; }
+.m9-product::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: rgba(255, 255, 255, .6); }
+.m9-product.is-b::before { background: var(--brand); }
+@media (min-width: 901px) {
+  .m9-products__grid { grid-template-rows: repeat(6, auto); }
+  .m9-product { grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; }
+}
+.m9-product__k { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .74); }
+.m9-product__mark { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .45rem; border: 1px solid rgba(255, 255, 255, .42); font-size: .8125rem; font-weight: 700; letter-spacing: .02em; color: #fff; font-variant-numeric: tabular-nums; flex: none; }
+.m9-product.is-b .m9-product__mark { border-color: var(--brand); }
+.m9-product__n { margin: 1rem 0 0; max-width: 18ch; font-size: clamp(1.5rem, 2.3vw, 2.125rem); font-weight: 300; line-height: 1.14; letter-spacing: -.02em; color: #fff; text-wrap: balance; }
+.m9-product__hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.25rem, 2.4vw, 2.25rem); margin-top: clamp(1.5rem, 2.4vw, 2rem); padding: clamp(1.5rem, 2.4vw, 2rem) 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+.m9-product__lbl { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .64); }
+.m9-product__fig, .m9-product__pct { display: flex; align-items: flex-start; gap: .3rem; margin: .65rem 0 0; font-variant-numeric: tabular-nums lining-nums; color: #fff; white-space: nowrap; }
+.m9-product__fig b { font-size: clamp(2.5rem, 4.4vw, 4.25rem); font-weight: 300; line-height: .95; letter-spacing: -.035em; }
+.m9-product__pct b { font-size: clamp(1.9rem, 3vw, 2.75rem); font-weight: 300; line-height: .95; letter-spacing: -.03em; }
+.m9-product__fig span, .m9-product__pct span { margin-top: .3em; font-size: clamp(.95rem, 1.25vw, 1.125rem); font-weight: 600; color: rgba(255, 255, 255, .82); }
+.m9-flag--dark { display: inline-block; margin: .9rem 0 0; border-color: rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .7); }
+.m9-plate { display: block; width: 100%; max-width: 14rem; height: auto; margin-top: 1rem; }
+.m9-plate rect { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 1; }
+.m9-plate rect.is-on { fill: rgba(255, 255, 255, .86); stroke: none; }
+.m9-plate.is-b rect.is-on { fill: var(--brand); }
+.m9-product__key { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: .8rem 0 0; font-size: .75rem; line-height: 1.4; color: rgba(255, 255, 255, .68); }
+.m9-product__key span { display: inline-flex; align-items: center; gap: .45rem; }
+.m9-product__key i { width: .625rem; height: .625rem; border: 1px solid rgba(255, 255, 255, .42); flex: none; }
+.m9-product__key i.is-on { background: rgba(255, 255, 255, .86); border-color: transparent; }
+.m9-product.is-b .m9-product__key i.is-on { background: var(--brand); }
+.m9-product__facts { margin: 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+.m9-product__facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.m9-product__facts dt { font-size: .875rem; line-height: 1.4; color: rgba(255, 255, 255, .72); }
+.m9-product__facts dd { margin: 0; font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+.m9-product__who { padding-top: clamp(1.5rem, 2.4vw, 2rem); }
+.m9-who { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: .5rem; }
+.m9-who li { display: flex; }
+.m9-who__item { appearance: none; width: 100%; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 1rem; align-items: center; gap: .85rem; min-height: 4.25rem; padding: .7rem .85rem .7rem .7rem; border: 1px solid rgba(255, 255, 255, .12); background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s; }
+.m9-who__item:hover { border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .04); }
+.m9-who__ico { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: rgba(255, 255, 255, .07); color: #fff; }
+.m9-who__t { display: grid; gap: .2rem; min-width: 0; }
+.m9-who__t b { font-size: .9375rem; font-weight: 600; line-height: 1.3; }
+.m9-who__t small { font-size: .8125rem; line-height: 1.4; color: rgba(255, 255, 255, .66); }
+.m9-who__go { opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .25s; }
+.m9-who__item:hover .m9-who__go, .m9-who__item:focus-visible .m9-who__go { opacity: 1; transform: none; }
+.m9-product__rows { margin: 0; padding-top: clamp(1.5rem, 2.4vw, 2rem); display: grid; gap: 1.15rem; align-content: start; }
+.m9-product__rows dt { display: flex; align-items: center; gap: .55rem; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .64); }
+.m9-product__rows dt .m9-ico { width: 1rem; height: 1rem; color: #fff; flex: none; }
+.m9-product__rows dd { margin: .45rem 0 0; font-size: .9375rem; line-height: 1.6; color: rgba(255, 255, 255, .88); max-width: 36rem; }
+.m9-product__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; padding-top: clamp(1.75rem, 2.6vw, 2.25rem); align-self: end; }
 .m9-products .m9-linkbtn { color: var(--white); }
 
-/* Block A working rooms */
-.m9-boh { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .875rem; background: var(--white); }
-.m9-boh th, .m9-boh td { padding: .85rem .8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.45; }
-.m9-boh thead th { background: #2d2d2d; color: var(--white); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.m9-boh tbody th { width: 15rem; font-weight: 400; color: var(--muted); }
-.m9-boh tbody th b { display: block; color: var(--ink); font-weight: 700; margin-bottom: .2rem; }
+/* the third scenario — the whole floor (its top rule: Block A's grey and Block B's red in the frontage proportions) */
+.m9-floorband { margin-top: clamp(1rem, 2vw, 1.75rem); display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .9fr) minmax(0, 1.3fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.m9-floorband__rule { position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; display: flex; gap: 3px; }
+.m9-floorband__rule i { display: block; flex-basis: 0; flex-shrink: 1; background: rgba(255, 255, 255, .6); }
+.m9-floorband__rule i + i { background: var(--brand); }
+.m9-product__mark.is-wide { min-width: 2.75rem; }
+.m9-floorband__lead { margin: .9rem 0 0; font-size: .9375rem; line-height: 1.6; color: rgba(255, 255, 255, .8); max-width: 30rem; }
+.m9-floorband__fig { display: grid; gap: 1.6rem; }
+.m9-floorband .m9-who { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); }
+.m9-floorband .m9-product__actions { padding-top: 1.5rem; }
+
+/* Block A working rooms — a calm schedule: hairline rows, the room column on paper, no heavy header; on a phone one card per room */
+.m9-boh { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: .875rem; background: var(--white); border: 1px solid var(--line); }
+.m9-boh th, .m9-boh td { padding: 1rem 1.1rem; border: 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+.m9-boh thead th { background: var(--white); color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--line-strong); }
+.m9-boh tbody tr:last-child > * { border-bottom: 0; }
+.m9-boh tbody th { width: 15rem; font-weight: 400; color: var(--muted); background: var(--paper); }
+.m9-boh tbody th b { display: block; color: var(--ink); font-weight: 700; margin-bottom: .25rem; }
+.m9-boh tbody th span { font-variant-numeric: tabular-nums; }
 .m9-boh td { color: var(--ink); }
+.m9-boh tbody tr:hover > td { background: rgba(34, 34, 34, .025); }
 
 /* objections */
 .m9-obj { margin-top: clamp(2.5rem, 5vw, 4rem); padding-top: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--line-strong); }
@@ -477,7 +528,6 @@ html.m9-plan-lock, html.m9-plan-lock body { overflow: hidden; }
   .m9-portal { min-height: 7.5rem; }
   .m9-map__frame { aspect-ratio: 1; }
   .m9-map:not(.is-full) .m9-street-l, .m9-map:not(.is-full) .m9-stop__n, .m9-map:not(.is-full) .m9-anchor-l text { display: none; }
-  .m9-product__kpi { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* print: the static map reads at A4 size */
@@ -497,3 +547,384 @@ html.m9-plan-lock, html.m9-plan-lock body { overflow: hidden; }
 .m9-render { margin: 0; }
 .m9-render img { width: 100%; height: auto; display: block; aspect-ratio: 16 / 10; object-fit: cover; background: var(--stone); }
 @media (max-width: 900px) { .m9-packs, .m9-renders { grid-template-columns: minmax(0, 1fr); } }
+
+/* ================ R4 · PREMIUM VISUAL REFINEMENT (OWNER «MOSCOVA 9 · R4», 04.12.2026) ================
+   Craft only — the data, the copy, the three scenarios, the anchors and the analytics selectors (section#terms.m9-sec,
+   section#space.m9-sec) are unchanged. One card system (white on the light sections, #2a2a2a on the dark scene; a hairline border, the
+   inner padding 24 → 40 px, a 3 px top rule where a card carries an identity), one action system (Primary = the ink button · Secondary =
+   the outline button · Text action = the underlined link with its icon), figures and units set apart with tabular numerals. */
+.m9-page { --m9-pad: clamp(1.5rem, 2.8vw, 2.5rem); --m9-card-line: rgba(34, 34, 34, .12); }
+.m9-page .m9-sec { padding-block: clamp(3.75rem, 7vw, 6.75rem); }
+.m9-sec .lg-head { margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.m9-page .m9-head .lg-head__lead { max-width: 40rem; }
+.m9-ico { flex: none; }
+
+/* actions */
+.m9-page .btn { gap: .65rem; max-width: 100%; white-space: normal; text-align: left; line-height: 1.25; padding-block: .8rem; }
+.m9-page .btn .m9-ico, .m9-page .btn .icon { width: 1rem; height: 1rem; flex: none; }
+.m9-page .btn:has(> .m9-ico:first-child):hover { gap: .65rem; }
+.m9-page .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.m9-page .pm-link { gap: .55rem; }
+.m9-page .pm-link .m9-ico { width: 1rem; height: 1rem; }
+.m9-page .pm-link:hover svg:first-child, .m9-page .pm-link:focus-visible svg:first-child { transform: none; }
+.m9-linkbtn { position: relative; min-height: 0; padding: 0 0 .3rem; text-align: left; }
+.m9-linkbtn::after { content: ""; position: absolute; inset: -.8rem -.5rem; }
+.m9-page .pm-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.m9-actions { gap: 1rem 1.75rem; margin-top: 1.75rem; }
+
+/* 01 · hero: the area and its status read as one offer; the actions breathe */
+.m9-hero .lg-hero__actions { gap: 1rem 1.75rem; }
+
+/* portals — the architectural navigation */
+.m9-portal { min-height: 10rem; gap: .6rem; padding: clamp(1.25rem, 2.4vw, 2rem) clamp(1.1rem, 2vw, 1.75rem); }
+.m9-portal__label { font-size: clamp(1.15rem, 1.8vw, 1.5rem); letter-spacing: -.01em; }
+.m9-portal__word { max-width: 16rem; padding-right: 1.5rem; }
+.m9-portal::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+.m9-portal:hover::after, .m9-portal:focus-visible::after { transform: scaleX(1); }
+
+/* 02 · overview */
+.m9-card { padding: var(--m9-pad); display: grid; align-content: start; }
+.m9-card__v { margin-top: .9rem; font-size: clamp(1.6rem, 2.8vw, 2.5rem); letter-spacing: -.025em; }
+.m9-card__t { margin-top: .9rem; max-width: 30rem; }
+.m9-note--wide { max-width: 60rem; }
+
+/* 03 · why */
+.m9-why { gap: clamp(1.5rem, 3vw, 2.75rem); }
+.m9-why li { padding-top: 1.35rem; border-top-color: rgba(34, 34, 34, .28); }
+.m9-why h3 { margin-top: .75rem; font-size: clamp(1.125rem, 1.5vw, 1.3rem); letter-spacing: -.01em; text-wrap: balance; }
+.m9-why p { margin-top: .6rem; }
+
+/* 04 · the configuration cards (tabs) */
+.m9-tabs--space { gap: clamp(.75rem, 1.4vw, 1.25rem); margin-bottom: clamp(1.75rem, 3vw, 2.75rem); }
+.m9-tabs--space .m9-tab { position: relative; display: grid; gap: .45rem; align-content: start; padding: clamp(1.15rem, 2vw, 1.6rem) clamp(1.15rem, 2vw, 1.75rem) clamp(1rem, 1.8vw, 1.4rem); border-color: var(--m9-card-line); }
+.m9-tabs--space .m9-tab::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: transparent; transition: background-color .2s; }
+.m9-tabs--space .m9-tab:hover { border-color: rgba(34, 34, 34, .4); }
+.m9-tabs--space .m9-tab.is-on::before { background: var(--brand); }
+.m9-tab__v { display: flex; align-items: flex-start; gap: .3rem; white-space: nowrap; }
+.m9-tab__v b { font-size: clamp(1.75rem, 3vw, 2.6rem); font-weight: 300; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+.m9-tab__v small { margin-top: .2em; font-size: .9375rem; font-weight: 600; }
+.m9-tabs--space .m9-tab__s { font-size: .875rem; line-height: 1.4; }
+.m9-glyph { display: block; width: 100%; max-width: 9rem; height: 1.375rem; margin-top: .55rem; overflow: visible; }
+.m9-glyph rect { fill: none; stroke: rgba(34, 34, 34, .34); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.m9-glyph .m9-glyph__a.is-on { fill: #545454; stroke: #545454; }
+.m9-glyph .m9-glyph__b.is-on { fill: var(--brand); stroke: var(--brand); }
+.m9-glyph__road { stroke: rgba(34, 34, 34, .45); stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.m9-tab.is-on .m9-glyph rect { stroke: rgba(255, 255, 255, .45); }
+.m9-tab.is-on .m9-glyph .m9-glyph__a.is-on { fill: #fff; stroke: #fff; }
+.m9-tab.is-on .m9-glyph__road { stroke: rgba(255, 255, 255, .55); }
+.m9-tab.is-on:focus-visible { outline-offset: 3px; }
+
+/* 04 · the space's facts */
+.m9-space__grid { gap: clamp(1.5rem, 3vw, 3rem); }
+.m9-space__product { margin-bottom: .6rem; }
+.m9-space__lead { font-size: 1.0625rem; line-height: 1.6; }
+.m9-kpis { margin-top: 1.5rem; border-color: var(--m9-card-line); background: var(--m9-card-line); }
+.m9-kpis > div { padding: clamp(1rem, 1.6vw, 1.35rem) clamp(1.1rem, 1.8vw, 1.5rem); }
+.m9-kpis dd { margin-top: .45rem; font-size: clamp(1.25rem, 1.8vw, 1.5rem); letter-spacing: -.015em; white-space: nowrap; }
+.m9-kpis dd small { white-space: normal; letter-spacing: 0; line-height: 1.4; }
+.m9-rows { margin-top: 1.5rem; }
+.m9-rows > div { padding: .85rem 0; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; }
+.m9-roomlist summary { list-style: none; position: relative; padding-right: 2rem; }
+.m9-roomlist summary::-webkit-details-marker { display: none; }
+.m9-roomlist summary::after { content: "+"; position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); font-weight: 300; font-size: 1.4rem; color: var(--brand); }
+.m9-roomlist[open] summary::after { content: "−"; }
+.m9-formats { margin-top: 1.5rem; }
+.m9-chip--ico { gap: .5rem; padding: .4rem .75rem .4rem .55rem; min-height: 40px; }
+.m9-chip--ico .m9-ico { color: var(--muted); }
+.m9-chip--ico.is-on .m9-ico { color: #fff; }
+.m9-space__cta { margin-top: 1.5rem; }
+/* the plan's toolbar — quiet tools, the title on the left */
+.m9-plan { border-color: var(--m9-card-line); }
+.m9-plan__bar { padding: .7rem .85rem .7rem 1.1rem; }
+.m9-tool { border-color: var(--m9-card-line); transition: border-color .2s, background-color .2s; }
+.m9-tool--text { padding: 0 .85rem; font-weight: 600; }
+.m9-plan__foot { padding: .9rem 1.1rem 1rem; }
+
+/* 06 · concepts */
+.m9-concepts { gap: clamp(1rem, 2vw, 1.75rem); }
+.m9-concept { position: relative; padding: var(--m9-pad); gap: 1.25rem; border-color: var(--m9-card-line); }
+.m9-concept::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: #222; }
+.m9-concept:nth-child(2)::before { background: var(--brand); }
+.m9-concept__n { font-size: clamp(1.2rem, 1.7vw, 1.45rem); letter-spacing: -.01em; text-wrap: balance; }
+.m9-concept dl { gap: 1.1rem; }
+.m9-concept__why { padding-top: 1.1rem; }
+
+/* 07 · Business Fit */
+.m9-fit__pick { gap: .6rem; }
+.m9-seg { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i n" "i l"; column-gap: .8rem; row-gap: .2rem; align-items: start; align-content: start; padding: .9rem 1rem; min-height: 4.5rem; border-color: var(--m9-card-line); }
+.m9-seg__i { grid-area: i; width: 1.375rem; height: 1.375rem; margin-top: .05rem; color: var(--muted); }
+.m9-seg.is-on .m9-seg__i { color: #fff; }
+.m9-seg__n { grid-area: n; }
+.m9-seg__l { grid-area: l; }
+.m9-fit__head { margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--m9-card-line); }
+.m9-fitbadge { padding: .5rem .9rem; border-color: var(--m9-card-line); }
+.m9-fit__grid { gap: clamp(1.5rem, 3vw, 3rem); }
+/* the three format figures as hairline rows — label left, figure right; no vertical divider beside a figure */
+.m9-kpis--fit { display: block; margin-top: 0; background: none; border: 0; border-top: 1px solid var(--line-strong); }
+.m9-kpis--fit > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .85rem 0; background: none; border-bottom: 1px solid var(--m9-card-line); }
+.m9-kpis--fit dd { margin: 0; text-align: right; }
+.m9-rolebar { height: 8px; gap: 3px; }
+
+/* objections */
+.m9-objq { padding: .6rem .9rem; border-color: var(--m9-card-line); line-height: 1.35; }
+.m9-obj__answer { padding: var(--m9-pad); }
+
+/* 08–11 · location */
+.m9-loc__actions { gap: 1rem; }
+.m9-addr { display: flex; align-items: flex-start; gap: .55rem; font-size: .9375rem; font-weight: 600; line-height: 1.45; color: var(--ink); }
+.m9-addr .m9-ico { margin-top: .05rem; color: var(--brand); }
+.m9-transport { border-color: var(--m9-card-line); background: var(--m9-card-line); }
+.m9-transport > div { padding: clamp(1.1rem, 1.8vw, 1.5rem) clamp(1.15rem, 2vw, 1.6rem); }
+.m9-transport dd { font-size: 1.1875rem; }
+.m9-eco th, .m9-eco td { padding: .7rem .6rem; }
+.m9-eco th:first-child { padding-left: 0; }
+.m9-eco td:last-child { padding-right: 0; }
+
+/* 12 · architecture */
+.m9-photo--wide img { aspect-ratio: 1600 / 711; object-fit: cover; }
+
+/* 13 · engineering — a specification card; the status a quiet mark with a dot */
+.m9-spec { background: var(--white); border: 1px solid var(--m9-card-line); padding: 0 var(--m9-pad); }
+.m9-spec > div { grid-template-columns: 13rem minmax(0, 1fr) 9.5rem; gap: 1.25rem; padding: 1.15rem 0; }
+.m9-spec > div:last-child { border-bottom: 0; }
+.m9-spec__s { display: inline-flex; align-items: center; justify-content: flex-end; gap: .5rem; font-weight: 700; white-space: nowrap; }
+.m9-spec__s i { width: .5rem; height: .5rem; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+.m9-spec .is-ok .m9-spec__s i { background: var(--ink); border-color: var(--ink); }
+
+/* 14 · producer */
+.m9-points { border-color: var(--m9-card-line); background: var(--m9-card-line); }
+.m9-points li { padding: clamp(1.15rem, 2vw, 1.6rem) clamp(1.15rem, 2vw, 1.75rem); gap: .5rem; line-height: 1.35; }
+
+/* 17 · terms */
+.m9-terms > div { grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem 0; }
+.m9-terms dd { max-width: 48rem; }
+.m9-terms__actions { margin-top: 2rem; align-items: center; }
+.m9-terms__space { font-size: .875rem; color: var(--muted); }
+
+/* 19 · Leasing Pack — an edition card per document; the page's language first */
+.m9-packs { gap: clamp(1rem, 2vw, 1.75rem); }
+.m9-pack { position: relative; border: 1px solid var(--m9-card-line); border-top: 1px solid var(--m9-card-line); padding: var(--m9-pad); gap: 1rem; grid-template-rows: auto auto 1fr auto; }
+.m9-pack::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: #222; }
+.m9-pack:nth-child(3) { border-top-color: var(--m9-card-line); }
+.m9-pack.is-a::before { background: #545454; }
+.m9-pack.is-b::before { background: var(--brand); }
+.m9-pack__k { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+.m9-pack .m9-product__mark { border-color: var(--line-strong); color: var(--ink); }
+.m9-pack__t { font-size: clamp(1.2rem, 1.6vw, 1.375rem); letter-spacing: -.01em; }
+.m9-pack__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: 0; font-size: .8125rem; color: var(--muted); align-self: end; }
+.m9-pack__meta span + span::before { content: "·"; margin-right: .6rem; }
+.m9-pack__links { flex-wrap: wrap; gap: .5rem; margin: .25rem 0 0; }
+.m9-pack__links a { gap: .5rem; min-width: 0; padding: 0 .95rem; border-color: var(--line-strong); font-size: .8125rem; letter-spacing: .08em; }
+.m9-pack__links a .m9-ico { width: 1rem; height: 1rem; }
+.m9-pack__links a:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
+.m9-pack__links a.is-main { background: #222; border-color: #222; color: #fff; padding: 0 1.2rem; }
+.m9-pack__links a.is-main:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+.m9-pack__links a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 18 · calculators — the four tools as underlined tabs, the space as a segmented control */
+.m9-calc { padding: var(--m9-pad); border-color: var(--m9-card-line); }
+.m9-tabs--calc { gap: 0 clamp(1.25rem, 2.6vw, 2.25rem); margin-bottom: 1.5rem; border-bottom: 1px solid var(--m9-card-line); flex-wrap: wrap; }
+.m9-tabs--calc .m9-tab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: .9rem 0 .8rem; background: none; color: var(--muted); font-weight: 600; }
+.m9-tabs--calc .m9-tab:hover { color: var(--ink); border-bottom-color: rgba(34, 34, 34, .3); }
+.m9-tabs--calc .m9-tab.is-on { background: none; color: var(--ink); border-bottom-color: var(--brand); }
+.m9-tabs--mini { gap: 0; }
+.m9-tabs--mini .m9-tab { border-color: var(--m9-card-line); margin-left: -1px; }
+.m9-tabs--mini .m9-tab:first-child { margin-left: 0; }
+.m9-calc__space { padding-bottom: 1.25rem; border-bottom: 1px solid var(--m9-card-line); margin-bottom: 1.5rem; }
+.m9-field__i { border-color: rgba(34, 34, 34, .28); transition: border-color .2s; }
+.m9-field__i:hover { border-color: rgba(34, 34, 34, .55); }
+.m9-sum > div { padding: .7rem 0; }
+.m9-sum .is-total { border-bottom: 0; border-top: 1px solid var(--ink); margin-top: .25rem; padding-top: .9rem; }
+.m9-sum .is-total dd { font-size: clamp(1.4rem, 2vw, 1.75rem); letter-spacing: -.02em; }
+
+/* 20 · FAQ */
+.m9-faq summary { padding: 1.15rem 2.5rem 1.15rem 0; font-size: 1.0625rem; line-height: 1.4; display: flex; align-items: center; }
+.m9-faq summary::after { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--m9-card-line); border-radius: 50%; font-size: 1.1rem; line-height: 1; }
+.m9-faq summary:hover { color: var(--brand); }
+.m9-faq p { max-width: 46rem; }
+
+/* 21 · the final invitation — the statement left, one panel of actions right */
+.m9-final__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.m9-final .lg-head { margin-bottom: 0; }
+.m9-final__panel { position: relative; background: var(--white); border: 1px solid var(--m9-card-line); padding: var(--m9-pad); }
+.m9-final__panel::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: var(--brand); }
+.m9-final__actions { display: grid; gap: 1.35rem; }
+.m9-final__space { order: -1; margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--muted); }
+.m9-final__space b { color: var(--ink); font-weight: 700; }
+.m9-final__primary { display: flex; flex-wrap: wrap; gap: .75rem; }
+.m9-final__primary .btn { flex: 1 1 14rem; justify-content: flex-start; }
+.m9-final__secondary { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; }
+.m9-contacts { display: grid; gap: .1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--m9-card-line); }
+.m9-contacts a { display: inline-flex; align-items: center; gap: .7rem; justify-self: start; min-height: 44px; border: 0; font-variant-numeric: tabular-nums; transition: color .2s; }
+.m9-contacts a .m9-ico { width: 1.1rem; height: 1.1rem; color: var(--muted); }
+.m9-contacts a:hover { color: var(--brand); }
+.m9-contacts a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 3D test-fit — the two whole-floor views large, the six block views beneath */
+.m9-renders { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(1.5rem, 2.6vw, 2.25rem) clamp(1rem, 2vw, 1.75rem); }
+.m9-render { grid-column: span 2; }
+.m9-render.is-wide { grid-column: span 3; }
+.m9-render .m9-cap { font-size: .8125rem; }
+
+/* responsive */
+@media (max-width: 1100px) {
+  .m9-floorband { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m9-floorband__who { grid-column: 1 / -1; }
+  .m9-final__grid { grid-template-columns: minmax(0, 1fr); }
+  .m9-fit__pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .m9-products__grid { grid-template-columns: minmax(0, 1fr); }
+  .m9-renders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m9-render, .m9-render.is-wide { grid-column: span 1; }
+  .m9-render.is-wide { grid-column: 1 / -1; }
+  .m9-spec > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .m9-terms > div { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+}
+@media (max-width: 719px) {
+  .m9-page { --m9-pad: 1.35rem; }
+  .m9-tabs--space .m9-tab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k v" "s v" "g g"; column-gap: 1rem; row-gap: .2rem; align-items: center; padding: 1rem 1.1rem .9rem; }
+  .m9-tabs--space .m9-tab__k { grid-area: k; }
+  .m9-tabs--space .m9-tab__v { grid-area: v; align-self: center; }
+  .m9-tabs--space .m9-tab__s { grid-area: s; grid-column: auto; }
+  .m9-tabs--space .m9-glyph { grid-area: g; max-width: none; margin-top: .5rem; }
+  .m9-tab__v b { font-size: 1.75rem; }
+  .m9-kpis dd { white-space: normal; }
+  .m9-rows > div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .m9-product__hero { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .m9-product__fig b { font-size: clamp(2.6rem, 13vw, 3.5rem); }
+  .m9-plate { max-width: 13rem; }
+  .m9-product__actions { flex-direction: column; align-items: stretch; gap: 1.1rem; }
+  .m9-product__actions .btn { justify-content: center; }
+  .m9-product__actions .m9-linkbtn { align-self: flex-start; }
+  .m9-floorband { grid-template-columns: minmax(0, 1fr); }
+  .m9-floorband__fig { grid-template-columns: minmax(0, 1fr); }
+  .m9-fit__pick { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .m9-seg { min-height: 0; padding: .8rem .9rem; }
+  .m9-renders { grid-template-columns: minmax(0, 1fr); }
+  .m9-spec { padding: 0 1.1rem; }
+  .m9-spec > div { gap: .35rem 1rem; padding: 1rem 0; }
+  .m9-final__primary .btn { flex-basis: 100%; justify-content: center; }
+  .m9-pack__links a.is-main { flex: 1 1 100%; justify-content: center; }
+  .m9-pack__links a:not(.is-main) { flex: 1 1 0; justify-content: center; }
+  .m9-page .btn { justify-content: center; text-align: center; }
+  /* Block A's working rooms — one card per room, the format named on every line */
+  .m9-scroll--boh { overflow: visible; }
+  .m9-boh, .m9-boh tbody, .m9-boh tr, .m9-boh th, .m9-boh td { display: block; width: auto; min-width: 0; }
+  .m9-boh { border: 0; background: none; }
+  .m9-boh thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .m9-boh tbody { display: grid; gap: .75rem; }
+  .m9-boh tr { background: var(--white); border: 1px solid var(--m9-card-line); }
+  .m9-boh tbody th { width: auto; padding: 1rem 1.1rem .9rem; border-bottom: 1px solid var(--m9-card-line); }
+  .m9-boh td { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); gap: .85rem; padding: .75rem 1.1rem; border-bottom: 1px solid var(--m9-card-line); }
+  .m9-boh td::before { content: attr(data-label); font-size: .72rem; font-weight: 700; letter-spacing: .05em; line-height: 1.45; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
+  .m9-boh tbody tr > td:last-child { border-bottom: 0; }
+  .m9-boh tbody tr:hover > td { background: none; }
+}
+@media (max-width: 420px) {
+  .m9-boh td { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  .m9-who__item { grid-template-columns: 2.25rem minmax(0, 1fr) 1rem; gap: .7rem; }
+  .m9-who__ico { width: 2.25rem; height: 2.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m9-portal::after, .m9-who__item, .m9-who__go, .m9-tabs--space .m9-tab::before { transition: none; }
+}
+
+/* R4 · after the visual review of the first build */
+/* the provisional mark — a quiet tinted label (11,5 px), never a heavy outlined box; on the dark scene the same label in white */
+.m9-flag { display: inline-flex; align-items: center; gap: .45rem; margin-left: .35rem; padding: .2rem .55rem; border: 0; background: rgba(34, 34, 34, .06); font-size: .72rem; font-weight: 600; line-height: 1.35; letter-spacing: .08em; color: var(--muted); }
+.m9-flag::before { content: ""; width: .4rem; height: .4rem; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+.m9-flag--dark { margin: .95rem 0 0; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .74); }
+/* the product names hold two lines at the card width; «who it suits» as one calm list — name and line on two rows, never five */
+.m9-product__n { max-width: 24ch; }
+.m9-who, .m9-floorband .m9-who { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.m9-who__item { min-height: 0; padding: .65rem .9rem .65rem .65rem; }
+.m9-who__t { gap: .1rem; }
+/* the plan stays in view while the facts beside it are read (desktop) */
+@media (min-width: 1101px) and (min-height: 860px) {
+  .m9-space__grid > .m9-plan:not(.is-full), .m9-fit__grid > .m9-plan:not(.is-full) { position: sticky; top: calc(var(--header-h, 80px) + 1.25rem); }
+}
+/* lists: a short red rule instead of the reset marker */
+.m9-list { list-style: none; padding-left: 0; }
+.m9-list li { position: relative; padding-left: 1.25rem; }
+.m9-list li::before { content: ""; position: absolute; left: 0; top: .78em; width: .6rem; height: 1px; background: var(--brand); }
+/* the final panel: the two requests one under the other, each label on one line */
+.m9-final__primary { flex-direction: column; align-items: stretch; }
+.m9-final__primary .btn { flex: none; justify-content: flex-start; }
+/* the Leasing Pack edition name starts with a capital */
+.m9-pack__t::first-letter { text-transform: uppercase; }
+@media (max-width: 719px) {
+  /* the first screen — the rhythm of the Moscova 20 phone edition (R5) */
+  .lg-page--moscova-9 .lg-hero { padding-block: .55rem 1.3rem; }
+  .lg-page--moscova-9 .lg-hero__grid { gap: 1rem; }
+  .lg-page--moscova-9 .lg-hero__text { gap: .75rem; }
+  .lg-page--moscova-9 .lg-hero__h1 { gap: .45rem; }
+  .lg-page--moscova-9 .lg-hero__name { font-size: clamp(2.6rem, 11.4vw, 3.5rem); }
+  .lg-page--moscova-9 .lg-hero__title { font-size: clamp(1.08rem, 4.4vw, 1.3rem); }
+  .lg-page--moscova-9 .lg-hero__offer { margin-top: .25rem; padding-top: .85rem; }
+  .lg-page--moscova-9 .lg-hero__figure { font-size: clamp(3.1rem, 13.5vw, 4rem); }
+  .lg-page--moscova-9 .lg-hero__unit { font-size: clamp(.95rem, 3.4vw, 1.2rem); }
+  .lg-page--moscova-9 .lg-hero__offered { font-size: .88rem; }
+  .lg-page--moscova-9 .lg-hero__status { font-size: .7rem; }
+  .lg-page--moscova-9 .lg-hero__support { font-size: 1rem; line-height: 1.5; }
+  .lg-page--moscova-9 .lg-hero__actions { gap: .65rem 1.4rem; margin-top: .15rem; }
+  .lg-page--moscova-9 .lg-hero__actions .btn { width: 100%; justify-content: space-between; min-height: 3rem; }
+  .m9-tabs--space .m9-glyph { max-width: 7.5rem; }
+  .m9-product__share { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; align-items: end; }
+  .m9-product__share .m9-product__lbl, .m9-product__share .m9-product__key { grid-column: 1 / -1; }
+  .m9-product__share .m9-plate { margin-top: 0; max-width: 10.5rem; justify-self: end; }
+}
+@media (max-width: 420px) {
+  .m9-portal { padding: 1.1rem 1rem; min-height: 8.5rem; }
+  .m9-portal__label { font-size: clamp(1rem, 4.4vw, 1.15rem); }
+}
+@media (max-width: 379px) {
+  .m9-portals__grid { grid-template-columns: minmax(0, 1fr); }
+  .m9-portal { min-height: 0; padding-right: 3rem; }
+}
+@media (min-width: 720px) and (max-width: 1100px) { .m9-floorband .m9-who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ================ R5 · EVERGREEN & COMMERCIAL STRATEGY (OWNER «MOSCOVA 9 · COMMERCIAL STRATEGY & EVERGREEN DESIGN REFINEMENT», 04.12.2026) ================
+   The first screen carries the property's lasting value: the area as the architectural accent with its caption on its own line, three
+   advantages beneath, the actions, and a quiet status line — no vacancy date anywhere. Business Fit shows the recommended configuration,
+   the honest limit of a configuration that suits the format less, and the functional zoning of the configuration's own rooms. */
+.m9-hero__offer { margin-top: .6rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
+.m9-hero__area { display: flex; align-items: flex-start; gap: .35rem; margin: 0; }
+.m9-hero__figure { padding-right: .04em; font-size: clamp(3.3rem, 14.5vw, 6.6rem); font-weight: 300; line-height: .82; letter-spacing: -.045em; white-space: nowrap; font-variant-numeric: lining-nums; color: var(--ink); }
+.m9-hero__unit { flex: none; margin-top: .12em; font-size: clamp(1rem, 3.4vw, 1.55rem); font-weight: 600; line-height: 1; color: var(--ink); }
+.m9-hero__note { margin: .9rem 0 0; max-width: 32rem; font-size: .9375rem; line-height: 1.45; color: var(--muted); hyphens: manual; overflow-wrap: normal; text-wrap: balance; }
+.m9-hero__keys { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; max-width: 36rem; }
+.m9-hero__keys li { display: grid; gap: .35rem; align-content: start; padding-top: .8rem; border-top: 1px solid var(--line-strong); }
+.m9-hero__keys b { font-size: clamp(1.3rem, 1.9vw, 1.6rem); font-weight: 300; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; font-variant-numeric: lining-nums; }
+.m9-hero__keys span { font-size: .8125rem; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
+.m9-hero__actions { margin-top: .45rem; }
+.m9-hero__status { display: inline-flex; align-items: center; gap: .6rem; margin: .1rem 0 0; font-size: .8125rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.m9-hero__status i { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 4px rgba(203, 1, 2, .12); }
+@media (min-width: 1024px) {
+  .m9-hero__figure { font-size: clamp(4rem, 5.6vw, 6.6rem); }
+  .m9-hero__unit { font-size: clamp(1.1rem, 1.5vw, 1.55rem); }
+}
+@media (max-width: 479px) {
+  .m9-hero__keys { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .m9-hero__keys li { grid-template-columns: 5.25rem minmax(0, 1fr); align-items: baseline; gap: .75rem; padding: .6rem 0; }
+  .m9-hero__keys li:last-child { border-bottom: 1px solid var(--line); }
+  .m9-hero__keys b { font-size: 1.25rem; }
+  .m9-hero__keys span { font-size: .875rem; }
+}
+
+/* Business Fit — the recommendation, the limit, the zoning */
+.m9-fit__title { display: grid; gap: .55rem; }
+.m9-fit__rec { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .55rem; margin: 0; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.m9-fit__rec span::after { content: ":"; }
+.m9-fit__rec b { color: var(--ink); font-weight: 700; }
+.m9-fit__limit { display: grid; gap: .45rem; margin: 0 0 1.75rem; padding: 1.1rem 1.35rem; background: var(--paper); border-left: 3px solid var(--brand); }
+.m9-fit__limit-k { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.m9-fit__limit-t { margin: 0; max-width: 52rem; font-size: .9375rem; line-height: 1.55; color: var(--ink); }
+.m9-fit__limit-go { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: .4rem 0 0; }
+.m9-fit__k--first { margin-top: 0; }
+.m9-zones { list-style: none; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
+.m9-zones li { display: grid; grid-template-columns: .9rem minmax(0, 1fr) auto; align-items: baseline; gap: .8rem; padding: .75rem 0; border-bottom: 1px solid var(--m9-card-line); }
+.m9-zones .m9-sw { align-self: center; }
+.m9-zones__n { display: grid; gap: .15rem; font-size: .9375rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.m9-zones__n small { font-size: .8125rem; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.m9-zones__a { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }

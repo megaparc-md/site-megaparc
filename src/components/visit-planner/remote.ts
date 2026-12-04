@@ -13,10 +13,18 @@ import type { DeskState } from "@/components/visit-planner/store";
  * The cabinet's session token lives in this tab only (sessionStorage) and travels only in Authorization — never in a cookie or a
  * URL. A failed action shows its reason and the working set is read again: nothing stays «done» on the screen that the server
  * refused.
+ *
+ * Stage A (OWNER, 03.12.2026) — the cookie mode, on only when the build carries NEXT_PUBLIC_DESK_ENDPOINT (the Desk API on the company's
+ * own host, e.g. https://desk.megaparc.md): the session is the server's HttpOnly cookie of that host (30 days, 12 h idle) — this code never
+ * sees, stores or sends a token; every Desk request goes with credentials «include» and the header X-MP-Desk (CSRF). A critical action
+ * the server answers with «step_up» asks for a fresh code from the bot, then runs again.
  */
 export const VISITS_ENDPOINT = (process.env.NEXT_PUBLIC_VISITS_ENDPOINT ?? "").replace(/\/+$/, "");
 export const serverMode = VISITS_ENDPOINT.length > 0;
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+/** Stage A: the Desk API on the company's own host — set = the cookie mode; unset = the bearer mode of today */
+export const DESK_ENDPOINT = (process.env.NEXT_PUBLIC_DESK_ENDPOINT ?? "").replace(/\/+$/, "");
+export const cookieMode = DESK_ENDPOINT.length > 0;
 
 export class VisitsError extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -28,6 +36,27 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
     response = await fetch(`${VISITS_ENDPOINT}${path}`, {
       method: init.method ?? "GET", credentials: "omit", cache: "no-store",
       headers: { ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new VisitsError(0, "offline");
+  }
+  const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server");
+  return data as T;
+}
+
+/**
+ * A Desk request. The bearer mode: the token in Authorization, no cookie (as before). The cookie mode: the Desk host, the browser's cookie
+ * (credentials «include»), the CSRF header — and never an Authorization header or a token in storage.
+ */
+async function deskCall<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
+  if (!cookieMode) return call<T>(path, init);
+  let response: Response;
+  try {
+    response = await fetch(`${DESK_ENDPOINT}${path}`, {
+      method: init.method ?? "GET", credentials: "include", cache: "no-store",
+      headers: { ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), "X-MP-Desk": "1" },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
@@ -127,8 +156,10 @@ const writeToken = (token: string | null) => { try { if (token) window.sessionSt
 
 /** why the Desk is signed out (the sign-in page words it in RO / RU / EN); "" — never signed in on this tab, or signed out */
 export type SignInReason = "" | "link" | "session" | "not_member" | "unverified" | "no_role" | "network";
-type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; notice: string; busy: number; reason: SignInReason };
-let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", notice: "", busy: 0, reason: "" };
+/** Stage A — the step-up a critical action waits for: ask (offer to send the code) · sent (the code field) · checking */
+export type StepUp = { phase: "ask" | "sent" | "checking"; label: string; error: string };
+type DeskSnapshot = { state: RemoteDeskState | null; phase: "signed-out" | "loading" | "ready"; error: string; notice: string; busy: number; reason: SignInReason; stepUp: StepUp | null };
+let snapshot: DeskSnapshot = { state: null, phase: "signed-out", error: "", notice: "", busy: 0, reason: "", stepUp: null };
 const reasonOf = (code: string, status: number): SignInReason => (code === "not_member" || code === "unverified" || code === "no_role" ? code : status === 401 ? "link" : "network");
 
 /*
@@ -138,7 +169,7 @@ const reasonOf = (code: string, status: number): SignInReason => (code === "not_
  * employee's own action); only what the server answers now stays. A card handed over, a specialist's 48 hours over, a record erased leave
  * the screen within two minutes — never only at sign-out. A page the server no longer gives (403, 404, 410 or any failure) is dropped.
  */
-type Extra = Pick<DeskState, "clients" | "visits" | "events" | "offers" | "conversations" | "messages">;
+type Extra = Pick<DeskState, "clients" | "visits" | "events" | "offers" | "conversations" | "messages"> & { opportunities: NonNullable<DeskState["opportunities"]> };
 type Loaded = { pick: (answer: never) => Partial<Extra>; part: Partial<Extra> };
 /** the pages read since the sign-in, by address (the newest last); the oldest go beyond MAX_LOADED */
 const loaded = new Map<string, Loaded>();
@@ -152,7 +183,7 @@ let base: RemoteDeskState | null = null;
 const mergeBy = <T extends { id: string }>(first: T[], then: T[]): T[] => { const seen = new Set(first.map((item) => item.id)); return [...first, ...then.filter((item) => !seen.has(item.id))]; };
 /** the union of the loaded pages, the newest page first for a row read twice */
 function extraOf(): Extra {
-  const all: Extra = { clients: [], visits: [], events: [], offers: [], conversations: [], messages: [] };
+  const all: Extra = { clients: [], visits: [], events: [], offers: [], conversations: [], messages: [], opportunities: [] };
   for (const { part } of [...loaded.values()].reverse()) {
     for (const key of Object.keys(all) as (keyof Extra)[]) all[key] = mergeBy(all[key] as never[], (part[key] ?? []) as never[]) as never;
   }
@@ -164,6 +195,8 @@ const withExtra = (state: RemoteDeskState): RemoteDeskState => {
     ...state,
     clients: mergeBy(state.clients, extra.clients), visits: mergeBy(state.visits, extra.visits), offers: mergeBy(state.offers, extra.offers),
     conversations: mergeBy(state.conversations, extra.conversations),
+    // the commercial opportunities (OWNER «LOST DEALS …»): only from a server that sends them — an older one leaves them absent
+    opportunities: state.opportunities ? mergeBy(state.opportunities, extra.opportunities) : undefined,
     events: mergeBy(state.events, extra.events).sort((a, b) => a.at - b.at), messages: mergeBy(state.messages, extra.messages).sort((a, b) => a.at - b.at),
   };
 };
@@ -184,7 +217,7 @@ async function recheckLoaded(token: string): Promise<void> {
   let dropped = false;
   for (let index = 0; index < entries.length; index += 4) {
     const batch = entries.slice(index, index + 4);
-    const answers = await Promise.allSettled(batch.map(([path]) => call<unknown>(path, { token })));
+    const answers = await Promise.allSettled(batch.map(([path]) => deskCall<unknown>(path, { token })));
     answers.forEach((answer, offset) => {
       const [path, entry] = batch[offset];
       if (answer.status === "fulfilled" && answer.value) loaded.set(path, { ...entry, part: entry.pick(answer.value as never) });
@@ -194,6 +227,28 @@ async function recheckLoaded(token: string): Promise<void> {
   if (dropped) { cursors.clients = undefined; cursors.visits = undefined; cursors.events = undefined; cursors.conversations = undefined; cursors.offers = undefined; }
 }
 let memoryToken: string | null = null;
+/** the cookie mode: a marker that a session MAY exist (the cookie itself is out of reach) — never a credential, never sent */
+const COOKIE_MARK = "cookie-session";
+let cookieLive = true;
+/** the action a step-up waits for: run again once the code is confirmed (only the calls not yet done) */
+let pendingStepUp: (() => Promise<void>) | null = null;
+const isStepUp = (error: unknown) => error instanceof VisitsError && error.code === "step_up";
+/** a critical action the server refused for want of a step-up: the prompt opens, the action waits (never shown as a failure) */
+function askStepUp(label: string, retry: () => Promise<void>) {
+  pendingStepUp = retry;
+  emit({ stepUp: { phase: "ask", label, error: "" } });
+}
+/** (Codex P1-SA-004) a cookie-mode sign-out the server did not confirm — the session on this device may still be valid */
+const SIGN_OUT_PENDING = "сервер не подтвердил выход — сеанс на этом устройстве ещё действует, повторите";
+/** this browser's session ended (signed out here, everywhere, or by the server): nothing of it stays */
+function endLocal(reason: SignInReason = "", error = "") {
+  memoryToken = null;
+  writeToken(null);
+  cookieLive = false;
+  pendingStepUp = null;
+  resetExtra();
+  emit({ phase: "signed-out", state: null, error, reason, stepUp: null });
+}
 /** OWNER «TELEGRAM OPERATOR ACCESS»: the cabinet opens to members of the managers' group; short answers, no contact, no id */
 const access: Record<string, string> = {
   not_member: "Commercial Desk доступен участникам рабочей группы MEGAPARC Commercial в Telegram.",
@@ -206,20 +261,29 @@ const emit =(next: Partial<DeskSnapshot>) => { snapshot = { ...snapshot, ...next
 export const deskStore = {
   subscribe(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); },
   get: () => snapshot,
-  token: () => memoryToken ?? readToken(),
+  /** the bearer mode: the tab's token; the cookie mode: a marker while a session may exist (the cookie travels by itself) */
+  token: () => (cookieMode ? (cookieLive ? COOKIE_MARK : null) : memoryToken ?? readToken()),
   /** the code of the bot's link (in the fragment «#code=…») becomes a session; the code leaves the address at once */
   async start(): Promise<void> {
+    // the cookie mode never keeps a token in this tab — an older tab session is removed
+    if (cookieMode) writeToken(null);
     const code = window.location.hash.match(/(?:^#|&)code=([A-Za-z0-9_-]{20,64})/)?.[1];
     if (code) {
       const rest = window.location.hash.replace(/^#/, "").split("&").filter((part) => part && !part.startsWith("code=")).join("&");
       window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? `#${rest}` : ""));
       emit({ phase: "loading", error: "", reason: "" });
       try {
-        const session = await call<{ token: string }>("/v1/desk/session", { method: "POST", body: { code } });
-        memoryToken = session.token;
-        writeToken(session.token);
+        const session = await deskCall<{ token?: string }>("/v1/desk/session", { method: "POST", body: { code } });
+        if (cookieMode) cookieLive = true;
+        else if (session.token) { memoryToken = session.token; writeToken(session.token); }
       } catch (error) {
         const code = error instanceof VisitsError ? error.code : "";
+        // the cookie mode: a stale link leaves a live cookie session alone — the cabinet opens if there is one
+        if (cookieMode && error instanceof VisitsError && error.status === 401) {
+          cookieLive = true;
+          await deskStore.refresh();
+          if (snapshot.phase === "ready") return;
+        }
         emit({ phase: "signed-out", reason: reasonOf(code, error instanceof VisitsError ? error.status : 0), error: access[code] ?? (error instanceof VisitsError && error.status === 401 ? "Ссылка для входа недействительна или уже использована. Запросите новую командой /desk у бота MEGAPARC." : "Не удалось войти. Проверьте соединение и запросите новую ссылку.") });
         return;
       }
@@ -231,7 +295,7 @@ export const deskStore = {
     const token = deskStore.token();
     if (!token) return emit({ phase: "signed-out", state: null });
     try {
-      const state = await call<RemoteDeskState>("/v1/desk/state", { token });
+      const state = await deskCall<RemoteDeskState>("/v1/desk/state", { token });
       refreshes += 1;
       if (recheckNow || refreshes % RECHECK_EVERY === 0) { recheckNow = false; await recheckLoaded(token); }
       base = state;
@@ -239,7 +303,12 @@ export const deskStore = {
     } catch (error) {
       // a member without a role keeps the session: once an administrator gives the role, reloading the page opens the cabinet
       if (error instanceof VisitsError && error.status === 403 && error.code === "no_role") { emit({ phase: "signed-out", state: null, reason: "no_role", error: access.no_role }); return; }
-      if (error instanceof VisitsError && error.status === 401) { memoryToken = null; writeToken(null); emit({ phase: "signed-out", state: null, reason: error.code === "not_member" || error.code === "unverified" ? error.code : "session", error: access[error.code] ?? "Сессия закончилась или доступ отключён. Запросите новую ссылку командой /desk." }); return; }
+      if (error instanceof VisitsError && error.status === 401) {
+        // the cookie mode, first look of this page: no session on this device yet — the plain sign-in page, not «the session ended»
+        if (cookieMode && snapshot.phase !== "ready" && error.code === "unauthorised") { endLocal(); return; }
+        endLocal(error.code === "not_member" || error.code === "unverified" ? error.code : "session", access[error.code] ?? "Сессия закончилась или доступ отключён. Запросите новую ссылку командой /desk.");
+        return;
+      }
       // (Codex P2-SITE-R6-01) before the cabinet opened, the sign-in page says the server did not answer — never an endless «checking the
       // link»; the session stays, the next refresh (every 30 s) opens the cabinet; on the open cabinet the banner as before
       if (snapshot.phase !== "ready") { emit({ phase: "signed-out", state: null, reason: "network", error: "" }); return; }
@@ -248,12 +317,99 @@ export const deskStore = {
   },
   async signOut(): Promise<void> {
     const token = deskStore.token();
-    if (token) await call("/v1/desk/session", { method: "DELETE", token }).catch(() => undefined);
-    memoryToken = null;
-    writeToken(null);
-    resetExtra();
-    emit({ phase: "signed-out", state: null, error: "", reason: "" });
+    // the bearer mode: removing the tab's token IS the sign-out (the server's end of the session is a courtesy) — as before
+    if (!cookieMode) {
+      if (token) await deskCall("/v1/desk/session", { method: "DELETE", token }).catch(() => undefined);
+      endLocal();
+      return;
+    }
+    // (Codex P1-SA-004) the cookie mode: the HttpOnly cookie is out of this page's reach — signed out only when the server confirms it: a 2xx
+    // (the session ended, the server cleared the cookie) or a 401 (no live session for this cookie any more — the server cleared it too).
+    // Any other answer (offline, 5xx, 403) leaves the cabinet open with the refusal in the error band, and «Выйти» can be pressed again.
+    emit({ error: "" });
+    try {
+      await deskCall("/v1/desk/session", { method: "DELETE" });
+    } catch (error) {
+      if (!(error instanceof VisitsError && error.status === 401)) {
+        const code = error instanceof VisitsError ? error.code : "server";
+        emit({ error: `Не выполнено: выход из Commercial Desk — ${reasons[code] ?? SIGN_OUT_PENDING}.` });
+        return;
+      }
+    }
+    endLocal();
   },
+  /** «Выйти на всех устройствах» — every session of the employee (a critical action: the server may ask for the step-up first) */
+  async signOutEverywhere(): Promise<void> {
+    const token = deskStore.token();
+    if (!token) return;
+    try {
+      await deskCall("/v1/desk/sessions", { method: "DELETE", token });
+      endLocal();
+    } catch (error) {
+      if (isStepUp(error)) return askStepUp("выход на всех устройствах", () => deskStore.signOutEverywhere());
+      const code = error instanceof VisitsError ? error.code : "server";
+      emit({ error: `Не выполнено: выход на всех устройствах — ${code === "not_found" ? "сервер ещё не поддерживает это действие" : reasons[code] ?? code}.` });
+    }
+  },
+  /** the employee's own sessions (devices); null — the server does not offer the list (an older version) or did not answer */
+  async sessions(): Promise<DeskDevice[] | null> {
+    const token = deskStore.token();
+    if (!token) return null;
+    try {
+      return (await deskCall<{ sessions: DeskDevice[] }>("/v1/desk/sessions", { token })).sessions;
+    } catch {
+      return null;
+    }
+  },
+  /** signs one own device out; the current one = this browser signs out */
+  async revokeDevice(id: string): Promise<boolean> {
+    const token = deskStore.token();
+    if (!token) return false;
+    try {
+      const done = await deskCall<{ current?: boolean }>("/v1/desk/sessions/revoke", { method: "POST", body: { id }, token });
+      if (done.current) endLocal();
+      return true;
+    } catch (error) {
+      const code = error instanceof VisitsError ? error.code : "server";
+      emit({ error: `Не выполнено: выход на устройстве — ${reasons[code] ?? code}.` });
+      return false;
+    }
+  },
+  /** Stage A — the bot sends a six-digit code to the employee's private chat (bound to this session) */
+  async stepUpRequest(): Promise<void> {
+    const current = snapshot.stepUp;
+    if (!current) return;
+    emit({ stepUp: { ...current, phase: "checking", error: "" } });
+    try {
+      await deskCall("/v1/desk/step-up", { method: "POST", body: {}, token: deskStore.token() ?? undefined });
+      emit({ stepUp: { ...current, phase: "sent", error: "" } });
+    } catch (error) {
+      const code = error instanceof VisitsError ? error.code : "server";
+      const words = code === "telegram" ? "бот не смог отправить код: откройте чат с ботом MEGAPARC, нажмите «Start» и повторите" : code === "rate" ? "слишком много кодов за час — подождите" : reasons[code] ?? code;
+      if (error instanceof VisitsError && error.status === 401) return endLocal("session", "Сессия закончилась. Войдите снова.");
+      emit({ stepUp: { ...current, phase: "ask", error: `Код не отправлен: ${words}.` } });
+    }
+  },
+  /** the code typed by the employee; confirmed — the waiting action runs again */
+  async stepUpConfirm(code: string): Promise<void> {
+    const current = snapshot.stepUp;
+    if (!current) return;
+    emit({ stepUp: { ...current, phase: "checking", error: "" } });
+    try {
+      await deskCall("/v1/desk/step-up/confirm", { method: "POST", body: { code: code.replace(/\s+/g, "") }, token: deskStore.token() ?? undefined });
+    } catch (error) {
+      const failed = error instanceof VisitsError ? error : new VisitsError(0, "server");
+      if (failed.status === 401 && failed.code !== "step_up_code") return endLocal(failed.code === "not_member" ? "not_member" : "session", access[failed.code] ?? "Сессия закончилась. Войдите снова.");
+      const words = failed.code === "step_up_code" ? "код неверный или устарел" : failed.code === "step_up_tries" ? "слишком много попыток — запросите новый код" : reasons[failed.code] ?? failed.code;
+      emit({ stepUp: { ...current, phase: failed.code === "step_up_tries" ? "ask" : "sent", error: `Не подтверждено: ${words}.` } });
+      return;
+    }
+    const retry = pendingStepUp;
+    pendingStepUp = null;
+    emit({ stepUp: null });
+    if (retry) await retry();
+  },
+  stepUpCancel() { pendingStepUp = null; emit({ stepUp: null }); },
   /** the optimistic state on the screen at once; the server's answer decides */
   optimistic(state: DeskState) { if (snapshot.state) emit({ state: { ...state, me: snapshot.state.me } }); },
   clearError() { emit({ error: "", notice: "" }); },
@@ -267,14 +423,14 @@ function remember<T>(path: string, pick: (answer: T) => Partial<Extra>, answer: 
   if (base) emit({ state: withExtra(base) });
 }
 
-type CardAnswer = { client: DeskState["clients"][number]; visits: DeskState["visits"]; offers: DeskState["offers"]; events: DeskState["events"]; conversations: DeskState["conversations"] };
+type CardAnswer = { client: DeskState["clients"][number]; visits: DeskState["visits"]; offers: DeskState["offers"]; events: DeskState["events"]; conversations: DeskState["conversations"]; opportunities?: DeskState["opportunities"] };
 type TalkAnswer = { conversation: DeskState["conversations"][number]; messages: DeskState["messages"]; next?: string | null };
 const pickClients = (answer: { clients: DeskState["clients"] }) => ({ clients: answer.clients });
 const pickVisits = (answer: { visits: DeskState["visits"] }) => ({ visits: answer.visits });
 const pickEvents = (answer: { events: DeskState["events"] }) => ({ events: answer.events });
 const pickTalks = (answer: { conversations: DeskState["conversations"] }) => ({ conversations: answer.conversations });
 const pickOffers = (answer: { offers: DeskState["offers"] }) => ({ offers: answer.offers });
-const pickCard = (card: CardAnswer) => ({ clients: [card.client], visits: card.visits, offers: card.offers, events: card.events, conversations: card.conversations });
+const pickCard = (card: CardAnswer) => ({ clients: [card.client], visits: card.visits, offers: card.offers, events: card.events, conversations: card.conversations, opportunities: card.opportunities ?? [] });
 const pickTalk = (talk: TalkAnswer) => ({ conversations: [talk.conversation], messages: talk.messages });
 const oldestOf = <T extends { id: string }>(rows: T[], at: (row: T) => number | undefined) => [...rows].sort((a, b) => (at(a) ?? 0) - (at(b) ?? 0) || (a.id < b.id ? -1 : 1))[0];
 
@@ -283,7 +439,7 @@ async function readPage<T>(path: string): Promise<T | null> {
   const token = deskStore.token();
   if (!token) return null;
   try {
-    return await call<T>(path, { token });
+    return await deskCall<T>(path, { token });
   } catch (error) {
     if (error instanceof VisitsError && error.status === 404) return null;
     const code = error instanceof VisitsError ? error.code : "server";
@@ -386,6 +542,8 @@ export const deskPages = {
 };
 
 export type DeskCall = { method: "POST" | "PATCH" | "PUT" | "DELETE"; path: string; body?: unknown; label: string };
+/** Stage A — one of the employee's sessions as the server lists it (never a token) */
+export type DeskDevice = { id: string | null; mode: "cookie" | "bearer"; device: string; createdAt: number; lastSeenAt: number; endsAt: number; current: boolean };
 
 const reasons: Record<string, string> = {
   // the erase of a 999.md dialogue without a card (Codex P1-999-05)
@@ -399,6 +557,9 @@ const reasons: Record<string, string> = {
   // Codex re-audit 02.12.2026
   ended: "просмотр уже прошёл — новую дату назначает сотрудник, который ведёт клиента",
   channel: "укажите канал, через который предложение передано клиенту", sent_at: "укажите, когда предложение передано клиенту (не позже текущего момента)",
+  // Stage A
+  step_up: "нужно подтверждение кодом из Telegram", csrf: "запрос отклонён проверкой безопасности — обновите страницу", bearer_disabled: "этот вход в кабинет отключён — откройте кабинет по новой ссылке",
+  not_found: "запись не найдена", telegram: "бот не смог отправить сообщение", session: "сеанс завершён — войдите снова",
 };
 
 /**
@@ -411,11 +572,12 @@ export async function eraseClientRemote(clientId: string): Promise<void> {
   if (!token) return;
   emit({ busy: snapshot.busy + 1, error: "", notice: "" });
   try {
-    const done = await call<{ erased: boolean; conversations: number }>(`/v1/desk/clients/${clientId}/erase`, { method: "POST", body: {}, token });
+    const done = await deskCall<{ erased: boolean; conversations: number }>(`/v1/desk/clients/${clientId}/erase`, { method: "POST", body: {}, token });
     emit({ notice: done.erased ? `Данные клиента удалены; переписок удаляется: ${done.conversations}.` : "" });
   } catch (error) {
     const code = error instanceof VisitsError ? error.code : "server";
-    emit({ error: `Не выполнено: удаление данных клиента — ${reasons[code] ?? code}.` });
+    if (isStepUp(error)) askStepUp("удаление данных клиента", () => eraseClientRemote(clientId));
+    else emit({ error: `Не выполнено: удаление данных клиента — ${reasons[code] ?? code}.` });
   } finally {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
     recheckNow = true;
@@ -433,11 +595,13 @@ export async function eraseConversationRemote(conversationId: string): Promise<v
   if (!token) return;
   emit({ busy: snapshot.busy + 1, error: "", notice: "" });
   try {
-    const done = await call<{ ok: boolean; erasing: boolean }>(`/v1/desk/conversations/${conversationId}/erase`, { method: "POST", body: {}, token });
+    const done = await deskCall<{ ok: boolean; erasing: boolean }>(`/v1/desk/conversations/${conversationId}/erase`, { method: "POST", body: {}, token });
     emit({ notice: done.ok ? "Диалог 999.md удаляется по запросу клиента: переписка и тема в группе будут удалены сервером." : "" });
   } catch (error) {
     const code = error instanceof VisitsError ? error.code : "server";
-    emit({ error: `Не выполнено: удаление диалога — ${reasons[code] ?? code}.` });
+    // Stage A: the erase of client data is a critical action — on a cookie session it waits for the step-up, then runs again
+    if (isStepUp(error)) askStepUp("удаление диалога 999.md", () => eraseConversationRemote(conversationId));
+    else emit({ error: `Не выполнено: удаление диалога — ${reasons[code] ?? code}.` });
   } finally {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
     recheckNow = true;
@@ -452,7 +616,15 @@ export async function sendDesk(calls: DeskCall[]): Promise<void> {
   emit({ busy: snapshot.busy + 1 });
   try {
     // (Codex re-audit 02.12.2026: a known contact of a colleague's card is refused by the server — 409 «known_client», shown as an error)
-    for (const item of calls) await call(item.path, { method: item.method, body: item.body ?? (item.method === "DELETE" ? undefined : {}), token });
+    for (const [index, item] of calls.entries()) {
+      try {
+        await deskCall(item.path, { method: item.method, body: item.body ?? (item.method === "DELETE" ? undefined : {}), token });
+      } catch (error) {
+        // Stage A: a critical call waits for the step-up — after the code only the calls not yet done run again
+        if (isStepUp(error)) { askStepUp(item.label, () => sendDesk(calls.slice(index))); return; }
+        throw error;
+      }
+    }
     emit({ error: "" });
   } catch (error) {
     const code = error instanceof VisitsError ? error.code : "server";

@@ -57,7 +57,7 @@ export function DecisionBar({ name, meta, plans, dossier, dossierHref, book, boo
       <p className="lp-bar__meta"><strong>{name}</strong><span>{meta}</span></p>
       <div className="lp-bar__actions">
         <a className="lp-bar__link" href="#plans" tabIndex={tab} onClick={() => track("m20_plan_open", { from: "bar" })}>{plans}</a>
-        <a className="lp-bar__link" href={dossierHref} download="" tabIndex={tab} onClick={() => track("m20_dossier_download", { from: "bar" })}>{dossier}</a>
+        <a className="lp-bar__link" href={dossierHref} {...(dossierHref.startsWith("#") ? {} : { download: "" })} tabIndex={tab} onClick={() => track("m20_dossier_download", { from: "bar" })}>{dossier}</a>
         <a className="btn lp-bar__btn" href={bookHref ?? "#book"} {...(bookHref ? { "data-visit-planner": "" } : { "data-drawer": "book", "aria-haspopup": "dialog" as const })} tabIndex={tab} onClick={() => track("m20_viewing_start", { from: "bar" })}><span>{book}</span></a>
         {assistant && hasAssistant ? (
           <button type="button" className="lp-bar__assist" tabIndex={tab} aria-label={assistantOpen ?? assistant} onClick={openAssistant}>
