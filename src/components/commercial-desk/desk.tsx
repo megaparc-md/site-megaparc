@@ -18,7 +18,7 @@ import { Settings, readinessLines, type Readiness } from "@/components/commercia
 import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
-import { MediaLibraryPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
+import { MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
 import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
@@ -323,7 +323,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
               : section === "properties" ? <Properties ctx={ctx} properties={properties} />
               : section === "clients" ? <Clients ctx={ctx} />
               : section === "deals" ? <Deals ctx={ctx} />
-              : section === "offers" ? <Offers ctx={ctx} />
+              : section === "offers" ? <Offers ctx={ctx} extra={PROTOTYPES_ON ? <OfferPrototype ctx={ctx} properties={properties} /> : null} />
               : section === "history" ? <History ctx={ctx} />
               : section === "analytics" ? <CommercialAnalytics ctx={ctx} properties={properties} />
               : section === "ads" ? <Ads ctx={ctx} properties={properties} />

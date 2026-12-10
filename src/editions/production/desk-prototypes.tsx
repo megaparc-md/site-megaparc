@@ -3,3 +3,6 @@ export const PROTOTYPES_ON = false;
 export function MediaLibraryPrototype(): null {
   return null;
 }
+export function OfferPrototype(): null {
+  return null;
+}

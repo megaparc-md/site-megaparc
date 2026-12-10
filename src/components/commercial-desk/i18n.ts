@@ -6,10 +6,17 @@ import { useSyncExternalStore } from "react";
  * COMMERCIAL DESK — THE INTERFACE LANGUAGE (OWNER «COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE» §16, 04.12.2026). Every word of the
  * cabinet's own interface lives here in RO / RU / EN; the components never type text. What the server or the record writes (journal
  * lines, messages of clients and employees, the server's answers to an action) is shown as it was written. The choice is the only thing
- * the browser remembers (the same key the sign-in page always used — never a token); without a choice the browser's language decides.
+ * the browser remembers (the same key the sign-in page always used — never a token).
+ *
+ * OWNER «LANGUAGE POLICY» (10.12.2026): the Desk is an internal system in TWO languages — Romanian and Russian. Romanian always by
+ * default (the browser's language is not read); an employee's saved choice is kept, an earlier saved "en" becomes "ro". The English texts
+ * stay in the source (DeskLang keeps "en") but can no longer be chosen: DESK_LANGS is what every switch offers (the header, «Настройки»,
+ * the sign-in page, the Telegram group's language). Not affected: the fields of public content in the CMS (RO / RU / EN), a client's
+ * language of correspondence and LinkedIn posts — content languages, not the interface.
  */
 export type DeskLang = "ro" | "ru" | "en";
-export const DESK_LANGS: readonly DeskLang[] = ["ro", "ru", "en"];
+export const DESK_LANGS: readonly DeskLang[] = ["ro", "ru"];
+const selectable = (value: unknown): value is DeskLang => (DESK_LANGS as readonly unknown[]).includes(value);
 const LANG_KEY = "megaparc:desk:lang";
 
 let memoryLang: DeskLang | null = null;
@@ -17,18 +24,19 @@ const initialLang = (): DeskLang => {
   if (memoryLang) return memoryLang;
   try {
     const saved = window.localStorage.getItem(LANG_KEY);
-    if (saved === "ro" || saved === "ru" || saved === "en") return saved;
+    if (selectable(saved)) return saved;
   } catch {
-    /* storage unavailable: the browser's language decides */
+    /* storage unavailable: Romanian */
   }
-  const nav = (navigator.language || "").toLowerCase();
-  return nav.startsWith("ru") ? "ru" : nav.startsWith("en") ? "en" : "ro";
+  // no saved choice, or a choice no longer offered ("en"): Romanian — never the browser's language
+  return "ro";
 };
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 /** remembers the language (storage, or this page only when storage is unavailable) and redraws every part of the cabinet */
-export function chooseDeskLang(next: DeskLang) {
+export function chooseDeskLang(choice: DeskLang) {
+  const next: DeskLang = selectable(choice) ? choice : "ro";
   memoryLang = next;
   try { window.localStorage.setItem(LANG_KEY, next); } catch { /* this page only */ }
   listeners.forEach((listener) => listener());

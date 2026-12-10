@@ -7,6 +7,7 @@ import { clientTitle, propertyName, useFmt } from "@/components/commercial-desk/
 import { KpiCard } from "@/components/commercial-desk/cards-v2";
 import { useQueryParam } from "@/components/commercial-desk/nav-state";
 import { Empty, PageHead, Panel } from "@/components/commercial-desk/ui";
+import { AttentionSlot } from "@/components/commercial-desk/deadlines";
 import { waitingConversations } from "@/components/visit-planner/store";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { toZoned } from "@/lib/visits/engine";
@@ -22,6 +23,8 @@ type Kind = "next" | "result" | "reply" | "request";
 const KINDS: readonly Kind[] = ["next", "result", "reply", "request"];
 const SCOPES = ["me", "team"] as const;
 const ALL = ["all", ...KINDS] as const;
+/** the views of the address: the task kinds and «deadline» — the publication and promotion terms of «Маркетинг и финансы» (their own list, mkt.read) */
+const VIEWS = [...ALL, "deadline"] as const;
 const FLAG = ["0", "1"] as const;
 const ICON: Record<Kind, IconName> = { next: "flag", result: "checkCircle", reply: "inbox", request: "calendar" };
 
@@ -34,7 +37,7 @@ const TEXT = {
     kpiNote: { total: "в выбранном круге", overdue: "срок прошёл", today: "срок сегодня", reply: "клиент написал последним" },
     empty: "Задач нет — всё сделано.", emptyFiltered: "По этому фильтру задач нет.",
     overdue: "просрочено", today: "сегодня", noResult: "итог не записан", wrote: (ago: string) => `клиент написал ${ago}`, wants: (when: string) => `просмотр ${when}`,
-    deadlines: "Сроки публикаций и продвижения", deadlinesLink: "Открыть в «Маркетинг и финансы»",
+    deadlines: "Сроки публикаций и продвижения", deadlinesLink: "Открыть в «Маркетинг и финансы»", deadlineTab: "Сроки публикаций",
   },
   ro: {
     title: "Sarcini", lead: "Tot ce așteaptă o acțiune: pașii următori, rezultatele vizionărilor, răspunsuri clienților, confirmări.",
@@ -44,7 +47,7 @@ const TEXT = {
     kpiNote: { total: "în cercul ales", overdue: "termenul a trecut", today: "termen azi", reply: "clientul a scris ultimul" },
     empty: "Nu sunt sarcini — totul este făcut.", emptyFiltered: "Nu sunt sarcini pentru acest filtru.",
     overdue: "întârziat", today: "azi", noResult: "rezultatul nu este înregistrat", wrote: (ago: string) => `clientul a scris ${ago}`, wants: (when: string) => `vizionare ${when}`,
-    deadlines: "Termenele publicărilor și promovării", deadlinesLink: "Deschideți în «Marketing și finanțe»",
+    deadlines: "Termenele publicărilor și promovării", deadlinesLink: "Deschideți în «Marketing și finanțe»", deadlineTab: "Termenele publicărilor",
   },
   en: {
     title: "Tasks", lead: "Everything waiting for an action: next steps, viewing results, replies to clients, confirmations.",
@@ -54,7 +57,7 @@ const TEXT = {
     kpiNote: { total: "in the chosen scope", overdue: "past the due date", today: "due today", reply: "the client wrote last" },
     empty: "No tasks — everything is done.", emptyFiltered: "No tasks for this filter.",
     overdue: "overdue", today: "today", noResult: "no result recorded", wrote: (ago: string) => `the client wrote ${ago}`, wants: (when: string) => `viewing ${when}`,
-    deadlines: "Publication and promotion deadlines", deadlinesLink: "Open in «Marketing & finance»",
+    deadlines: "Publication and promotion deadlines", deadlinesLink: "Open in «Marketing & finance»", deadlineTab: "Publication terms",
   },
 };
 
@@ -95,7 +98,9 @@ export function Tasks({ ctx }: { ctx: Ctx }) {
   const x = TEXT[useDeskLang()];
   const fmt = useFmt();
   const [scope, setScope] = useQueryParam("scope", SCOPES, "me");
-  const [kind, setKind] = useQueryParam("kind", ALL, "all");
+  const [view, setKind] = useQueryParam("kind", VIEWS, "all");
+  const terms = view === "deadline" && ctx.may("mkt.read");
+  const kind = view === "deadline" ? "all" : view;
   const [overdue, setOverdue] = useQueryParam("overdue", FLAG, "0");
   const all = tasksOf(ctx, scope);
   const shown = all.filter((task) => (kind === "all" || task.kind === kind) && (overdue === "0" || task.overdue));
@@ -118,8 +123,10 @@ export function Tasks({ ctx }: { ctx: Ctx }) {
         <KpiCard icon="inbox" label={x.kpi.reply} value={fmt.number(count((task) => task.kind === "reply"))} note={x.kpiNote.reply} onOpen={() => setKind("reply")} />
       </div>
       <nav className="cd-tabs cd-tabs--scroll" aria-label={x.title}>
-        {ALL.map((key) => <button key={key} type="button" aria-current={kind === key ? "page" : undefined} className={kind === key ? "is-current" : undefined} onClick={() => setKind(key)}>{key === "all" ? x.all : x.kind[key]}<span className="cd-count">{key === "all" ? all.length : count((task) => task.kind === key)}</span></button>)}
+        {ALL.map((key) => <button key={key} type="button" aria-current={!terms && kind === key ? "page" : undefined} className={!terms && kind === key ? "is-current" : undefined} onClick={() => setKind(key)}>{key === "all" ? x.all : x.kind[key]}<span className="cd-count">{key === "all" ? all.length : count((task) => task.kind === key)}</span></button>)}
+        {ctx.may("mkt.read") ? <button type="button" aria-current={terms ? "page" : undefined} className={terms ? "is-current" : undefined} onClick={() => setKind("deadline")}>{x.deadlineTab}</button> : null}
       </nav>
+      {terms ? <AttentionSlot ctx={ctx} /> : <>
       <label className="cd-check"><input type="checkbox" checked={overdue === "1"} onChange={(event) => setOverdue(event.target.checked ? "1" : "0")} /><span>{x.overdueOnly}</span></label>
       <Panel title={kind === "all" ? x.all : x.kind[kind]} count={shown.length}>
         {shown.length ? (
@@ -140,7 +147,8 @@ export function Tasks({ ctx }: { ctx: Ctx }) {
           </ul>
         ) : <Empty text={all.length ? x.emptyFiltered : x.empty} icon="checkCircle" />}
       </Panel>
-      {ctx.may("mkt.read") ? (
+      </>}
+      {ctx.may("mkt.read") && !terms ? (
         <p className="cd-band cd-band--quiet"><Icon name="flag" size={16} /><span>{x.deadlines}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "marketing", push: true })}>{x.deadlinesLink}<Icon name="arrowRight" size={16} /></button></p>
       ) : null}
     </>

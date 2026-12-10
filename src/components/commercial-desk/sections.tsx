@@ -9,7 +9,8 @@ import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
 import { OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
-import { CommercePanel, MarketingSlot, PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
+import { PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
+import { Executive } from "@/components/commercial-desk/executive";
 import { AttentionSlot } from "@/components/commercial-desk/deadlines";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
@@ -76,6 +77,7 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
   const deals = state.clients.filter((client) => ACTIVE_STAGES.includes(client.stage));
   const offers30 = state.offers.filter((offer) => (offer.sentAt ?? offer.at) >= now - 30 * 86_400_000);
   const upcoming = state.visits.filter((visit) => ["requested", "confirmed"].includes(visit.status) && whenOf(state, visit).date > today && whenOf(state, visit).date <= addDays(today, 7)).sort(byStart);
+  const executive = ctx.may("analytics.read");
   const nameOf = (clientId: string | null) => { const client = state.clients.find((item) => item.id === clientId); return client ? clientTitle(client) : null; };
 
   const queue: QueueItem[] = [
@@ -116,14 +118,17 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
   return (
     <>
       <PageHead eyebrow={fmt.dayLong(today)} title={t.overview.greeting(hour < 12 ? "morning" : hour < 18 ? "day" : "evening", firstName)} lead={t.overview.lead} />
-      <div className="cd-kpis">
+      {/* the executive overview (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026): GET /v1/desk/executive for the roles that read analytics —
+          it replaces the six operational tiles and the «Коммерция» / «Маркетинг» slots; the roles without analytics keep the tiles */}
+      {executive ? <Executive ctx={ctx} properties={properties} /> : null}
+      {executive ? null : <div className="cd-kpis">
         <Kpi icon="alert" label={t.overview.kpi.reaction} value={waiting.length + requests.length + enquiries.length} note={t.overview.kpi.reactionNote} tone={waiting.length + requests.length + enquiries.length ? "attention" : undefined} onClick={() => goTo("requests")} />
         <Kpi icon="inbox" label={t.overview.kpi.newTalks} value={newTalks.length} note={t.overview.kpi.newTalksNote} onClick={() => goTo("chat")} />
         <Kpi icon="calendar" label={t.overview.kpi.today} value={day.length} note={t.overview.kpi.todayNote(day.filter((visit) => visit.status === "confirmed").length)} tone="info" onClick={() => goTo("calendar")} />
         <Kpi icon="deals" label={t.overview.kpi.deals} value={deals.length} note={t.overview.kpi.dealsNote} tone="pending" onClick={() => goTo("deals")} />
         <Kpi icon="offer" label={t.overview.kpi.offers} value={offers30.length} note={t.overview.kpi.offersNote} tone={offers30.length ? "success" : undefined} onClick={ctx.may("client.read") ? () => goTo("offers") : undefined} />
         <Kpi icon="clock" label={t.overview.kpi.overdue} value={overdue.length + awaiting.length} note={t.overview.kpi.overdueNote} tone={overdue.length + awaiting.length ? "attention" : undefined} />
-      </div>
+      </div>}
 
       <div className="cd-grid-main">
         <div className="cd-stack">
@@ -198,10 +203,6 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
       <PortfolioPanel ctx={ctx} properties={properties} />
       {ctx.may("analytics.read") ? (
         <>
-          <div className="cd-grid-half cd-dash-row">
-            <CommercePanel ctx={ctx} />
-            <MarketingSlot ctx={ctx} />
-          </div>
           {/* the team — now and over 30 days, counted like «Коммерция»; named rows for administrator / management only (the panel checks audit.read) */}
           <TeamPanel ctx={ctx} />
           <SiteSlot ctx={ctx} />
@@ -524,7 +525,8 @@ export function Deals({ ctx }: { ctx: Ctx }) {
 /* ================================================================== */
 /* Коммерческие предложения — the offers handed to clients (read from the same record) */
 /* ================================================================== */
-export function Offers({ ctx }: { ctx: Ctx }) {
+/** `extra` — the demonstration's prototype of the offer builder (desk.tsx passes it only while PROTOTYPES_ON), placed under the head */
+export function Offers({ ctx, extra }: { ctx: Ctx; extra?: ReactNode }) {
   const { state, now } = ctx;
   const t = useDeskText();
   const fmt = useFmt();
@@ -534,6 +536,7 @@ export function Offers({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHead eyebrow={t.nav.offers} title={t.offers.title} lead={t.offers.lead} />
+      {extra}
       <div className="cd-kpis cd-kpis--three">
         <Kpi icon="offer" label={t.offers.total} value={list.length} />
         <Kpi icon="clock" label={t.offers.last30} value={last30} tone={last30 ? "success" : undefined} />

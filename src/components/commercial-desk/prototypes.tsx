@@ -11,3 +11,4 @@ import { serverMode } from "@/components/visit-planner/remote";
 
 export const PROTOTYPES_ON = !serverMode;
 export { MediaLibraryPrototype } from "@/components/commercial-desk/proto-media";
+export { OfferPrototype } from "@/components/commercial-desk/proto-offers";

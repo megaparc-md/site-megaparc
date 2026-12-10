@@ -175,13 +175,14 @@ export type KpiDelta = { text: string; tone: "up" | "down" | "flat" | "attention
  *  · `status` — the server's dataStatus of the main figure; omit it only for a figure the Desk counts from its own record (then
  *    `ownStatus(number)` is assumed from `raw`, or confirmed when a value is given and `raw` is not);
  *  · `note` — how it is counted / for which period, one short line; `delta` — a comparison line with its tone given, never guessed;
- *  · `loading` — a quiet skeleton while the source answers; `onOpen` — the whole card becomes the button to the details.
+ *  · `loading` — a quiet skeleton while the source answers; `onOpen` — the whole card becomes the button to the details;
+ *  · `tone` — "attention" when the figure breaks a threshold (a risk above zero): a red rule on the card, the words say why.
  * One card a cell: four in a row at 1440, two at 390 (`.cd-kgrid`).
  * @example <KpiCard icon="inbox" label="Обращения · 30 дней" value={n.number(42)} status={m.dataStatus} note="Все каналы" onOpen={() => open(m.link)} />
  */
-export function KpiCard({ label, icon, value, unit, raw, status, note, delta, loading, onOpen, stamp }: {
+export function KpiCard({ label, icon, value, unit, raw, status, note, delta, loading, onOpen, stamp, tone }: {
   label: string; icon: IconName; value: ReactNode | null; unit?: string; raw?: number | null; status?: DataStatusView | null;
-  note?: ReactNode; delta?: KpiDelta | null; loading?: boolean; onOpen?: () => void; stamp?: (ms: number) => string;
+  note?: ReactNode; delta?: KpiDelta | null; loading?: boolean; onOpen?: () => void; stamp?: (ms: number) => string; tone?: "attention";
 }) {
   const k = useKitText();
   const n = useKitNumbers();
@@ -210,7 +211,7 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
       {delta && drawn ? <span className={`cd-kcard__delta is-${delta.tone}`}><Icon name={delta.tone === "attention" ? "alert" : delta.tone === "flat" ? "dot" : "arrowRight"} size={14} className={`cd-kcard__trend is-${delta.tone}`} /><span>{delta.text}</span></span> : null}
     </>
   );
-  const className = `cd-kcard is-${loading ? "loading" : drawn ? w.kind : w.kind === "off" ? "off" : "no_data"}`;
+  const className = `cd-kcard is-${loading ? "loading" : drawn ? w.kind : w.kind === "off" ? "off" : "no_data"}${tone && drawn ? ` is-${tone}` : ""}`;
   return onOpen
     ? <button type="button" className={className} onClick={onOpen} aria-busy={loading || undefined}>{body}</button>
     : <div className={className} aria-busy={loading || undefined}>{body}</div>;
