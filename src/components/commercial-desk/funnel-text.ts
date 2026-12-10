@@ -18,9 +18,10 @@ const ru = {
   } as Record<string, string>,
   origin: { inbound: "Входящее обращение", outbound: "Найден сотрудником", broker: "Внешний партнёр", legacy: "Исторические данные" } as Record<string, string>,
   source: { outbound: "Собственный поиск", broker: "Внешний партнёр", legacy: "Не указан", desk: "Внесено в Desk", referral: "Рекомендация", event: "Мероприятие", signage: "Вывеска / объявление" } as Record<string, string>,
-  views: { board: "Канбан", table: "Таблица" },
+  views: { label: "Вид воронки", board: "Канбан", table: "Таблица" },
   filters: { label: "Фильтры воронки", object: "Объект", owner: "Сотрудник", source: "Источник", stage: "Этап", all: "Все", reset: "Сбросить", shown: (n: number, of: number) => `Показано ${n} из ${of}` },
   add: "Новый потенциальный арендатор",
+  addShort: "Добавить",
   queue: {
     title: "Требуют уточнения",
     lead: "Записи без ответственного, следующего действия или срока. Их нельзя вести дальше, пока обязательные поля не заполнены.",
@@ -111,9 +112,10 @@ const ro: FunnelText = {
   },
   origin: { inbound: "Solicitare primită", outbound: "Găsit de un angajat", broker: "Partener extern", legacy: "Date istorice" },
   source: { outbound: "Căutare proprie", broker: "Partener extern", legacy: "Neindicat", desk: "Introdus în Desk", referral: "Recomandare", event: "Eveniment", signage: "Panou / anunț" },
-  views: { board: "Kanban", table: "Tabel" },
+  views: { label: "Vizualizarea pâlniei", board: "Kanban", table: "Tabel" },
   filters: { label: "Filtrele pâlniei", object: "Obiect", owner: "Angajat", source: "Sursa", stage: "Etapa", all: "Toate", reset: "Resetați", shown: (n, of) => `Afișate ${n} din ${of}` },
   add: "Potențial chiriaș nou",
+  addShort: "Adăugați",
   queue: {
     title: "Necesită clarificare",
     lead: "Înregistrări fără responsabil, următoarea acțiune sau termen. Nu pot fi continuate până nu se completează câmpurile obligatorii.",

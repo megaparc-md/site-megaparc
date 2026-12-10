@@ -2,7 +2,3 @@
 export function DemoBand(): null {
   return null;
 }
-/** the demonstration's funnel status never ships either */
-export function FunnelDemoMark(): null {
-  return null;
-}

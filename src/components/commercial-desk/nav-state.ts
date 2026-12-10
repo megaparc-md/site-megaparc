@@ -17,6 +17,7 @@ export type DeskLink = { section: string; filters?: Record<string, string> };
 export const VIEW_KEYS: Record<string, null> = {
   tab: null, view: null, promo: null, days: null, scope: null, kind: null, overdue: null, status: null, age: null, stage: null,
   owner: null, stalled: null, date: null, staff: null, object: null, channel: null, source: null, actor: null, action: null,
+  sort: null,
 };
 
 /** the address of a link, for an <a href> (a click with a modifier opens it in a new tab) */

@@ -2459,3 +2459,21 @@ button.cd-opp:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 
   .cd-dt--stack > tbody > tr.cd-dt__emptyrow > td { display: block; padding: .75rem 0; text-align: left; }
   .cd-dt--stack > tbody > tr.cd-dt__emptyrow > td::before { content: none; }
 }
+
+/* KIT v2-2 — the terminal lanes of the board (contract signed · postponed · closed · disqualified) and the card's contact line */
+.cd-kcol.is-outcome { background: var(--cd-paper); border: 1px dashed var(--cd-line-strong); }
+.cd-kcol.is-outcome .cd-kcol__title { display: inline-flex; align-items: center; gap: .35rem; }
+.cd-kcol.is-won .cd-kcol__head { border-bottom-color: var(--cd-green); }
+.cd-kcol.is-won .cd-kcol__title .cd-icon { color: var(--cd-green); }
+.cd-kcol.is-postponed .cd-kcol__head { border-bottom-color: var(--cd-warn); }
+.cd-kcol.is-postponed .cd-kcol__title .cd-icon { color: var(--cd-warn); }
+.cd-kcol.is-closed .cd-kcol__head, .cd-kcol.is-disqualified .cd-kcol__head { border-bottom-color: var(--cd-line-strong); }
+.cd-kcol.is-closed .cd-kcol__title, .cd-kcol.is-disqualified .cd-kcol__title { color: var(--cd-ink-2); }
+.cd-kcol.is-closed .cd-kcol__title .cd-icon, .cd-kcol.is-disqualified .cd-kcol__title .cd-icon { color: var(--cd-ink-3); }
+.cd-opp__contact { margin-top: -.15rem; font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
+
+/* KIT v2-2 — choosing files (FileField): the label-button shows the focus of the input it holds; a label .cd-btn anywhere gets the same ring */
+.cd-filefield { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.cd-filefield__chosen { min-width: 0; font-size: .875rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
+label.cd-btn:focus-within { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+label.cd-btn.is-disabled { opacity: .45; cursor: not-allowed; }

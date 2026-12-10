@@ -5,6 +5,7 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import type { DataStatusView } from "@/components/commercial-desk/cards-v2";
 import { demoPartners } from "@/components/commercial-desk/partners-demo";
 import { deskRequest, serverMode, type DeskAnswer } from "@/components/visit-planner/remote";
+import { normalizeSource } from "@/lib/visits/sources";
 
 /**
  * COMMERCIAL DESK — «Риелторы и партнёры»: the ONE adapter between the section and its source (RM 10.12.2026). The section never calls a
@@ -30,27 +31,15 @@ export const COOP_STATUSES = ["prospect", "active", "paused", "closed"] as const
 export type CoopStatus = (typeof COOP_STATUSES)[number];
 export const ATTRIBUTIONS = ["pending", "accepted", "disputed", "rejected"] as const;
 export type Attribution = (typeof ATTRIBUTIONS)[number];
-export const ORIGINS = ["inbound", "outbound", "broker", "legacy"] as const;
-export type Origin = (typeof ORIGINS)[number];
 /** the stages of an opportunity in order (ACTIVE_LEASING_API_CONTRACT.md §1): «reached» = the current stage at or past the step, or a won outcome */
 export const FUNNEL = ["prospect", "initial_contact", "qualification", "presentation", "viewing", "offer", "negotiation", "contract_review", "contract_signed"] as const;
 export const INTERACTION_KINDS = ["call", "meeting", "email", "message", "viewing", "other"] as const;
 
 /**
- * The source dictionary of the Desk: one list for the choice and the filter. The codes the server already knows (migration 0019 maps them
- * to an origin) come first; `proposed` codes are the Desk's proposal for the broker channel, to be agreed with Codex (via the RM) — the
- * server accepts any code of [a-z0-9_.:-] and stores it as the opportunity's initial source.
+ * The source of a referred client reads the Desk's ONE dictionary (src/lib/visits/sources.ts: the choice, the filter, the words, the link to
+ * the spend channel). The key of a stored value is its dictionary code, or the stored value itself when the dictionary has no code for it.
  */
-export type SourceEntry = { code: string; origin: Origin; proposed?: true };
-export const SOURCES: SourceEntry[] = [
-  { code: "site", origin: "inbound" }, { code: "assistant", origin: "inbound" }, { code: "telegram", origin: "inbound" },
-  { code: "999", origin: "inbound" }, { code: "999-call", origin: "inbound" }, { code: "phone", origin: "inbound" },
-  { code: "outbound", origin: "outbound" },
-  { code: "broker", origin: "broker" },
-  { code: "broker_listing", origin: "broker", proposed: true }, { code: "broker_base", origin: "broker", proposed: true }, { code: "broker_recommendation", origin: "broker", proposed: true },
-  { code: "legacy", origin: "legacy" },
-];
-export const originOf = (code: string | null): Origin | null => (code ? SOURCES.find((entry) => entry.code === code)?.origin ?? "legacy" : null);
+export const sourceKey = (raw: string | null): string | null => (raw ? normalizeSource(raw) ?? raw.trim().toLowerCase() : null);
 
 /** state.modules.<name> — the name Codex gives the module; until it gives one the section stays hidden in the working cabinet */
 export const PARTNERS_MODULE = "brokers";

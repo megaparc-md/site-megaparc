@@ -25,11 +25,6 @@ const RU = {
   coop: { prospect: "Переговоры о сотрудничестве", active: "Активный партнёр", paused: "Приостановлено", closed: "Завершено" } as Record<string, string>,
   attribution: { pending: "На согласовании", disputed: "Спорная · на согласовании", accepted: "Подтверждена", rejected: "Отклонена" } as Record<string, string>,
   attributionReason: { existing_client_match: "Совпадение с существующим клиентом" } as Record<string, string>,
-  origin: { inbound: "Входящие обращения", outbound: "Собственный поиск MEGAPARC", broker: "Риелторы и партнёры", legacy: "Прежние записи" } as Record<string, string>,
-  source: {
-    site: "Сайт · запись на просмотр", assistant: "Чат на сайте", telegram: "Telegram", "999": "999.md · чат", "999-call": "999.md · звонок", phone: "Звонок",
-    outbound: "Собственный поиск", broker: "Партнёр", broker_listing: "Объявление партнёра", broker_base: "База клиентов партнёра", broker_recommendation: "Рекомендация партнёра", legacy: "Прежняя запись",
-  } as Record<string, string>,
   sourceUnknown: "Источник не указан",
   stage: {
     prospect: "Потенциальный арендатор", initial_contact: "Первый контакт", qualification: "Квалификация", presentation: "Презентация", viewing: "Показ", offer: "Предложение",
@@ -45,7 +40,7 @@ const RU = {
   cols: {
     company: "Компания", status: "Статус", owner: "Ответственный MEGAPARC", properties: "Объекты", brought: "Приведено", review: "На согласовании", contracts: "Договоры",
     lastContact: "Последний контакт", client: "Клиент", partner: "Партнёр", property: "Объект", source: "Источник", attribution: "Атрибуция", stage: "Этап",
-    date: "Зарегистрирован", actions: "Действия", code: "Код", group: "Группа", count: "Приведено клиентов",
+    date: "Зарегистрирован", actions: "Действия", code: "Код", group: "Группа", channel: "Канал маркетинга", count: "Приведено клиентов",
   },
   never: "не было",
   noProperties: "не указаны",
@@ -103,8 +98,9 @@ const RU = {
   },
   sources: {
     title: "Справочник источников",
-    lead: "Один справочник для выбора и фильтра во всём кабинете. Коды с пометкой «предложено» согласуются с сервером.",
-    proposed: "предложено",
+    lead: "Один справочник источников для всего кабинета: регистрация клиента, фильтры, маркетинг и аналитика. Прежние значения из базы показаны под кодом справочника, база не переписывается.",
+    noChannel: "Нет прямого расхода маркетинга",
+    earlier: "прежнее значение",
     noSource: "Сервер пока не передаёт источник приведённого клиента — счётчики появятся после подключения.",
   },
   reason: {
@@ -141,11 +137,6 @@ const RO: PartnersText = {
   coop: { prospect: "Negocieri de colaborare", active: "Partener activ", paused: "Suspendat", closed: "Încheiat" },
   attribution: { pending: "În aprobare", disputed: "Disputată · în aprobare", accepted: "Confirmată", rejected: "Respinsă" },
   attributionReason: { existing_client_match: "Coincidență cu un client existent" },
-  origin: { inbound: "Solicitări primite", outbound: "Căutare proprie MEGAPARC", broker: "Agenții și parteneri", legacy: "Înregistrări anterioare" },
-  source: {
-    site: "Site · programare vizionare", assistant: "Chat pe site", telegram: "Telegram", "999": "999.md · chat", "999-call": "999.md · apel", phone: "Apel",
-    outbound: "Căutare proprie", broker: "Partener", broker_listing: "Anunțul partenerului", broker_base: "Baza de clienți a partenerului", broker_recommendation: "Recomandarea partenerului", legacy: "Înregistrare anterioară",
-  },
   sourceUnknown: "Sursa nu este indicată",
   stage: {
     prospect: "Chiriaș potențial", initial_contact: "Primul contact", qualification: "Calificare", presentation: "Prezentare", viewing: "Vizionare", offer: "Ofertă",
@@ -161,7 +152,7 @@ const RO: PartnersText = {
   cols: {
     company: "Companie", status: "Statut", owner: "Responsabil MEGAPARC", properties: "Obiecte", brought: "Aduși", review: "În aprobare", contracts: "Contracte",
     lastContact: "Ultimul contact", client: "Client", partner: "Partener", property: "Obiect", source: "Sursă", attribution: "Atribuire", stage: "Etapă",
-    date: "Înregistrat", actions: "Acțiuni", code: "Cod", group: "Grup", count: "Clienți aduși",
+    date: "Înregistrat", actions: "Acțiuni", code: "Cod", group: "Grup", channel: "Canal de marketing", count: "Clienți aduși",
   },
   never: "nu a existat",
   noProperties: "nu sunt indicate",
@@ -219,8 +210,9 @@ const RO: PartnersText = {
   },
   sources: {
     title: "Nomenclatorul surselor",
-    lead: "Un singur nomenclator pentru alegere și filtrare în tot cabinetul. Codurile marcate «propus» se convin cu serverul.",
-    proposed: "propus",
+    lead: "Un singur nomenclator al surselor pentru tot cabinetul: înregistrarea clientului, filtre, marketing și analiză. Valorile anterioare din bază sunt afișate sub codul nomenclatorului, baza nu se rescrie.",
+    noChannel: "Fără cheltuieli de marketing directe",
+    earlier: "valoare anterioară",
     noSource: "Serverul nu transmite încă sursa clientului adus — contoarele apar după conectare.",
   },
   reason: {

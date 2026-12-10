@@ -3,18 +3,21 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
+import { useMktText } from "@/components/commercial-desk/marketing-text";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { reasonWords, usePartnersText, type PartnersText } from "@/components/commercial-desk/partners-text";
 import {
-  COOP_STATUSES, INTERACTION_KINDS, ORIGINS, SOURCES, analyticsOf, leadersOf, partnersWrite, usePartners,
+  COOP_STATUSES, INTERACTION_KINDS, analyticsOf, leadersOf, partnersWrite, sourceKey, usePartners,
   type Attribution, type CoopStatus, type Figure, type Partner, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer,
 } from "@/components/commercial-desk/partners-adapter";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { serverMode } from "@/components/visit-planner/remote";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { addDays, fromZoned, toZoned } from "@/lib/visits/engine";
+import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceGroup, sourceLabel, type SourceLang } from "@/lib/visits/sources";
 
 /**
  * COMMERCIAL DESK — «Риелторы и партнёры» (RM 10.12.2026, in the group «Маркетинг и финансы»; components and styles of d5's kit only):
@@ -47,7 +50,8 @@ function AttributionChip({ status }: { status: Attribution }) {
   return <Chip tone={tone} icon={icon} label={p.attribution[status]} />;
 }
 
-const sourceLabel = (p: PartnersText, code: string | null) => (code ? p.source[code] ?? code : p.sourceUnknown);
+/** the words of a source come from the ONE dictionary (src/lib/visits/sources.ts) in the Desk's language — RO by default (LANGUAGE POLICY) */
+const useSourceLang = (): SourceLang => (useDeskLang() === "ru" ? "ru" : "ro");
 const signed = (referral: Referral) => referral.outcome === "won" || referral.stage === "contract_signed";
 const awaiting = (referral: Referral) => referral.attribution === "pending" || referral.attribution === "disputed";
 function stageLabel(p: PartnersText, referral: Referral, supplied: boolean): string {
@@ -220,7 +224,7 @@ function ReferralsTab({ ctx, data, write, filter, setFilter, onResolve, onPartne
   const [partnerId, setPartnerId] = useState("all");
   const rows = data.referrals.filter((referral) =>
     (filter === "all" || (filter === "review" ? awaiting(referral) : referral.attribution === filter))
-    && (!source || (source === "none" ? !referral.source : referral.source === source))
+    && (!source || (source === "none" ? !referral.source : sourceKey(referral.source) === source))
     && (partnerId === "all" || referral.partnerId === partnerId));
   const segments: [AttributionFilter, string][] = [["all", p.filters.all], ["review", p.filters.review], ["accepted", p.attribution.accepted], ["rejected", p.attribution.rejected]];
   return (
@@ -241,17 +245,19 @@ function ReferralsTab({ ctx, data, write, filter, setFilter, onResolve, onPartne
   );
 }
 
-/** the source choice: the dictionary grouped by origin (one list for the registration and the filters) */
+/** the source choice: the dictionary in its groups (one list for the registration and the filters; the server and marketing read the same file) */
 function SourceSelect({ value, onChange, withAll, withNone, disabled, id, required }: { value: string; onChange: (code: string) => void; withAll?: boolean; withNone?: boolean; disabled?: boolean; id?: string; required?: boolean }) {
   const p = usePartnersText();
+  const lang = useSourceLang();
   return (
     <select id={id} className={withAll ? "cd-select cd-select--auto cd-select--sm" : "cd-select"} aria-label={withAll ? p.filters.source : undefined} value={value} disabled={disabled} required={required} onChange={(event) => onChange(event.target.value)}>
       {withAll ? <option value="">{p.filters.source}: {p.filters.all}</option> : <option value="" disabled>{p.form.choose}</option>}
-      {ORIGINS.map((origin) => (
-        <optgroup key={origin} label={p.origin[origin]}>
-          {SOURCES.filter((entry) => entry.origin === origin).map((entry) => <option key={entry.code} value={entry.code}>{sourceLabel(p, entry.code)}</option>)}
+      {SOURCE_GROUPS.map((group) => (
+        <optgroup key={group} label={SOURCE_GROUP_LABEL[group][lang]}>
+          {SOURCES.filter((entry) => entry.group === group).map((entry) => <option key={entry.code} value={entry.code}>{entry.label[lang]}</option>)}
         </optgroup>
       ))}
+      {withAll && value && value !== "none" && !isSourceCode(value) ? <option value={value}>{sourceLabel(value, lang)}</option> : null}
       {withNone ? <option value="none">{p.sourceUnknown}</option> : null}
     </select>
   );
@@ -262,6 +268,7 @@ function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartn
 }) {
   const p = usePartnersText();
   const fmt = useFmt();
+  const lang = useSourceLang();
   const partners = new Map(data.partners.map((partner) => [partner.id, partner]));
   return (
     <div className="cd-scroll">
@@ -285,7 +292,7 @@ function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartn
                 </th>
                 {showPartner ? <td>{partner ? (onPartner ? <button type="button" className="cd-link" onClick={() => onPartner(partner.id)}>{partner.company}</button> : partner.company) : referral.partnerId}</td> : null}
                 <td>{referral.propertyId ? propertyName(referral.propertyId) : <span className="cd-muted">{p.card.notSet}</span>}</td>
-                <td>{data.supplied.source ? sourceLabel(p, referral.source) : <span className="cd-muted">{p.sourceUnknown}</span>}</td>
+                <td>{data.supplied.source ? sourceLabel(referral.source, lang) : <span className="cd-muted">{p.sourceUnknown}</span>}</td>
                 <td><AttributionChip status={referral.attribution} />{reason ? <span className="cd-people__meta"><span>{reason}</span></span> : null}</td>
                 <td>{stageLabel(p, referral, data.supplied.stage)}</td>
                 <td>{fmt.stamp(ctx.state, referral.createdAt)}</td>
@@ -305,8 +312,12 @@ function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartn
 function SourcesTab({ data, onSource }: { data: PartnersData; onSource: (code: string) => void }) {
   const p = usePartnersText();
   const n = useKitNumbers();
+  const m = useMktText();
+  const lang = useSourceLang();
   const counts = new Map<string, number>();
-  for (const referral of data.referrals) counts.set(referral.source ?? "none", (counts.get(referral.source ?? "none") ?? 0) + 1);
+  for (const referral of data.referrals) { const key = sourceKey(referral.source) ?? "none"; counts.set(key, (counts.get(key) ?? 0) + 1); }
+  // stored values without a dictionary code (outbound without the searcher, telegram, a code the dictionary does not know): shown, never hidden
+  const earlier = [...counts.keys()].filter((key) => key !== "none" && !isSourceCode(key)).sort();
   const count = (code: string) => {
     if (!data.supplied.source) return <span className="cd-muted">{p.stageNone}</span>;
     const value = counts.get(code) ?? 0;
@@ -318,18 +329,31 @@ function SourcesTab({ data, onSource }: { data: PartnersData; onSource: (code: s
       {!data.supplied.source ? <p className="cd-muted">{p.sources.noSource}</p> : null}
       <div className="cd-scroll">
         <table className="cd-table">
-          <thead><tr><th scope="col">{p.cols.source}</th><th scope="col">{p.cols.group}</th><th scope="col">{p.cols.code}</th><th scope="col" className="is-num">{p.cols.count}</th></tr></thead>
+          <thead><tr><th scope="col">{p.cols.source}</th><th scope="col">{p.cols.group}</th><th scope="col">{p.cols.channel}</th><th scope="col">{p.cols.code}</th><th scope="col" className="is-num">{p.cols.count}</th></tr></thead>
           <tbody>
             {SOURCES.map((entry) => (
               <tr key={entry.code}>
-                <th scope="row">{sourceLabel(p, entry.code)}{entry.proposed ? <> <span className="cd-tag">{p.sources.proposed}</span></> : null}</th>
-                <td>{p.origin[entry.origin]}</td>
+                <th scope="row">{entry.label[lang]}</th>
+                <td>{SOURCE_GROUP_LABEL[entry.group][lang]}</td>
+                <td>{entry.channel ? m.channel[entry.channel] : <span className="cd-muted">{p.sources.noChannel}</span>}</td>
                 <td><code>{entry.code}</code></td>
                 <td className="is-num">{count(entry.code)}</td>
               </tr>
             ))}
+            {data.supplied.source ? earlier.map((key) => {
+              const group = sourceGroup(key);
+              return (
+                <tr key={key}>
+                  <th scope="row">{sourceLabel(key, lang)} <span className="cd-tag">{p.sources.earlier}</span></th>
+                  <td>{group ? SOURCE_GROUP_LABEL[group][lang] : "—"}</td>
+                  <td>{group ? <span className="cd-muted">{p.sources.noChannel}</span> : "—"}</td>
+                  <td><code>{key}</code></td>
+                  <td className="is-num">{count(key)}</td>
+                </tr>
+              );
+            }) : null}
             {data.supplied.source && counts.get("none") ? (
-              <tr><th scope="row">{p.sourceUnknown}</th><td /><td /><td className="is-num">{count("none")}</td></tr>
+              <tr><th scope="row">{p.sourceUnknown}</th><td /><td /><td /><td className="is-num">{count("none")}</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -560,7 +584,7 @@ function ReferralForm({ ctx, partner, api, onClose }: { ctx: Ctx; partner: Partn
   const p = usePartnersText();
   const leaders = leadersOf(ctx);
   const blank = {
-    company: "", businessSegment: "", contactName: "", phone: "", email: "", propertyId: partner.properties[0] ?? "", needs: "", source: "broker", sourceDetail: "",
+    company: "", businessSegment: "", contactName: "", phone: "", email: "", propertyId: partner.properties[0] ?? "", needs: "", source: "brokers", sourceDetail: "",
     ownerId: leaders.some((person) => person.id === partner.ownerId) ? partner.ownerId : "", firstAction: "", date: tomorrow(ctx), time: "10:00",
   };
   const [form, setForm] = useState(blank);

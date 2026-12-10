@@ -286,6 +286,42 @@ export function DueField({ label, value, onChange, hint, error, required, min, t
   );
 }
 
+/**
+ * Choosing files: a secondary button with the real file input inside (screen readers and the keyboard reach the input; the button shows
+ * the focus ring through :focus-within), the name of the chosen file or how many were chosen, then the section's own preview / upload.
+ */
+export function FileField({ label, onFiles, accept, multiple = false, chosen, hint, error, required, buttonLabel, disabled = false }: {
+  label: string;
+  onFiles: (files: File[]) => void;
+  accept?: string;
+  multiple?: boolean;
+  /** what is chosen now, as the section words it (a file name); without it the field counts what the input holds */
+  chosen?: string | null;
+  hint?: string;
+  error?: string | null;
+  required?: boolean;
+  buttonLabel?: string;
+  disabled?: boolean;
+}) {
+  const w = useKitV2Text().field;
+  const [count, setCount] = useState(0);
+  return (
+    <Field label={label} hint={hint} error={error} required={required}>
+      {(control) => (
+        <div className="cd-filefield">
+          <label className={`cd-btn is-secondary cd-filefield__button${disabled ? " is-disabled" : ""}`}>
+            <Icon name="plus" size={16} />
+            <span>{buttonLabel ?? (multiple ? w.chooseMany : w.choose)}</span>
+            <input {...control} type="file" className="cd-visually-hidden" accept={accept} multiple={multiple} disabled={disabled}
+              onChange={(event) => { const files = Array.from(event.target.files ?? []); setCount(files.length); onFiles(files); }} />
+          </label>
+          <span className="cd-filefield__chosen" aria-live="polite">{chosen ?? (count ? w.chosen(count) : w.noFile)}</span>
+        </div>
+      )}
+    </Field>
+  );
+}
+
 /** a typed amount → minor units (cents / bani), or null for an empty field */
 export const minorOf = (canonical: string): number | null => (canonical && canonical !== "." ? Math.round(Number(canonical) * 100) : null);
 /** minor units → the canonical text NumberInput keeps */
@@ -457,24 +493,30 @@ export function KanbanBoard({ label, children }: { label: string; children: Reac
   );
 }
 
+export type KanbanOutcome = "won" | "postponed" | "closed" | "disqualified";
+const OUTCOME_ICON: Record<KanbanOutcome, IconName> = { won: "checkCircle", postponed: "hourglass", closed: "xCircle", disqualified: "ban" };
+
 /**
  * One stage of the funnel. `step` (1…8, the order of the open stages in the Codex contract) sets the tone of the rule: silver at the
  * start, graphite towards the contract, the brand red only for the last open stage — the same ramp as the funnel of «Главная».
+ * `outcome` makes it a terminal lane after the eight stages (contract signed · postponed · closed without a contract · disqualified):
+ * a quieter column with the status colour + icon + word, never the funnel ramp.
  */
-export function KanbanColumn({ title, count, step, total = 8, children, footer }: {
+export function KanbanColumn({ title, count, step = 1, total = 8, outcome, children, footer }: {
   title: string;
   count: number;
-  step: number;
+  step?: number;
   total?: number;
+  outcome?: KanbanOutcome;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   const w = useKitV2Text().board;
   const ramp = Math.min(7, Math.max(1, Math.round((step / total) * 7)));
   return (
-    <section className={`cd-kcol is-tone-${ramp}`} aria-label={`${title}: ${count}`}>
+    <section className={outcome ? `cd-kcol is-outcome is-${outcome}` : `cd-kcol is-tone-${ramp}`} aria-label={`${title}: ${count}`}>
       <header className="cd-kcol__head">
-        <h3 className="cd-kcol__title">{title}</h3>
+        <h3 className="cd-kcol__title">{outcome ? <Icon name={OUTCOME_ICON[outcome]} size={14} /> : null}{title}</h3>
         <span className="cd-count">{count}</span>
       </header>
       <div className="cd-kcol__list">
@@ -492,7 +534,10 @@ export function KanbanColumn({ title, count, step, total = 8, children, footer }
  */
 export type OpportunityCardView = {
   id: string;
+  /** the client card's name as the server gives it (the company, or the person when there is no company) */
   client: string;
+  /** the contact person when the client is a company — a quieter second line */
+  contact?: string | null;
   property: string;
   area?: string | null;
   owner?: string | null;
@@ -523,6 +568,7 @@ export function OpportunityCard({ view, onOpen, now }: { view: OpportunityCardVi
         <b className="cd-opp__client">{view.client}</b>
         {view.origin ? <span className={`cd-opp__origin is-${view.origin}`}>{w.origin[view.origin]}</span> : null}
       </span>
+      {view.contact ? <span className="cd-opp__contact">{view.contact}</span> : null}
       <span className="cd-opp__prop">{view.property}{view.area ? ` · ${view.area}` : ""}</span>
       {view.needsClarification ? <span className="cd-opp__flag"><Icon name="alert" size={14} />{w.clarify}</span> : null}
       {view.nextAction ? <span className="cd-opp__next"><span className="cd-visually-hidden">{w.next}: </span>{view.nextAction}</span> : null}

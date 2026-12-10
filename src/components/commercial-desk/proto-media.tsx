@@ -6,9 +6,10 @@ import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { EditorCard, LangTabs, StickyActions } from "@/components/commercial-desk/editor-kit";
 import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
+import { DataTable, EmptyState, Field, FileField, FormActions, MediaFrame, PrototypeMark, useUnsavedGuard, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { useProtoText, type ProtoText } from "@/components/commercial-desk/proto-text";
-import { Chip, Empty, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
+import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { mediaEntry, mediaLibrary, type MediaEntry, type MediaKind, type MediaObject, type MediaRights, type Placement } from "@/data/media-library";
 import facts from "@/data/media-library.facts.json";
@@ -19,8 +20,8 @@ import { publicAsset } from "@/lib/site-data";
  * The catalogue is the real one (src/data/media-library.ts, DAM v1 — the Moscova 20 and Moscova 9 files the website publishes, with their
  * measured facts); everything an employee would DO here — add a file, retire it, bring it back — is shown on the tab's own copy and saved
  * nowhere. Imported only through prototypes.tsx (a stub in the production edition), shown only in the demonstration cabinet.
- * Presentation: the kit of d5 only (PageHead · KpiCard · Panel · EditorCard · LangTabs · StickyActions · Chip · Drawer) — the tiles and the
- * file frame wait for d5's MediaFrame / DataTable (marked below), the prototype mark for PrototypeMark.
+ * Presentation: d5's kit only — PageHead · KpiCard · Panel · PrototypeMark · MediaFrame · DataTable · EmptyState · Field · FormActions ·
+ * useUnsavedGuard · EditorCard · LangTabs · Drawer (kit v2-2, 338c9994). Plans and maps are shown whole (fit contain), never cropped.
  */
 
 /** the shape scripts/media-library.mjs writes: pixels are null for a film (no frame is measured), meta = the file carries EXIF / XMP */
@@ -31,7 +32,8 @@ const NAMES: Record<MediaObject, string> = { "moscova-20": "Moscova 20", "moscov
 const KINDS: MediaKind[] = ["photo", "render", "plan", "map", "film", "poster", "share-card"];
 const PLACEMENTS: Placement[] = ["hero", "scene", "gallery", "card", "print", "share", "film", "cms"];
 const RIGHTS: MediaRights[] = ["owner-supplied", "owner-document", "derived", "osm"];
-const KIND_ICON: Record<MediaKind, IconName> = { photo: "image", render: "building", plan: "map", map: "map", film: "eye", poster: "image", "share-card": "external" };
+/** a drawing or a map is read whole: the frame fits it instead of cropping it */
+const fitOf = (kind: MediaKind): "cover" | "contain" => (kind === "plan" || kind === "map" ? "contain" : "cover");
 
 type Status = "approved" | "retired" | "rejected" | "pending";
 const STATUS_CHIP: Record<Status, [Tone, IconName]> = { approved: ["success", "checkCircle"], retired: ["neutral", "ban"], rejected: ["attention", "xCircle"], pending: ["pending", "hourglass"] };
@@ -80,12 +82,14 @@ function titledCatalogue(m: ProtoText["media"]): { entry: MediaEntry; title: str
 }
 const dateOf = (iso: string) => { const [y, mo, d] = iso.split("-"); return d && mo && y ? `${d}.${mo}.${y}` : iso; };
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+/** the frame of a measured file keeps its own proportion — nothing is cut */
+const ratioOf = (path: string | undefined) => { const f = path ? FACTS[path] : undefined; return f?.width && f.height ? `${f.width} / ${f.height}` : "4 / 3"; };
 
 function useBytes() {
   const lang = useDeskLang();
   return useMemo(() => {
-    const one = new Intl.NumberFormat(lang === "en" ? "en-GB" : lang === "ro" ? "ro-RO" : "ru-RU", { maximumFractionDigits: 1 });
-    const units = lang === "en" ? ["KB", "MB", "GB"] : lang === "ro" ? ["KB", "MB", "GB"] : ["КБ", "МБ", "ГБ"];
+    const one = new Intl.NumberFormat(lang === "ro" ? "ro-RO" : "ru-RU", { maximumFractionDigits: 1 });
+    const units = lang === "ru" ? ["КБ", "МБ", "ГБ"] : ["KB", "MB", "GB"];
     return (bytes: number) => {
       const kb = bytes / 1024;
       if (kb < 1024) return `${one.format(kb)} ${units[0]}`;
@@ -100,14 +104,20 @@ function StatusChip({ status, m }: { status: Status; m: ProtoText["media"] }) {
   return <Chip tone={tone} icon={icon} label={m.status[status]} />;
 }
 
+/** the table's sort in the address (?sort=<column>-<dir>) */
+const SORT_KEYS = ["title", "object", "kind", "status"] as const;
+const SORTS = ["none", ...SORT_KEYS.flatMap((key) => [`${key}-asc`, `${key}-desc`] as const)] as const;
+
 export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
   const x = useProtoText();
   const m = x.media;
   const n = useKitNumbers();
+  const lang = useDeskLang();
   const [object, setObject] = useQueryParam("object", ["all", ...OBJECTS] as const, "all");
   const [kind, setKind] = useQueryParam("kind", ["all", ...KINDS] as const, "all");
   const [view, setView] = useQueryParam("view", ["grid", "list"] as const, "grid");
   const [scope, setScope] = useQueryParam("status", ["active", "all"] as const, "active");
+  const [sortKey, setSortKey] = useQueryParam("sort", SORTS, "none");
   const openId = useQueryValue("media");
   // the demonstration's own changes: a status set by hand, the files «added» in this tab
   const [statusOf, setStatusOf] = useState<Record<string, Status>>({});
@@ -121,9 +131,9 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
     const fromCatalogue = titledCatalogue(m).map(({ entry, title, thumb }): Item => ({
       id: entry.id, entry, added: null, object: entry.object, kind: entry.kind, status: statusOf[entry.id] ?? entry.status, placements: entry.placements, thumb, title,
     }));
-    const fromTab = added.map((item): Item => ({ id: item.id, entry: null, added: item, object: item.object, kind: item.kind, status: "pending", placements: item.placements, thumb: item.src, title: item.caption.ru || item.name }));
+    const fromTab = added.map((item): Item => ({ id: item.id, entry: null, added: item, object: item.object, kind: item.kind, status: "pending", placements: item.placements, thumb: item.src, title: item.caption[lang] || item.caption.ro || item.name }));
     return [...fromTab, ...fromCatalogue];
-  }, [added, statusOf, m]);
+  }, [added, statusOf, m, lang]);
 
   const shown = items.filter((item) => (object === "all" || item.object === object) && (kind === "all" || item.kind === kind) && (scope === "all" || item.status === "approved" || item.status === "pending"));
   const approved = mediaLibrary.filter((entry) => entry.status === "approved").length;
@@ -131,15 +141,27 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
   const open = openId ? items.find((item) => item.id === openId) ?? null : null;
   const openItem = (id: string | null) => setAddress({ query: { media: id } });
   const kindsHere = KINDS.filter((k) => mediaLibrary.some((entry) => entry.kind === k));
+  const src = (item: Item) => (item.thumb ? (item.added ? item.thumb : publicAsset(item.thumb)) : null);
+  const sort: DataSort | null = sortKey === "none" ? null : { key: sortKey.slice(0, sortKey.lastIndexOf("-")), dir: sortKey.endsWith("-asc") ? "asc" : "desc" };
+  const empty = (
+    <EmptyState icon="image" title={m.empty}
+      action={<button type="button" className="cd-btn is-secondary is-sm" onClick={() => setAddress({ query: { object: null, kind: null, status: null } })}>{m.emptyAction}</button>} />
+  );
+  const columns: DataColumn<Item>[] = [
+    { key: "title", label: m.cols.file, primary: true, render: (item) => item.title, sortValue: (item) => item.title },
+    { key: "object", label: m.cols.object, render: (item) => NAMES[item.object], sortValue: (item) => NAMES[item.object] },
+    { key: "kind", label: m.cols.kind, wideOnly: true, render: (item) => m.kind[item.kind], sortValue: (item) => m.kind[item.kind] },
+    { key: "where", label: m.cols.where, wideOnly: true, render: (item) => (item.placements.length ? item.placements.map((p) => m.placement[p]).join(" · ") : m.nowhere) },
+    { key: "status", label: m.cols.status, render: (item) => <StatusChip status={item.status} m={m} />, sortValue: (item) => m.status[item.status] },
+  ];
 
   return (
     <>
       <PageHead eyebrow={m.eyebrow} title={m.title} lead={m.lead}>
-        {/* the prototype mark: d5's PrototypeMark replaces this span when the kit's next slice lands */}
-        <span className="cd-chip">{x.mark}</span>
+        <PrototypeMark />
         <button type="button" className="cd-btn is-primary" onClick={() => setUpload(true)}><Icon name="plus" size={16} />{m.add}</button>
       </PageHead>
-      <p className="cd-band cd-band--info" role="note"><Icon name="note" size={18} /><span>{m.band}</span></p>
+      <PrototypeMark variant="band" />
       <div className="cd-kgrid">
         <KpiCard icon="image" label={m.kpi.entries} value={n.number(mediaLibrary.length)} raw={mediaLibrary.length} note={m.kpiNote.entries} />
         <KpiCard icon="checkCircle" label={m.kpi.approved} value={n.number(approved)} raw={approved} note={m.kpiNote.approved} onOpen={() => setScope("active")} />
@@ -163,43 +185,21 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
           <button type="button" className="cd-segment__item" aria-pressed={view === "list"} onClick={() => setView("list")}>{m.filters.list}</button>
         </span>
       </div>
-      <Panel title={m.panel} count={shown.length} className={view === "list" ? "cd-panelbox--flush" : undefined}>
-        {!shown.length ? <Empty text={m.empty} icon="image" />
-          : view === "grid" ? (
-            // MediaFrame (d5) replaces the tile markup below when the kit's next slice lands
-            <ul className="cd-photogrid__list">
-              {shown.map((item) => (
-                <li key={item.id} className="cd-photogrid__item">
-                  <span className="cd-photogrid__image">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own sized derivatives */}
-                    {item.thumb ? <img src={item.added ? item.thumb : publicAsset(item.thumb)} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name={KIND_ICON[item.kind]} size={28} /><span>{m.noPreview}</span></span>}
-                  </span>
-                  <p className="cd-photogrid__caption"><b>{item.title}</b> · {NAMES[item.object]}</p>
-                  <div className="cd-photogrid__actions">
-                    <StatusChip status={item.status} m={m} />
-                    <span aria-hidden="true" />
-                    <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => openItem(item.id)} aria-label={`${m.openCard}: ${item.title} · ${NAMES[item.object]}`}><Icon name="eye" size={15} />{m.openCard}</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            // DataTable (d5) replaces this table when the kit's next slice lands
-            <div className="cd-dtable" role="table" aria-label={m.panel}>
-              <div className="cd-dtable__head" role="row">
-                <span role="columnheader">{m.cols.file}</span><span role="columnheader">{m.cols.object}</span><span role="columnheader">{m.cols.kind}</span><span role="columnheader">{m.cols.where}</span><span role="columnheader">{m.cols.status}</span>
-              </div>
-              {shown.map((item) => (
-                <button key={item.id} type="button" className="cd-dtable__row" role="row" onClick={() => openItem(item.id)}>
-                  <span role="cell" className="cd-dtable__lead"><span className="cd-filetile"><Icon name={KIND_ICON[item.kind]} size={18} /></span><span><b>{item.title}</b><span>{item.added ? item.added.name : baseName(item.entry?.files[0] ?? "")}</span></span></span>
-                  <span role="cell">{NAMES[item.object]}</span>
-                  <span role="cell" className="cd-dtable__muted">{m.kind[item.kind]}</span>
-                  <span role="cell" className="cd-dtable__muted">{item.placements.length ? item.placements.map((p) => m.placement[p]).join(" · ") : m.nowhere}</span>
-                  <span role="cell"><StatusChip status={item.status} m={m} /></span>
-                </button>
-              ))}
-            </div>
-          )}
+      <Panel title={m.panel} count={shown.length}>
+        {view === "list" ? (
+          <DataTable caption={m.panel} columns={columns} rows={shown} rowKey={(item) => item.id} onOpen={(item) => openItem(item.id)}
+            sort={sort} onSort={(next) => setSortKey(`${next.key}-${next.dir}` as (typeof SORTS)[number])} empty={empty} />
+        ) : !shown.length ? empty : (
+          <ul className="cd-photogrid__list">
+            {shown.map((item) => (
+              <li key={item.id}>
+                <MediaFrame src={src(item)} alt={`${item.title} · ${NAMES[item.object]}`} fit={fitOf(item.kind)} onZoom={() => openItem(item.id)}
+                  badge={<StatusChip status={item.status} m={m} />}
+                  caption={<><button type="button" className="cd-link" onClick={() => openItem(item.id)}>{item.title}</button> · {NAMES[item.object]}</>} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
       {open ? (
         <MediaCard key={open.id} item={open} m={m} onClose={() => openItem(null)} onOpen={openItem}
@@ -221,7 +221,9 @@ function MediaCard({ item, m, onClose, onOpen, onStatus }: { item: Item; m: Prot
   const restriction = entry ? restrictionOf(entry, m) : null;
   const source = entry?.derivedFrom ? mediaEntry(entry.derivedFrom) : undefined;
   const main = item.added ? item.added.src : entry?.store === "repository" ? publicAsset(entry.files[0]) : null;
-  const large = item.added ? item.added.src : entry && entry.store === "repository" ? publicAsset(entry.files.find((file) => IMAGE.test(file)) ?? entry.files[0]) : item.thumb ? publicAsset(item.thumb) : null;
+  // the large frame: the main image of the entry (a film shows its poster), at the file's own proportion
+  const image = item.kind === "film" ? item.thumb : entry?.store === "repository" ? entry.files.find((file) => IMAGE.test(file)) ?? null : null;
+  const large = item.added ? item.added.src : image ? publicAsset(image) : null;
   const copy = async () => {
     if (!main) return;
     try { await navigator.clipboard.writeText(new URL(main, window.location.href).href); setDone(c.copied); } catch { setDone(null); }
@@ -230,11 +232,7 @@ function MediaCard({ item, m, onClose, onOpen, onStatus }: { item: Item; m: Prot
   return (
     <Drawer title={item.title} kicker={c.kicker} size="lg" onClose={onClose} head={<div className="cd-drawer__chips"><StatusChip status={item.status} m={m} /><span className="cd-chip">{NAMES[item.object]}</span><span className="cd-chip">{m.kind[item.kind]}</span></div>}>
       <div className="cd-stack">
-        {/* MediaFrame (d5) replaces this frame when the kit's next slice lands */}
-        <span className="cd-photogrid__image">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own files */}
-          {large && (item.kind !== "film" || item.thumb) ? <img src={item.kind === "film" && item.thumb ? publicAsset(item.thumb) : large} alt="" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name={KIND_ICON[item.kind]} size={28} /><span>{m.noPreview}</span></span>}
-        </span>
+        <MediaFrame src={large} alt={`${item.title} · ${NAMES[item.object]}`} ratio={image ? ratioOf(image) : "4 / 3"} fit={fitOf(item.kind)} />
         {done ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{done}</span></p> : null}
 
         <EditorCard title={c.status}>
@@ -300,6 +298,10 @@ function UploadDrawer({ ctx, x, onClose, onAdd }: { ctx: Ctx; x: ProtoText; onCl
   const u = x.media.upload;
   const m = x.media;
   const [file, setFile] = useState<File | null>(null);
+  // the chosen picture, shown at once — an object URL of the browser's own copy, released unless the file is «sent»
+  const [preview, setPreview] = useState<string | null>(null);
+  const kept = useRef<{ url: string | null; sent: boolean }>({ url: null, sent: false });
+  useEffect(() => () => { if (kept.current.url && !kept.current.sent) URL.revokeObjectURL(kept.current.url); }, []);
   const [object, setObject] = useState<MediaObject>("moscova-20");
   const [kind, setKind] = useState<MediaKind>("photo");
   // the captions are public content: RO / RU / EN (OWNER «LANGUAGE POLICY»); the first tab is the language of the interface
@@ -308,45 +310,49 @@ function UploadDrawer({ ctx, x, onClose, onAdd }: { ctx: Ctx; x: ProtoText; onCl
   const [caption, setCaption] = useState<Record<DeskLang, string>>({ ru: "", ro: "", en: "" });
   const [rights, setRights] = useState<MediaRights>("owner-supplied");
   const [placements, setPlacements] = useState<Placement[]>(["gallery"]);
-  const [error, setError] = useState<string | null>(null);
-  const missing = (["ru", "ro", "en"] as DeskLang[]).filter((code) => !caption[code].trim());
+  const [tried, setTried] = useState(false);
+  const missing = (["ro", "ru", "en"] as DeskLang[]).filter((code) => !caption[code].trim());
+  const dirty = Boolean(file) || missing.length < 3;
+  const { confirmLeave } = useUnsavedGuard(dirty);
+  const leave = () => { if (confirmLeave()) onClose(); };
+  const choose = (next: File | null) => {
+    if (kept.current.url) URL.revokeObjectURL(kept.current.url);
+    const url = next && /^image\//.test(next.type) ? URL.createObjectURL(next) : null;
+    kept.current = { url, sent: false };
+    setFile(next);
+    setPreview(url);
+  };
   const send = () => {
-    if (!file) return setError(u.needFile);
-    if (missing.length) return setError(u.needCaption);
-    const src = /^image\//.test(file.type) ? URL.createObjectURL(file) : null;
-    onAdd({ id: `added-${ctx.now}-${file.name}`, object, kind, src, name: file.name, bytes: file.size, caption, rights, placements });
+    setTried(true);
+    if (!file || missing.length) return;
+    kept.current.sent = true;
+    onAdd({ id: `added-${ctx.now}-${file.name}`, object, kind, src: preview, name: file.name, bytes: file.size, caption, rights, placements });
   };
   return (
-    <Drawer title={u.title} kicker={u.kicker} size="lg" onClose={onClose} head={<div className="cd-drawer__chips"><span className="cd-chip">{x.mark}</span></div>}>
+    <Drawer title={u.title} kicker={u.kicker} size="lg" onClose={leave} head={<div className="cd-drawer__chips"><PrototypeMark /></div>}>
       <div className="cd-stack">
-        <p className="cd-band cd-band--info" role="note"><Icon name="note" size={18} /><span>{u.fileHint}</span></p>
+        {preview ? <MediaFrame src={preview} alt={caption[lang] || file?.name || u.file} fit={fitOf(kind)} caption={file?.name} /> : null}
         <EditorCard title={u.file}>
-          <label className="cd-field">
-            <span className="cd-field__label">{u.file}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
-          </label>
+          <FileField label={u.file} hint={u.fileHint} required error={tried && !file ? u.needFile : null} accept="image/jpeg,image/png,image/webp,video/mp4"
+            chosen={file?.name ?? null} buttonLabel={file ? u.change : undefined} onFiles={(files) => choose(files[0] ?? null)} />
           <div className="cd-grid2">
-            <label className="cd-field">
-              <span className="cd-field__label">{u.object}</span>
-              <select className="cd-select" value={object} onChange={(event) => setObject(event.target.value as MediaObject)}>{OBJECTS.map((key) => <option key={key} value={key}>{NAMES[key]}</option>)}</select>
-            </label>
-            <label className="cd-field">
-              <span className="cd-field__label">{u.kind}</span>
-              <select className="cd-select" value={kind} onChange={(event) => setKind(event.target.value as MediaKind)}>{KINDS.map((key) => <option key={key} value={key}>{m.kind[key]}</option>)}</select>
-            </label>
+            <Field label={u.object}>
+              {(control) => <select {...control} className="cd-select" value={object} onChange={(event) => setObject(event.target.value as MediaObject)}>{OBJECTS.map((key) => <option key={key} value={key}>{NAMES[key]}</option>)}</select>}
+            </Field>
+            <Field label={u.kind}>
+              {(control) => <select {...control} className="cd-select" value={kind} onChange={(event) => setKind(event.target.value as MediaKind)}>{KINDS.map((key) => <option key={key} value={key}>{m.kind[key]}</option>)}</select>}
+            </Field>
           </div>
         </EditorCard>
         <EditorCard title={u.caption} hint={u.captionHint} aside={<LangTabs value={lang} onChange={setLang} missing={missing} />}>
-          <label className="cd-field">
-            <span className="cd-field__label">{u.caption} · {lang.toUpperCase()}</span>
-            <input value={caption[lang]} lang={lang} maxLength={160} onChange={(event) => { setCaption({ ...caption, [lang]: event.target.value }); setError(null); }} />
-          </label>
+          <Field label={`${u.caption} · ${lang.toUpperCase()}`} required error={tried && missing.length ? u.needCaption : null}>
+            {(control) => <input {...control} value={caption[lang]} lang={lang} maxLength={160} onChange={(event) => setCaption({ ...caption, [lang]: event.target.value })} />}
+          </Field>
         </EditorCard>
         <EditorCard title={u.rights}>
-          <label className="cd-field">
-            <span className="cd-visually-hidden">{u.rights}</span>
-            <select className="cd-select" value={rights} onChange={(event) => setRights(event.target.value as MediaRights)}>{RIGHTS.map((key) => <option key={key} value={key}>{m.rights[key]}</option>)}</select>
-          </label>
+          <Field label={u.rights}>
+            {(control) => <select {...control} className="cd-select" value={rights} onChange={(event) => setRights(event.target.value as MediaRights)}>{RIGHTS.map((key) => <option key={key} value={key}>{m.rights[key]}</option>)}</select>}
+          </Field>
         </EditorCard>
         <EditorCard title={u.where}>
           <div className="cd-stack">
@@ -358,12 +364,8 @@ function UploadDrawer({ ctx, x, onClose, onAdd }: { ctx: Ctx; x: ProtoText; onCl
             ))}
           </div>
         </EditorCard>
-        {error ? <p className="cd-band cd-band--error" role="alert"><Icon name="alert" size={18} /><span>{error}</span></p> : null}
       </div>
-      <StickyActions>
-        <button type="button" className="cd-btn is-primary" onClick={send}><Icon name="checkCircle" size={16} />{u.send}</button>
-        <button type="button" className="cd-btn is-tertiary" onClick={onClose}>{u.cancel}</button>
-      </StickyActions>
+      <FormActions onSave={send} onCancel={leave} dirty={dirty} saveLabel={u.send} />
     </Drawer>
   );
 }
@@ -386,29 +388,23 @@ export function PropertyMediaTab({ slug }: { slug: string }) {
   const approved = titledCatalogue(m).filter(({ entry }) => entry.object === slug && entry.status === "approved");
   const kinds = KINDS.map((kind) => ({ kind, count: approved.filter(({ entry }) => entry.kind === kind).length })).filter((row) => row.count);
   const frames = approved.filter(({ entry, thumb }) => thumb && (entry.kind === "photo" || entry.kind === "render")).slice(0, 6);
+  const toLibrary = () => openLink({ section: "media", filters: { object: slug } }, { property: null, ptab: null });
   return (
     <section className="cd-pcard__block" aria-label={p.title}>
       <header className="cd-pcard__blockhead"><h3 className="cd-pcard__subhead">{p.title}</h3><p className="cd-muted">{p.lead}</p></header>
       <div className="cd-drawer__chips">
-        <span className="cd-chip">{x.mark}</span>
+        <PrototypeMark />
         {kinds.map((row) => <span key={row.kind} className="cd-chip">{p.count(m.kinds[row.kind], row.count)}</span>)}
       </div>
       {frames.length ? (
-        // MediaFrame (d5) replaces the tile markup below when the kit's next slice lands
         <ul className="cd-photogrid__list">
           {frames.map(({ entry, title, thumb }) => (
-            <li key={entry.id} className="cd-photogrid__item">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own sized derivatives */}
-              <span className="cd-photogrid__image"><img src={publicAsset(thumb as string)} alt="" loading="lazy" decoding="async" /></span>
-              <p className="cd-photogrid__caption">{title}</p>
-            </li>
+            <li key={entry.id}><MediaFrame src={thumb ? publicAsset(thumb) : null} alt={title} caption={title} /></li>
           ))}
         </ul>
-      ) : <Empty text={p.none} icon="image" />}
+      ) : <EmptyState icon="image" title={p.none} />}
       <div className="cd-pcard__links">
-        <button type="button" className="cd-btn is-secondary is-sm" onClick={() => openLink({ section: "media", filters: { object: slug } }, { property: null, ptab: null })}>
-          <Icon name="image" size={16} /><span>{p.open}</span>
-        </button>
+        <button type="button" className="cd-btn is-secondary is-sm" onClick={toLibrary}><Icon name="image" size={16} /><span>{p.open}</span></button>
       </div>
     </section>
   );

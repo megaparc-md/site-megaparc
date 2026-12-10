@@ -22,6 +22,10 @@ const RU = {
     amount: "Сумма",
     date: "Дата",
     time: "Время",
+    choose: "Выбрать файл",
+    chooseMany: "Выбрать файлы",
+    noFile: "Файл не выбран",
+    chosen: (count: number) => `Выбрано файлов: ${count}`,
     clear: "Очистить",
   },
   form: {
@@ -81,6 +85,10 @@ const RO: KitV2Text = {
     amount: "Suma",
     date: "Data",
     time: "Ora",
+    choose: "Alegeți fișierul",
+    chooseMany: "Alegeți fișierele",
+    noFile: "Niciun fișier ales",
+    chosen: (count: number) => `Fișiere alese: ${count}`,
     clear: "Șterge",
   },
   form: {
@@ -138,6 +146,10 @@ const EN: KitV2Text = {
     amount: "Amount",
     date: "Date",
     time: "Time",
+    choose: "Choose a file",
+    chooseMany: "Choose files",
+    noFile: "No file chosen",
+    chosen: (count: number) => `Files chosen: ${count}`,
     clear: "Clear",
   },
   form: {

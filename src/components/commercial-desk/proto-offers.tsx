@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
-import { BlockPreview, EditorCard, EditorSplit, LangTabs, PhotoGrid, StickyActions, type PhotoOption } from "@/components/commercial-desk/editor-kit";
+import { BlockPreview, EditorCard, EditorSplit, LangTabs, PhotoGrid, type PhotoOption } from "@/components/commercial-desk/editor-kit";
 import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
+import { EmptyState, Field, FormActions, MediaFrame, PageFrame, PrototypeMark, useUnsavedGuard } from "@/components/commercial-desk/kit-v2";
 import { clientTitle, useFmt } from "@/components/commercial-desk/labels";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { useProtoText } from "@/components/commercial-desk/proto-text";
-import { Empty, Panel } from "@/components/commercial-desk/ui";
+import { Panel } from "@/components/commercial-desk/ui";
 import { mediaLibrary, type MediaEntry, type MediaObject } from "@/data/media-library";
 import { commercialCopy, euro, m20Commercial } from "@/data/moscova-20-commercial";
 import { publicContacts } from "@/data/public-contacts";
@@ -88,6 +89,9 @@ function termLines(property: DeskProperty, lang: DocLang): { label: string; text
 
 type Draft = { id: string; object: string; option: string | null; client: string | null; lang: DeskLang; photos: string[]; note: string; at: number };
 
+/** a draft equals another when everything but its timestamp is the same — the builder's «unsaved changes» */
+const sameDraft = (a: Draft, b: Draft) => JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 });
+
 /* ------------------------------------------------------------------ */
 /* the drafts of the tab and the way into the builder                    */
 /* ------------------------------------------------------------------ */
@@ -105,9 +109,9 @@ export function OfferPrototype({ ctx, properties }: { ctx: Ctx; properties: Desk
   return (
     <>
       <Panel title={p.drafts} count={drafts.length}
-        action={<><span className="cd-chip">{x.mark}</span><button type="button" className="cd-btn is-primary" disabled={!objects.length} onClick={() => setEditing(fresh())}><Icon name="plus" size={16} />{p.new}</button></>}>
-        {!objects.length ? <Empty text={p.none} icon="offer" />
-          : !drafts.length ? <Empty text={p.draftsEmpty} icon="offer" />
+        action={<><PrototypeMark /><button type="button" className="cd-btn is-primary" disabled={!objects.length} onClick={() => setEditing(fresh())}><Icon name="plus" size={16} />{p.new}</button></>}>
+        {!objects.length ? <EmptyState icon="offer" title={p.none} />
+          : !drafts.length ? <EmptyState icon="offer" title={p.draftsEmpty} />
           : (
             <ul className="cd-rows">
               {drafts.map((draft) => {
@@ -146,8 +150,14 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
   const m = x.media;
   const deskLang = useDeskLang();
   const [value, setValue] = useState<Draft>(draft);
+  // the last saved state of this draft: what «unsaved changes» are measured against
+  const [base, setBase] = useState<Draft>(draft);
   const [saved, setSaved] = useState(false);
+  const dirty = !sameDraft(value, base);
+  const { confirmLeave } = useUnsavedGuard(dirty);
+  const leave = () => { if (confirmLeave()) onClose(); };
   const set = (patch: Partial<Draft>) => { setValue((all) => ({ ...all, ...patch })); setSaved(false); };
+  const save = () => { const next = { ...value, at: ctx.now }; setValue(next); setBase(next); onSave(next); setSaved(true); };
   const property = objects.find((item) => item.slug === value.object) ?? objects[0];
   const options = optionsOf(property);
   const option = options.find((item) => item.key === value.option) ?? null;
@@ -157,20 +167,25 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
   const clients = [...ctx.state.clients].sort((a, b) => clientTitle(a).localeCompare(clientTitle(b), deskLang));
   const version = property.termsDetail?.versions[0];
   return (
-    <Drawer title={p.title} kicker={p.kicker} size="xl" onClose={onClose} head={<div className="cd-drawer__chips"><span className="cd-chip">{x.mark}</span></div>}>
-      <p className="cd-band cd-band--info" role="note"><Icon name="note" size={18} /><span>{p.band}</span></p>
+    <Drawer title={p.title} kicker={p.kicker} size="xl" onClose={leave} head={<div className="cd-drawer__chips"><PrototypeMark /></div>}>
+      <PrototypeMark variant="band" />
       <EditorSplit preview={<OfferDocument property={property} option={option} lang={lang} client={client ? client.company || client.name : null} photos={value.photos.flatMap((id) => frames.filter((frame) => frame.id === id))} note={value.note} now={ctx.now} />}>
-        <EditorCard title={p.client} hint={p.clientHint}>
-          <label className="cd-field">
-            <span className="cd-visually-hidden">{p.client}</span>
-            <select className="cd-select" value={value.client ?? ""} onChange={(event) => set({ client: event.target.value || null })}>
-              <option value="">{p.clientNone}</option>
-              {clients.map((item) => <option key={item.id} value={item.id}>{clientTitle(item)}</option>)}
-            </select>
-          </label>
-        </EditorCard>
-        <EditorCard title={p.lang}>
-          <LangTabs value={value.lang} onChange={(next) => set({ lang: next })} langs={DOC_LANGS} />
+        <EditorCard title={p.cover} hint={p.coverHint}>
+          <Field label={p.client} hint={p.clientHint}>
+            {(control) => (
+              <select {...control} className="cd-select" value={value.client ?? ""} onChange={(event) => set({ client: event.target.value || null })}>
+                <option value="">{p.clientNone}</option>
+                {clients.map((item) => <option key={item.id} value={item.id}>{clientTitle(item)}</option>)}
+              </select>
+            )}
+          </Field>
+          <div className="cd-field">
+            <span className="cd-field__label">{p.lang}</span>
+            <LangTabs value={value.lang} onChange={(next) => set({ lang: next })} langs={DOC_LANGS} />
+          </div>
+          <Field label={p.note} hint={p.noteHint} optional>
+            {(control) => <textarea {...control} rows={4} maxLength={600} lang={lang} value={value.note} onChange={(event) => set({ note: event.target.value })} />}
+          </Field>
         </EditorCard>
         <EditorCard title={p.object} hint={p.objectHint}>
           <span className="cd-segment" role="group" aria-label={p.object}>
@@ -180,12 +195,13 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
             ))}
           </span>
           {options.length ? (
-            <label className="cd-field">
-              <span className="cd-field__label">{p.config}</span>
-              <select className="cd-select" value={option?.key ?? ""} onChange={(event) => set({ option: event.target.value || null })}>
-                {options.map((item) => <option key={item.key} value={item.key}>{`${item.label[deskLang]}${item.area !== null ? ` · ${areaText(item.area, deskLang)}` : ""}`}</option>)}
-              </select>
-            </label>
+            <Field label={p.config}>
+              {(control) => (
+                <select {...control} className="cd-select" value={option?.key ?? ""} onChange={(event) => set({ option: event.target.value || null })}>
+                  {options.map((item) => <option key={item.key} value={item.key}>{`${item.label[deskLang]}${item.area !== null ? ` · ${areaText(item.area, deskLang)}` : ""}`}</option>)}
+                </select>
+              )}
+            </Field>
           ) : null}
         </EditorCard>
         <EditorCard title={p.photos} hint={p.photosHint}>
@@ -197,17 +213,7 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
             {termLines(property, deskLang).map((line) => <div key={line.label}><dt>{line.label}</dt><dd>{line.text}</dd></div>)}
           </dl>
         </EditorCard>
-        <EditorCard title={p.note} hint={p.noteHint}>
-          <label className="cd-field">
-            <span className="cd-visually-hidden">{p.note}</span>
-            <textarea rows={4} maxLength={600} lang={lang} value={value.note} onChange={(event) => set({ note: event.target.value })} />
-          </label>
-        </EditorCard>
-        <p className="cd-band cd-band--quiet" role="note"><Icon name="lock" size={18} /><span>{p.print}</span></p>
-        {saved ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{p.saved}</span></p> : null}
-        <StickyActions>
-          <button type="button" className="cd-btn is-primary" onClick={() => { const next = { ...value, at: ctx.now }; setValue(next); onSave(next); setSaved(true); }}><Icon name="check" size={16} />{p.save}</button>
-        </StickyActions>
+        <FormActions onSave={save} onCancel={leave} dirty={dirty} saveLabel={p.save} note={saved ? p.saved : p.print} />
       </EditorSplit>
     </Drawer>
   );
@@ -216,15 +222,41 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
 /* ------------------------------------------------------------------ */
 /* the document — the pages as the client would get them                */
 /* ------------------------------------------------------------------ */
-/** TEMPORARY page wrapper: d5's PageFrame (A4 landscape, «стр. n / N») replaces it when the kit's next slice lands */
-function InterimPageFrame({ n, total, children }: { n: number; total: number; children: ReactNode }) {
-  const p = useProtoText().offers;
-  return (
-    <section className="cd-editcard" aria-label={p.page(n, total)}>
-      <div className="cd-stack">{children}</div>
-      <p className="cd-muted">{p.page(n, total)}</p>
-    </section>
-  );
+/**
+ * The pages are laid out at their own size — A4 landscape, 1123 × 794 px — and d5's PageFrame scales them to the preview's width, so the
+ * employee sees the page, not a reflowed web layout. The measures below are the document's own (in page pixels); the colours are the
+ * Desk's tokens. The PDF itself is printed elsewhere (the working version).
+ */
+const PAGE = { width: 1123, height: 794, margin: 56 } as const;
+const COVER_TEXT = 470;
+const S = {
+  page: { position: "relative", width: PAGE.width, height: PAGE.height, overflow: "hidden", background: "var(--cd-white)", color: "var(--cd-ink)" },
+  cover: { display: "grid", gridTemplateColumns: `${PAGE.width - COVER_TEXT}px ${COVER_TEXT}px`, height: "100%" },
+  coverText: { display: "flex", flexDirection: "column", padding: `64px ${PAGE.margin}px 72px` },
+  sheet: { display: "grid", alignContent: "start", gap: 28, padding: `60px ${PAGE.margin}px 72px` },
+  rule: { width: 48, height: 3, background: "var(--cd-red)", marginBottom: 28 },
+  kicker: { margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cd-ink-2)" },
+  name: { margin: "18px 0 10px", fontSize: 60, fontWeight: 300, lineHeight: 1.04, letterSpacing: "-.02em" },
+  place: { margin: 0, fontSize: 17, lineHeight: 1.45, color: "var(--cd-ink-2)" },
+  note: { margin: "28px 0 0", fontSize: 15, lineHeight: 1.55, whiteSpace: "pre-line" },
+  prepared: { margin: "auto 0 6px", fontSize: 17, fontWeight: 600 },
+  date: { margin: 0, fontSize: 14, color: "var(--cd-ink-3)" },
+  title: { margin: 0, fontSize: 34, fontWeight: 300, lineHeight: 1.12, letterSpacing: "-.01em" },
+  cols: { display: "grid", gridTemplateColumns: "1fr 1.15fr", gap: 48, alignItems: "start" },
+  list: { margin: 0, display: "grid" },
+  row: { padding: "12px 0", borderTop: "1px solid var(--cd-line)" },
+  label: { margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
+  value: { margin: "5px 0 0", fontSize: 16, lineHeight: 1.45 },
+  term: { margin: "5px 0 0", fontSize: 13.5, lineHeight: 1.5 },
+  total: { display: "block", marginTop: 8, fontSize: 24, fontWeight: 300, lineHeight: 1.2 },
+  small: { margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--cd-ink-3)" },
+  photos: { display: "grid", gap: 16 },
+  foot: { position: "absolute", left: PAGE.margin, right: PAGE.margin, bottom: 26, display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
+} satisfies Record<string, CSSProperties>;
+
+/** one labelled line of a page */
+function DocRow({ label, children, small = false }: { label: string; children: ReactNode; small?: boolean }) {
+  return <div style={S.row}><dt style={S.label}>{label}</dt><dd style={small ? S.term : S.value}>{children}</dd></div>;
 }
 
 function OfferDocument({ property, option, lang, client, photos, note, now }: {
@@ -237,61 +269,72 @@ function OfferDocument({ property, option, lang, client, photos, note, now }: {
   const space = property.spaces.find((item) => item.rates?.length) ?? property.spaces[0];
   const published = property.termsDetail?.rates === "published" && Boolean(space?.rates?.length);
   const uncharged = space?.levels?.some((level) => !level.charged) ?? false;
+  const terms = termLines(property, lang);
   const [cover, ...more] = photos;
   const total = more.length ? 3 : 2;
+  const foot = (n: number) => <div style={S.foot}><span>MEGAPARC · {property.name}</span><span>{n} / {total}</span></div>;
   // the contacts close the document: on its last page
-  const contacts = <dl className="cd-facts"><div><dt>{d.contacts}</dt><dd>{publicContacts.email} · {publicContacts.mobile} · {publicContacts.landline}</dd></div></dl>;
+  const contacts = <dl style={S.list}><DocRow label={d.contacts}>{publicContacts.email} · {publicContacts.mobile} · {publicContacts.landline}</DocRow></dl>;
   return (
     <BlockPreview label={p.preview} aside={<span className="cd-chip">{lang.toUpperCase()}</span>}>
       <div className="cd-stack" lang={lang}>
-        <InterimPageFrame n={1} total={total}>
-          {cover ? (
-            <span className="cd-photogrid__image">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own derivatives */}
-              <img src={cover.src} alt="" decoding="async" />
-            </span>
-          ) : null}
-          <p className="cd-eyebrow">{d.kicker}</p>
-          <h3>{property.name}</h3>
-          <p className="cd-muted">{property.place[lang]}</p>
-          <p>{d.preparedFor(client ?? "—")}</p>
-          <p className="cd-muted">{d.dated(dayText(now))}</p>
-          {note.trim() ? <p>{note}</p> : null}
-        </InterimPageFrame>
-        <InterimPageFrame n={2} total={total}>
-          <h3>{c.title[lang]}</h3>
-          <dl className="cd-facts cd-facts--two">
-            <div><dt>{d.space}</dt><dd>{space ? space.unit[lang] : "—"}</dd></div>
-            {option ? (
-              <div><dt>{d.configuration}</dt><dd>{option.label[lang]}{option.area !== null ? ` · ${areaText(option.area, lang)}` : ""}{option.note ? <><br /><span className="cd-muted">{option.note[lang]}</span></> : null}</dd></div>
-            ) : space?.area ? <div><dt>{c.area[lang]}</dt><dd>{space.area[lang]}</dd></div> : null}
-            {published && space?.rates ? (
-              <div className="is-wide">
-                <dt>{c.ratesLabel[lang]}</dt>
-                <dd>
-                  {space.rates.map((rate) => <span key={rate.key}>{rate.text[lang]} {c.vatInline[lang]}<br /></span>)}
-                  {space.monthly ? <b>{c.total[lang]}: {euro(space.monthly, lang)} {c.vatInline[lang]}</b> : null}
-                </dd>
+        <PageFrame orientation="landscape" page={1} total={total} label={`${property.name} · 1 / ${total}`}>
+          <div style={S.page}>
+            <div style={S.cover}>
+              <MediaFrame src={cover?.src ?? null} alt={cover?.caption ?? property.name} ratio={`${PAGE.width - COVER_TEXT} / ${PAGE.height}`} />
+              <div style={S.coverText}>
+                <span style={S.rule} aria-hidden="true" />
+                <p style={S.kicker}>{d.kicker}</p>
+                <h3 style={S.name}>{property.name}</h3>
+                <p style={S.place}>{property.place[lang]}</p>
+                {note.trim() ? <p style={S.note}>{note}</p> : null}
+                <p style={S.prepared}>{d.preparedFor(client ?? "—")}</p>
+                <p style={S.date}>{d.dated(dayText(now))}</p>
               </div>
-            ) : <div className="is-wide"><dt>{c.ratesLabel[lang]}</dt><dd>{d.onRequest}</dd></div>}
-            {termLines(property, lang).map((line) => <div key={line.label} className="is-wide"><dt>{line.label}</dt><dd>{line.text}</dd></div>)}
-          </dl>
-          {published ? <p className="cd-muted">{c.basisNote[lang]} {uncharged ? c.terraceNote[lang] : ""} {c.vatNote[lang]}</p> : null}
-          {more.length ? null : contacts}
-        </InterimPageFrame>
+            </div>
+          </div>
+        </PageFrame>
+        <PageFrame orientation="landscape" page={2} total={total} label={`${property.name} · 2 / ${total}`}>
+          <div style={{ ...S.page, ...S.sheet }}>
+            <div><span style={S.rule} aria-hidden="true" /><h3 style={S.title}>{c.title[lang]}</h3></div>
+            <div style={S.cols}>
+              <div style={{ display: "grid", gap: 20 }}>
+                <dl style={S.list}>
+                  <DocRow label={d.space}>{space ? space.unit[lang] : "—"}</DocRow>
+                  {option ? (
+                    <DocRow label={d.configuration}>
+                      {option.label[lang]}{option.area !== null ? ` · ${areaText(option.area, lang)}` : ""}
+                      {option.note ? <><br /><span style={{ color: "var(--cd-ink-3)" }}>{option.note[lang]}</span></> : null}
+                    </DocRow>
+                  ) : space?.area ? <DocRow label={c.area[lang]}>{space.area[lang]}</DocRow> : null}
+                  <DocRow label={c.ratesLabel[lang]}>
+                    {published && space?.rates ? (
+                      <>
+                        {space.rates.map((rate) => <span key={rate.key} style={{ display: "block" }}>{rate.text[lang]} {c.vatInline[lang]}</span>)}
+                        {space.monthly ? <b style={S.total}>{c.total[lang]}: {euro(space.monthly, lang)} {c.vatInline[lang]}</b> : null}
+                      </>
+                    ) : d.onRequest}
+                  </DocRow>
+                </dl>
+                {published ? <p style={S.small}>{c.basisNote[lang]} {uncharged ? c.terraceNote[lang] : ""} {c.vatNote[lang]}</p> : null}
+                {more.length ? null : contacts}
+              </div>
+              {terms.length ? <dl style={S.list}>{terms.map((line) => <DocRow key={line.label} label={line.label} small>{line.text}</DocRow>)}</dl> : null}
+            </div>
+            {foot(2)}
+          </div>
+        </PageFrame>
         {more.length ? (
-          <InterimPageFrame n={3} total={total}>
-            <h3>{d.property}</h3>
-            <ul className="cd-photogrid__list">
-              {more.map((frame) => (
-                <li key={frame.id} className="cd-photogrid__item">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own derivatives */}
-                  <span className="cd-photogrid__image"><img src={frame.src} alt="" loading="lazy" decoding="async" /></span>
-                </li>
-              ))}
-            </ul>
-            {contacts}
-          </InterimPageFrame>
+          <PageFrame orientation="landscape" page={3} total={total} label={`${property.name} · 3 / ${total}`}>
+            <div style={{ ...S.page, ...S.sheet }}>
+              <div><span style={S.rule} aria-hidden="true" /><h3 style={S.title}>{d.property}</h3></div>
+              <div style={{ ...S.photos, gridTemplateColumns: `repeat(${more.length}, minmax(0, 1fr))` }}>
+                {more.map((frame) => <MediaFrame key={frame.id} src={frame.src} alt={frame.caption ?? property.name} ratio="4 / 3" />)}
+              </div>
+              {contacts}
+              {foot(3)}
+            </div>
+          </PageFrame>
         ) : null}
       </div>
     </BlockPreview>

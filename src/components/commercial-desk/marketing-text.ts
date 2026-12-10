@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeskLang } from "@/components/commercial-desk/i18n";
+import type { MktChannel } from "@/lib/visits/sources";
 
 /**
  * COMMERCIAL DESK — the words of «Маркетинг и финансы» in RO / RU / EN (OWNER directive 09.12.2026 «MARKETING MANAGEMENT + FINANCIAL
@@ -10,7 +11,8 @@ import { useDeskLang } from "@/components/commercial-desk/i18n";
  * spend; a top-up is not a spend; an approved budget permits no paid operation; a figure that is not known is «—» with its reason, never 0.
  */
 export type MktTab = "overview" | "campaigns" | "funnel" | "budgets" | "ledger" | "results" | "journal";
-export type MktChannel = "999" | "linkedin" | "google_ads" | "facebook" | "instagram" | "site" | "organic" | "email" | "outdoor" | "other";
+/** the registry's channels: ONE list with the server and the source dictionary (src/lib/visits/sources.ts → MKT_CHANNELS) */
+export type { MktChannel };
 /** a client's source: the registry's channels and two values of the attribution's own — set only by an employee, never a default */
 export type MktAttrChannel = MktChannel | "direct" | "unknown";
 export type MktMode = "api" | "api_error" | "unverified" | "manual" | "off";
@@ -64,9 +66,9 @@ const ru = {
   balanceFrom: { api: "по данным 999.md", manual: (date: string) => `записан вручную на ${date}` },
   funnel: {
     leads: "Обращения", qualified: "Квалифицированные клиенты", viewingsScheduled: "Назначенные показы помещения", viewingsHeld: "Проведённые показы помещения",
-    negotiations: "Переговоры", won: "Сделки", lost: "Отказы",
+    negotiations: "Предложение и переговоры", won: "Сделки", lost: "Отказы",
   } as Record<FunnelKey, string>,
-  funnelShort: { leads: "Обращения", qualified: "Квалиф.", viewingsScheduled: "Показы назначены", viewingsHeld: "Показы проведены", negotiations: "Переговоры", won: "Сделки", lost: "Отказы" } as Record<FunnelKey, string>,
+  funnelShort: { leads: "Обращения", qualified: "Квалиф.", viewingsScheduled: "Показы назначены", viewingsHeld: "Показы проведены", negotiations: "Предложение и переговоры", won: "Сделки", lost: "Отказы" } as Record<FunnelKey, string>,
   funnelTitle: "Воронка периода",
   own: { title: "Мои результаты", note: "Обращения клиентов, за которых вы отвечаете." },
   bases: { title: "Как определён канал", manual: "Указан сотрудником", utm: "По UTM-меткам сайта", auto: "По происхождению обращения", corrected: "Источник изменён", correctedNote: "Каждое изменение — в истории с причиной" },
@@ -145,7 +147,7 @@ const ru = {
     costs: "Стоимость шагов воронки", costsNote: "Каждый шаг считается отдельно. Стоимость просмотра объявления — в разделе «Кампании».",
     cost: {
       perEnquiry: "Стоимость обращения", perQualified: "Стоимость квалифицированного клиента", perViewingScheduled: "Стоимость назначенного показа помещения",
-      perViewingHeld: "Стоимость проведённого показа помещения", perNegotiation: "Стоимость переговоров", cac: "CAC — стоимость привлечения клиента",
+      perViewingHeld: "Стоимость проведённого показа помещения", perNegotiation: "Стоимость этапа «Предложение и переговоры»", cac: "CAC — стоимость привлечения клиента",
     } as Record<CostKey, string>,
     measures: "Показатели сделок",
     result: {
@@ -243,9 +245,9 @@ const ro: MktText = {
   balanceFrom: { api: "conform 999.md", manual: (date) => `introdus manual la ${date}` },
   funnel: {
     leads: "Solicitări", qualified: "Clienți calificați", viewingsScheduled: "Vizionări ale spațiului programate", viewingsHeld: "Vizionări ale spațiului efectuate",
-    negotiations: "Negocieri", won: "Tranzacții", lost: "Refuzuri",
+    negotiations: "Ofertă și negocieri", won: "Tranzacții", lost: "Refuzuri",
   },
-  funnelShort: { leads: "Solicitări", qualified: "Calificați", viewingsScheduled: "Vizionări programate", viewingsHeld: "Vizionări efectuate", negotiations: "Negocieri", won: "Tranzacții", lost: "Refuzuri" },
+  funnelShort: { leads: "Solicitări", qualified: "Calificați", viewingsScheduled: "Vizionări programate", viewingsHeld: "Vizionări efectuate", negotiations: "Ofertă și negocieri", won: "Tranzacții", lost: "Refuzuri" },
   funnelTitle: "Pâlnia perioadei",
   own: { title: "Rezultatele mele", note: "Solicitările clienților de care răspundeți." },
   bases: { title: "Cum este stabilit canalul", manual: "Indicat de angajat", utm: "După etichetele UTM ale site-ului", auto: "După originea solicitării", corrected: "Sursă modificată", correctedNote: "Fiecare modificare — în istoric, cu motiv" },
@@ -324,7 +326,7 @@ const ro: MktText = {
     costs: "Costul etapelor pâlniei", costsNote: "Fiecare etapă se calculează separat. Costul unei vizualizări a anunțului — în secțiunea „Campanii”.",
     cost: {
       perEnquiry: "Costul unei solicitări", perQualified: "Costul unui client calificat", perViewingScheduled: "Costul unei vizionări programate a spațiului",
-      perViewingHeld: "Costul unei vizionări efectuate a spațiului", perNegotiation: "Costul unor negocieri", cac: "CAC — costul atragerii unui client",
+      perViewingHeld: "Costul unei vizionări efectuate a spațiului", perNegotiation: "Costul etapei «Ofertă și negocieri»", cac: "CAC — costul atragerii unui client",
     },
     measures: "Indicatorii tranzacțiilor",
     result: {
@@ -419,9 +421,9 @@ const en: MktText = {
   balanceFrom: { api: "as reported by 999.md", manual: (date) => `recorded by hand on ${date}` },
   funnel: {
     leads: "Enquiries", qualified: "Qualified clients", viewingsScheduled: "Scheduled viewings of the premises", viewingsHeld: "Held viewings of the premises",
-    negotiations: "Negotiations", won: "Deals", lost: "Lost",
+    negotiations: "Offer and negotiation", won: "Deals", lost: "Lost",
   },
-  funnelShort: { leads: "Enquiries", qualified: "Qualified", viewingsScheduled: "Viewings scheduled", viewingsHeld: "Viewings held", negotiations: "Negotiations", won: "Deals", lost: "Lost" },
+  funnelShort: { leads: "Enquiries", qualified: "Qualified", viewingsScheduled: "Viewings scheduled", viewingsHeld: "Viewings held", negotiations: "Offer and negotiation", won: "Deals", lost: "Lost" },
   funnelTitle: "The period's funnel",
   own: { title: "My results", note: "Enquiries of the clients you answer for." },
   bases: { title: "How the channel is set", manual: "Set by an employee", utm: "By the website's UTM tags", auto: "By the enquiry's origin", corrected: "Source changed", correctedNote: "Every change is in the history, with its reason" },
@@ -500,7 +502,7 @@ const en: MktText = {
     costs: "Cost of the funnel steps", costsNote: "Each step is calculated apart. The cost per ad view is in «Campaigns».",
     cost: {
       perEnquiry: "Cost per enquiry", perQualified: "Cost per qualified client", perViewingScheduled: "Cost per scheduled viewing of the premises",
-      perViewingHeld: "Cost per held viewing of the premises", perNegotiation: "Cost per negotiation", cac: "CAC — client acquisition cost",
+      perViewingHeld: "Cost per held viewing of the premises", perNegotiation: "Cost of the offer-and-negotiation stage", cac: "CAC — client acquisition cost",
     },
     measures: "Deal measures",
     result: {
