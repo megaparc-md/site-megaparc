@@ -61,7 +61,7 @@ const RU = {
     clarify: "Нужно уточнение",
     potential: "Потенциальная аренда",
     perMonth: "в мес.",
-    origin: { outbound: "Сами нашли", inbound: "Входящий", broker: "Через брокера" } as Record<string, string>,
+    origin: { outbound: "Собственный поиск", inbound: "Входящее обращение", broker: "От риелтора" } as Record<string, string>,
     scrollHint: "Прокрутите доску вбок, чтобы увидеть все этапы",
   },
 };
@@ -124,7 +124,7 @@ const RO: KitV2Text = {
     clarify: "Necesită clarificare",
     potential: "Chirie potențială",
     perMonth: "pe lună",
-    origin: { outbound: "Găsit de noi", inbound: "Solicitare primită", broker: "Prin broker" },
+    origin: { outbound: "Căutare proprie", inbound: "Solicitare primită", broker: "De la agent imobiliar" },
     scrollHint: "Derulați tabla lateral pentru a vedea toate etapele",
   },
 };
@@ -185,7 +185,7 @@ const EN: KitV2Text = {
     clarify: "Needs clarification",
     potential: "Potential rent",
     perMonth: "per month",
-    origin: { outbound: "Self-sourced", inbound: "Incoming", broker: "Via a broker" },
+    origin: { outbound: "Own search", inbound: "Incoming enquiry", broker: "From a realtor" },
     scrollHint: "Scroll the board sideways to see every stage",
   },
 };
