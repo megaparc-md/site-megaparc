@@ -20,7 +20,7 @@ import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DRILL_KEYS, ReturnLink } from "@/components/commercial-desk/drill";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
-import { ActiveSearchPrototype, ContractsPrototype, MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
+import { ActiveSearchPrototype, ChannelsPrototype, ContentPlanPrototype, ContractsPrototype, MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
 import { GoogleSection } from "@/components/commercial-desk/google-analytics";
 import { SectionShell } from "@/components/commercial-desk/section-shell";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
@@ -388,11 +388,12 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
               : section === "offers" ? <Offers ctx={ctx} extra={PROTOTYPES_ON ? <OfferPrototype ctx={ctx} properties={properties} /> : null} />
               : section === "contracts" ? (PROTOTYPES_ON ? <ContractsPrototype ctx={ctx} /> : <SectionShell kind="contracts" title={t.nav.contracts} related={[{ label: t.nav.deals, link: { section: "deals" } }, { label: t.nav.offers, link: { section: "offers" } }]} />)
               : section === "channels" ? (part === "ads" ? <Ads ctx={ctx} properties={properties} /> : part === "google" ? <GoogleSection ctx={ctx} />
+                : PROTOTYPES_ON ? <ChannelsPrototype ctx={ctx} properties={properties} title={t.nav.channels} />
                 : <SectionShell kind="channels" title={t.nav.channels} related={[
                   ...(may("ads.read") ? [{ label: w.parts.ads, link: { section: "channels", filters: { part: "ads" } } }] : []),
                   ...(may("analytics.read") ? [{ label: w.parts.google, link: { section: "channels", filters: { part: "google" } } }, { label: t.nav.analytics, link: { section: "analytics" } }] : []),
                 ]} />)
-              : section === "contentPlan" ? <SectionShell kind="contentPlan" title={t.nav.contentPlan} related={[
+              : section === "contentPlan" ? PROTOTYPES_ON ? <ContentPlanPrototype ctx={ctx} properties={properties} title={t.nav.contentPlan} /> : <SectionShell kind="contentPlan" title={t.nav.contentPlan} related={[
                   ...(may("ads.read") ? [{ label: w.parts.ads, link: { section: "channels", filters: { part: "ads" } } }] : []),
                   ...(cmsOn && may("cms.read") ? [{ label: t.nav.site, link: { section: "site" } }] : []),
                 ]} />

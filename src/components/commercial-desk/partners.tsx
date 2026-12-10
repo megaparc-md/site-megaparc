@@ -17,6 +17,7 @@ import {
   COOP_STATUSES, INTERACTION_KINDS, analyticsOf, leadersOf, partnersWrite, sourceKey, usePartners,
   type Attribution, type CoopStatus, type Figure, type Partner, type PartnerAnalytics, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
 } from "@/components/commercial-desk/partners-adapter";
+import { PROTOTYPES_ON, RecommendationsPrototype, useRecommendationsTabLabel } from "@/components/commercial-desk/prototypes";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { serverMode } from "@/components/visit-planner/remote";
 import { setAddress } from "@/components/visit-planner/use-store";
@@ -39,8 +40,11 @@ import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceGroup, 
  * (`?tab=referrals&partner=<id>&attribution=review`). Every read and change goes through ONE adapter (partners-adapter.ts); until
  * Codex's handoff the demonstration runs on the seed.
  */
-const TABS = ["partners", "referrals", "sources"] as const;
-type TabKey = (typeof TABS)[number];
+const ALL_TABS = ["partners", "referrals", "sources", "recommendations"] as const;
+type TabKey = (typeof ALL_TABS)[number];
+/** «Рекомендации» (group D — no contract, no commission) is 86's prototype: only where the prototypes show (never in the working cabinet
+ * or the production edition, whose prototypes.tsx is a stub) */
+const TABS: readonly TabKey[] = PROTOTYPES_ON ? ALL_TABS : ALL_TABS.filter((key) => key !== "recommendations");
 /** the referred clients by attribution (in the address: ?attribution=review); «contracts» = a confirmed attribution and a signed contract */
 const ATTR_FILTERS = ["all", "review", "accepted", "rejected", "contracts"] as const;
 type AttributionFilter = (typeof ATTR_FILTERS)[number];
@@ -111,6 +115,7 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
   const { state, reload, api } = usePartners(ctx);
   const write = partnersWrite(ctx.may);
   const [tab] = useQueryParam<TabKey>("tab", TABS, "partners");
+  const recsLabel = useRecommendationsTabLabel();
   const drill = useQueryValue("drill");
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -167,16 +172,16 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       {notice ? (
         <p className="cd-band cd-band--ok cd-band--inline" role="status"><Icon name="checkCircle" size={16} /><span>{notice}</span></p>
       ) : null}
-      <div className="cd-kgrid">
+      {tab === "recommendations" ? null : <div className="cd-kgrid">
         <KpiCard icon="briefcase" label={p.kpi.active} value={n.number(active)} raw={active} note={p.kpi.activeNote(n.number(data.partners.length))} onOpen={() => goTab("partners", { status: "active" }, true)} />
         <KpiCard icon="users" label={p.kpi.brought} value={figure(all.brought)} status={all.brought.status} note={p.kpi.broughtNote} onOpen={() => goTab("referrals", {}, true)} />
         <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => goTab("referrals", { attribution: "review" }, true)} />
         <KpiCard icon="checkCircle" label={p.kpi.contracts} value={figure(all.contracts)} status={all.contracts.status} note={p.kpi.contractsNote} onOpen={() => goTab("referrals", { attribution: "contracts" }, true)} />
-      </div>
+      </div>}
       <div className="cd-tabs" role="tablist" aria-label={p.title}>
         {TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => goTab(key)}>
-            {p.tabs[key]}
+            {key === "recommendations" ? recsLabel : p.tabs[key]}
             {key === "referrals" && all.review.value ? <span className="cd-count" title={p.reviewBadge(n.number(all.review.value))}><span aria-hidden="true">{n.number(all.review.value)}</span><span className="cd-visually-hidden">{p.reviewBadge(n.number(all.review.value))}</span></span> : null}
           </button>
         ))}
@@ -194,7 +199,8 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
           ) : null}
           <PartnersTable ctx={ctx} data={data} onOpen={showPartner} />
         </div>
-      ) : tab === "referrals" ? <ReferralsTab ctx={ctx} data={data} write={write} onResolve={setResolving} onPartner={showPartner} />
+      ) : tab === "recommendations" ? <RecommendationsPrototype ctx={ctx} />
+      : tab === "referrals" ? <ReferralsTab ctx={ctx} data={data} write={write} onResolve={setResolving} onPartner={showPartner} />
         : <SourcesTab data={data} onSource={(code) => goTab("referrals", { source: code }, true)} />}
 
       {quick ? (

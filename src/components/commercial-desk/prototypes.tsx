@@ -16,3 +16,7 @@ export { VacanciesPrototype } from "@/components/commercial-desk/proto-careers";
 // «Активный поиск» (0b) and «Договоры» (22) — OWNER «FINAL BUSINESS ARCHITECTURE»: views over the funnel's own-search opportunities and its contracts
 export { ActiveSearchPrototype } from "@/components/commercial-desk/proto-search";
 export { ContractsPrototype } from "@/components/commercial-desk/proto-contracts";
+// 86 · «Маркетинг и финансы» (RM «FINAL BUSINESS ARCHITECTURE», 10.12.2026): «Каналы привлечения · Все каналы», «Контент-план», «Партнёры · Рекомендации»
+export { ChannelsPrototype } from "@/components/commercial-desk/proto-channels";
+export { ContentPlanPrototype } from "@/components/commercial-desk/proto-content-plan";
+export { RecommendationsPrototype, useRecommendationsTabLabel } from "@/components/commercial-desk/proto-recs";

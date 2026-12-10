@@ -140,7 +140,6 @@ export function marketingDemo(now: number): MktState | null {
   /* ---------- channels, the attribution and the money by channel ---------- */
   const funnels: Partial<Record<MktAttrChannel, Funnel>> = {
     "999": funnel(14, 6, 5, 4, 2, 0, 2), linkedin: funnel(5, 3, 2, 2, 1, 0, 0), site: funnel(9, 4, 3, 2, 1, 1, 1), organic: funnel(3, 2, 1, 1, 1, 0, 0), direct: funnel(2, 1, 1, 1, 0, 0, 0),
-    other: funnel(1, 1, 1, 1, 1, 1, 0),
   };
   const CHANNELS: MktChannel[] = ["999", "linkedin", "google_ads", "facebook", "instagram", "site", "organic", "email", "outdoor", "other"];
   const read999 = now - 12 * 60_000;
@@ -205,7 +204,7 @@ export function marketingDemo(now: number): MktState | null {
     const f = funnels[channel] ?? ZERO;
     const balance = channel === "999" ? { amountMinor: 155_000, currency: "MDL" as Currency, at: read999, on: today, source: "api" as const }
       : channel === "linkedin" ? { amountMinor: 9_450, currency: "EUR" as Currency, at: at(1), on: on(1), source: "manual" as const } : null;
-    const wonRent: [Currency, number][] = channel === "site" ? [["EUR", 4_405_500]] : channel === "other" ? [["MDL", 36_000_000]] : [];
+    const wonRent: [Currency, number][] = channel === "site" ? [["EUR", 4_405_500]] : [];
     return {
       channel, spend, topups: money(kindOf("topup", channel)), commitmentsOpen: money(kindOf("commitment", channel)), balance,
       costs: costs(spend, f), results: results(spend, f.won, wonRent),
@@ -221,7 +220,6 @@ export function marketingDemo(now: number): MktState | null {
     { channel: "site" as MktAttrChannel, object: "dacia-31", campaignId: null, ...funnels.site! },
     { channel: "organic" as MktAttrChannel, object: "moscova-20", campaignId: null, ...funnels.organic! },
     { channel: "direct" as MktAttrChannel, object: null, campaignId: null, ...funnels.direct! },
-    { channel: "other" as MktAttrChannel, object: "dacia-31", campaignId: null, ...funnels.other! },
   ];
   const ATTR: MktAttrChannel[] = [...CHANNELS, "direct", "unknown"];
 
@@ -231,7 +229,7 @@ export function marketingDemo(now: number): MktState | null {
     channels,
     campaigns,
     attribution: {
-      rows, byChannel: ATTR.map((channel) => ({ channel, ...(funnels[channel] ?? ZERO) })), bases: { manual: 20, utm: 0, auto: 14 }, corrected: 1, utm: false, truncated: false,
+      rows, byChannel: ATTR.map((channel) => ({ channel, ...(funnels[channel] ?? ZERO) })), bases: { manual: 19, utm: 0, auto: 14 }, corrected: 1, utm: false, truncated: false,
       dataStatus: confirmed(now),
     },
     own: funnel(8, 4, 3, 3, 1, 1, 1),
@@ -256,16 +254,16 @@ export function marketingDemo(now: number): MktState | null {
       }),
       totals: {
         spend: totalSpend, topups: money(kindOf("topup", null)), commitmentsOpen: money(kindOf("commitment", null)),
-        costs: costs(totalSpend, totalFunnel), results: results(totalSpend, totalFunnel.won, [["EUR", 4_405_500], ["MDL", 36_000_000]]), dataStatus: confirmed(at(2)),
+        costs: costs(totalSpend, totalFunnel), results: results(totalSpend, totalFunnel.won, [["EUR", 4_405_500]]), dataStatus: confirmed(at(2)),
       },
       deals: [
         // 22's seed: op-c-7 · Moscova 20 · Нижний уровень · 293,7 m² × 12,50 €/m² = 3 671,25 EUR / month → 44 055,00 EUR for 12 months (source «site», A)
         { opportunityId: "op-c-7", clientId: "c-7", property: "moscova-20", unit: "Нижний уровень", closedAt: at(12), channel: "site", campaignId: null, basis: "auto", corrections: 0,
           figures: { contract_rent_12m: { amountMinor: 4_405_500, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(12) }, forecast_margin: { amountMinor: 3_524_400, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · расчёт (тест)", at: at(12) }, actual_revenue: null, actual_margin: null } },
-        // op-c-17 · Dacia 31 · Офис · 30 000 MDL / month → 360 000 MDL for 12 months; source «manager_search» (B, active search) — the attribution has
-        // no channel for it (the channels are marketing's own + «direct» / «unknown»), so it is recorded by hand as «other»
-        { opportunityId: "op-c-17", clientId: "c-17", property: "dacia-31", unit: "Офис", closedAt: at(4), channel: "other", campaignId: null, basis: "manual", corrections: 0,
-          figures: { contract_rent_12m: { amountMinor: 36_000_000, currency: "MDL", asOf: on(4), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(4) }, forecast_margin: null, actual_revenue: null, actual_margin: null } },
+        // op-c-17 (22's seed: Dacia 31 · 360 000 MDL for 12 months) is NOT here: its client came through active search (B). RM 10.12.2026 —
+        // mkt_attribution is marketing's first touch; a client of active search, a partner or a recommendation has no marketing attribution
+        // (no row, never «other»), so its contract never enters the channels' funnel, results or ROMI. It is seen in «Договоры» and in the
+        // analytics by acquisition group A–D.
       ],
       budgets,
       ledger,

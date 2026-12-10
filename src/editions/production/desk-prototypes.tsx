@@ -1,4 +1,4 @@
-/** PRODUCTION EDITION STUB — the Desk's prototypes (the media library, the commercial-offer builder, the vacancies, the active search, the contracts) never ship (next.config.ts). */
+/** PRODUCTION EDITION STUB — the Desk's prototypes (the media library, the commercial-offer builder, the vacancies, the active search, the contracts, the marketing channels, the content plan, the recommendations) never ship (next.config.ts). */
 export const PROTOTYPES_ON = false;
 export function MediaLibraryPrototype(): null {
   return null;
@@ -22,5 +22,17 @@ export function hasPropertyMedia(): boolean {
   return false;
 }
 export function usePropertyMediaLabel(): string {
+  return "";
+}
+export function ChannelsPrototype(): null {
+  return null;
+}
+export function ContentPlanPrototype(): null {
+  return null;
+}
+export function RecommendationsPrototype(): null {
+  return null;
+}
+export function useRecommendationsTabLabel(): string {
   return "";
 }
