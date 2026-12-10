@@ -2717,3 +2717,13 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
   .cd-pipeline li.is-current .cd-pipeline__label { display: block; overflow-wrap: anywhere; }
   .cd-pipeline li.is-current::after { left: 1.35rem; }
 }
+
+/* «Главная» R2 (part 4) — the property cards in a grid, the mark of the period before on a bar, the rows of charts */
+.cd-objgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.cd-objgrid > li { display: flex; min-width: 0; }
+.cd-objgrid > li > .cd-objcard { flex: 1 1 auto; }
+.cd-bars__prev { position: absolute; top: -.2rem; bottom: -.2rem; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--cd-chart-compare); box-shadow: 0 0 0 2px var(--cd-white); }
+.cd-bars__was { font-size: .8125rem; font-weight: 500; color: var(--cd-ink-2); }
+.cd-chart__swatch.is-mark { width: 3px; height: .9rem; border-radius: 2px; }
+.cd-exec-chart { display: grid; min-width: 0; }
+.cd-exec-chart > * { min-width: 0; }

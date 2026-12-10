@@ -201,7 +201,8 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
       {/* the executive overview (OWNER «Commercial Operating System» §7 / §9): each source in its own slot, every figure with its method */}
       {/* publication and promotion deadlines (4c r5): the server answers only for mkt.read and hides the slot otherwise */}
       <AttentionSlot ctx={ctx} />
-      <PortfolioPanel ctx={ctx} properties={properties} />
+      {/* with the executive overview the property cards of «Главная» carry the same figures (executive.tsx Objects) — no second table */}
+      {executive ? null : <PortfolioPanel ctx={ctx} properties={properties} />}
       {ctx.may("analytics.read") ? (
         <>
           {/* the team — now and over 30 days, counted like «Коммерция»; named rows for administrator / management only (the panel checks audit.read) */}

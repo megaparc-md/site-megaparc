@@ -84,7 +84,7 @@ export function ChartFrame({ title, subtitle, status, stamp, action, legend, tab
   );
 }
 
-function LegendItem({ role, label, kind = "line" }: { role: "main" | "compare" | "plan" | "committed"; label: string; kind?: "line" | "box" }) {
+function LegendItem({ role, label, kind = "line" }: { role: "main" | "compare" | "plan" | "committed"; label: string; kind?: "line" | "box" | "mark" }) {
   return <span className="cd-chart__key"><i className={`cd-chart__swatch is-${role} is-${kind}`} aria-hidden="true" />{label}</span>;
 }
 
@@ -320,7 +320,8 @@ export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line"
 
 /* ================================ 2 · bars by category ================================ */
 
-export type BarRow = { id: string; label: string; sublabel?: string; value: number | null; status?: DataStatusView | null; tone?: "attention"; onOpen?: () => void };
+/** `previous` — the same figure in the previous period: a grey mark on the track, «было N» under the value (period comparison) */
+export type BarRow = { id: string; label: string; sublabel?: string; value: number | null; previous?: number | null; status?: DataStatusView | null; tone?: "attention"; onOpen?: () => void };
 
 /** the axis row of a bar chart: the ticks of the scale over the track column */
 function BarAxis({ ticks, top, format, caption }: { ticks: number[]; top: number; format: (value: number) => string; caption?: string }) {
@@ -350,16 +351,18 @@ export function BarList({ title, subtitle, rows, kind = "count", format, max, so
   const scale = useMemo(() => {
     if (kind === "share") return { top: 100, ticks: [0, 25, 50, 75, 100] };
     const integer = rows.every((row) => row.value === null || Number.isInteger(row.value));
-    return niceScale(Math.max(0, max ?? 0, ...rows.map((row) => row.value ?? 0)), { integer });
+    return niceScale(Math.max(0, max ?? 0, ...rows.map((row) => Math.max(row.value ?? 0, row.previous ?? 0))), { integer });
   }, [rows, kind, max]);
+  const hasPrevious = rows.some((row) => typeof row.previous === "number");
   const table = (
     <table className="cd-table">
-      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{w.value}</th></tr></thead>
-      <tbody>{list.map((row) => <tr key={row.id}><th scope="row">{row.label}{row.sublabel ? ` · ${row.sublabel}` : ""}</th><td className="is-num">{row.value === null ? w.noValue : format(row.value)}</td></tr>)}</tbody>
+      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{hasPrevious ? w.current : w.value}</th>{hasPrevious ? <th scope="col" className="is-num">{w.compare}</th> : null}</tr></thead>
+      <tbody>{list.map((row) => <tr key={row.id}><th scope="row">{row.label}{row.sublabel ? ` · ${row.sublabel}` : ""}</th><td className="is-num">{row.value === null ? w.noValue : format(row.value)}</td>{hasPrevious ? <td className="is-num">{typeof row.previous === "number" ? format(row.previous) : w.noValue}</td> : null}</tr>)}</tbody>
     </table>
   );
+  const legend = hasPrevious ? <><LegendItem role="main" kind="box" label={w.current} /><LegendItem role="compare" kind="mark" label={w.compare} /></> : undefined;
   return (
-    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}>
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table} legend={legend}>
       <div className={`cd-bars is-${kind}`}>
         <BarAxis ticks={scale.ticks} top={scale.top} format={format} caption={caption} />
         <ul className="cd-bars__list">
@@ -369,8 +372,8 @@ export function BarList({ title, subtitle, rows, kind = "count", format, max, so
             const body = (
               <>
                 <span className="cd-bars__label"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}</span>
-                <span className="cd-bars__track">{scale.ticks.slice(1).map((tick) => <i key={tick} className="cd-bars__grid" style={{ left: `${(tick / scale.top) * 100}%` }} />)}{row.value !== null && row.value > 0 ? <span className={`cd-bars__bar${row.tone ? ` is-${row.tone}` : ""}`} style={{ width: `${pct}%` }} /> : null}</span>
-                <span className={`cd-bars__value${row.value === null ? " is-none" : ""}`}>{row.tone === "attention" ? <Icon name="alert" size={14} /> : null}{row.value === null ? w.noValue : format(row.value)}{row.status ? <DataStatusLabel status={row.status} compact /> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
+                <span className="cd-bars__track">{scale.ticks.slice(1).map((tick) => <i key={tick} className="cd-bars__grid" style={{ left: `${(tick / scale.top) * 100}%` }} />)}{row.value !== null && row.value > 0 ? <span className={`cd-bars__bar${row.tone ? ` is-${row.tone}` : ""}`} style={{ width: `${pct}%` }} /> : null}{typeof row.previous === "number" ? <span className="cd-bars__prev" style={{ left: `${Math.max(0, Math.min(100, (row.previous / scale.top) * 100))}%` }} aria-hidden="true" /> : null}</span>
+                <span className={`cd-bars__value${row.value === null ? " is-none" : ""}`}>{row.tone === "attention" ? <Icon name="alert" size={14} /> : null}{row.value === null ? w.noValue : format(row.value)}{typeof row.previous === "number" ? <span className="cd-bars__was">{w.was(format(row.previous))}</span> : null}{row.status ? <DataStatusLabel status={row.status} compact /> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
               </>
             );
             return <li key={row.id}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;
