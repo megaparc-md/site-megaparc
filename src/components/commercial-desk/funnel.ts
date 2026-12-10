@@ -147,8 +147,9 @@ export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source:
 /** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored — on both sides, so a
  *  linked older value (?source=telegram) finds the rows its code stands for */
 export const sourceKey = (raw: string) => normalizeSource(raw) ?? raw;
+/** origin: a record without one counts as «inbound» — the server reads it so (COALESCE(o.origin_kind, 'inbound'), leasing-analytics.ts); 0019 wrote «legacy» explicitly */
 export const filterRows = (rows: FunnelView[], f: FunnelFilters) => rows.filter((row) =>
-  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === sourceKey(f.source)) && (!f.stage || row.lane === f.stage) && (!f.origin || (row.originKind ?? "legacy") === f.origin));
+  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === sourceKey(f.source)) && (!f.stage || row.lane === f.stage) && (!f.origin || (row.originKind ?? "inbound") === f.origin));
 /** the employees who may answer for an opportunity: active, administrator or manager (the server's staff(…, true)) */
 export const leadersOf = (state: DeskState) => state.staff.filter((person) => person.active && person.roles.some((role) => role === "administrator" || role === "manager"));
 

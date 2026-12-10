@@ -166,6 +166,15 @@ export function seedState(nowMs: number): DeskState {
   const forecast = (id: string, area: number, monthly: number) => { const o = opportunities.find((item) => item.id === id); if (o) { o.area = area; o.finance = { currency: "EUR", vat: "excluded", basis: "month", area, offeredMonthly: monthly }; } };
   forecast("op-c-5", 534.66, 7687.25);
   forecast("op-c-6", 240.96, 4016.8);
+  // «Договоры» (RM 10.12.2026): the TEST client's signed lease as the opportunity keeps it — the lower level of Moscova 20 at the published
+  // 12,50 €/m² excl. VAT, five years; signed nine days after the viewing (the journal line of the card says so). ТЕСТ, never a real deal.
+  const signed7 = opportunities.find((item) => item.id === "op-c-7");
+  if (signed7) {
+    signed7.unit = "Нижний уровень";
+    signed7.area = 293.7;
+    signed7.finance = { currency: "EUR", vat: "excluded", basis: "month", area: 293.7, offeredMonthly: 3671.25, termMonths: 60 };
+    signed7.closedAt = signed7.updatedAt = v7.startUtc + 9 * DAY;
+  }
   let row = 0;
   /** one TEST opportunity as the contract keeps it: its stage journal, its completed actions and, while live, its one planned action */
   const leased = (owner: DemoClient, p: {
@@ -217,6 +226,21 @@ export function seedState(nowMs: number): DeskState {
   leased(c15, { start: "viewing", ownerId: "s-m2", origin: "inbound", source: "assistant", segment: "Общественное питание", done: [{ at: nowMs - 25 * DAY, action: "Провести просмотр", result: "Интересует нижний уровень под цех; просили предложение.", to: "offer" }, { at: nowMs - 10 * DAY, action: "Обсудить предложение", result: "Клиент откладывает решение до утверждения бюджета на следующий квартал." }], outcome: "postponed", returnAt: at(d(20), "10:00") });
   const c16 = client("ТЕСТ · Повтор", "Аптечная сеть", 16, "phone", "lost", "s-m2", "Повторное обращение той же сети.", nowMs - 2 * DAY);
   leased(c16, { start: "initial_contact", ownerId: "s-m2", origin: "inbound", source: "phone", segment: "Аптека", done: [{ at: nowMs - 1 * DAY, action: "Перезвонить и уточнить потребность", result: "Та же сеть уже ведётся в другой записи — дубликат." }], outcome: "duplicate", closedAt: nowMs - 1 * DAY, note: "Та же сеть уже ведётся в другой записи (ТЕСТ · Мария Демо)." });
+  // the second signed TEST lease (RM 10.12.2026): found by a manager's own search (B · Активный поиск), an office in Dacia 31, priced in MDL
+  // with VAT — «Договоры» shows the currencies apart and never adds them up. ТЕСТ, never a real deal.
+  const c17 = client("ТЕСТ · Виктор Подпись", "Бюро переводов «Образец»", 17, "desk", "won", "s-m2", "Офис на 8 рабочих мест.", nowMs - 40 * DAY);
+  leased(c17, {
+    start: "prospect", ownerId: "s-m2", initiatorId: "s-m2", origin: "outbound", source: "manager_search", segment: "Офис", propertyId: "dacia-31", unit: "Офис", area: 120, monthly: 30000,
+    done: [
+      { at: nowMs - 34 * DAY, action: "Позвонить и предложить просмотр", result: "Согласен посмотреть офис.", to: "viewing" },
+      { at: nowMs - 26 * DAY, action: "Провести просмотр", result: "Офис подходит; запросили условия.", to: "negotiation" },
+      { at: nowMs - 12 * DAY, action: "Отправить проект договора", result: "Проект договора у клиента.", to: "contract_review" },
+      { at: nowMs - 4 * DAY, action: "Подписать договор", result: "Договор подписан (ТЕСТ)." },
+    ],
+    outcome: "won", closedAt: nowMs - 4 * DAY,
+  });
+  const signed17 = opportunities.find((item) => item.id === "op-c-17");
+  if (signed17?.finance) Object.assign(signed17.finance, { currency: "MDL", vat: "included", termMonths: 36 });
   state.opportunities = opportunities;
   state.leasing = leasing;
 

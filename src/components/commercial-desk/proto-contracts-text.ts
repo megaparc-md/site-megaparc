@@ -1,0 +1,95 @@
+"use client";
+
+import { useDeskLang } from "@/components/commercial-desk/i18n";
+
+/** COMMERCIAL DESK — the words of the «Договоры» prototype (RM 10.12.2026, group КОММЕРЧЕСКОЕ РАЗВИТИЕ). The interface RO / RU only. */
+
+const RU = {
+  eyebrow: "Коммерческое развитие",
+  title: "Договоры",
+  lead: "Подписанные договоры аренды — возможности с результатом «Договор подписан»: объект, помещение, ставка, срок, ответственный и источник. Суммы — в валюте договора; разные валюты не складываются.",
+  demo: "Тестовые сделки демонстрации. Дата начала и окончания аренды и номер договора не ведутся — решение OWNER.",
+  kpi: { count: "Подписано договоров", monthly: (currency: string) => `Аренда в месяц · ${currency}` },
+  kpiNote: {
+    count: "За выбранный период",
+    monthly: (n: string) => `Договоров: ${n}`,
+    year: (sum: string) => `За 12 месяцев: ${sum}`,
+  },
+  filters: { label: "Фильтры договоров", object: "Объект", staff: "Ответственный", source: "Источник", period: "Период", any: "Все", reset: "Сбросить" },
+  periods: { all: "Всё время", "7": "7 дней", "30": "30 дней", "90": "90 дней", "365": "12 месяцев" } as Record<string, string>,
+  shown: (n: number, of: number) => `Показано ${n} из ${of}`,
+  panel: "Подписанные договоры",
+  cols: { client: "Арендатор", place: "Объект · помещение", signed: "Подписан", term: "Срок", monthly: "Аренда в месяц", year: "За 12 месяцев", owner: "Ответственный", source: "Источник", acquisition: "Способ привлечения" },
+  months: (n: string) => `${n} мес.`,
+  vat: { excluded: "без НДС", included: "с НДС" } as Record<string, string>,
+  notSet: "не указано",
+  notRecorded: "не записано",
+  empty: "Нет договоров по этим условиям",
+  none: "Подписанных договоров пока нет",
+  drill: {
+    kicker: "Договор аренды",
+    allTitle: "Подписанные договоры",
+    currencyTitle: (currency: string) => `Договоры в ${currency}`,
+    list: "Договоры",
+    facts: "Условия договора",
+    history: "История возможности",
+    openDeal: "Открыть карточку возможности",
+    openClient: "Карточка клиента",
+    area: "Площадь",
+    signedBy: "Закрыл",
+    start: "Начало аренды",
+    end: "Окончание аренды",
+    number: "Номер договора",
+    notKept: "Поле не ведётся — решение OWNER",
+    loading: "Загрузка истории…",
+    noHistory: "В истории возможности пока нет записей.",
+    historyError: "Историю не удалось прочитать.",
+  },
+};
+
+export type ContractsText = typeof RU;
+
+const RO: ContractsText = {
+  eyebrow: "Dezvoltare comercială",
+  title: "Contracte",
+  lead: "Contractele de închiriere semnate — oportunitățile cu rezultatul «Contract semnat»: proprietatea, spațiul, chiria, termenul, responsabilul și sursa. Sumele — în moneda contractului; monedele diferite nu se adună.",
+  demo: "Tranzacții de test ale demonstrației. Data de început și de sfârșit a închirierii și numărul contractului nu se țin — decizia OWNER.",
+  kpi: { count: "Contracte semnate", monthly: (currency: string) => `Chirie lunară · ${currency}` },
+  kpiNote: {
+    count: "În perioada aleasă",
+    monthly: (n: string) => `Contracte: ${n}`,
+    year: (sum: string) => `Pentru 12 luni: ${sum}`,
+  },
+  filters: { label: "Filtrele contractelor", object: "Proprietate", staff: "Responsabil", source: "Sursă", period: "Perioadă", any: "Toate", reset: "Resetați" },
+  periods: { all: "Toată perioada", "7": "7 zile", "30": "30 de zile", "90": "90 de zile", "365": "12 luni" },
+  shown: (n: number, of: number) => `Afișate ${n} din ${of}`,
+  panel: "Contracte semnate",
+  cols: { client: "Chiriaș", place: "Proprietate · spațiu", signed: "Semnat", term: "Termen", monthly: "Chirie lunară", year: "Pentru 12 luni", owner: "Responsabil", source: "Sursă", acquisition: "Modul de atragere" },
+  months: (n: string) => `${n} luni`,
+  vat: { excluded: "fără TVA", included: "cu TVA" },
+  notSet: "nespecificat",
+  notRecorded: "neînregistrat",
+  empty: "Nu există contracte cu aceste condiții",
+  none: "Încă nu există contracte semnate",
+  drill: {
+    kicker: "Contract de închiriere",
+    allTitle: "Contracte semnate",
+    currencyTitle: (currency: string) => `Contracte în ${currency}`,
+    list: "Contracte",
+    facts: "Condițiile contractului",
+    history: "Istoricul oportunității",
+    openDeal: "Deschideți fișa oportunității",
+    openClient: "Fișa clientului",
+    area: "Suprafață",
+    signedBy: "A închis",
+    start: "Începutul închirierii",
+    end: "Sfârșitul închirierii",
+    number: "Numărul contractului",
+    notKept: "Câmpul nu se ține — decizia OWNER",
+    loading: "Se încarcă istoricul…",
+    noHistory: "Istoricul oportunității nu are încă înregistrări.",
+    historyError: "Istoricul nu a putut fi citit.",
+  },
+};
+
+export const useContractsText = (): ContractsText => (useDeskLang() === "ru" ? RU : RO);

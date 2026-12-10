@@ -1026,7 +1026,7 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
 /* ------------------------------------------------------------------ */
 type CardMode = "result" | "reschedule" | "assign" | "clarify" | "reopen" | "edit" | null;
 /** the opportunity card — from the funnel, or on top of the client card (inClient: the way back to the client is the card underneath) */
-function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ctx: Ctx; view: FunnelView; onClose: () => void; inClient?: boolean }) {
+export function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ctx: Ctx; view: FunnelView; onClose: () => void; inClient?: boolean }) {
   const F = useFunnelText();
   const said = useSaid();
   const fmt = useFmt();
