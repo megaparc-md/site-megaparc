@@ -549,6 +549,12 @@ export type OpportunityCardView = {
   origin?: "outbound" | "inbound" | "broker" | null;
   /** the forecast rent of the active offer, minor units — never revenue */
   potentialRent?: { minor: number; currency: string } | null;
+  /** the source's label from the ONE source dictionary (86) — «999.md», «Сайт», a broker's company; quieter than the origin chip */
+  source?: string | null;
+  /** the stage's name — for the table and the clarification queue; on the board the column says it, so the board passes nothing */
+  stage?: string | null;
+  /** the last completed action of the opportunity (its result, one line) — muted, at most two lines */
+  lastResult?: { text: string; at: number | null } | null;
 };
 
 export function OpportunityCard({ view, onOpen, now }: { view: OpportunityCardView; onOpen?: (id: string) => void; now: number }) {
@@ -564,12 +570,21 @@ export function OpportunityCard({ view, onOpen, now }: { view: OpportunityCardVi
       : null;
   const body = (
     <>
+      {view.stage ? <span className="cd-oppcard__stage"><span className="cd-visually-hidden">{w.stage}: </span>{view.stage}</span> : null}
       <span className="cd-oppcard__top">
         <b className="cd-oppcard__client">{view.client}</b>
         {view.origin ? <span className={`cd-oppcard__origin is-${view.origin}`}>{w.origin[view.origin]}</span> : null}
       </span>
       {view.contact ? <span className="cd-oppcard__contact">{view.contact}</span> : null}
       <span className="cd-oppcard__prop">{view.property}{view.area ? ` · ${view.area}` : ""}</span>
+      {view.source ? <span className="cd-oppcard__src">{w.source} · {view.source}</span> : null}
+      {view.lastResult ? (
+        <span className="cd-oppcard__last">
+          <span className="cd-visually-hidden">{w.lastResult}: </span>
+          {view.lastResult.at !== null ? <time dateTime={new Date(view.lastResult.at).toISOString()}>{num.stamp(view.lastResult.at)}</time> : null}
+          {view.lastResult.text}
+        </span>
+      ) : null}
       {view.needsClarification ? <span className="cd-oppcard__flag"><Icon name="alert" size={14} />{w.clarify}</span> : null}
       {view.nextAction ? <span className="cd-oppcard__next"><span className="cd-visually-hidden">{w.next}: </span>{view.nextAction}</span> : null}
       {view.potentialRent ? (
