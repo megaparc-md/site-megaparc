@@ -8,6 +8,7 @@ import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, Field, FileField, FormActions, MediaFrame, PrototypeMark, useUnsavedGuard, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { ObjectCard, ObjectPicker } from "@/components/commercial-desk/object-card";
 import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { useProtoText, type ProtoText } from "@/components/commercial-desk/proto-text";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
@@ -171,10 +172,19 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
         <KpiCard icon="ban" label={m.kpi.retired} value={n.number(mediaLibrary.length - approved)} raw={mediaLibrary.length - approved} note={m.kpiNote.retired} onOpen={() => setScope("all")} />
         <KpiCard icon="download" label={m.kpi.files} value={n.number(files)} raw={files} note={m.kpiNote.files} />
       </div>
+      {/* R2: the property is chosen on its card — the real main frame (objectFrames), the name, what the library holds for it */}
+      <ObjectPicker label={m.filters.object}>
+        {(["all", ...OBJECTS] as const).map((key) => {
+          const frame = key === "all" ? null : objectFrames(key)?.main ?? null;
+          const entries = key === "all" ? mediaLibrary : mediaLibrary.filter((entry) => entry.object === key);
+          return (
+            <ObjectCard key={key} size="sm" name={key === "all" ? m.filters.allObjects : NAMES[key]} photo={frame ? { src: frame.thumb, alt: NAMES[key as MediaObject] } : null}
+              facts={[{ label: m.pick.entries, value: n.number(entries.length) }, { label: m.pick.approved, value: n.number(entries.filter((entry) => entry.status === "approved").length) }]}
+              selected={object === key} onOpen={() => setObject(key)} />
+          );
+        })}
+      </ObjectPicker>
       <div className="cd-toolbar" role="group" aria-label={m.panel}>
-        <span className="cd-segment" role="group" aria-label={m.filters.object}>
-          {(["all", ...OBJECTS] as const).map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={object === key} onClick={() => setObject(key)}>{key === "all" ? m.filters.allObjects : NAMES[key]}</button>)}
-        </span>
         <label>
           <span className="cd-visually-hidden">{m.filters.kind}</span>
           <select className="cd-select cd-select--auto" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>

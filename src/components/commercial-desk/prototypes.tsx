@@ -2,7 +2,7 @@
 
 /**
  * COMMERCIAL DESK — THE PROTOTYPES' ONE ENTRY (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026).
- * The media library and the commercial-offer builder are interactive prototypes of the demonstration cabinet: seed data, the real
+ * The media library, the commercial-offer builder and the vacancies (RM 10.12) are interactive prototypes of the demonstration cabinet: seed data, the real
  * catalogue of the objects' files, a visible «prototype» mark. They are imported ONLY through this module — the production edition
  * aliases it to src/editions/production/desk-prototypes.tsx (next.config.ts), so their code and wording never reach that artifact —
  * and they show only in the demonstration mode (no booking server): the working cabinet never offers what is not built.
@@ -12,3 +12,4 @@ import { serverMode } from "@/components/visit-planner/remote";
 export const PROTOTYPES_ON = !serverMode;
 export { MediaLibraryPrototype, PropertyMediaTab, hasPropertyMedia, usePropertyMediaLabel } from "@/components/commercial-desk/proto-media";
 export { OfferPrototype } from "@/components/commercial-desk/proto-offers";
+export { VacanciesPrototype } from "@/components/commercial-desk/proto-careers";

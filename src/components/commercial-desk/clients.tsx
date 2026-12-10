@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useClientsText } from "@/components/commercial-desk/clients-text";
+import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
 import { FUNNEL_STAGES, LANES, funnelRows, sourceKey, type FunnelView, type Lane } from "@/components/commercial-desk/funnel";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
@@ -28,7 +29,9 @@ import { toZoned, type DealStage } from "@/lib/visits/engine";
  *     earlier stage; objects and responsible employees — the card's and every opportunity's;
  *   · next action — the nearest open one (an opportunity's under Active Leasing, else the card's), «просрочено» in the Desk's zone;
  *   · potential — the offered monthly rent of the live opportunities, one figure a currency (a forecast, never revenue).
- * Six filters live in the address (segment · source · object · stage · owner · overdue) and the sort too; a row opens the client card.
+ * Six filters live in the address (segment · source · object · stage · owner · overdue) and the sort too. A row opens the quick view (d5's
+ * DrillPanel, `drill=client-<id>` in the address — the client's opportunities with stage, potential, next action and owner); the full work
+ * is the client card, one button away.
  */
 
 type Row = {
@@ -46,6 +49,7 @@ type Row = {
   overdue: boolean;
   potential: { minor: number; currency: string }[];
   open: number;
+  views: FunnelView[];
 };
 
 const OPEN_LANES = new Set<string>([...FUNNEL_STAGES.slice(0, -1), "postponed"]);
@@ -84,6 +88,7 @@ function clientRows(state: DeskState, now: number, funnelOn: boolean): Row[] {
       overdue,
       potential: [...sums.entries()].map(([currency, minor]) => ({ currency, minor })),
       open: live.length,
+      views: own,
     };
   });
 }
@@ -175,6 +180,32 @@ export function Clients({ ctx }: { ctx: Ctx }) {
     },
   ];
   const sort: DataSort | null = sortKey === "none" ? { key: "client", dir: "asc" } : { key: sortKey.slice(0, sortKey.lastIndexOf("-")), dir: sortKey.endsWith("-asc") ? "asc" : "desc" };
+  // the quick view of a row (drill-down standard: the whole row → DrillPanel; the full work → the client card)
+  const drill = useQueryValue("drill");
+  const picked = drill?.startsWith("client-") ? rows.find((row) => `client-${row.id}` === drill) ?? null : null;
+  const quick = useDrill(`client-${picked?.id ?? ""}`);
+  const showQuick = (id: string) => setAddress({ query: { drill: `client-${id}` }, push: true });
+  const openCard = (id: string) => { quick.hide(); ctx.open({ client: id }); };
+  const quickItems = (row: Row): DrillItem[] => (row.views.length
+    ? [...row.views].sort((a, b) => Number(!OPEN_LANES.has(a.lane)) - Number(!OPEN_LANES.has(b.lane)) || (a.nextDue ?? Infinity) - (b.nextDue ?? Infinity)).map((view): DrillItem => ({
+      id: view.id,
+      title: propertyName(view.propertyId),
+      meta: [view.segment, view.area ? `${fmt.number(view.area)} m²` : null].filter(Boolean).join(" · ") || undefined,
+      amount: view.potential ? k.money(view.potential.minor, view.potential.currency) : undefined,
+      due: view.nextAction && view.nextDue ? { text: `${said(view.nextAction)} · ${due(view.nextDue)}`, late: view.overdue } : undefined,
+      owner: view.ownerId ? fmt.staffName(state, view.ownerId) : undefined,
+      status: <LaneChip lane={view.lane} />,
+      onOpen: () => openCard(row.id),
+    }))
+    : [{
+      id: row.id,
+      title: row.objects.map(propertyName).join(" · ") || row.title,
+      due: row.next ? { text: `${said(row.next.text)} · ${due(row.next.due)}`, late: row.overdue } : undefined,
+      owner: row.client.ownerId ? fmt.staffName(state, row.client.ownerId) : undefined,
+      status: <StageChip stage={row.stage} />,
+      onOpen: () => openCard(row.id),
+    }]);
+  const pickedItems = picked ? quickItems(picked) : [];
   const limits = deskStore.get().state?.limits;
   const more = serverMode && !text && (limits?.clients?.total ?? 0) > state.clients.length && deskPages.more("clients");
   const [loading, setLoading] = useState(false);
@@ -205,7 +236,7 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       </div>
       {filtered || text ? <p className="cd-muted" role="status">{x.filters.shown(shown.length, rows.length)}</p> : null}
       <Panel className="cd-panelbox--table">
-        <DataTable<Row> caption={t.clients.title} columns={columns} rows={shown} rowKey={(row) => row.id} onOpen={(row) => ctx.open({ client: row.id })}
+        <DataTable<Row> caption={t.clients.title} columns={columns} rows={shown} rowKey={(row) => row.id} onOpen={(row) => showQuick(row.id)}
           sort={sort} onSort={(next) => setSortKey(`${next.key}-${next.dir}` as (typeof SORTS)[number])} rowTone={(row) => (row.overdue ? "attention" : null)}
           empty={<EmptyState icon="users" title={filtered || text ? x.empty : t.common.nothingFound} action={filtered ? <button type="button" className="cd-btn is-secondary is-sm" onClick={reset}>{x.emptyAction}</button> : undefined} />} />
         {more ? (
@@ -216,6 +247,12 @@ export function Clients({ ctx }: { ctx: Ctx }) {
           </p>
         ) : null}
       </Panel>
+      {picked && quick.open ? (
+        <DrillPanel title={picked.title} kicker={[x.quick.kicker, picked.contact].filter(Boolean).join(" · ")} count={pickedItems.length} onClose={quick.hide}
+          actions={<button type="button" className="cd-btn is-primary" onClick={() => openCard(picked.id)}><span>{x.quick.openCard}</span><Icon name="arrowRight" size={16} /></button>}>
+          <DrillList label={x.quick.list} items={pickedItems} />
+        </DrillPanel>
+      ) : null}
     </>
   );
 }

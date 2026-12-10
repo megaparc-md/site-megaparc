@@ -17,6 +17,7 @@ const RU = {
   noStage: "Без возможности",
   empty: "По этим фильтрам клиентов нет.",
   emptyAction: "Сбросить фильтры",
+  quick: { kicker: "Клиент", list: "Возможности клиента", openCard: "Открыть карточку клиента", openRow: "Быстрый просмотр" },
   history: {
     title: "История взаимодействия",
     lead: "Диалоги, просмотры, предложения и\u00a0действия по\u00a0возможностям — в\u00a0одной ленте, новые сверху.",
@@ -54,6 +55,7 @@ const RO: ClientsText = {
   noStage: "Fără oportunitate",
   empty: "Nu există clienți pentru aceste filtre.",
   emptyAction: "Resetați filtrele",
+  quick: { kicker: "Client", list: "Oportunitățile clientului", openCard: "Deschideți fișa clientului", openRow: "Vizualizare rapidă" },
   history: {
     title: "Istoricul interacțiunii",
     lead: "Dialogurile, vizionările, ofertele și acțiunile pe oportunități — într-un singur flux, cele noi primele.",

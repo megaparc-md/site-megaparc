@@ -7,6 +7,8 @@ import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { EmptyState, Field, FormActions, MediaFrame, PageFrame, PrototypeMark, useUnsavedGuard } from "@/components/commercial-desk/kit-v2";
 import { clientTitle, useFmt } from "@/components/commercial-desk/labels";
+import { ObjectCard, ObjectPicker } from "@/components/commercial-desk/object-card";
+import { objectFrames } from "@/components/commercial-desk/object-frames";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { useProtoText } from "@/components/commercial-desk/proto-text";
 import { Panel } from "@/components/commercial-desk/ui";
@@ -188,12 +190,16 @@ function OfferBuilder({ ctx, objects, draft, onClose, onSave }: { ctx: Ctx; obje
           </Field>
         </EditorCard>
         <EditorCard title={p.object} hint={p.objectHint}>
-          <span className="cd-segment" role="group" aria-label={p.object}>
-            {objects.map((item) => (
-              <button key={item.slug} type="button" className="cd-segment__item" aria-pressed={item.slug === property.slug}
-                onClick={() => set({ object: item.slug, option: optionsOf(item)[0]?.key ?? null, photos: [] })}>{item.name}</button>
-            ))}
-          </span>
+          <ObjectPicker label={p.object}>
+            {objects.map((item) => {
+              const frame = objectFrames(item.slug)?.main ?? null;
+              return (
+                <ObjectCard key={item.slug} size="sm" name={item.name} photo={frame ? { src: frame.thumb, alt: item.name } : null} meta={item.place[deskLang]}
+                  facts={[{ label: p.pickArea, value: item.size[deskLang] }]} selected={item.slug === property.slug}
+                  onOpen={() => set({ object: item.slug, option: optionsOf(item)[0]?.key ?? null, photos: [] })} />
+              );
+            })}
+          </ObjectPicker>
           {options.length ? (
             <Field label={p.config}>
               {(control) => (
