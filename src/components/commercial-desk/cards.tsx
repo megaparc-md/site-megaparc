@@ -5,7 +5,7 @@ import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } fr
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
-import { OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { ClientNextAction, OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
@@ -394,7 +394,8 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
           <OpportunitiesSection ctx={ctx} client={client} />
 
           <Section title={k.next} icon="flag">
-            {edit && !closed ? (
+            {/* Active Leasing: read only, the client's nearest opportunity action — it changes only through an action's result (RM 10.12, OWNER «no way around») */}
+            {funnelMode(state) !== "off" ? <ClientNextAction ctx={ctx} client={client} /> : edit && !closed ? (
               <form className="cd-next" onSubmit={(event: FormEvent) => { event.preventDefault(); commit(setNextAction(state, client.id, next.trim(), next.trim() ? fromZoned(due, "10:00", state.config.timezone) : null, actor.id, at())); }}>
                 <input type="text" value={next} onChange={(event) => setNext(event.target.value)} placeholder={k.nextPlaceholder} aria-label={k.nextAria} />
                 <input type="date" value={due} min={today} onChange={(event) => setDue(event.target.value)} aria-label={k.due} />

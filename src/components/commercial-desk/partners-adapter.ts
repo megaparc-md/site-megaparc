@@ -12,8 +12,8 @@ import { normalizeSource } from "@/lib/visits/sources";
  * route, never reads a wire row and never knows which mode it runs in — everything that changes when the server lands is HERE:
  *   · the routes, the rights and the module flag of Codex's draft (Active Leasing 1.0, server/assistant/src/visits/active-leasing.ts —
  *     «broker» on the server, «partner» in the Desk):
- *       GET   /v1/desk/brokers                          offer.send | analytics.read   { companies, interactions, referrals, commission }
- *       POST  /v1/desk/brokers                          offer.send                     { company, representative, phone, email, ownerId, status, interestedProperties, result }
+ *       GET   /v1/desk/brokers                          offer.send | analytics.read   { companies (+ terms, broker_clients), interactions, referrals (+ source, stage, outcome, contract_monthly), commission }
+ *       POST  /v1/desk/brokers                          offer.send                     { company, representative, phone, email, ownerId, status, interestedProperties, terms, result }
  *       PATCH /v1/desk/brokers/:id                      offer.send                     the same fields but company
  *       POST  /v1/desk/brokers/:id/interactions         offer.send                     { kind, result, nextAction, nextDue }
  *       POST  /v1/desk/brokers/:id/referrals            offer.send                     201 a new client · attribution «pending» / 202 a match · «disputed», no client
@@ -53,9 +53,17 @@ export const leadersOf = (ctx: Ctx) => ctx.state.staff.filter((person) => person
 /* ------------------------------------------------------------------ */
 /* the view of the section                                             */
 /* ------------------------------------------------------------------ */
+/**
+ * The partner's clients as the SERVER counts them (companies[].broker_clients, the meaning of active-leasing-metrics-v1's
+ * counts.brokerClients): accepted = distinct clients of accepted referrals · pending / disputed = referrals; client cards the viewer does
+ * not see are not counted. The ONE count of the section — the Desk never recounts it from the referral rows (RM 10.12.2026).
+ */
+export type BrokerClients = { accepted: number; pending: number; disputed: number };
 export type Partner = {
   id: string; company: string; representative: string | null; phone: string | null; email: string | null; ownerId: string; status: CoopStatus;
   properties: string[]; terms: string | null; result: string | null; createdAt: number; updatedAt: number;
+  /** null = the source did not send the count (said in words, never recounted) */
+  clients: BrokerClients | null;
 };
 export type Interaction = { id: string; partnerId: string; staffId: string; kind: string; result: string; at: number; nextAction: string | null; nextDue: number | null };
 export type Money = { minor: number; currency: string };
@@ -66,8 +74,8 @@ export type Referral = {
   contractMonthly: Money | null; financeLink: string | null; createdBy: string | null; createdAt: number; resolvedBy: string | null; resolvedAt: number | null;
 };
 export type Commission = { status: string; financialObligation: boolean };
-/** which fields the source sends: what is not sent is said in words, never guessed (the draft sends no terms, source, stage or money) */
-export type Supplied = { terms: boolean; source: boolean; stage: boolean; money: boolean };
+/** which fields the source sends: what is not sent is said in words, never guessed (the server sends them all since dbb5fe83 / migration 0020; an older one does not) */
+export type Supplied = { terms: boolean; source: boolean; stage: boolean; money: boolean; clients: boolean };
 export type PartnersData = { partners: Partner[]; interactions: Interaction[]; referrals: Referral[]; commission: Commission; supplied: Supplied; asOf: number };
 
 /* ------------------------------------------------------------------ */
@@ -83,6 +91,11 @@ const moneyOf = (value: unknown): Money | null => {
   return row && num(row.minor) !== null && str(row.currency) ? { minor: num(row.minor)!, currency: str(row.currency)! } : null;
 };
 const has = (rows: Row[], key: string) => rows.some((row) => Object.prototype.hasOwnProperty.call(row, key));
+const clientsOf = (value: unknown): BrokerClients | null => {
+  const row = value as { accepted?: unknown; pending?: unknown; disputed?: unknown } | null;
+  const accepted = num(row?.accepted), pending = num(row?.pending), disputed = num(row?.disputed);
+  return accepted === null || pending === null || disputed === null ? null : { accepted, pending, disputed };
+};
 
 export function fromWire(wire: Wire, at: number): PartnersData {
   const companies = Array.isArray(wire.companies) ? wire.companies : [];
@@ -93,7 +106,7 @@ export function fromWire(wire: Wire, at: number): PartnersData {
       id: String(row.id), company: str(row.company) ?? String(row.id), representative: str(row.representative), phone: str(row.phone), email: str(row.email),
       ownerId: String(row.owner_id ?? ""), status: oneOf(COOP_STATUSES, row.status, "prospect"),
       properties: Array.isArray(row.interested_properties) ? row.interested_properties.map(String) : [], terms: str(row.terms), result: str(row.result),
-      createdAt: num(row.created_at) ?? 0, updatedAt: num(row.updated_at) ?? 0,
+      createdAt: num(row.created_at) ?? 0, updatedAt: num(row.updated_at) ?? 0, clients: clientsOf(row.broker_clients),
     })),
     interactions: interactions.map((row) => ({
       id: String(row.id), partnerId: String(row.broker_id), staffId: String(row.staff_id ?? ""), kind: String(row.kind ?? "other"), result: String(row.result ?? ""),
@@ -108,7 +121,7 @@ export function fromWire(wire: Wire, at: number): PartnersData {
       createdBy: str(row.created_by), createdAt: num(row.created_at) ?? 0, resolvedBy: str(row.resolved_by), resolvedAt: num(row.resolved_at),
     })),
     commission: { status: String(wire.commission?.status ?? "not_created"), financialObligation: wire.commission?.financialObligation === true },
-    supplied: { terms: has(companies, "terms"), source: has(referrals, "source"), stage: has(referrals, "stage"), money: has(referrals, "contract_monthly") },
+    supplied: { terms: has(companies, "terms"), source: has(referrals, "source"), stage: has(referrals, "stage"), money: has(referrals, "contract_monthly"), clients: has(companies, "broker_clients") },
     asOf: at,
   };
 }
@@ -128,14 +141,18 @@ const reached = (referral: Referral, step: (typeof FUNNEL)[number]) =>
 const signed = (referral: Referral) => referral.outcome === "won" || referral.stage === "contract_signed";
 
 /**
- * The figures of one partner (or of all): the attribution counts come from the register itself; the funnel counts only referrals whose
- * attribution is ACCEPTED (Codex's rule brokerAcceptedOnly) and needs the opportunity's stage — a source that does not send it gives
- * «нет данных» with the reason, never a zero; no referral at all is a confirmed zero.
+ * The figures of one partner (or of all — `partners` = the partners whose referrals are counted): «на согласовании» and «принято» are the
+ * SERVER's count (Partner.clients — summed over the partners for «all»), never recounted from the rows; a source that does not send it
+ * gives «нет данных». «Приведено» and «отклонено» are the register's own rows (the list the figure opens). The funnel counts only
+ * referrals whose attribution is ACCEPTED (Codex's rule brokerAcceptedOnly) and needs the opportunity's stage — a source that does not
+ * send it gives «нет данных» with the reason, never a zero; no referral at all is a confirmed zero.
  */
-export function analyticsOf(data: PartnersData, referrals: Referral[]): PartnerAnalytics {
+export function analyticsOf(data: PartnersData, referrals: Referral[], partners: Partner[]): PartnerAnalytics {
   const asOf = data.asOf;
   const count = (value: number, reason: string | null = null): Figure => ({ value, status: { status: value === 0 ? "zero" : "confirmed", reason: value === 0 ? reason : null, asOf } });
   const missing: Figure = { value: null, status: { status: "no_data", reason: "not_in_contract", asOf } };
+  const counted = data.supplied.clients && partners.every((partner) => partner.clients !== null);
+  const served = (pick: (clients: BrokerClients) => number): Figure => (counted ? count(partners.reduce((total, partner) => total + pick(partner.clients!), 0)) : missing);
   const accepted = referrals.filter((referral) => referral.attribution === "accepted");
   const funnel = (test: (referral: Referral) => boolean) => (!accepted.length ? count(0) : data.supplied.stage ? count(accepted.filter(test).length) : missing);
   const contracts = accepted.filter(signed);
@@ -147,8 +164,8 @@ export function analyticsOf(data: PartnersData, referrals: Referral[]): PartnerA
     : contracts.some((referral) => !referral.contractMonthly) ? { status: "confirmed", reason: "incomplete", asOf } : { status: "confirmed", reason: null, asOf };
   return {
     brought: count(referrals.length, "no_partner_clients"),
-    review: count(referrals.filter((referral) => referral.attribution === "pending" || referral.attribution === "disputed").length),
-    accepted: count(accepted.length),
+    review: served((clients) => clients.pending + clients.disputed),
+    accepted: served((clients) => clients.accepted),
     rejected: count(referrals.filter((referral) => referral.attribution === "rejected").length),
     qualified: funnel((referral) => reached(referral, "qualification")),
     viewings: funnel((referral) => reached(referral, "viewing")),
@@ -250,7 +267,7 @@ function demoApi(ctx: Ctx, bump: () => void): PartnersApi {
       if (!len(input.company, 2)) return refuse("company");
       if (!leader(input.ownerId)) return refuse("responsible");
       const id = `br-demo-${++demoSeq}`;
-      demoRecord.partners.unshift({ id, company: input.company.trim(), representative: input.representative.trim() || null, phone: input.phone.trim() || null, email: input.email.trim() || null, ownerId: input.ownerId, status: input.status, properties: input.properties, terms: input.terms.trim() || null, result: input.result.trim() || null, createdAt: at(), updatedAt: at() });
+      demoRecord.partners.unshift({ id, company: input.company.trim(), representative: input.representative.trim() || null, phone: input.phone.trim() || null, email: input.email.trim() || null, ownerId: input.ownerId, status: input.status, properties: input.properties, terms: input.terms.trim() || null, result: input.result.trim() || null, createdAt: at(), updatedAt: at(), clients: null });
       return done({ id });
     },
     update: (id, patch) => {
@@ -307,12 +324,32 @@ function demoApi(ctx: Ctx, bump: () => void): PartnersApi {
   };
 }
 
+/**
+ * The demonstration has no server, so it answers in the server's form: each partner's `clients` counted from its own record by the
+ * server's rule (accepted = distinct clients of accepted referrals · pending / disputed = referrals) — the ONLY place the Desk counts it.
+ */
+const demoClients = (referrals: Referral[], partnerId: string): BrokerClients => {
+  const own = referrals.filter((referral) => referral.partnerId === partnerId);
+  return {
+    accepted: new Set(own.filter((referral) => referral.attribution === "accepted" && referral.clientId).map((referral) => referral.clientId)).size,
+    pending: own.filter((referral) => referral.attribution === "pending").length,
+    disputed: own.filter((referral) => referral.attribution === "disputed").length,
+  };
+};
 /** the demonstration's scope rule as the server applies it: a manager sees the partners they answer for, administrator and management all */
 const seesAll = (ctx: Ctx) => ctx.actor.roles.some((role) => role === "administrator" || role === "management");
 function demoView(ctx: Ctx, record: PartnersData): PartnersData {
-  if (seesAll(ctx)) return { ...record, asOf: Date.now() };
-  const own = new Set(record.partners.filter((partner) => partner.ownerId === ctx.actor.id).map((partner) => partner.id));
-  return { ...record, partners: record.partners.filter((partner) => own.has(partner.id)), interactions: record.interactions.filter((item) => own.has(item.partnerId)), referrals: record.referrals.filter((item) => own.has(item.partnerId)), asOf: Date.now() };
+  const own = seesAll(ctx) ? null : new Set(record.partners.filter((partner) => partner.ownerId === ctx.actor.id).map((partner) => partner.id));
+  const mine = (id: string) => own === null || own.has(id);
+  const referrals = record.referrals.filter((item) => mine(item.partnerId));
+  return {
+    ...record,
+    partners: record.partners.filter((partner) => mine(partner.id)).map((partner) => ({ ...partner, clients: demoClients(referrals, partner.id) })),
+    interactions: record.interactions.filter((item) => mine(item.partnerId)),
+    referrals,
+    supplied: { ...record.supplied, clients: true },
+    asOf: Date.now(),
+  };
 }
 
 /** the demonstration's record, made once a tab from the seed (null in the production edition: the stub) */

@@ -14,7 +14,7 @@ export function demoPartners(now: number): PartnersData {
   const at = (days: number) => now - days * DAY;
   const partner = (id: string, company: string, n: number, ownerId: string, status: Partner["status"], properties: string[], terms: string | null, result: string | null, created: number): Partner => ({
     id, company, representative: `Представитель · демо ${n}`, phone: `+373 00 000 2${String(n).padStart(2, "0")}`, email: `partner${n}@demo.invalid`,
-    ownerId, status, properties, terms, result, createdAt: at(created), updatedAt: at(Math.max(0, created - 10)),
+    ownerId, status, properties, terms, result, createdAt: at(created), updatedAt: at(Math.max(0, created - 10)), clients: null,
   });
   const partners: Partner[] = [
     partner("br-demo-a", "DEMO · Agenția Nord Imobil", 1, "s-m1", "active", ["moscova-20", "moscova-9"], "DEMO · Работа по договору о сотрудничестве. Комиссия — отдельным решением после OWNER GO.", "Регулярно приводит клиентов на Moscova 20.", 60),
@@ -51,7 +51,8 @@ export function demoPartners(now: number): PartnersData {
   return {
     partners, interactions, referrals,
     commission: { status: "not_created", financialObligation: false },
-    supplied: { terms: true, source: true, stage: true, money: true },
+    // `clients` is counted by the adapter's demonstration view in the server's form (partners-adapter.ts → demoClients)
+    supplied: { terms: true, source: true, stage: true, money: true, clients: true },
     asOf: now,
   };
 }

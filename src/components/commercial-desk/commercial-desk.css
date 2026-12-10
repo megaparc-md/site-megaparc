@@ -2412,32 +2412,32 @@ button.cd-exec-funnel__row:focus-visible { outline: 2px solid var(--cd-ink); out
 .cd-kcol__foot { margin-top: .6rem; }
 
 /* a card of the funnel */
-.cd-opp { position: relative; display: grid; gap: .3rem; width: 100%; padding: .75rem .8rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-white); font: inherit; text-align: left; color: var(--cd-ink); box-shadow: var(--cd-shadow-1); }
-button.cd-opp { cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s var(--cd-ease); }
-button.cd-opp:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-shadow-2); transform: translateY(-1px); }
-button.cd-opp:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
-.cd-opp.is-overdue { box-shadow: inset 3px 0 0 var(--cd-red), var(--cd-shadow-1); }
-.cd-opp__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
-.cd-opp__client { min-width: 0; font-size: .9375rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.cd-opp__origin { flex: none; padding: .05rem .4rem; border-radius: var(--cd-radius); background: var(--cd-warm-2); font-size: .6875rem; font-weight: 700; letter-spacing: .03em; color: var(--cd-ink-2); white-space: nowrap; }
-.cd-opp__origin.is-outbound { background: var(--cd-accent-soft); color: var(--cd-darkgrey); }
-.cd-opp__origin.is-broker { background: var(--cd-limestone); color: var(--cd-ink); }
-.cd-opp__prop { font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
-.cd-opp__flag { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; font-weight: 600; color: var(--cd-warn); }
-.cd-opp__next { margin-top: .15rem; padding-top: .45rem; border-top: 1px solid var(--cd-line); font-size: .875rem; line-height: 1.4; color: var(--cd-ink); }
-.cd-opp__money { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
-.cd-opp__money small { font-size: .75rem; font-weight: 500; color: var(--cd-ink-3); }
-.cd-opp__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem; margin-top: .2rem; font-size: .8125rem; color: var(--cd-ink-2); }
-.cd-opp__due { display: inline-flex; align-items: center; gap: .3rem; font-variant-numeric: tabular-nums; }
-.cd-opp__due.is-overdue { font-weight: 700; color: var(--cd-red-ink); }
-.cd-opp__due.is-today { font-weight: 600; color: var(--cd-ink); }
-.cd-opp__due.is-postponed { color: var(--cd-ink-2); }
-.cd-opp__owner { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
-.cd-opp__owner > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-oppcard { position: relative; display: grid; gap: .3rem; width: 100%; padding: .75rem .8rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-white); font: inherit; text-align: left; color: var(--cd-ink); box-shadow: var(--cd-shadow-1); }
+button.cd-oppcard { cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s var(--cd-ease); }
+button.cd-oppcard:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-shadow-2); transform: translateY(-1px); }
+button.cd-oppcard:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-oppcard.is-overdue { box-shadow: inset 3px 0 0 var(--cd-red), var(--cd-shadow-1); }
+.cd-oppcard__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.cd-oppcard__client { min-width: 0; font-size: .9375rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cd-oppcard__origin { flex: none; padding: .05rem .4rem; border-radius: var(--cd-radius); background: var(--cd-warm-2); font-size: .6875rem; font-weight: 700; letter-spacing: .03em; color: var(--cd-ink-2); white-space: nowrap; }
+.cd-oppcard__origin.is-outbound { background: var(--cd-accent-soft); color: var(--cd-darkgrey); }
+.cd-oppcard__origin.is-broker { background: var(--cd-limestone); color: var(--cd-ink); }
+.cd-oppcard__prop { font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
+.cd-oppcard__flag { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; font-weight: 600; color: var(--cd-warn); }
+.cd-oppcard__next { margin-top: .15rem; padding-top: .45rem; border-top: 1px solid var(--cd-line); font-size: .875rem; line-height: 1.4; color: var(--cd-ink); }
+.cd-oppcard__money { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-oppcard__money small { font-size: .75rem; font-weight: 500; color: var(--cd-ink-3); }
+.cd-oppcard__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem; margin-top: .2rem; font-size: .8125rem; color: var(--cd-ink-2); }
+.cd-oppcard__due { display: inline-flex; align-items: center; gap: .3rem; font-variant-numeric: tabular-nums; }
+.cd-oppcard__due.is-overdue { font-weight: 700; color: var(--cd-red-ink); }
+.cd-oppcard__due.is-today { font-weight: 600; color: var(--cd-ink); }
+.cd-oppcard__due.is-postponed { color: var(--cd-ink-2); }
+.cd-oppcard__owner { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
+.cd-oppcard__owner > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  button.cd-opp, .cd-dt__sort .cd-icon, .cd-media__zoom { transition: none; }
-  button.cd-opp:hover { transform: none; }
+  button.cd-oppcard, .cd-dt__sort .cd-icon, .cd-media__zoom { transition: none; }
+  button.cd-oppcard:hover { transform: none; }
 }
 
 /* KIT v2-2 — the DataTable becomes one card a row below 768 px (the label of each cell from data-label, the header kept for screen readers) */
@@ -2470,7 +2470,7 @@ button.cd-opp:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 
 .cd-kcol.is-closed .cd-kcol__head, .cd-kcol.is-disqualified .cd-kcol__head { border-bottom-color: var(--cd-line-strong); }
 .cd-kcol.is-closed .cd-kcol__title, .cd-kcol.is-disqualified .cd-kcol__title { color: var(--cd-ink-2); }
 .cd-kcol.is-closed .cd-kcol__title .cd-icon, .cd-kcol.is-disqualified .cd-kcol__title .cd-icon { color: var(--cd-ink-3); }
-.cd-opp__contact { margin-top: -.15rem; font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
+.cd-oppcard__contact { margin-top: -.15rem; font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
 
 /* KIT v2-2 — choosing files (FileField): the label-button shows the focus of the input it holds; a label .cd-btn anywhere gets the same ring */
 .cd-filefield { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }

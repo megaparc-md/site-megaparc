@@ -12,15 +12,15 @@ import {
   filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
 } from "@/components/commercial-desk/lost-deals";
 import {
-  FUNNEL_OPEN, LANES, SIGNED, filterRows, funnelRows, sourceKey, isOpenStage, leadersOf, matchesOf, opportunityOf,
-  type ActionRow, type CompleteInput, type Disposition, type FunnelFilters, type FunnelHistory, type FunnelView, type StageRow,
+  FUNNEL_OPEN, LANES, SIGNED, filterRows, funnelRows, sourceKey, isOpenStage, leadersOf, matchesOf, opportunityOf, originOfCode, sourceOfClient,
+  type ActionRow, type CompleteInput, type Disposition, type EditInput, type FunnelFilters, type FunnelHistory, type FunnelView, type StageRow,
 } from "@/components/commercial-desk/funnel";
-import { funnel, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
+import { funnel, funnelMode, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
 import { errorWords, saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { DataStatusLabel, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
-import { SOURCES, sourceLabel } from "@/lib/visits/sources";
-import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, PrototypeMark, useUnsavedGuard, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
+import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceLabel, type SourceLang } from "@/lib/visits/sources";
+import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, PrototypeMark, useUnsavedGuard, type ControlProps, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
 import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunitiesOf, reopenOpportunity, serverIdOf, type DemoClient, type DeskState } from "@/components/visit-planner/actions";
 import { commit, setAddress } from "@/components/visit-planner/use-store";
 import { deskStore, serverMode } from "@/components/visit-planner/remote";
@@ -127,10 +127,16 @@ function FinanceFields({ draft, onChange, idBase }: { draft: Draft; onChange: (n
 /* The client card: the opportunities                                    */
 /* ------------------------------------------------------------------ */
 export function OpportunitiesSection({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
+  if (!negotiates(ctx) || !opportunitiesReady(ctx.state)) return null;
+  // Active Leasing (the demonstration, or a server that sends the contract's fields): add · edit · result · close · reopen on the contract
+  return funnelMode(ctx.state) === "off" ? <EarlierOpportunities ctx={ctx} client={client} /> : <ClientOpportunities ctx={ctx} client={client} />;
+}
+
+/** the earlier section (an older server without the Active Leasing fields): its own add, close, edit and reopen */
+function EarlierOpportunities({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const L = useLostText();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<{ id: string; mode: "close" | "edit" | "reopen" } | null>(null);
-  if (!negotiates(ctx) || !opportunitiesReady(ctx.state)) return null;
   const list = opportunitiesOf(ctx.state).filter((item) => item.clientId === client.id).sort((a, b) => Number(isLive(b)) - Number(isLive(a)) || b.updatedAt - a.updatedAt);
   const full = !client.masked && !client.minimal;
   const canEdit = ctx.may("offer.send") && full;
@@ -677,7 +683,9 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
 const VIEWS = ["board", "table"] as const;
 const FILTER_KEYS = ["object", "owner", "source", "stage"] as const;
 const SORT_KEYS = ["due", "client", "object", "stage", "owner", "potential"] as const;
-const SORT_DIRS = ["asc", "desc"] as const;
+/** the table's sorting as one address value (VIEW_KEYS keeps «sort» only): a column, «-desc» for the reverse order */
+const SORT_VALUES = SORT_KEYS.flatMap((key) => [key, `${key}-desc`] as const);
+type SortValue = (typeof SORT_VALUES)[number];
 const LANE_TONE: Record<string, [Tone, IconName]> = { contract_signed: ["success", "checkCircle"], postponed: ["pending", "hourglass"], lost: ["neutral", "xCircle"], disqualified: ["neutral", "ban"] };
 /** the board's terminal lanes in the kit's order: signed · postponed · closed without a contract · disqualified */
 const TERMINAL: [string, KanbanOutcome][] = [[SIGNED, "won"], ["postponed", "postponed"], ["lost", "closed"], ["disqualified", "disqualified"]];
@@ -697,6 +705,38 @@ export function LaneChip({ lane }: { lane: string }) {
 function useSourceLabel() {
   const lang = useDeskLang();
   return useCallback((raw: string) => sourceLabel(raw, lang), [lang]);
+}
+const useSourceLang = (): SourceLang => (useDeskLang() === "ru" ? "ru" : "ro");
+/** the source of a known client's next opportunity: the dictionary in its groups without the partners' codes (the referral registration's), or none */
+function AddSourceSelect({ value, onChange, control }: { value: string; onChange: (code: string) => void; control: ControlProps }) {
+  const lang = useSourceLang();
+  return (
+    <select {...control} className="cd-select" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{sourceLabel(null, lang)}</option>
+      {SOURCE_GROUPS.map((group) => {
+        const entries = SOURCES.filter((entry) => entry.group === group && entry.origin !== "broker");
+        return entries.length ? <optgroup key={group} label={SOURCE_GROUP_LABEL[group][lang]}>{entries.map((entry) => <option key={entry.code} value={entry.code}>{entry.label[lang]}</option>)}</optgroup> : null;
+      })}
+    </select>
+  );
+}
+/**
+ * the source filter as 86's SourceSelect (partners.tsx): the ONE dictionary in its groups; a value the dictionary does not know — stored on an
+ * older record, or arriving in a link (outbound, telegram …) — its own option in words, so the select never shows an empty choice
+ */
+function SourceOptions({ present, current }: { present: string[]; current: string }) {
+  const lang = useSourceLang();
+  const extra = [...new Set([...present, current])].filter((value) => value && !isSourceCode(value)).sort();
+  return (
+    <>
+      {SOURCE_GROUPS.map((group) => (
+        <optgroup key={group} label={SOURCE_GROUP_LABEL[group][lang]}>
+          {SOURCES.filter((entry) => entry.group === group).map((entry) => <option key={entry.code} value={entry.code}>{entry.label[lang]}</option>)}
+        </optgroup>
+      ))}
+      {extra.map((value) => <option key={value} value={value}>{sourceLabel(value, lang)}</option>)}
+    </>
+  );
 }
 /** a sentence the server wrote, in the interface language (its Romanian wording from the funnel text; a person's own words unchanged) */
 function useSaid() {
@@ -735,6 +775,7 @@ const FIELD_OF: Record<string, string> = {
   result_required: "result", next_action_required: "nextAction", next_due: "due", same_due: "due", return_at: "returnAt", reason_required: "reason", note_required: "reason", stage: "stage",
   outcome: "outcome", reason: "primary", basis_required: "basis", responsible: "owner", same_responsible: "owner", company: "company", business_segment: "segment", contact: "phone",
   email: "email", property: "property", needs: "needs", source: "source", initiator: "initiator", duplicate_reason: "apartReason",
+  area: "area", category: "category",
 };
 function useSubmit(onDone: () => void) {
   const F = useFunnelText();
@@ -787,7 +828,6 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   const F = useFunnelText();
   const t = useDeskText();
   const fmt = useFmt();
-  const source = useSourceLabel();
   const { state } = ctx;
   const [view, setView] = useQueryParam("view", VIEWS, "board");
   const [filters, setFilter, resetFilters] = useFunnelFilters();
@@ -798,7 +838,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   const queue = shown.filter((row) => row.needsClarification);
   const uniq = (values: (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
   const options: Record<keyof FunnelFilters, string[]> = { object: uniq(rows.map((row) => row.propertyId)), owner: uniq(rows.map((row) => row.ownerId)), source: uniq(rows.map((row) => sourceKey(row.source))), stage: [...LANES] };
-  const label: Record<keyof FunnelFilters, (value: string) => string> = { object: propertyName, owner: (id) => fmt.staffName(state, id), source, stage: (lane) => F.stage[lane] ?? lane };
+  const label: Record<Exclude<keyof FunnelFilters, "source">, (value: string) => string> = { object: propertyName, owner: (id) => fmt.staffName(state, id), stage: (lane) => F.stage[lane] ?? lane };
   const filtered = FILTER_KEYS.some((key) => filters[key]);
   const canAdd = ctx.may("offer.send");
   const open = openId ? rows.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
@@ -814,7 +854,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
             <label key={key} className="cd-ld-filter"><span>{F.filters[key]}</span>
               <select className="cd-select cd-select--sm" value={filters[key]} onChange={(event) => setFilter(key, event.target.value)}>
                 <option value="">{F.filters.all}</option>
-                {options[key].map((value) => <option key={value} value={value}>{label[key](value)}</option>)}
+                {key === "source" ? <SourceOptions present={options.source} current={filters.source} /> : options[key].map((value) => <option key={value} value={value}>{label[key](value)}</option>)}
               </select>
             </label>
           ))}
@@ -915,8 +955,9 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
   const source = useSourceLabel();
   const due = useDue(ctx);
   const k = useKitNumbers();
-  const [sortKey] = useQueryParam("sort", SORT_KEYS, "due");
-  const [sortDir] = useQueryParam("dir", SORT_DIRS, "asc");
+  const [sortValue, setSort] = useQueryParam<SortValue>("sort", SORT_VALUES, "due");
+  const sortDir = sortValue.endsWith("-desc") ? "desc" : "asc";
+  const sortKey = sortValue.replace(/-desc$/, "");
   const owner = useCallback((row: FunnelView) => (row.ownerId ? fmt.staffName(ctx.state, row.ownerId) : ""), [fmt, ctx.state]);
   const columns: DataColumn<FunnelView>[] = [
     { key: "client", label: F.table.cols.client, primary: true, render: (row) => row.company || row.person || "—", sortValue: (row) => row.company || row.person },
@@ -933,7 +974,7 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
     for (const row of rows) if (row.potential && (row.outcome === null || row.outcome === "postponed")) byCurrency.set(row.potential.currency, (byCurrency.get(row.potential.currency) ?? 0) + row.potential.minor);
     return [...byCurrency.entries()];
   }, [rows]);
-  const onSort = (next: DataSort) => setAddress({ query: { sort: next.key === "due" ? null : next.key, dir: next.dir === "asc" ? null : next.dir } });
+  const onSort = (next: DataSort) => { const value = `${next.key}${next.dir === "desc" ? "-desc" : ""}`; if ((SORT_VALUES as readonly string[]).includes(value)) setSort(value as SortValue); };
   return (
     <Panel className="cd-panelbox--table">
       <DataTable<FunnelView> caption={F.title} columns={columns} rows={rows} rowKey={(row) => row.id} sort={{ key: sortKey, dir: sortDir }} onSort={onSort}
@@ -948,8 +989,9 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
 /* ------------------------------------------------------------------ */
 /* the opportunity card                                                 */
 /* ------------------------------------------------------------------ */
-type CardMode = "result" | "reschedule" | "assign" | "clarify" | "reopen" | null;
-function OpportunityDrawer({ ctx, view, onClose }: { ctx: Ctx; view: FunnelView; onClose: () => void }) {
+type CardMode = "result" | "reschedule" | "assign" | "clarify" | "reopen" | "edit" | null;
+/** the opportunity card — from the funnel, or on top of the client card (inClient: the way back to the client is the card underneath) */
+function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ctx: Ctx; view: FunnelView; onClose: () => void; inClient?: boolean }) {
   const F = useFunnelText();
   const said = useSaid();
   const fmt = useFmt();
@@ -1000,12 +1042,14 @@ function OpportunityDrawer({ ctx, view, onClose }: { ctx: Ctx; view: FunnelView;
           {active && ctx.may("offer.send") ? button("reschedule", F.actions.reschedule, false, "clock") : null}
           {active && ctx.may("client.transfer") ? button("assign", F.actions.assign, false, "arrowRight") : null}
           {!live && ctx.may("deal.close") ? button("reopen", F.actions.reopen, true, "arrowLeft") : null}
+          {live && !view.masked && record && ctx.may("offer.send") ? button("edit", F.client.edit, false, "note") : null}
         </div>
         {mode === "result" && record ? <ResultForm ctx={ctx} view={view} onDone={done} onDirty={setDirty} /> : null}
         {mode === "reschedule" ? <RescheduleForm ctx={ctx} view={view} onDone={done} onDirty={setDirty} /> : null}
         {mode === "assign" ? <AssignForm ctx={ctx} view={view} onDone={done} onDirty={setDirty} /> : null}
         {mode === "clarify" ? <ActivateForm ctx={ctx} view={view} kind="clarify" onDone={done} onDirty={setDirty} /> : null}
         {mode === "reopen" && record ? <ActivateForm ctx={ctx} view={view} kind="reopen" lostStage={record.lostStage} onDone={done} onDirty={setDirty} /> : null}
+        {mode === "edit" && record ? <EditForm ctx={ctx} view={view} record={record} onDone={done} onDirty={setDirty} /> : null}
       </section>
 
       <section className="cd-sec" aria-label={F.card.done}>
@@ -1035,9 +1079,11 @@ function OpportunityDrawer({ ctx, view, onClose }: { ctx: Ctx; view: FunnelView;
         {history === null ? <p className="cd-muted">{F.card.loading}</p> : history.ok ? <HistoryList ctx={ctx} history={history.data} /> : <p className="cd-error" role="alert"><Icon name="alert" size={16} /><span>{history.error === "not_found" ? F.card.historyError : errorWords(F, history.error)}</span></p>}
       </section>
 
-      <div className="cd-actions">
-        <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => { if (!guard.confirmLeave()) return; onClose(); ctx.open({ client: view.clientId }); }}><Icon name="arrowRight" size={14} /><span>{F.card.openClient}</span></button>
-      </div>
+      {inClient ? null : (
+        <div className="cd-actions">
+          <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => { if (!guard.confirmLeave()) return; onClose(); ctx.open({ client: view.clientId }); }}><Icon name="arrowRight" size={14} /><span>{F.card.openClient}</span></button>
+        </div>
+      )}
     </Drawer>
   );
 }
@@ -1350,5 +1396,161 @@ function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => 
       ) : null}
       <FormActions onSave={() => void send(false)} onCancel={close} busy={submit.busy} dirty={dirty} error={submit.form} saveLabel={F.prospect.submit} />
     </Drawer>
+  );
+}
+
+/** the descriptive fields and the forecast (PATCH) — never the stage: it moves only through an action's result */
+function EditForm({ ctx, view, record, onDone, onDirty }: FormProps & { record: Opportunity }) {
+  const F = useFunnelText();
+  const L = useLostText();
+  const names = useCodeNames();
+  const [unit, setUnit] = useState(record.unit || "");
+  const [category, setCategory] = useState(record.category || "");
+  const [area, setArea] = useState(record.area === null || record.area === undefined ? "" : String(record.area).replace(".", ","));
+  const [draft, setDraft] = useState<Draft>(() => draftOf(record.finance));
+  const dirty = useDirty({ unit, category, area, draft }, onDirty);
+  const submit = useSubmit(onDone);
+  const save = () => {
+    const parsedArea = parseNumber(area);
+    if (parsedArea !== undefined && (!Number.isFinite(parsedArea) || parsedArea <= 0)) { submit.setCode("area"); return; }
+    const finance = financeOfDraft(draft);
+    if (finance && Object.values(finance).some((value) => typeof value === "number" && (!Number.isFinite(value) || value < 0))) { submit.setCode("finance"); return; }
+    const input: EditInput = {};
+    if (unit.trim() !== (record.unit || "")) input.unit = unit.trim();
+    if (category !== (record.category || "")) input.category = category;
+    if ((parsedArea ?? null) !== (record.area ?? null)) input.area = parsedArea ?? null;
+    if (JSON.stringify(finance) !== JSON.stringify(financeOfDraft(draftOf(record.finance)))) input.finance = finance;
+    if (!Object.keys(input).length) { onDone(); return; }
+    void submit.run(() => funnel.edit(ctx.state, ctx.actor, view.id, input));
+  };
+  return (
+    <div className="cd-panel" role="group" aria-label={F.client.edit}>
+      <p className="cd-panel__title"><Icon name="note" size={16} />{F.client.edit}</p>
+      <p className="cd-muted">{F.client.editLead}</p>
+      <div className="cd-grid3">
+        <TextField label={F.card.unit} value={unit} onChange={setUnit} max={40} optional />
+        <Field label={L.category} optional error={submit.at("category")}>
+          {(control) => <select {...control} className="cd-select" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">{L.pick}</option>{CATEGORIES.map((code) => <option key={code} value={code}>{names.category(code)}</option>)}</select>}
+        </Field>
+        <Field label={F.card.area} optional error={submit.at("area")}>{(control) => <input {...control} type="text" inputMode="decimal" autoComplete="off" value={area} onChange={(event) => setArea(event.target.value)} />}</Field>
+      </div>
+      <p className="cd-outcomes__label">{L.finance} <span className="cd-muted">· {L.financeOptional}</span></p>
+      <FinanceFields draft={draft} onChange={setDraft} idBase={`edit-${view.id}`} />
+      <FormActions sticky={false} onSave={save} onCancel={onDone} busy={submit.busy} dirty={dirty} error={submit.form} saveLabel={F.client.save} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the client card: the client's opportunities on the contract          */
+/* ------------------------------------------------------------------ */
+const isLiveRow = (row: FunnelView) => row.outcome === null || row.outcome === "postponed";
+/**
+ * the client card's opportunities (Active Leasing): the kit's cards of the ONE mapping, open ones first by due date; the add with its
+ * responsible employee, first action and due date; the result, the deadline, the transfer, the edit, the close and the reopening — in the
+ * opportunity card, opened on top of the client card (the same card as on the funnel)
+ */
+function ClientOpportunities({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
+  const L = useLostText();
+  const card = useCardView(ctx);
+  const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const rows = useMemo(() => funnelRows(ctx.state, ctx.now).filter((row) => row.clientId === client.id)
+    .sort((a, b) => Number(isLiveRow(b)) - Number(isLiveRow(a)) || (isLiveRow(a) ? byDue(a, b) : byClosed(a, b))), [ctx.state, ctx.now, client.id]);
+  const canAdd = ctx.may("offer.send") && !client.masked && !client.minimal;
+  const open = openId ? rows.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
+  return (
+    <section className="cd-sec" aria-label={L.section}>
+      <h3 className="cd-sec__title"><Icon name="deals" size={16} /><span>{L.section}</span>{canAdd && !adding ? <span className="cd-sec__aside"><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAdding(true)}><Icon name="plus" size={14} /><span>{L.add}</span></button></span> : null}</h3>
+      <p className="cd-muted cd-opps__lead">{L.sectionLead}</p>
+      {adding ? <ClientAddForm ctx={ctx} client={client} onClose={() => setAdding(false)} /> : null}
+      {rows.length ? (
+        <ul className="cd-opps">
+          {rows.map((row) => <li key={row.id}><OpportunityCard view={card(row)} now={ctx.now} onOpen={setOpenId} /></li>)}
+        </ul>
+      ) : <p className="cd-muted">{L.empty}</p>}
+      {open ? <OpportunityDrawer key={open.id} ctx={ctx} view={open} onClose={() => setOpenId(null)} inClient /> : null}
+    </section>
+  );
+}
+
+/**
+ * the client card's «next action» while the funnel runs: read only — the nearest action of the client's live opportunities (the one the
+ * server's primaryCard copies onto the card), with the way into that opportunity; it changes only through an action's result there (the
+ * server refuses a card's own next action: 409 use_opportunity_action)
+ */
+export function ClientNextAction({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const due = useDue(ctx);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const all = useMemo(() => funnelRows(ctx.state, ctx.now).filter((row) => row.clientId === client.id), [ctx.state, ctx.now, client.id]);
+  const live = all.filter(isLiveRow);
+  const main = live.filter((row) => !row.needsClarification && row.nextAction && row.nextDue).sort(byDue)[0] ?? live.find((row) => row.needsClarification) ?? null;
+  const open = openId ? all.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
+  return (
+    <>
+      {main ? (
+        <p>
+          {main.needsClarification || !main.nextAction || !main.nextDue
+            ? <span className="is-late">{F.queue.title}</span>
+            : <><b>{said(main.nextAction)}</b> <span className={main.overdue ? "is-late" : "cd-muted"}>· {due(main.nextDue)}{main.overdue ? ` · ${F.card.overdue}` : ""}</span></>}
+          <span className="cd-muted"> · {placeOf(main)}</span>
+        </p>
+      ) : <p className="cd-muted">{F.card.none}</p>}
+      <p className="cd-muted">{F.client.nextLead}</p>
+      {main && negotiates(ctx) ? <div className="cd-actions"><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setOpenId(main.id)}><Icon name="arrowRight" size={14} /><span>{F.client.open}</span></button></div> : null}
+      {open ? <OpportunityDrawer key={open.id} ctx={ctx} view={open} onClose={() => setOpenId(null)} inClient /> : null}
+    </>
+  );
+}
+
+/** another property or block of this client: the contract asks the responsible employee, the opening stage, the first action and its due date at once */
+function ClientAddForm({ ctx, client, onClose }: { ctx: Ctx; client: DemoClient; onClose: () => void }) {
+  const F = useFunnelText();
+  const L = useLostText();
+  const names = useCodeNames();
+  const leaders = leadersOf(ctx.state);
+  const [property, setProperty] = useState(() => Object.keys(propertyLabel).find((id) => id !== client.propertyId) ?? "moscova-20");
+  const [unit, setUnit] = useState("");
+  const [category, setCategory] = useState("");
+  const [area, setArea] = useState("");
+  const [owner, setOwner] = useState(() => [client.negotiatorId, client.ownerId, ctx.actor.id].find((id) => id && leaders.some((person) => person.id === id)) ?? "");
+  const [stage, setStage] = useState<string>("prospect");
+  const [nextAction, setNextAction] = useState("");
+  const [nextDue, setNextDue] = useState<number | null>(() => tomorrowAt10(ctx));
+  const [sourceCode, setSourceCode] = useState(() => sourceOfClient(ctx.state, client));
+  const [dirty, setDirty] = useState(false);
+  const guard = useUnsavedGuard(dirty);
+  useDirty({ property, unit, category, area, owner, stage, nextAction, nextDue, sourceCode }, setDirty);
+  const submit = useSubmit(onClose);
+  const save = () => {
+    const parsed = parseNumber(area);
+    if (parsed !== undefined && (!Number.isFinite(parsed) || parsed <= 0)) { submit.setCode("area"); return; }
+    // the source is the employee's choice of a dictionary code (86's default: the first opportunity — the client's code, later ones — «repeat»); none → the server's «desk»
+    void submit.run(() => funnel.add(ctx.state, ctx.actor, client.id, {
+      propertyId: property, unit: unit.trim() || undefined, category: category || undefined, area: parsed ?? undefined, ownerId: owner, stage, nextAction, nextDue, ...originOfCode(sourceCode),
+    }));
+  };
+  const cancel = () => { if (guard.confirmLeave()) onClose(); };
+  return (
+    <div className="cd-panel" role="group" aria-label={F.client.add}>
+      <p className="cd-panel__title"><Icon name="plus" size={16} />{F.client.add}</p>
+      <p className="cd-muted">{F.client.addLead}</p>
+      <div className="cd-grid2">
+        <SelectField label={F.card.object} value={property} onChange={setProperty} error={submit.at("property")}>{Object.keys(propertyLabel).map((id) => <option key={id} value={id}>{propertyName(id)}</option>)}</SelectField>
+        <TextField label={F.card.unit} value={unit} onChange={setUnit} max={40} optional />
+        <Field label={L.category} optional error={submit.at("category")}>
+          {(control) => <select {...control} className="cd-select" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">{L.pick}</option>{CATEGORIES.map((code) => <option key={code} value={code}>{names.category(code)}</option>)}</select>}
+        </Field>
+        <Field label={F.card.area} optional error={submit.at("area")}>{(control) => <input {...control} type="text" inputMode="decimal" autoComplete="off" value={area} onChange={(event) => setArea(event.target.value)} />}</Field>
+        <SelectField label={F.card.owner} value={owner} onChange={setOwner} error={submit.at("owner")}><option value="" disabled>{F.prospect.pick}</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</SelectField>
+        <SelectField label={F.client.stage} value={stage} onChange={setStage} error={submit.at("stage")}>{FUNNEL_OPEN.map((code) => <option key={code} value={code}>{F.stage[code]}</option>)}</SelectField>
+        <Field label={F.prospect.source} optional error={submit.at("source")}>{(control) => <AddSourceSelect value={sourceCode} onChange={setSourceCode} control={control} />}</Field>
+      </div>
+      <TextField label={F.prospect.firstAction} value={nextAction} onChange={setNextAction} error={submit.at("nextAction")} />
+      <DueField label={F.prospect.firstDue} value={nextDue} onChange={setNextDue} min={ctx.now} required error={submit.at("due")} />
+      <FormActions sticky={false} onSave={save} onCancel={cancel} busy={submit.busy} dirty={dirty} error={submit.form} saveLabel={F.client.submit} />
+    </div>
   );
 }

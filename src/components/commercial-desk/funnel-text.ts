@@ -21,6 +21,13 @@ const ru = {
   filters: { label: "Фильтры воронки", object: "Объект", owner: "Сотрудник", source: "Источник", stage: "Этап", all: "Все", reset: "Сбросить", shown: (n: number, of: number) => `Показано ${n} из ${of}` },
   add: "Новый потенциальный арендатор",
   addShort: "Добавить",
+  /** the client card's opportunities: the contract's add and edit; the result, the close and the reopening live in the opportunity card */
+  client: {
+    add: "Новая возможность по объекту", addLead: "Ответственный, первое действие и срок обязательны — без них возможность не создаётся.",
+    stage: "Начальный этап", open: "Открыть возможность", edit: "Изменить данные", editLead: "Этап меняется только через результат действия — в карточке возможности.",
+    submit: "Добавить возможность", save: "Сохранить",
+    nextLead: "Задаётся результатом действия в коммерческой возможности.",
+  },
   queue: {
     title: "Требуют уточнения",
     lead: "Записи без ответственного, следующего действия или срока. Их нельзя вести дальше, пока обязательные поля не заполнены.",
@@ -89,7 +96,7 @@ const ru = {
     closed_at: "Дата итога не может быть раньше появления возможности.", outcome: "Выберите итог.", reason: "Причина не из списка.",
     basis_required: "Укажите, кто назвал причину.", note_required: "Поясните причину «Другое».", finance: "Проверьте финансовые поля: только неотрицательные числа.",
     company: "Укажите компанию.", business_segment: "Укажите сегмент бизнеса.", contact: "Укажите контактное лицо и телефон или e-mail.", email: "Проверьте e-mail.",
-    property: "Выберите объект.", needs: "Опишите потребность клиента.", source: "Выберите источник.", initiator: "Укажите, кто нашёл клиента.",
+    property: "Выберите объект.", category: "Выберите категорию из списка.", area: "Площадь — положительное число, не больше 1 000 000 м².", origin: "Происхождение не из списка.", nothing: "Изменений для сохранения нет.", erased: "Карточка клиента удалена.", needs: "Опишите потребность клиента.", source: "Выберите источник.", initiator: "Укажите, кто нашёл клиента.",
     duplicate_client: "Клиент с таким телефоном или e-mail уже есть — откройте существующую карточку.", duplicate_review: "Найдена компания с таким же названием — проверьте, не тот ли это клиент.",
     duplicate_reason: "Объясните, почему это другой клиент.", forbidden: "Для этого действия нет прав.", scope: "Запись вне вашей ответственности.", not_found: "Запись не найдена — возможно, её уже изменили.",
     body: "Запрос не прочитан — повторите.", session: "Сессия завершена — войдите снова.", step_up: "Подтвердите действие кодом из Telegram.", server: "Сервер не ответил — повторите позже.",
@@ -113,6 +120,12 @@ const ro: FunnelText = {
   filters: { label: "Filtrele pâlniei", object: "Obiect", owner: "Angajat", source: "Sursa", stage: "Etapa", all: "Toate", reset: "Resetați", shown: (n, of) => `Afișate ${n} din ${of}` },
   add: "Potențial chiriaș nou",
   addShort: "Adăugați",
+  client: {
+    add: "Oportunitate nouă pentru un obiect", addLead: "Responsabilul, prima acțiune și termenul sunt obligatorii — fără ele oportunitatea nu se creează.",
+    stage: "Etapa inițială", open: "Deschideți oportunitatea", edit: "Modificați datele", editLead: "Etapa se schimbă doar prin rezultatul acțiunii — în fișa oportunității.",
+    submit: "Adăugați oportunitatea", save: "Salvați",
+    nextLead: "Se stabilește prin rezultatul acțiunii în oportunitatea comercială.",
+  },
   queue: {
     title: "Necesită clarificare",
     lead: "Înregistrări fără responsabil, următoarea acțiune sau termen. Nu pot fi continuate până nu se completează câmpurile obligatorii.",
@@ -181,7 +194,7 @@ const ro: FunnelText = {
     closed_at: "Data rezultatului nu poate fi anterioară apariției oportunității.", outcome: "Alegeți rezultatul.", reason: "Motivul nu este din listă.",
     basis_required: "Indicați cine a numit motivul.", note_required: "Explicați motivul „Altele”.", finance: "Verificați câmpurile financiare: doar numere nenegative.",
     company: "Indicați compania.", business_segment: "Indicați segmentul de afaceri.", contact: "Indicați persoana de contact și telefonul sau e-mailul.", email: "Verificați e-mailul.",
-    property: "Alegeți obiectul.", needs: "Descrieți necesitatea clientului.", source: "Alegeți sursa.", initiator: "Indicați cine a găsit clientul.",
+    property: "Alegeți obiectul.", category: "Alegeți o categorie din listă.", area: "Suprafața — un număr pozitiv, cel mult 1 000 000 m².", origin: "Proveniența nu este din listă.", nothing: "Nu există modificări de salvat.", erased: "Fișa clientului a fost ștearsă.", needs: "Descrieți necesitatea clientului.", source: "Alegeți sursa.", initiator: "Indicați cine a găsit clientul.",
     duplicate_client: "Există deja un client cu acest telefon sau e-mail — deschideți fișa existentă.", duplicate_review: "A fost găsită o companie cu aceeași denumire — verificați dacă nu este același client.",
     duplicate_reason: "Explicați de ce este alt client.", forbidden: "Nu aveți drepturi pentru această acțiune.", scope: "Înregistrarea este în afara responsabilității dumneavoastră.", not_found: "Înregistrarea nu a fost găsită — poate a fost deja modificată.",
     body: "Cererea nu a fost citită — repetați.", session: "Sesiunea s-a încheiat — autentificați-vă din nou.", step_up: "Confirmați acțiunea cu codul din Telegram.", server: "Serverul nu a răspuns — repetați mai târziu.",

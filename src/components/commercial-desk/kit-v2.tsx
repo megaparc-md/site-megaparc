@@ -558,30 +558,30 @@ export function OpportunityCard({ view, onOpen, now }: { view: OpportunityCardVi
   const overdue = view.overdue ?? (due !== null && due < now);
   const today = due !== null && !overdue && toZoned(due).date === toZoned(now).date;
   const dueLine = view.postponedUntil
-    ? <span className="cd-opp__due is-postponed"><Icon name="hourglass" size={14} />{w.postponed} {num.stamp(view.postponedUntil)}</span>
+    ? <span className="cd-oppcard__due is-postponed"><Icon name="hourglass" size={14} />{w.postponed} {num.stamp(view.postponedUntil)}</span>
     : due !== null
-      ? <span className={`cd-opp__due${overdue ? " is-overdue" : today ? " is-today" : ""}`}><Icon name={overdue ? "alert" : "clock"} size={14} />{overdue ? w.overdue : today ? w.dueToday : w.due} · {num.stamp(due)}</span>
+      ? <span className={`cd-oppcard__due${overdue ? " is-overdue" : today ? " is-today" : ""}`}><Icon name={overdue ? "alert" : "clock"} size={14} />{overdue ? w.overdue : today ? w.dueToday : w.due} · {num.stamp(due)}</span>
       : null;
   const body = (
     <>
-      <span className="cd-opp__top">
-        <b className="cd-opp__client">{view.client}</b>
-        {view.origin ? <span className={`cd-opp__origin is-${view.origin}`}>{w.origin[view.origin]}</span> : null}
+      <span className="cd-oppcard__top">
+        <b className="cd-oppcard__client">{view.client}</b>
+        {view.origin ? <span className={`cd-oppcard__origin is-${view.origin}`}>{w.origin[view.origin]}</span> : null}
       </span>
-      {view.contact ? <span className="cd-opp__contact">{view.contact}</span> : null}
-      <span className="cd-opp__prop">{view.property}{view.area ? ` · ${view.area}` : ""}</span>
-      {view.needsClarification ? <span className="cd-opp__flag"><Icon name="alert" size={14} />{w.clarify}</span> : null}
-      {view.nextAction ? <span className="cd-opp__next"><span className="cd-visually-hidden">{w.next}: </span>{view.nextAction}</span> : null}
+      {view.contact ? <span className="cd-oppcard__contact">{view.contact}</span> : null}
+      <span className="cd-oppcard__prop">{view.property}{view.area ? ` · ${view.area}` : ""}</span>
+      {view.needsClarification ? <span className="cd-oppcard__flag"><Icon name="alert" size={14} />{w.clarify}</span> : null}
+      {view.nextAction ? <span className="cd-oppcard__next"><span className="cd-visually-hidden">{w.next}: </span>{view.nextAction}</span> : null}
       {view.potentialRent ? (
-        <span className="cd-opp__money"><span className="cd-visually-hidden">{w.potential}: </span>{num.money(view.potentialRent.minor, view.potentialRent.currency)} <small>{w.perMonth}</small></span>
+        <span className="cd-oppcard__money"><span className="cd-visually-hidden">{w.potential}: </span>{num.money(view.potentialRent.minor, view.potentialRent.currency)} <small>{w.perMonth}</small></span>
       ) : null}
-      <span className="cd-opp__foot">
+      <span className="cd-oppcard__foot">
         {dueLine}
-        {view.owner ? <span className="cd-opp__owner"><Avatar name={view.owner} size="sm" /><span><span className="cd-visually-hidden">{w.owner}: </span>{view.owner}</span></span> : null}
+        {view.owner ? <span className="cd-oppcard__owner"><Avatar name={view.owner} size="sm" /><span><span className="cd-visually-hidden">{w.owner}: </span>{view.owner}</span></span> : null}
       </span>
     </>
   );
-  const className = `cd-opp${overdue ? " is-overdue" : ""}${view.needsClarification ? " is-clarify" : ""}`;
+  const className = `cd-oppcard${overdue ? " is-overdue" : ""}${view.needsClarification ? " is-clarify" : ""}`;
   return onOpen
     ? <button type="button" className={className} onClick={() => onOpen(view.id)}>{body}</button>
     : <article className={className}>{body}</article>;

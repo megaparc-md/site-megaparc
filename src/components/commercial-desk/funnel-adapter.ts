@@ -4,8 +4,8 @@ import { commit } from "@/components/visit-planner/use-store";
 import type { DeskState } from "@/components/visit-planner/store";
 import type { StaffRole } from "@/lib/visits/engine";
 import {
-  demoAssign, demoClarify, demoComplete, demoHistory, demoProspect, demoReopen, demoReschedule,
-  type ActivateInput, type AssignInput, type CompleteAnswer, type CompleteInput, type DemoAnswer, type FunnelHistory, type ProspectAnswer, type ProspectInput, type RescheduleInput,
+  demoAdd, demoAssign, demoClarify, demoComplete, demoEdit, demoHistory, demoProspect, demoReopen, demoReschedule,
+  type ActivateInput, type AddAnswer, type AddInput, type AssignInput, type CompleteAnswer, type CompleteInput, type DemoAnswer, type EditInput, type FunnelHistory, type ProspectAnswer, type ProspectInput, type RescheduleInput,
 } from "@/components/commercial-desk/funnel";
 
 /**
@@ -30,7 +30,7 @@ export type FunnelOutcome<T> = { ok: true; data: T } | { ok: false; error: strin
 export type FunnelActor = { id: string; roles: readonly StaffRole[] };
 
 const id = (value: string) => encodeURIComponent(serverIdOf(value) ?? value);
-async function call<T>(method: "GET" | "POST", path: string, body: unknown, label: string): Promise<FunnelOutcome<T>> {
+async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body: unknown, label: string): Promise<FunnelOutcome<T>> {
   const answer = await deskRequest<T>(method, path, body, label, (again) => { if ("data" in again && method !== "GET") void deskStore.refresh(); });
   if ("data" in answer) {
     if (method !== "GET") await deskStore.refresh();
@@ -63,6 +63,12 @@ export const funnel = {
   /** POST /v1/desk/leasing/prospects — a self-sourced tenant (409 duplicate_client · 409 duplicate_review → apart + reason) */
   prospect: (state: DeskState, actor: FunnelActor, input: ProspectInput): Promise<FunnelOutcome<ProspectAnswer>> =>
     serverMode ? call("POST", "/v1/desk/leasing/prospects", input, "потенциальный арендатор") : Promise.resolve(local(demoProspect(state, input, actor, clock()))),
+  /** POST /v1/desk/clients/:id/opportunities — another property or block of a known client, with its responsible employee, first action and due date */
+  add: (state: DeskState, actor: FunnelActor, clientId: string, input: AddInput): Promise<FunnelOutcome<AddAnswer>> =>
+    serverMode ? call("POST", `/v1/desk/clients/${id(clientId)}/opportunities`, input, "коммерческая возможность") : Promise.resolve(local(demoAdd(state, clientId, input, actor, clock()))),
+  /** PATCH /opportunities/:id — the block, category, area and forecast; the stage is refused (409 use_action_completion) */
+  edit: (state: DeskState, actor: FunnelActor, opportunityId: string, input: EditInput): Promise<FunnelOutcome<{ ok: true }>> =>
+    serverMode ? call("PATCH", `/v1/desk/opportunities/${id(opportunityId)}`, input, "коммерческая возможность") : Promise.resolve(local(demoEdit(state, opportunityId, input, actor, clock()))),
   /** GET /opportunities/:id/history — the journals the card draws (never rebuilt from the current fields); the server reads its own, the demonstration the record it is given */
   history: async (state: DeskState | null, opportunityId: string): Promise<FunnelOutcome<FunnelHistory>> => {
     if (serverMode) return call<FunnelHistory>("GET", `/v1/desk/opportunities/${id(opportunityId)}/history`, undefined, "история возможности");

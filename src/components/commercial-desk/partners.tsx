@@ -102,7 +102,7 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
   }
 
   const { data } = state;
-  const all = analyticsOf(data, data.referrals);
+  const all = analyticsOf(data, data.referrals, data.partners);
   const active = data.partners.filter((partner) => partner.status === "active").length;
   const figure = (value: Figure) => (value.value === null ? null : n.number(value.value));
   const partner = openId ? data.partners.find((item) => item.id === openId) ?? null : null;
@@ -199,7 +199,7 @@ function PartnersTable({ ctx, data, onOpen }: { ctx: Ctx; data: PartnersData; on
                     <td>{fmt.staffName(ctx.state, partner.ownerId)}</td>
                     <td>{partner.properties.length ? partner.properties.map(propertyName).join(", ") : <span className="cd-muted">{p.noProperties}</span>}</td>
                     <td className="is-num">{n.number(own.length)}</td>
-                    <td className="is-num">{n.number(own.filter(awaiting).length)}</td>
+                    <td className="is-num">{data.supplied.clients && partner.clients ? n.number(partner.clients.pending + partner.clients.disputed) : <span className="cd-muted">{p.countNone}</span>}</td>
                     <td className="is-num">{data.supplied.stage ? n.number(own.filter((referral) => referral.attribution === "accepted" && signed(referral)).length) : <span className="cd-muted">{p.stageNone}</span>}</td>
                     <td>{last ? fmt.stamp(ctx.state, last) : <span className="cd-muted">{p.never}</span>}</td>
                   </tr>
@@ -377,7 +377,7 @@ function PartnerCard({ ctx, data, partner, api, write, marketing, onClose, onEdi
   const fmt = useFmt();
   const n = useKitNumbers();
   const referrals = data.referrals.filter((referral) => referral.partnerId === partner.id);
-  const a = analyticsOf(data, referrals);
+  const a = analyticsOf(data, referrals, [partner]);
   const notSet = <span className="cd-muted">{p.card.notSet}</span>;
   const linked = referrals.filter((referral) => referral.financeLink).length;
   return (

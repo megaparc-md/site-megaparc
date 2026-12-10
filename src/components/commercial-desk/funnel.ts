@@ -1,6 +1,6 @@
 import { opportunitiesOf, type DemoClient, type DeskState } from "@/components/visit-planner/store";
-import { normalizeSource } from "@/lib/visits/sources";
-import { UNQUALIFIED, cleanFinance, closeProblem, type Finance, type Opportunity, type Outcome } from "@/components/commercial-desk/lost-deals";
+import { normalizeSource, sourceEntry } from "@/lib/visits/sources";
+import { BASES, CATEGORIES, CURRENCIES, FINANCE_NUMBERS, UNQUALIFIED, VATS, cleanFinance, closeProblem, type Finance, type Opportunity, type Outcome } from "@/components/commercial-desk/lost-deals";
 import { can, type DealStage, type StaffRole, type VisitSource } from "@/lib/visits/engine";
 
 /**
@@ -131,10 +131,11 @@ export function opportunityOf(state: DeskState, id: string): Opportunity | null 
 /* ------------------------------------------------------------------ */
 export type FunnelFilters = { object: string; owner: string; source: string; stage: string };
 export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source: "", stage: "" };
-/** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored */
+/** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored — on both sides, so a
+ *  linked older value (?source=telegram) finds the rows its code stands for */
 export const sourceKey = (raw: string) => normalizeSource(raw) ?? raw;
 export const filterRows = (rows: FunnelView[], f: FunnelFilters) => rows.filter((row) =>
-  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === f.source) && (!f.stage || row.lane === f.stage));
+  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === sourceKey(f.source)) && (!f.stage || row.lane === f.stage));
 /** the employees who may answer for an opportunity: active, administrator or manager (the server's staff(…, true)) */
 export const leadersOf = (state: DeskState) => state.staff.filter((person) => person.active && person.roles.some((role) => role === "administrator" || role === "manager"));
 
@@ -156,6 +157,30 @@ export type ProspectInput = {
   initiatorId: string; ownerId: string; firstAction: string; firstActionDue: number | null; duplicateDecision?: "apart"; duplicateReason?: string;
 };
 export type ProspectAnswer = { ok: true; clientId: string; opportunityId: string; stage: "prospect"; ownerId: string; initiatorId: string; initialSource: string; duplicateReview: boolean };
+/** POST /v1/desk/clients/:id/opportunities — another property or block of a known client */
+export type AddInput = {
+  propertyId: string; unit?: string; category?: string; area?: number | null; ownerId: string; stage?: string; nextAction: string; nextDue: number | null;
+  originKind?: string; initialSource?: string; sourceDetail?: string;
+};
+export type AddAnswer = { ok: true; opportunityId: string; clientId: string; stage: string; ownerId: string; nextAction: { id: string; text: string; dueAt: number } };
+/** PATCH /v1/desk/opportunities/:id — what the contract still lets an edit change (never the stage) */
+export type EditInput = { unit?: string; category?: string; area?: number | null; finance?: Finance | null };
+
+/**
+ * the source an add offers first (86, owner of the dictionary, 10.12): the card's first opportunity (none yet, closed ones included) — the
+ * client's own code, never a partner's (a broker's attribution is the referral registration's), otherwise none; every later one — «repeat»
+ * (the first channel never gets an opportunity it did not bring); the employee changes it when a channel brought the new interest
+ */
+export function sourceOfClient(state: DeskState, client: Pick<DemoClient, "id" | "source">): string {
+  if (opportunitiesOf(state).some((item) => item.clientId === client.id)) return "repeat";
+  const code = normalizeSource(client.source ?? "");
+  return code && sourceEntry(code)?.origin !== "broker" ? code : "";
+}
+/** what an add sends for the chosen code: the code and the dictionary's origin; nothing when none was chosen — the server then records «desk» («Источник не указан») */
+export function originOfCode(code: string): { originKind?: string; initialSource?: string } {
+  const entry = code ? sourceEntry(code) : null;
+  return entry && entry.origin !== "broker" ? { originKind: entry.origin, initialSource: entry.code } : {};
+}
 
 /* ------------------------------------------------------------------ */
 /* possible duplicates in the working set (a hint; the server decides)  */
@@ -420,6 +445,102 @@ export function demoProspect(current: DeskState, input: ProspectInput, actor: Ac
   rows.stages.push(stageRow(opportunityId, null, "prospect", owner, now, "outbound_prospect", actionId));
   journal(state, now, actor.id, clientId, "Потенциальный арендатор найден сотрудником; первое действие назначено.");
   return { ok: true, state, data: { ok: true, clientId, opportunityId, stage: "prospect", ownerId: owner, initiatorId: initiator, initialSource: source, duplicateReview: matches.length > 0 } };
+}
+
+/**
+ * POST /v1/desk/clients/:id/opportunities — another property or block of a card's client: never without its responsible employee, first action
+ * and due date (core createAdditionalOpportunity: the same checks in the same order; a live twin of the same client, property and block is the
+ * batch's guard → «state»)
+ */
+export function demoAdd(current: DeskState, clientId: string, input: AddInput, actor: Actor, now: number): DemoAnswer<AddAnswer> {
+  if (!can(actor.roles, "offer.send")) return no("forbidden");
+  const client = current.clients.find((item) => item.id === clientId);
+  if (!client) return no("not_found");
+  if (client.masked || client.minimal) return no("scope");
+  const property = clean(input.propertyId, 64);
+  if (!PROPERTY.test(property)) return no("property");
+  const stage = String(input.stage ?? "prospect");
+  if (!isOpenStage(stage)) return no("stage");
+  const owner = clean(input.ownerId, 64);
+  if (owner.length < 2) return no("responsible");
+  const unit = clean(input.unit, 40);
+  const category = input.category === undefined || input.category === null || input.category === "" ? "" : String(input.category);
+  if (category && !(CATEGORIES as readonly string[]).includes(category)) return no("category");
+  const area = input.area === undefined || input.area === null ? null : Number(input.area);
+  if (area !== null && (!Number.isFinite(area) || area <= 0 || area > 1e6)) return no("area");
+  const origin = String(input.originKind ?? "legacy");
+  if (!(ORIGINS as readonly string[]).includes(origin)) return no("origin");
+  const source = clean(input.initialSource ?? "desk", 64).toLowerCase();
+  if (!SOURCE.test(source)) return no("source");
+  const action = clean(input.nextAction, 300);
+  if (action.length < 2) return no("next_action_required");
+  if (!dueOk(input.nextDue, now)) return no("next_due");
+  const due = Number(input.nextDue);
+  if (!leads(current, owner, true)) return no("responsible");
+  // the batch's guard: the card live, the employee still leads, no live opportunity of the same client, property and block
+  if ((current.opportunities ?? []).some((row) => row.clientId === clientId && row.propertyId === property && (row.unit || "") === unit && live(row))) return no("state");
+  const state = clone(current);
+  const rows = ensureLeasing(state);
+  const id = token("op"), actionId = token("act");
+  const o: Opportunity = {
+    id, clientId, propertyId: property, unit, category, area, stage, outcome: null, primaryReason: null, secondaryReasons: [], reasonBasis: null, note: "",
+    finance: null, ownerId: owner, lostStage: null, closedAt: null, closedBy: null, reopenedAt: null, reopenCount: 0, nextContactAt: null, createdAt: now, updatedAt: now,
+    businessSegment: null, originKind: origin, initialSource: source, sourceDetail: clean(input.sourceDetail, 300) || null, initiatorId: actor.id, brokerReferralId: null,
+    nextAction: action, nextDue: due, currentActionId: actionId, actionVersion: 1, needsClarification: false, clarificationReason: null,
+  };
+  (state.opportunities ??= []).push(o);
+  // 0019 opportunity_initial_action: the planned action and the opening stage row, by the initiator
+  rows.actions.push(planned({ id: actionId, opportunity: id, text: action, due, owner, by: actor.id, at: now }));
+  rows.stages.push(stageRow(id, null, stage, actor.id, now, "created", actionId));
+  primaryCard(state, o, owner, action, due, stage, now);
+  journal(state, now, actor.id, clientId, "Новая коммерческая возможность; ответственное лицо и первое действие назначены.");
+  return { ok: true, state, data: { ok: true, opportunityId: id, clientId, stage, ownerId: owner, nextAction: { id: actionId, text: action, dueAt: due } } };
+}
+
+/** the core's financeOf: every figure finite, 0 … 1e9, two decimals; a known currency, VAT and basis; false = the server's 422 «finance» */
+function financeOf(input: unknown): Finance | null | false {
+  if (input === undefined || input === null || input === "") return null;
+  if (typeof input !== "object" || Array.isArray(input)) return false;
+  const raw = input as Record<string, unknown>;
+  const out: Finance = {};
+  for (const key of FINANCE_NUMBERS) {
+    if (raw[key] === undefined || raw[key] === null || raw[key] === "") continue;
+    const value = Number(raw[key]);
+    if (!Number.isFinite(value) || value < 0 || value > 1e9) return false;
+    out[key] = Math.round(value * 100) / 100;
+  }
+  if (raw.currency !== undefined) { if (!(CURRENCIES as readonly string[]).includes(String(raw.currency))) return false; out.currency = String(raw.currency); }
+  if (raw.vat !== undefined) { if (!(VATS as readonly string[]).includes(String(raw.vat))) return false; out.vat = String(raw.vat); }
+  if (raw.basis !== undefined) { if (!(BASES as readonly string[]).includes(String(raw.basis))) return false; out.basis = String(raw.basis); }
+  const competitor = clean(raw.competitor, 300);
+  if (competitor) out.competitor = competitor;
+  return Object.keys(out).length ? out : null;
+}
+
+/** PATCH /v1/desk/opportunities/:id — the descriptive fields and the forecast only; the stage moves only through an action's completion */
+export function demoEdit(current: DeskState, id: string, input: EditInput & { stage?: unknown }, actor: Actor, now: number): DemoAnswer<{ ok: true }> {
+  const o = findOpportunity(current, id);
+  if (!o) return no("not_found");
+  const client = current.clients.find((item) => item.id === o.clientId);
+  if (!client) return no("not_found");
+  if (!can(actor.roles, "offer.send")) return no("forbidden");
+  if (client.masked || client.minimal) return no("scope");
+  if (input.stage !== undefined) return no("use_action_completion");
+  const patch: Partial<Opportunity> = {};
+  if (input.unit !== undefined) patch.unit = clean(input.unit, 40);
+  if (input.category !== undefined) { const category = input.category === null || input.category === "" ? "" : String(input.category); if (category && !(CATEGORIES as readonly string[]).includes(category)) return no("category"); patch.category = category; }
+  if (input.area !== undefined) { const area = input.area === null ? null : Number(input.area); if (area !== null && (!Number.isFinite(area) || area <= 0 || area > 1e6)) return no("area"); patch.area = area; }
+  if (input.finance !== undefined) { const finance = financeOf(input.finance); if (finance === false) return no("finance"); patch.finance = finance; }
+  if (!Object.keys(patch).length) return no("nothing");
+  // the partial UNIQUE index of 0011: a block changed onto a live twin
+  const unit = patch.unit ?? o.unit;
+  if (live(o) && patch.unit !== undefined && (current.opportunities ?? []).some((row) => row.id !== o.id && row.clientId === o.clientId && row.propertyId === o.propertyId && (row.unit || "") === unit && live(row))) return no("exists");
+  const state = clone(current);
+  ensureLeasing(state);
+  const target = findOpportunity(state, id) as Opportunity;
+  Object.assign(target, patch, { updatedAt: now });
+  journal(state, now, actor.id, o.clientId, `Коммерческая возможность изменена · ${o.propertyId}${unit ? ` · ${unit}` : ""}.`);
+  return { ok: true, state, data: { ok: true } };
 }
 
 /** a journal row without the demonstration's own column (the server's rows carry none) */
