@@ -192,7 +192,7 @@ const ru = {
   deals: { title: "Переговоры", lead: "От просмотра до договора. Этап меняется действиями: просмотр, результат просмотра, коммерческое предложение, завершение переговоров.", next: (text: string, when: string) => `Далее: ${text} · ${when}` },
   offers: {
     title: "Коммерческие предложения", lead: "Предложения, которые сотрудники передали клиентам. Commercial Desk не отправляет письма: отметка ставится в карточке клиента после передачи.",
-    empty: "Отметок о переданных предложениях пока нет.", total: "Всего отметок", last30: "За 30 дней", atStage: "Клиенты на этапе «Предложение отправлено»",
+    empty: "Отметок о переданных предложениях пока нет.", total: "Всего отметок", last30: "За 30 дней", atStage: "На этапе «Предложение»",
     cols: { offer: "Предложение", client: "Клиент", channel: "Канал", sent: "Передано", by: "Отметил(а)" }, more: "Загрузить более ранние предложения",
   },
   history: {
@@ -486,7 +486,7 @@ const ro: DeskText = {
   deals: { title: "Negocieri", lead: "De la vizionare la contract. Etapa se schimbă prin acțiuni: vizionare, rezultatul vizionării, oferta comercială, încheierea negocierilor.", next: (text, when) => `Urmează: ${text} · ${when}` },
   offers: {
     title: "Oferte comerciale", lead: "Ofertele pe care angajații le-au transmis clienților. Commercial Desk nu trimite e-mailuri: marcajul se pune în fișa clientului după transmitere.",
-    empty: "Încă nu există marcaje despre oferte transmise.", total: "Total marcaje", last30: "În ultimele 30 de zile", atStage: "Clienți în etapa «Ofertă trimisă»",
+    empty: "Încă nu există marcaje despre oferte transmise.", total: "Total marcaje", last30: "În ultimele 30 de zile", atStage: "În etapa «Ofertă»",
     cols: { offer: "Ofertă", client: "Client", channel: "Canal", sent: "Transmisă", by: "Marcată de" }, more: "Încărcați oferte mai vechi",
   },
   history: {
@@ -778,7 +778,7 @@ const en: DeskText = {
   deals: { title: "Negotiations", lead: "From viewing to lease. The stage moves with actions: a visit, the viewing result, a commercial offer, the close of negotiations.", next: (text, when) => `Next: ${text} · ${when}` },
   offers: {
     title: "Commercial offers", lead: "Offers that employees handed to clients. Commercial Desk sends no e-mails: the mark is set in the client card after the offer is handed over.",
-    empty: "No offers marked as handed over yet.", total: "Marks in total", last30: "Last 30 days", atStage: "Clients at “Offer sent”",
+    empty: "No offers marked as handed over yet.", total: "Marks in total", last30: "Last 30 days", atStage: "At “Offer”",
     cols: { offer: "Offer", client: "Client", channel: "Channel", sent: "Handed over", by: "Marked by" }, more: "Load earlier offers",
   },
   history: {

@@ -401,6 +401,7 @@ function Funnel({ data, view, fig, mark }: Common) {
     { key: "negotiations", kpi: data?.funnel.negotiations },
     { key: "contracts", kpi: data?.funnel.contracts },
   ];
+  // the stages are separate server figures (a snapshot, events of the period, open counts): never a conversion between them — steps off
   const list: FunnelStage[] = stages.flatMap((stage) => {
     const f = fig(stage.kpi);
     return f ? [{ id: stage.key, label: x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
@@ -415,7 +416,7 @@ function Funnel({ data, view, fig, mark }: Common) {
   }
   return (
     <div className="cd-exec-chart">
-      <FunnelChart title={x.funnel.title} subtitle={x.funnel.lead} stages={list} format={(value) => n.number(value)} action={mark} status={data ? null : view.fallback} />
+      <FunnelChart title={x.funnel.title} subtitle={x.funnel.lead} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} />
     </div>
   );
 }

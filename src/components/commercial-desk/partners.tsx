@@ -240,7 +240,7 @@ function PartnersTable({ ctx, data, onOpen }: { ctx: Ctx; data: PartnersData; on
   const contracts = (partner: Partner) => (data.supplied.stage ? own(partner).filter((referral) => referral.attribution === "accepted" && signed(referral)).length : null);
   const filtered = Boolean(status || owner || query);
   const columns: DataColumn<Partner>[] = [
-    { key: "company", label: p.cols.company, primary: true, sortValue: (partner) => partner.company,
+    { key: "company", label: p.cols.company, primary: true, width: "13rem", sortValue: (partner) => partner.company,
       render: (partner) => <span className="cd-mkt__lines"><b>{partner.company}</b>{partner.representative ? <span className="cd-mkt__sub">{partner.representative}</span> : null}</span> },
     { key: "status", label: p.cols.status, render: (partner) => <CoopChip status={partner.status} />, sortValue: (partner) => COOP_STATUSES.indexOf(partner.status) },
     { key: "owner", label: p.cols.owner, render: (partner) => fmt.staffName(ctx.state, partner.ownerId), sortValue: (partner) => fmt.staffName(ctx.state, partner.ownerId) },
@@ -394,7 +394,7 @@ function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartn
   const partners = new Map(data.partners.map((partner) => [partner.id, partner]));
   const clientOf = (referral: Referral) => (referral.clientId ? ctx.state.clients.find((item) => item.id === referral.clientId) ?? null : null);
   const columns: DataColumn<Referral>[] = [
-    { key: "client", label: p.cols.client, primary: true, sortValue: (referral) => referral.company ?? referral.contactName,
+    { key: "client", label: p.cols.client, primary: true, width: "13rem", sortValue: (referral) => referral.company ?? referral.contactName,
       render: (referral) => {
         const client = clientOf(referral);
         const name = referral.company ?? referral.contactName;

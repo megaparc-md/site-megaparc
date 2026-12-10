@@ -259,7 +259,7 @@ const S = {
   total: { display: "block", marginTop: 8, fontSize: 24, fontWeight: 300, lineHeight: 1.2 },
   small: { margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--cd-ink-3)" },
   photos: { display: "grid", gap: 16 },
-  foot: { position: "absolute", left: PAGE.margin, right: PAGE.margin, bottom: 26, display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
+  foot: { position: "absolute", left: PAGE.margin, right: PAGE.margin, bottom: 26, display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
 } satisfies Record<string, CSSProperties>;
 
 /** one labelled line of a page */

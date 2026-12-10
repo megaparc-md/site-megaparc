@@ -302,7 +302,6 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
 
   return (
     <div className={`cd${compact ? " is-compact" : ""}${section === "chat" && part === "dialogues" && params.get("chat") ? " in-talk" : ""}`} lang={lang} style={LOGO}>
-      {serverMode ? null : <DemoBand />}
       <div className="cd-app">
         {/* ---------- the sidebar (≥ 768 px) ---------- */}
         <aside className="cd-side" aria-label={t.shell.sections}>
@@ -332,6 +331,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
         </aside>
 
         <div className="cd-work">
+          {/* the demonstration band over the work column only — above .cd-app it pushed the sticky 100dvh sidebar 37 px under the fold (pass7 r2) */}
+          {serverMode ? null : <DemoBand />}
           {/* ---------- the top bar ---------- */}
           <header className="cd-bar">
             <div className="cd-bar__where">
