@@ -87,7 +87,7 @@ html.cd-locked { overflow: hidden; }
 @media (pointer: coarse) { .cd-btn { min-height: 2.75rem; } .cd-btn.is-sm { min-height: 2.5rem; } .cd-iconbtn { width: 2.75rem; height: 2.75rem; } }
 
 /* segmented control */
-.cd-segment { display: inline-flex; align-items: center; gap: .25rem; }
+.cd-segment { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; max-width: 100%; }
 .cd-segment:has(.cd-segment__item) { padding: .2rem; background: var(--cd-warm-2); border: 1px solid var(--cd-line); border-radius: calc(var(--cd-radius) + 2px); }
 .cd-segment__item { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; padding: 0 .75rem; border: 0; border-radius: var(--cd-radius); background: none; font-size: .8125rem; font-weight: 600; color: var(--cd-ink-2); cursor: pointer; white-space: nowrap; transition: background-color .16s ease, color .16s ease, box-shadow .16s ease; }
 .cd-segment__item:hover { color: var(--cd-ink); }
@@ -393,8 +393,9 @@ button.cd-kpi:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-
 .cd-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cd-table--compact th, .cd-table--compact td { padding: .45rem .5rem; }
 @media (max-width: 767px) {
-  .cd-scroll > .cd-table:not(.cd-adtable) { min-width: 34rem; }
-  .cd-scroll > .cd-table:not(.cd-adtable) tbody th { min-width: 10rem; }
+  /* a table that scrolls sideways on a phone — never the DataTable cards (cd-dt--stack): at 34rem their values sat past the right edge (pass7 r2) */
+  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack) { min-width: 34rem; }
+  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack) tbody th { min-width: 10rem; }
 }
 
 /* ================================================================== */
@@ -428,11 +429,12 @@ button.cd-kpi:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-
 .cd-agenda-line__meta { grid-column: 1 / 2; display: flex; flex-wrap: wrap; gap: .1rem .75rem; font-size: .875rem; color: var(--cd-ink-2); }
 .cd-agenda-line__card > .cd-chip { justify-self: start; }
 .cd-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
-.cd-bars li { display: grid; gap: .35rem; }
+/* the earlier list of bars only (ul.cd-bars) — never the kit's BarList (div.cd-bars): its grid lines are hairlines, not graphite pills (pass7 r2) */
+ul.cd-bars > li { display: grid; gap: .35rem; }
 .cd-bars__name { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
 .cd-bars__name .cd-icon { color: var(--cd-bronze); }
-.cd-bars__track { display: block; height: .45rem; border-radius: 999px; background: var(--cd-warm-2); overflow: hidden; }
-.cd-bars__track i { display: block; height: 100%; min-width: .45rem; border-radius: 999px; background: var(--cd-graphite); }
+ul.cd-bars .cd-bars__track { display: block; height: .45rem; border-radius: 999px; background: var(--cd-warm-2); overflow: hidden; }
+ul.cd-bars .cd-bars__track i { display: block; height: 100%; min-width: .45rem; border-radius: 999px; background: var(--cd-graphite); }
 .cd-bars__figures { font-size: .875rem; color: var(--cd-ink-2); }
 .cd-bars__figures b { color: var(--cd-ink); font-variant-numeric: tabular-nums; }
 
@@ -1101,7 +1103,8 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
   .cd-signin__aside { display: flex; flex-direction: column; justify-content: space-between; padding: 2.75rem 3rem 3rem; }
   .cd-signin__mobile-brand { display: none; }
   .cd-signin__panel { padding: 1.75rem 2.5rem 2rem; }
-  .cd-drawer__panel.is-lg { width: min(100%, 64rem); }
+  .cd-drawer__panel.is-lg { width: min(100% - var(--cd-side), 64rem); }
+  .cd.is-compact .cd-drawer__panel.is-lg { width: min(100% - var(--cd-side-compact), 64rem); }
   .cd-cardgrid { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); }
 }
 @media (max-width: 1023px) {
@@ -1199,6 +1202,11 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 .cd-disclosure[open] > summary::before { transform: rotate(45deg); }
 .cd-disclosure > summary:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
 .cd-disclosure > :not(summary) { padding: 0 .8rem .8rem; }
+/* «Требуют уточнения» (0b’s compact queue above the funnel): the reasons follow the title on a wide screen and take their own line on a narrow one */
+.cd-clarify > summary { flex-wrap: wrap; row-gap: .15rem; }
+.cd-clarify > summary > .cd-icon { color: var(--cd-red-ink); }
+.cd-clarify > summary > .cd-muted { font-size: .8125rem; font-weight: 500; }
+@media (max-width: 639px) { .cd-clarify > summary > .cd-muted { flex-basis: 100%; padding-left: 1.6rem; } }
 .cd-reason-groups { display: grid; gap: .75rem; }
 .cd-reason-group { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .3rem; }
 .cd-reason-group legend { margin-bottom: .3rem; font-size: .8125rem; font-weight: 700; color: var(--cd-ink-2); }
@@ -1618,7 +1626,8 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
   .cd-adphotos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
 }
 @media (min-width: 1280px) {
-  .cd-drawer__panel.is-lg { width: min(100%, 78rem); }
+  .cd-drawer__panel.is-lg { width: min(100% - var(--cd-side), 78rem); }
+  .cd.is-compact .cd-drawer__panel.is-lg { width: min(100% - var(--cd-side-compact), 78rem); }
   .cd-adc__main { grid-template-columns: 11rem minmax(0, 1fr) auto; }
   .cd-adc__main.is-selectable { grid-template-columns: auto 11rem minmax(0, 1fr) auto; }
   .cd-adthumb { width: 11rem; }
@@ -1863,8 +1872,8 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 .cd-dash__how dl > div { display: grid; gap: .1rem; }
 .cd-dash__how dt { font-size: .8125rem; font-weight: 600; color: var(--cd-ink); }
 .cd-dash__how dd { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--cd-ink-2); max-width: 52rem; }
-.cd-dash .cd-bars { gap: .55rem; }
-.cd-dash .cd-bars li { grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) 2.5rem; align-items: center; gap: .75rem; }
+.cd-dash ul.cd-bars { gap: .55rem; }
+.cd-dash ul.cd-bars > li { grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) 2.5rem; align-items: center; gap: .75rem; }
 .cd-dash .cd-bars__figures { text-align: right; }
 /* the portfolio table: the property's name and place; words where a figure does not exist (fully let · on request · not announced) */
 .cd-dash__table { min-width: 56rem; }
@@ -1892,8 +1901,8 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 @media (max-width: 767px) {
   .cd-dash__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cd-dash__value { font-size: 1.3125rem; }
-  .cd-dash .cd-bars li { grid-template-columns: minmax(0, 1fr) 2.5rem; }
-  .cd-dash .cd-bars__track { grid-column: 1 / -1; grid-row: 2; }
+  .cd-dash ul.cd-bars > li { grid-template-columns: minmax(0, 1fr) 2.5rem; }
+  .cd-dash ul.cd-bars .cd-bars__track { grid-column: 1 / -1; grid-row: 2; }
   /* the dashboard tables become one card a row on a phone — the label of each figure from data-label, the header kept for screen readers */
   .cd-dash__table--stack { min-width: 0; }
   .cd-dash__table--stack > thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -2632,7 +2641,7 @@ button.cd-drill__title:hover .cd-icon { color: var(--cd-ink); transform: transla
 .cd-ts__tiphint { margin-top: .15rem; font-size: .75rem; color: var(--cd-ink-3); }
 
 /* horizontal bars — rows that open their records; label · bar on the shared scale · the value */
-.cd-bars { --cd-bars-cols: minmax(0, 13rem) minmax(0, 1fr) 8.5rem; display: grid; gap: .35rem; min-width: 0; }
+.cd-bars { --cd-bars-cols: minmax(0, 13rem) minmax(0, 1fr) 8.5rem; container: cd-bars / inline-size; display: grid; gap: .35rem; min-width: 0; }
 .cd-bars.is-money { --cd-bars-cols: minmax(0, 13rem) minmax(0, 1fr) 12rem; }
 .cd-bars__axis { display: grid; grid-template-columns: var(--cd-bars-cols); gap: 0 1rem; align-items: end; padding: 0 .5rem; font-size: .75rem; color: var(--cd-ink-3); }
 .cd-bars__axiscap { grid-column: 1; font-weight: 600; }
@@ -2648,7 +2657,7 @@ button.cd-drill__title:hover .cd-icon { color: var(--cd-ink); transform: transla
 .cd-bars__label { display: grid; min-width: 0; }
 .cd-bars__name { font-size: .9375rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .cd-bars__sub { font-size: .8125rem; color: var(--cd-ink-2); overflow-wrap: anywhere; }
-.cd-bars__track { position: relative; height: 1.25rem; min-width: 0; }
+.cd-bars__track { position: relative; height: 1.25rem; min-width: 0; border-radius: 4px; background: var(--cd-warm-2); overflow: visible; }
 .cd-bars__grid { position: absolute; top: -.2rem; bottom: -.2rem; width: 1px; background: var(--cd-chart-grid); }
 .cd-bars__bar { position: absolute; left: 0; top: .125rem; bottom: .125rem; border-radius: 0 4px 4px 0; background: var(--cd-chart-main); }
 .cd-bars__bar.is-attention { background: var(--cd-red); }
@@ -2660,18 +2669,22 @@ button.cd-drill__title:hover .cd-icon { color: var(--cd-ink); transform: transla
 .cd-bars__over { font-size: .75rem; font-weight: 600; }
 .cd-bars__go { flex: none; color: var(--cd-ink-3); transition: transform .14s ease, color .14s ease; }
 .cd-bars__row.is-open:hover .cd-bars__go, .cd-funnel__row.is-open:hover .cd-bars__go { color: var(--cd-ink); transform: translateX(2px); }
-@media (max-width: 639px) {
-  .cd-bars, .cd-bars.is-money { --cd-bars-cols: minmax(0, 1fr) auto; }
+/* a narrow chart (a phone, a side column): the name and the value on one line, the track below at the full width — the same length on every
+   row, so every bar stays on the one scale (an auto value column gave each row its own track length) */
+@container cd-bars (max-width: 36rem) {
   .cd-bars__axis { display: none; }
-  .cd-bars__label { grid-column: 1 / -1; }
-  .cd-bars__track { grid-column: 1; }
+  .cd-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cd-bars__label { grid-column: 1; grid-row: 1; }
+  .cd-bars__value { grid-column: 2; grid-row: 1; align-self: start; }
+  .cd-bars__track { grid-column: 1 / -1; grid-row: 2; }
 }
 
 /* the funnel — stages on one scale, the step conversion between them, the share of the first stage */
 .cd-funnel { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.cd-funnel:has(> .cd-funnel__stage) { container: cd-funnel / inline-size; }
 .cd-funnel__stage { display: grid; }
 .cd-funnel__step { justify-self: start; margin: .1rem 0 .1rem calc(13rem + 1.5rem); padding: .05rem .45rem; border-left: 2px solid var(--cd-line-strong); font-size: .75rem; font-weight: 600; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
-.cd-funnel__row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 10rem; gap: .25rem 1rem; align-items: center; width: 100%; min-height: 2.75rem; padding: .4rem .5rem; border: 0; border-radius: var(--cd-radius); background: none; font: inherit; color: var(--cd-ink); text-align: left; }
+.cd-funnel__row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 12.5rem; gap: .25rem 1rem; align-items: center; width: 100%; min-height: 2.75rem; padding: .4rem .5rem; border: 0; border-radius: var(--cd-radius); background: none; font: inherit; color: var(--cd-ink); text-align: left; }
 .cd-funnel__row.is-open { cursor: pointer; transition: background-color .14s ease; }
 .cd-funnel__row.is-open:hover { background: var(--cd-warm-2); }
 .cd-funnel__row.is-open:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: -2px; }
@@ -2683,9 +2696,11 @@ button.cd-drill__title:hover .cd-icon { color: var(--cd-ink); transform: transla
 .cd-funnel__value { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .1rem .5rem; text-align: right; }
 .cd-funnel__value > b { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cd-funnel__value > span { font-size: .75rem; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
-@media (max-width: 639px) {
+@container cd-funnel (max-width: 38rem) {
   .cd-funnel__row { grid-template-columns: minmax(0, 1fr) auto; }
-  .cd-funnel__label { grid-column: 1 / -1; }
+  .cd-funnel__label { grid-column: 1; grid-row: 1; }
+  .cd-funnel__value { grid-column: 2; grid-row: 1; }
+  .cd-funnel__track { grid-column: 1 / -1; grid-row: 2; }
   .cd-funnel__step { margin-left: 2.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cd-bars__row, .cd-funnel__row, .cd-bars__go { transition: none; } }

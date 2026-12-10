@@ -391,23 +391,29 @@ export type FunnelStage = { id: string; label: string; value: number | null; onO
 /**
  * FunnelChart — the stages on one scale from the first stage; between two stages the step «→ 42 %» (from the previous stage), beside each
  * stage its share of the first. A stage without data breaks the steps around it (never a zero). Each stage is a button with `onOpen`.
+ * The steps and the shares are a conversion: they show only for a cumulative funnel. `steps={false}` (stages that are separate figures, each
+ * counted on its own) — or any stage above the one before it or above the first — leaves the stages on one scale with their values, never
+ * «→ 157 %» (pass7 r2, «Главная»).
  */
-export function FunnelChart({ title, subtitle, stages, format, status, stamp, onOpen, action }: {
+export function FunnelChart({ title, subtitle, stages, format, status, stamp, onOpen, action, steps = true }: {
   title: string; subtitle?: ReactNode; stages: FunnelStage[]; format: (value: number) => string; status?: DataStatusView | null;
-  stamp?: (ms: number) => string; onOpen?: (stage: FunnelStage) => void; action?: ReactNode;
+  stamp?: (ms: number) => string; onOpen?: (stage: FunnelStage) => void; action?: ReactNode; steps?: boolean;
 }) {
   const w = useKitR2Text().chart;
   const n = useKitNumbers();
   const first = stages[0]?.value ?? null;
   const top = useMemo(() => Math.max(1, ...stages.map((stage) => stage.value ?? 0)), [stages]);
   const pctOf = (part: number | null, whole: number | null) => (part === null || whole === null || whole <= 0 ? null : (part / whole) * 100);
+  // a conversion exists only when no stage holds more than the one before it and than the first
+  const conversion = steps && stages.every((stage, i) => !i || stage.value === null
+    || ((stages[i - 1].value === null || stage.value <= (stages[i - 1].value as number)) && (first === null || stage.value <= first)));
   const table = (
     <table className="cd-table">
-      <thead><tr><th scope="col">{w.stage}</th><th scope="col" className="is-num">{w.count}</th><th scope="col" className="is-num">{w.stepLabel}</th><th scope="col" className="is-num">{w.ofFirstShort}</th></tr></thead>
+      <thead><tr><th scope="col">{w.stage}</th><th scope="col" className="is-num">{w.count}</th>{conversion ? <><th scope="col" className="is-num">{w.stepLabel}</th><th scope="col" className="is-num">{w.ofFirstShort}</th></> : null}</tr></thead>
       <tbody>{stages.map((stage, i) => {
         const step = i ? pctOf(stage.value, stages[i - 1].value) : null;
         const share = pctOf(stage.value, first);
-        return <tr key={stage.id}><th scope="row">{stage.label}</th><td className="is-num">{stage.value === null ? w.noValue : format(stage.value)}</td><td className="is-num">{step === null ? "—" : n.pct(step)}</td><td className="is-num">{share === null ? "—" : n.pct(share)}</td></tr>;
+        return <tr key={stage.id}><th scope="row">{stage.label}</th><td className="is-num">{stage.value === null ? w.noValue : format(stage.value)}</td>{conversion ? <><td className="is-num">{step === null ? "—" : n.pct(step)}</td><td className="is-num">{share === null ? "—" : n.pct(share)}</td></> : null}</tr>;
       })}</tbody>
     </table>
   );
@@ -422,12 +428,12 @@ export function FunnelChart({ title, subtitle, stages, format, status, stamp, on
             <>
               <span className="cd-funnel__label"><span className="cd-funnel__no">{i + 1}</span><span className="cd-funnel__name">{stage.label}</span></span>
               <span className="cd-funnel__track">{stage.value !== null && stage.value > 0 ? <span className="cd-funnel__bar" style={{ width: `${Math.max(0.5, (stage.value / top) * 100)}%` }} /> : null}</span>
-              <span className="cd-funnel__value"><b>{stage.value === null ? w.noValue : format(stage.value)}</b>{share !== null && i ? <span>{w.ofFirst(n.pct(share))}</span> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
+              <span className="cd-funnel__value"><b>{stage.value === null ? w.noValue : format(stage.value)}</b>{conversion && share !== null && i ? <span>{w.ofFirst(n.pct(share))}</span> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
             </>
           );
           return (
             <li key={stage.id} className="cd-funnel__stage">
-              {i ? <span className="cd-funnel__step" title={w.stepLabel}>{step === null ? "—" : w.step(n.pct(step))}<span className="cd-visually-hidden"> {w.stepLabel}</span></span> : null}
+              {conversion && i ? <span className="cd-funnel__step" title={w.stepLabel}>{step === null ? "—" : w.step(n.pct(step))}<span className="cd-visually-hidden"> {w.stepLabel}</span></span> : null}
               {open ? <button type="button" className="cd-funnel__row is-open" onClick={open}>{body}</button> : <div className="cd-funnel__row">{body}</div>}
             </li>
           );
