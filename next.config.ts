@@ -39,6 +39,8 @@ const productionStubs = {
   "@/components/commercial-desk/executive-demo": "./src/editions/production/desk-executive-demo.ts",
   // «Маркетинг и финансы» in the demonstration (R2, 10.12.2026): its test campaigns, operations and budgets never ship — the working cabinet reads /v1/desk/marketing
   "@/components/commercial-desk/marketing-demo": "./src/editions/production/desk-marketing-demo.ts",
+  // «Аналитика» R2 (6f, 10.12.2026): the demonstration answer of /v1/desk/leasing/analytics (test figures) never ships
+  "@/components/commercial-desk/leasing-analytics-demo": "./src/editions/production/desk-leasing-analytics-demo.ts",
   ...(m9Approved ? {} : { "@/components/moscova-9/m9-page": "./src/editions/production/moscova-9-page.tsx" }),
   ...(visitsLive ? {} : { "@/components/visit-planner/planner": "./src/editions/production/visit-planner.tsx", "@/components/commercial-desk/desk": "./src/editions/production/commercial-desk.tsx" }),
 };

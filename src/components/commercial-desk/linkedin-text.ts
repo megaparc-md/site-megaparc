@@ -232,7 +232,7 @@ const ro: LiText = {
   },
   history: { title: "Istoricul LinkedIn", empty: "Încă nu există modificări." },
   refusal: {
-    brand_test_first: "Moscova 20 se publică după prima publicare corporativă trimisă direct din Commercial Desk", series_object: "publicarea are alt obiect — versiunile unei publicări sunt despre același obiect",
+    brand_test_first: "Moscova 20 se publică după prima publicare corporativă trimisă direct din Commercial Desk", series_object: "publicarea se referă la altă proprietate — versiunile unei publicări sunt despre aceeași proprietate",
     linkedin_disabled: "Publicarea directă este oprită — funcționează modul manual", linkedin_not_configured: "aplicația LinkedIn nu este configurată pe server", linkedin_not_connected: "pagina LinkedIn nu este conectată",
     linkedin_expired: "accesul LinkedIn a expirat — reconectați pagina", linkedin_role_lost: "contul conectat nu are rol de administrator al paginii — reconectați", linkedin_scope: "LinkedIn nu a acordat permisiunea necesară",
     linkedin_redirect: "Redirect URI nu este configurat", linkedin_no_pending: "conectarea nu a început sau s-a încheiat deja — începeți din nou", linkedin_code_expired: "timpul de confirmare a expirat — începeți conectarea din nou",

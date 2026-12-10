@@ -21,6 +21,7 @@ import { commercialAnalytics } from "@/components/commercial-desk/commercial-ana
 import { tasksOf } from "@/components/commercial-desk/tasks";
 import { clock, confirmVisit } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
+import { LeasingAnalyticsTiles } from "@/components/commercial-desk/leasing-analytics-tiles";
 import { serverMode } from "@/components/visit-planner/remote";
 import { confirmsAnyVisit, fromZoned, toZoned } from "@/lib/visits/engine";
 
@@ -92,6 +93,7 @@ export function Executive({ ctx, properties }: { ctx: Ctx; properties: DeskPrope
         <Funnel data={data} view={view} fig={fig} mark={mark} />
         <Origins data={data} view={view} fig={fig} mark={mark} days={days} />
       </div>
+      <LeasingAnalyticsTiles ctx={ctx} days={days} />
       <div className="cd-exec__row">
         <Dynamics ctx={ctx} days={days} />
         <PeriodCompare data={data} view={view} mark={mark} days={days} />

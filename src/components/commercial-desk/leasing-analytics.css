@@ -1,0 +1,45 @@
+/*
+ * COMMERCIAL DESK — «Аналитика» R2 (leasing-analytics-view.tsx, session 6f): the layout of the blocks only. The charts, the KPI cards,
+ * the drill-down panel and the tables are the kit's own (d5: charts.tsx, cards-v2.tsx, drill.tsx) — never restyled here.
+ * Full-width work areas (OWNER R2: no global max-width); two blocks side by side from 72rem, one column below.
+ */
+.cd-la { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+.cd-la__band { border: 1px solid var(--cd-line); border-radius: var(--cd-radius); margin-top: 1.25rem; align-items: center; flex-wrap: wrap; }
+.cd-la__demo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: .65rem 1rem; border: 1px dashed var(--cd-line-strong); border-radius: var(--cd-radius); background: var(--cd-paper); font-size: .875rem; color: var(--cd-ink-2); }
+.cd-la__demo b { color: var(--cd-ink); }
+
+.cd-la__block { display: grid; align-content: start; gap: 1rem; min-width: 0; }
+.cd-la__head { display: grid; gap: .25rem; }
+.cd-la__kind { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-3); }
+.cd-la__title { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; color: var(--cd-ink); }
+.cd-la__lead { margin: 0; max-width: 72ch; font-size: 1rem; line-height: 1.5; color: var(--cd-ink-2); }
+.cd-la__reason { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-la__reason b { color: var(--cd-ink); }
+.cd-la__stamp { margin: 0; font-size: .8125rem; color: var(--cd-ink-3); }
+
+.cd-la__kpis, .cd-la__money { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.cd-la__multiples { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); }
+.cd-la__pair { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 72rem) {
+  .cd-la__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 30rem) {
+  .cd-la__multiples { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* a table row opens its panel — the whole row is the target, the name is the keyboard button */
+.cd-la__table .cd-la__row { cursor: pointer; }
+.cd-la__table .cd-la__row:hover > * { background: var(--cd-paper); }
+.cd-la__rowbtn { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--cd-ink); cursor: pointer; text-align: left; }
+.cd-la__rowbtn:hover, .cd-la__rowbtn:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
+.cd-la__late { color: var(--cd-red-ink); font-weight: 600; white-space: nowrap; }
+.cd-la__late svg { vertical-align: -.15em; margin-right: .2rem; }
+
+/* «Главная» — the §7 / §8 tiles (leasing-analytics-tiles.tsx) */
+.cd-la-tiles__grid { display: grid; gap: 1.25rem; min-width: 0; }
+.cd-la-tiles__team, .cd-la-tiles__sources { display: grid; align-content: start; gap: .6rem; min-width: 0; }
+.cd-la-tiles__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; font-size: 1rem; font-weight: 700; }
+.cd-la-tiles__team > .cd-btn { justify-self: start; }
+@media (min-width: 72rem) {
+  .cd-la-tiles__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+}

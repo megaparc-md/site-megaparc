@@ -20,7 +20,7 @@ import { errorWords, saidWords, useFunnelText } from "@/components/commercial-de
 import { DataStatusLabel, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceLabel, type SourceLang } from "@/lib/visits/sources";
-import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, PrototypeMark, useUnsavedGuard, type ControlProps, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
+import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, type KanbanNavItem, PrototypeMark, useUnsavedGuard, type ControlProps, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
 import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunitiesOf, reopenOpportunity, serverIdOf, type DemoClient, type DeskState } from "@/components/visit-planner/actions";
 import { commit, setAddress, useQuery } from "@/components/visit-planner/use-store";
 import { deskStore, serverMode } from "@/components/visit-planner/remote";
@@ -978,8 +978,13 @@ function useCardView(ctx: Ctx, { withStage = false }: { withStage?: boolean } = 
 function FunnelBoard({ ctx, rows, onOpen, onAdd }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void; onAdd?: () => void }) {
   const F = useFunnelText();
   const card = useCardView(ctx);
+  // R2: the strip over the twelve columns (d5 kit f6f09209) — the stages in their order with their counts, then the terminal lanes
+  const nav: KanbanNavItem[] = [
+    ...FUNNEL_OPEN.map((stage) => ({ title: F.stage[stage], count: rows.filter((row) => row.lane === stage).length })),
+    ...TERMINAL.map(([lane, outcome]) => ({ title: F.stage[lane], count: rows.filter((row) => row.lane === lane).length, outcome })),
+  ];
   return (
-    <KanbanBoard label={F.title}>
+    <KanbanBoard label={F.title} nav={nav}>
       {FUNNEL_OPEN.map((stage, index) => {
         const items = rows.filter((row) => row.lane === stage).sort(byDue);
         return (

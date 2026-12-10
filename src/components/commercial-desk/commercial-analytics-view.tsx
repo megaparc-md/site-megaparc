@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { commercialAnalytics, type Kind, type Row, type Slice } from "@/components/commercial-desk/commercial-analytics";
 import { useAnalyticsText } from "@/components/commercial-desk/commercial-analytics-text";
 import { fromServer, useCommercialReport, type CommercialReport } from "@/components/commercial-desk/commercial-report";
+import { linkTo, ReturnLink } from "@/components/commercial-desk/drill";
+import { LeasingAnalyticsSection } from "@/components/commercial-desk/leasing-analytics-view";
+import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { sourceName, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { LostDealsIntelligence, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
+import { FunnelChart } from "@/components/commercial-desk/charts";
 import { Avatar, PageHead, Panel, SourceTag } from "@/components/commercial-desk/ui";
 import { clock } from "@/components/visit-planner/actions";
+import { setAddress } from "@/components/visit-planner/use-store";
 import { deskPages, serverMode } from "@/components/visit-planner/remote";
 import { toZoned } from "@/lib/visits/engine";
 
@@ -23,6 +28,8 @@ import { toZoned } from "@/lib/visits/engine";
  * (session 6f, the Google figures the server reads) and «Анализ потерянных сделок» — one analytics page, no second system.
  */
 const NO_FILTER: Slice = { property: null, staff: null, source: null };
+/** the period of the page in the address (`days`, shared with «Главная» and the sections a figure opens) */
+const PERIODS = ["7", "30", "90"] as const;
 const LOADERS: Partial<Record<Kind, () => Promise<void>>> = { dialogues: () => deskPages.moreConversations(), clients: () => deskPages.moreClients(), visits: () => deskPages.moreVisits(), offers: () => deskPages.moreOffers() };
 
 function Delta({ now, before, off }: { now: number; before: number; off: boolean }) {
@@ -87,8 +94,14 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
   const a = useAnalyticsText();
   const t = useDeskText();
   const fmt = useFmt();
-  const [days, setDays] = useState(30);
-  const [slice, setSlice] = useState<Slice>(NO_FILTER);
+  // the period and the filters live in the address (R2 drill-down standard): a figure opened from here carries them to its section,
+  // «Назад» brings them back, a link from «Главная» opens the page already filtered
+  const [period, setPeriod] = useQueryParam("days", PERIODS, "30");
+  const days = Number(period);
+  const setDays = useCallback((value: number) => setPeriod(String(value) as (typeof PERIODS)[number]), [setPeriod]);
+  const object = useQueryValue("object"), staffId = useQueryValue("staff"), sourceId = useQueryValue("source");
+  const slice = useMemo<Slice>(() => ({ property: object || null, staff: staffId || null, source: sourceId || null }), [object, staffId, sourceId]);
+  const setSlice = useCallback((next: Slice) => setAddress({ query: { object: next.property, staff: next.staff, source: next.source } }), []);
   const propertyIds = useMemo(() => (properties.length ? properties.map((item) => item.slug) : Object.keys(propertyLabel)), [properties]);
   // the working mode: the server's count over the whole record (commercial-report.ts, session 6f); the demonstration — and the working
   // mode when the server does not answer — count the loaded record (commercialAnalytics), with its notes on what is not loaded
@@ -104,7 +117,7 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
   const empty = !c.enquiries && !c.dialogues && !c.planned && !c.offers && !c.leases && !(c.opportunities?.created);
   const staffOptions = state.staff.filter((person) => !person.roles.every((role) => role === "management"));
   const sourceIds = Object.keys(t.source);
-  const set = (key: keyof Slice) => (value: string) => setSlice((now) => ({ ...now, [key]: value || null }));
+  const set = (key: keyof Slice) => (value: string) => setSlice({ ...slice, [key]: value || null });
   const count = (value: number) => fmt.number(value);
   const minutes = (value: number | null) => (value === null ? null : fmt.minutes(value));
   const cell = (value: number) => (value ? <td className="is-num">{fmt.number(value)}</td> : <td className="is-num is-zero">—</td>);
@@ -113,7 +126,7 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
     [a.funnel.steps.enquiries, c.enquiries], [a.funnel.steps.dialogues, c.dialogues], [a.funnel.steps.clients, c.uniqueClients],
     [a.funnel.steps.viewings, c.held], [a.funnel.steps.offers, c.offers], [a.funnel.steps.leases, c.leases],
   ];
-  const top = Math.max(1, ...funnel.map(([, value]) => value));
+  const funnelLinks = [{ section: "chat" }, { section: "chat" }, { section: "clients" }, { section: "visits" }, { section: "deals", filters: { stage: "offer" } }, { section: "deals", filters: { stage: "won" } }];
 
   const exportCsv = () => {
     const csv = a.csv;
@@ -157,6 +170,7 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
 
   return (
     <>
+      <ReturnLink />
       <PageHead eyebrow={t.nav.analytics} title={a.title} lead={a.lead}>
         <div className="cd-toolbar">
           <div className="cd-segment" role="group" aria-label={a.period}>
@@ -202,12 +216,15 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
           <h2>{a.server.loading}</h2>
         </section>
       ) : empty ? (
+        <>
         <section className="cd-ca__empty" aria-live="polite">
           <Icon name="inbox" size={28} />
           <h2>{filtered ? a.empty.filtered : a.empty.period}</h2>
           <p>{filtered ? a.empty.filteredText : a.empty.periodText}</p>
           {filtered ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => setSlice(NO_FILTER)}>{a.reset}</button> : null}
         </section>
+        <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} />
+        </>
       ) : (
         <>
           <section className="cd-ca__lead" aria-label={a.title}>
@@ -226,18 +243,12 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
           </section>
           {off ? <p className="cd-muted cd-muted--note cd-ca__off">{a.compare.off}</p> : null}
 
-          <Panel title={a.funnel.title} className="cd-ca__funnelbox">
-            <ol className="cd-ca__funnel">
-              {funnel.map(([label, value], index) => (
-                <li key={label} className={value ? undefined : "is-zero"}>
-                  <span className="cd-ca__step"><i aria-hidden="true">{index + 1}</i>{label}</span>
-                  <span className="cd-ca__track" aria-hidden="true"><i style={{ width: `${(value / top) * 100}%` }} className={index === funnel.length - 1 ? "is-last" : ""} /></span>
-                  <b>{value ? fmt.number(value) : "—"}</b>
-                </li>
-              ))}
-            </ol>
-            <p className="cd-muted cd-muted--note">{a.funnel.note}</p>
-          </Panel>
+          <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} />
+
+          <FunnelChart
+            title={a.funnel.title} subtitle={a.funnel.note} format={count}
+            stages={funnel.map(([label, value], index) => ({ id: String(index), label, value, onOpen: () => linkTo(funnelLinks[index], { from: t.nav.analytics }) }))}
+          />
 
           <div className="cd-grid-half">
             <Panel title={a.viewings.title}>

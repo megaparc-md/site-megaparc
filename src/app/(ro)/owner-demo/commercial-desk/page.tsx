@@ -7,6 +7,7 @@ import { visitPlannerOpen, visitProperties, visitRoute } from "@/data/visit-plan
 import { localePath, publicAsset } from "@/lib/site-data";
 import "@/components/visit-planner/visit-planner.css";
 import "@/components/commercial-desk/commercial-desk.css";
+import "@/components/commercial-desk/leasing-analytics.css";
 import "@/components/commercial-desk/linkedin.css";
 
 /**
