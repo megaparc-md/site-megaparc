@@ -83,7 +83,8 @@ const RU = {
     title: "Медиа объекта",
     lead: "Одобренные файлы объекта из\u00a0медиатеки: что можно ставить на\u00a0сайт и\u00a0в\u00a0документы.",
     open: "Открыть в медиатеке",
-    count: (label: string, n: number) => `${label} · ${n}`,
+    main: "Главный кадр — так объект выглядит на\u00a0карточках Desk",
+    kpiNote: "Открыть в\u00a0медиатеке",
     none: "Одобренных файлов нет.",
   },
   offers: {
@@ -194,7 +195,8 @@ const RO: ProtoText = {
     title: "Media obiectului",
     lead: "Fișierele aprobate ale obiectului din mediatecă: ce se poate folosi pe site și în documente.",
     open: "Deschideți în mediatecă",
-    count: (label: string, n: number) => `${label} · ${n}`,
+    main: "Cadrul principal — așa apare obiectul pe cardurile Desk",
+    kpiNote: "Deschideți în mediatecă",
     none: "Nu există fișiere aprobate.",
   },
   offers: {

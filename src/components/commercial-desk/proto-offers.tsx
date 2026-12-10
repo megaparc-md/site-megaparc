@@ -235,7 +235,7 @@ const S = {
   coverText: { display: "flex", flexDirection: "column", padding: `64px ${PAGE.margin}px 72px` },
   sheet: { display: "grid", alignContent: "start", gap: 28, padding: `60px ${PAGE.margin}px 72px` },
   rule: { width: 48, height: 3, background: "var(--cd-red)", marginBottom: 28 },
-  kicker: { margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cd-ink-2)" },
+  kicker: { margin: 0, fontSize: 13, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "var(--cd-ink-2)" },
   name: { margin: "18px 0 10px", fontSize: 60, fontWeight: 300, lineHeight: 1.04, letterSpacing: "-.02em" },
   place: { margin: 0, fontSize: 17, lineHeight: 1.45, color: "var(--cd-ink-2)" },
   note: { margin: "28px 0 0", fontSize: 15, lineHeight: 1.55, whiteSpace: "pre-line" },
@@ -245,13 +245,13 @@ const S = {
   cols: { display: "grid", gridTemplateColumns: "1fr 1.15fr", gap: 48, alignItems: "start" },
   list: { margin: 0, display: "grid" },
   row: { padding: "12px 0", borderTop: "1px solid var(--cd-line)" },
-  label: { margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
+  label: { margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
   value: { margin: "5px 0 0", fontSize: 16, lineHeight: 1.45 },
   term: { margin: "5px 0 0", fontSize: 13.5, lineHeight: 1.5 },
   total: { display: "block", marginTop: 8, fontSize: 24, fontWeight: 300, lineHeight: 1.2 },
-  small: { margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--cd-ink-3)" },
+  small: { margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--cd-ink-3)" },
   photos: { display: "grid", gap: 16 },
-  foot: { position: "absolute", left: PAGE.margin, right: PAGE.margin, bottom: 26, display: "flex", justifyContent: "space-between", fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
+  foot: { position: "absolute", left: PAGE.margin, right: PAGE.margin, bottom: 26, display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "var(--cd-ink-3)" },
 } satisfies Record<string, CSSProperties>;
 
 /** one labelled line of a page */

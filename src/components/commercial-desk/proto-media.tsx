@@ -8,6 +8,7 @@ import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, Field, FileField, FormActions, MediaFrame, PrototypeMark, useUnsavedGuard, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { useProtoText, type ProtoText } from "@/components/commercial-desk/proto-text";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { setAddress } from "@/components/visit-planner/use-store";
@@ -33,6 +34,8 @@ const KINDS: MediaKind[] = ["photo", "render", "plan", "map", "film", "poster", 
 const PLACEMENTS: Placement[] = ["hero", "scene", "gallery", "card", "print", "share", "film", "cms"];
 const RIGHTS: MediaRights[] = ["owner-supplied", "owner-document", "derived", "osm"];
 /** a drawing or a map is read whole: the frame fits it instead of cropping it */
+/** one icon a kind — the figures of the property card's «Медиа» */
+const KIND_ICON: Record<MediaKind, IconName> = { photo: "image", render: "building", plan: "note", map: "map", poster: "image", film: "eye", "share-card": "globe" };
 const fitOf = (kind: MediaKind): "cover" | "contain" => (kind === "plan" || kind === "map" ? "contain" : "cover");
 
 type Status = "approved" | "retired" | "rejected" | "pending";
@@ -376,32 +379,42 @@ export function usePropertyMediaLabel(): string {
   return useProtoText().property.tab;
 }
 
-/** the approved files of one object: how many of each kind, the first frames, and the way into the library filtered to the object */
+/**
+ * The approved files of one object (OWNER R2 drill-down standard): the main frame and three more exactly as the Desk's object cards show
+ * them (objectFrames — one rule), then a figure per kind — each opens the library filtered to the object and the kind.
+ */
 export function PropertyMediaTab({ slug }: { slug: string }) {
   const x = useProtoText();
   const m = x.media;
   const p = x.property;
+  const n = useKitNumbers();
   const approved = titledCatalogue(m).filter(({ entry }) => entry.object === slug && entry.status === "approved");
+  const titles = new Map(approved.map(({ entry, title }) => [entry.id, title]));
   const kinds = KINDS.map((kind) => ({ kind, count: approved.filter(({ entry }) => entry.kind === kind).length })).filter((row) => row.count);
-  const frames = approved.filter(({ entry, thumb }) => thumb && (entry.kind === "photo" || entry.kind === "render")).slice(0, 6);
-  const toLibrary = () => openLink({ section: "media", filters: { object: slug } }, { property: null, ptab: null });
+  const frames = objectFrames(slug);
+  const toLibrary = (kind?: MediaKind) => openLink({ section: "media", filters: kind ? { object: slug, kind } : { object: slug } }, { property: null, ptab: null });
   return (
     <section className="cd-pcard__block" aria-label={p.title}>
       <header className="cd-pcard__blockhead"><h3 className="cd-pcard__subhead">{p.title}</h3><p className="cd-muted">{p.lead}</p></header>
-      <div className="cd-drawer__chips">
-        <PrototypeMark />
-        {kinds.map((row) => <span key={row.kind} className="cd-chip">{p.count(m.kinds[row.kind], row.count)}</span>)}
-      </div>
-      {frames.length ? (
-        /* two columns on a phone (half the scrolling), the kit grid's 11rem tiles on a wide card */
-        <ul className="cd-photogrid__list" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(calc(50% - .375rem), 11rem), 1fr))" }}>
-          {frames.map(({ entry, title, thumb }) => (
-            <li key={entry.id}><MediaFrame src={thumb ? publicAsset(thumb) : null} alt={title} caption={title} /></li>
-          ))}
-        </ul>
+      <div className="cd-drawer__chips"><PrototypeMark /></div>
+      {frames ? (
+        <div className="cd-stack">
+          <MediaFrame src={frames.main.src} alt={titles.get(frames.main.id) ?? p.title} ratio="16 / 9" caption={p.main} />
+          {frames.more.length ? (
+            /* two columns on a phone (half the scrolling), the kit grid's 11rem tiles on a wide card */
+            <ul className="cd-photogrid__list" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(calc(50% - .375rem), 11rem), 1fr))" }}>
+              {frames.more.map((frame) => <li key={frame.id}><MediaFrame src={frame.thumb} alt={titles.get(frame.id) ?? p.title} caption={titles.get(frame.id)} /></li>)}
+            </ul>
+          ) : null}
+        </div>
       ) : <EmptyState icon="image" title={p.none} />}
+      {kinds.length ? (
+        <div className="cd-kgrid">
+          {kinds.map((row) => <KpiCard key={row.kind} icon={KIND_ICON[row.kind]} label={m.kinds[row.kind]} value={n.number(row.count)} raw={row.count} note={p.kpiNote} onOpen={() => toLibrary(row.kind)} />)}
+        </div>
+      ) : null}
       <div className="cd-pcard__links">
-        <button type="button" className="cd-btn is-secondary is-sm" onClick={toLibrary}><Icon name="image" size={16} /><span>{p.open}</span></button>
+        <button type="button" className="cd-btn is-secondary is-sm" onClick={() => toLibrary()}><Icon name="image" size={16} /><span>{p.open}</span></button>
       </div>
     </section>
   );
