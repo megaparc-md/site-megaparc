@@ -355,7 +355,7 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
               <span className="cd-exec-mkt__label">{x.marketing.budgets}<Icon name="arrowRight" size={16} /></span>
               {m.budgets.value?.length ? m.budgets.value.map((b) => (
                 <span key={b.currency} className="cd-exec-mkt__budget">
-                  <span className="cd-exec-mkt__figures"><b>{b.fact === null ? "—" : n.money(b.fact, b.currency)}</b><span> / {n.money(b.plan, b.currency)}</span>{b.executionPct !== null ? <em>{n.pct(b.executionPct)}</em> : null}</span>
+                  <span className="cd-exec-mkt__figures"><b>{b.fact === null ? "—" : n.money(b.fact, b.currency)}</b><span> / {n.money(b.plan, b.currency)}</span></span>
                   <ExecutionBar plan={b.plan} fact={b.fact} committed={b.committed} pct={b.executionPct} money={(minor) => n.money(minor, b.currency)} />
                 </span>
               )) : <DataStatusLabel status={m.budgets.dataStatus} always />}

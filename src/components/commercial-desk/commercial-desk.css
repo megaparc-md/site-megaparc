@@ -183,6 +183,8 @@ html.cd-locked { overflow: hidden; }
 .cd-side__product { display: flex; align-items: center; gap: .55rem; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .64); }
 .cd-side__product::before { content: ""; width: 1rem; height: 1px; background: var(--cd-bronze); }
 .cd-nav { flex: 1; overflow-y: auto; padding: .85rem .75rem; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+/* the sidebar list scrolls on a 900 px screen (four groups): a shade at the edge says more items are there, and goes at the end of the list — covers move with the content (local), shades stay with the box (scroll); no script (pass3, 10.12) */
+.cd-side .cd-nav { background: linear-gradient(var(--cd-graphite) 30%, rgba(34, 34, 34, 0)) top / 100% 2.5rem no-repeat local, linear-gradient(rgba(34, 34, 34, 0), var(--cd-graphite) 70%) bottom / 100% 2.5rem no-repeat local, linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, 0)) top / 100% 1.25rem no-repeat scroll, linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .55)) bottom / 100% 1.25rem no-repeat scroll; background-color: var(--cd-graphite); }
 .cd-nav__group + .cd-nav__group { margin-top: 1rem; }
 .cd-nav__heading { margin: 0 0 .3rem; padding: 0 .65rem; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .56); line-height: 1.35; }
 .cd-nav__item { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 2.375rem; padding: .4rem .65rem; border-radius: var(--cd-radius); font-size: .875rem; font-weight: 500; color: rgba(255, 255, 255, .8); text-decoration: none; transition: background-color .16s ease, color .16s ease; }
@@ -2085,6 +2087,10 @@ button.cd-kcard:hover { border-color: var(--cd-line-strong); box-shadow: var(--c
 button.cd-kcard:hover .cd-kcard__go { color: var(--cd-ink); transform: translateX(2px); }
 .cd-kcard__figure { display: flex; align-items: flex-start; gap: .3rem; min-width: 0; margin-top: .2rem; }
 .cd-kcard__value { min-width: 0; font-size: var(--cd-fs-kpi); font-weight: 600; line-height: 1.05; letter-spacing: -.025em; font-variant-numeric: tabular-nums; color: var(--cd-ink); overflow-wrap: anywhere; }
+/* a long figure («1 250 000 MDL», «3 120 EUR») scales down to the card's width and never breaks inside a word (D7); short figures keep
+   the base size — min(); a browser without container units keeps the base size */
+.cd-kcard__figure { container-type: inline-size; }
+.cd-kcard__value.is-fit { white-space: nowrap; overflow-wrap: normal; font-size: min(var(--cd-fs-kpi), calc((100cqi - var(--cd-fit-unit, 0rem)) / (var(--cd-fit) * .6))); }
 .cd-kcard__unit { flex: none; padding-top: .2rem; font-size: .875rem; font-weight: 600; color: var(--cd-ink-2); }
 .cd-kcard__absent { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.15rem; margin-top: .2rem; font-size: .9375rem; font-weight: 600; color: var(--cd-ink-2); }
 .cd-kcard.is-off .cd-kcard__absent { color: var(--cd-ink-3); }
@@ -2273,7 +2279,6 @@ button.cd-exec-funnel__row:focus-visible { outline: 2px solid var(--cd-ink); out
 .cd-exec-mkt__figures { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .35rem; }
 .cd-exec-mkt__figures b { font-size: 1.375rem; font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
 .cd-exec-mkt__figures span { font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--cd-ink-2); }
-.cd-exec-mkt__figures em { margin-left: auto; font-size: .875rem; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink-2); }
 .cd-exec-links { display: grid; gap: .5rem; padding-top: .25rem; border-top: 1px solid var(--cd-line); }
 .cd-exec-links__list { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .cd-exec-links__item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; min-height: 2.5rem; padding: .45rem .75rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-paper); font: inherit; font-size: .8125rem; font-weight: 600; color: var(--cd-ink); cursor: pointer; }

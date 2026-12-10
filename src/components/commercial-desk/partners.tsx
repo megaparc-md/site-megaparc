@@ -1,17 +1,18 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
+import { DueField, Field, FormActions, useUnsavedGuard } from "@/components/commercial-desk/kit-v2";
 import { useMktText } from "@/components/commercial-desk/marketing-text";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { reasonWords, usePartnersText, type PartnersText } from "@/components/commercial-desk/partners-text";
 import {
   COOP_STATUSES, INTERACTION_KINDS, analyticsOf, leadersOf, partnersWrite, sourceKey, usePartners,
-  type Attribution, type CoopStatus, type Figure, type Partner, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer,
+  type Attribution, type CoopStatus, type Figure, type Partner, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
 } from "@/components/commercial-desk/partners-adapter";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { serverMode } from "@/components/visit-planner/remote";
@@ -128,7 +129,7 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
         {TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setNotice(null); setTab(key); }}>
             {p.tabs[key]}
-            {key === "referrals" && all.review.value ? <span className="cd-count">{n.number(all.review.value)}</span> : null}
+            {key === "referrals" && all.review.value ? <span className="cd-count" title={p.reviewBadge(n.number(all.review.value))}><span aria-hidden="true">{n.number(all.review.value)}</span><span className="cd-visually-hidden">{p.reviewBadge(n.number(all.review.value))}</span></span> : null}
           </button>
         ))}
       </div>
@@ -580,24 +581,33 @@ function PartnerForm({ ctx, data, partner, api, onClose, onDone }: { ctx: Ctx; d
   );
 }
 
+/**
+ * A client registered from a partner — the same form as 0b's «Новый потенциальный арендатор» (d5's kit v2: Field marks, DueField in the
+ * Desk's zone, FormActions sticky at the bottom, the question before closing unsaved changes) and the same words for the same fields.
+ */
 function ReferralForm({ ctx, partner, api, onClose }: { ctx: Ctx; partner: Partner; api: PartnersApi; onClose: () => void }) {
   const p = usePartnersText();
   const leaders = leadersOf(ctx);
-  const blank = {
+  const [blank] = useState<ReferralInput>(() => ({
     company: "", businessSegment: "", contactName: "", phone: "", email: "", propertyId: partner.properties[0] ?? "", needs: "", source: "brokers", sourceDetail: "",
-    ownerId: leaders.some((person) => person.id === partner.ownerId) ? partner.ownerId : "", firstAction: "", date: tomorrow(ctx), time: "10:00",
-  };
-  const [form, setForm] = useState(blank);
+    ownerId: leaders.some((person) => person.id === partner.ownerId) ? partner.ownerId : "", firstAction: "", firstActionDue: dueOf(ctx, tomorrow(ctx), "10:00"),
+  }));
+  const [form, setForm] = useState<ReferralInput>(blank);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [answer, setAnswer] = useState<ReferralAnswer | null>(null);
-  const set = (key: keyof typeof blank) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const formRef = useRef<HTMLFormElement>(null);
+  const dirty = !answer && (Object.keys(blank) as (keyof ReferralInput)[]).some((key) => form[key] !== blank[key]);
+  const guard = useUnsavedGuard(dirty);
+  const close = () => { if (guard.confirmLeave()) onClose(); };
+  const set = <K extends keyof ReferralInput>(key: K) => (value: ReferralInput[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const submit = async () => {
+    // the browser's own checks (required, lengths, e-mail) first; the due moment is not a native field — said in words
+    if (formRef.current && !formRef.current.reportValidity()) return;
+    if (form.firstActionDue === null) { setError(p.reason.next_due); return; }
     setBusy(true);
     setError("");
-    const { date, time, ...rest } = form;
-    const outcome = await api.refer(partner.id, { ...rest, firstActionDue: dueOf(ctx, date, time) });
+    const outcome = await api.refer(partner.id, form);
     setBusy(false);
     if (outcome.ok) setAnswer(outcome.data);
     else if (!outcome.waiting) setError(reasonWords(p, outcome.code));
@@ -621,34 +631,31 @@ function ReferralForm({ ctx, partner, api, onClose }: { ctx: Ctx; partner: Partn
     );
   }
   return (
-    <Drawer title={p.refer.title} kicker={partner.company} onClose={onClose} size="lg">
+    <Drawer title={p.refer.title} kicker={partner.company} onClose={close} size="lg">
       <p className="cd-notice"><Icon name="shield" size={16} /><span>{p.refer.lead}</span></p>
-      <form onSubmit={(event) => void submit(event)}>
+      <form ref={formRef} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <div className="cd-grid2">
-          <label className="cd-field"><span className="cd-field__label">{p.refer.company}</span><input value={form.company} required minLength={2} maxLength={160} onChange={(event) => set("company")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.segment}</span><input value={form.businessSegment} required minLength={2} maxLength={100} onChange={(event) => set("businessSegment")(event.target.value)} /></label>
-          <label className="cd-field cd-grid2__full"><span className="cd-field__label">{p.refer.contact}</span><input value={form.contactName} required minLength={2} maxLength={120} onChange={(event) => set("contactName")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.phone}<em>{p.refer.contactHint}</em></span><input type="tel" value={form.phone} maxLength={40} onChange={(event) => set("phone")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.email}</span><input type="email" value={form.email} maxLength={160} onChange={(event) => set("email")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.property}</span>
-            <select className="cd-select" value={form.propertyId} required onChange={(event) => set("propertyId")(event.target.value)}>
+          <Field label={p.refer.company} required>{(control) => <input {...control} value={form.company} required minLength={2} maxLength={160} onChange={(event) => set("company")(event.target.value)} />}</Field>
+          <Field label={p.refer.segment} required>{(control) => <input {...control} value={form.businessSegment} required minLength={2} maxLength={100} onChange={(event) => set("businessSegment")(event.target.value)} />}</Field>
+          <Field label={p.refer.contact} required>{(control) => <input {...control} value={form.contactName} required minLength={2} maxLength={120} onChange={(event) => set("contactName")(event.target.value)} />}</Field>
+          <Field label={p.refer.phone} hint={p.refer.contactHint}>{(control) => <input {...control} type="tel" value={form.phone} maxLength={40} onChange={(event) => set("phone")(event.target.value)} />}</Field>
+          <Field label={p.refer.email}>{(control) => <input {...control} type="email" value={form.email} maxLength={160} onChange={(event) => set("email")(event.target.value)} />}</Field>
+          <Field label={p.refer.property} required>{(control) => (
+            <select {...control} className="cd-select" value={form.propertyId} required onChange={(event) => set("propertyId")(event.target.value)}>
               <option value="" disabled>{p.form.choose}</option>
               {Object.keys(propertyLabel).map((slug) => <option key={slug} value={slug}>{propertyName(slug)}</option>)}
             </select>
-          </label>
-          <label className="cd-field" htmlFor="referral-source"><span className="cd-field__label">{p.refer.source}</span><SourceSelect id="referral-source" value={form.source} onChange={set("source")} required /></label>
-          <label className="cd-field cd-grid2__full"><span className="cd-field__label">{p.refer.needs}</span><textarea value={form.needs} required minLength={2} maxLength={1200} onChange={(event) => set("needs")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.sourceDetail}</span><input value={form.sourceDetail} maxLength={300} onChange={(event) => set("sourceDetail")(event.target.value)} /></label>
-          <label className="cd-field" htmlFor="referral-owner"><span className="cd-field__label">{p.refer.owner}</span><OwnerSelect ctx={ctx} id="referral-owner" value={form.ownerId} onChange={set("ownerId")} /></label>
-          <label className="cd-field cd-grid2__full"><span className="cd-field__label">{p.refer.action}</span><input value={form.firstAction} required minLength={2} maxLength={300} onChange={(event) => set("firstAction")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label">{p.refer.due}</span><input type="date" value={form.date} required onChange={(event) => set("date")(event.target.value)} /></label>
-          <label className="cd-field"><span className="cd-field__label cd-visually-hidden">{p.refer.due}</span><input type="time" value={form.time} required onChange={(event) => set("time")(event.target.value)} /></label>
+          )}</Field>
         </div>
-        {error ? <p className="cd-band cd-band--error cd-band--inline" role="alert"><Icon name="alert" size={16} /><span>{error}</span></p> : null}
-        <div className="cd-actions">
-          <button type="submit" className="cd-btn is-primary" disabled={busy}>{p.refer.submit}</button>
-          <button type="button" className="cd-btn is-tertiary" onClick={onClose}>{p.form.cancel}</button>
+        <Field label={p.refer.needs} hint={p.refer.needsHint} required>{(control) => <textarea {...control} rows={2} value={form.needs} required minLength={2} maxLength={1200} onChange={(event) => set("needs")(event.target.value)} />}</Field>
+        <div className="cd-grid2">
+          <Field label={p.refer.source} required>{(control) => <SourceSelect id={control.id} value={form.source} onChange={set("source")} required />}</Field>
+          <Field label={p.refer.sourceDetail} optional>{(control) => <input {...control} value={form.sourceDetail} maxLength={300} onChange={(event) => set("sourceDetail")(event.target.value)} />}</Field>
+          <Field label={p.refer.owner} required>{(control) => <OwnerSelect ctx={ctx} id={control.id} value={form.ownerId} onChange={set("ownerId")} />}</Field>
         </div>
+        <Field label={p.refer.action} required>{(control) => <input {...control} value={form.firstAction} required minLength={2} maxLength={300} onChange={(event) => set("firstAction")(event.target.value)} />}</Field>
+        <DueField label={p.refer.due} value={form.firstActionDue} onChange={set("firstActionDue")} min={ctx.now} required />
+        <FormActions onSave={() => void submit()} onCancel={close} busy={busy} dirty={dirty} error={error || null} saveLabel={p.refer.submit} />
       </form>
     </Drawer>
   );

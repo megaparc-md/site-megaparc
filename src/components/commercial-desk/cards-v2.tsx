@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { useDeskText } from "@/components/commercial-desk/i18n";
 import { useKitText, type KitText } from "@/components/commercial-desk/kit-text";
@@ -189,6 +189,8 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
   const { status: s, shown } = resolveFigure(value, status, raw);
   const w = statusWords(k, s, stamp ?? n.stamp);
   const drawn = !loading && shown !== null;
+  // the figure's length in characters (and the unit's room beside it) — the CSS fits a long figure to the card instead of breaking it
+  const fit = typeof shown === "string" || typeof shown === "number" ? { chars: Math.max(String(shown).length, 1), unit: unit ? `${(unit.length * .55 + .3).toFixed(2)}rem` : "0rem" } : null;
   const body = (
     <>
       <span className="cd-kcard__top">
@@ -200,7 +202,7 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
         <span className="cd-kcard__skeleton"><span className="cd-visually-hidden">{k.status.no_data}</span></span>
       ) : drawn ? (
         <span className="cd-kcard__figure">
-          <b className="cd-kcard__value">{shown}</b>
+          <b className={`cd-kcard__value${fit ? " is-fit" : ""}`} style={fit ? ({ "--cd-fit": fit.chars, "--cd-fit-unit": fit.unit } as CSSProperties) : undefined}>{shown}</b>
           {unit ? <span className="cd-kcard__unit">{unit}</span> : null}
         </span>
       ) : (
@@ -244,6 +246,8 @@ export function ExecutionBar({ plan, fact, committed, pct, money, label }: {
   const scale = Math.max(plan, used);
   const width = (value: number) => `${Math.max(0, Math.min(100, (value / scale) * 100))}%`;
   const pctText = pct !== null ? n.pct(pct) : null;
+  // with open commitments the line is fact + commitments: it says so (D4) — without them it is the fact against the plan
+  const ofText = committed ? k.finance.withCommittedOf(money(used), money(plan)) : k.finance.executionOf(money(used), money(plan));
   const state = over ? k.finance.over : used === plan ? k.finance.onPlan : null;
   return (
     <div className={`cd-exec${over ? " is-over" : ""}`}>
@@ -258,7 +262,7 @@ export function ExecutionBar({ plan, fact, committed, pct, money, label }: {
         aria-valuemin={0}
         aria-valuemax={Math.max(100, pct ?? 0)}
         aria-valuenow={pct ?? undefined}
-        aria-valuetext={[pctText, k.finance.executionOf(money(used), money(plan)), state].filter(Boolean).join(" · ")}
+        aria-valuetext={[pctText, ofText, state].filter(Boolean).join(" · ")}
       >
         <span className="cd-exec__fact" style={{ width: width(fact ?? 0) }} />
         <span className="cd-exec__committed" style={{ width: width(committed ?? 0) }} />
@@ -267,7 +271,7 @@ export function ExecutionBar({ plan, fact, committed, pct, money, label }: {
       <span className="cd-exec__legend">
         {fact !== null ? <span><i className="cd-exec__key is-fact" aria-hidden="true" />{k.finance.factLegend} {money(fact)}</span> : null}
         {committed ? <span><i className="cd-exec__key is-committed" aria-hidden="true" />{k.finance.committedLegend} {money(committed)}</span> : null}
-        <span className="cd-exec__of">{k.finance.executionOf(money(used), money(plan))}</span>
+        <span className="cd-exec__of">{ofText}</span>
       </span>
     </div>
   );
