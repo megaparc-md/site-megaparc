@@ -44,7 +44,7 @@ const PART: Record<string, Two> = {
   // «Объявления и продвижение» (OWNER «ADVERTISING MANAGEMENT», 07.12.2026): the section's action labels (remote.ts ADS_LABEL), its refusals,
   // and what the server's journal line «999.md · объявление <id>: …» says happened (server/assistant/src/visits/ads.ts)
   "подтверждение принадлежности объявления": { ro: "confirmarea apartenenței anunțului", en: "confirming the advert’s ownership" },
-  "привязка объявления к объекту": { ro: "legarea anunțului de un obiect", en: "linking the advert to a property" },
+  "привязка объявления к объекту": { ro: "legarea anunțului de o proprietate", en: "linking the advert to a property" },
   "приём обращений по объявлению": { ro: "primirea solicitărilor pentru anunț", en: "the advert’s enquiry intake" },
   "классификация объявлений": { ro: "clasificarea anunțurilor", en: "classifying adverts" },
   "редактирование объявления на 999.md": { ro: "editarea anunțului pe 999.md", en: "editing the advert on 999.md" },
@@ -60,13 +60,13 @@ const PART: Record<string, Two> = {
   "удаление черновика объявления": { ro: "ștergerea ciornei de anunț", en: "deleting the advert draft" },
   "публикация черновика объявления": { ro: "publicarea ciornei de anunț", en: "publishing the advert draft" },
   "сначала подтвердите, что объявление принадлежит MEGAPARC": { ro: "confirmați mai întâi că anunțul aparține MEGAPARC", en: "first confirm that the advert belongs to MEGAPARC" },
-  "объявление привязано к объекту — сначала снимите привязку": { ro: "anunțul este legat de un obiect — eliminați mai întâi legătura", en: "the advert is linked to a property — remove the link first" },
-  "объявление не привязано к объекту": { ro: "anunțul nu este legat de un obiect", en: "the advert is not linked to a property" },
+  "объявление привязано к объекту — сначала снимите привязку": { ro: "anunțul este legat de o proprietate — eliminați mai întâi legătura", en: "the advert is linked to a property — remove the link first" },
+  "объявление не привязано к объекту": { ro: "anunțul nu este legat de o proprietate", en: "the advert is not linked to a property" },
   "подтверждено как объявление MEGAPARC.": { ro: "confirmat ca anunț MEGAPARC.", en: "confirmed as a MEGAPARC advert." },
   "отмечено как не принадлежащее MEGAPARC.": { ro: "marcat ca neaparținând MEGAPARC.", en: "marked as not belonging to MEGAPARC." },
-  "отмечено как не принадлежащее MEGAPARC; привязка к объекту и приём обращений сняты.": { ro: "marcat ca neaparținând MEGAPARC; legătura cu obiectul și primirea solicitărilor au fost eliminate.", en: "marked as not belonging to MEGAPARC; the property link and the enquiry intake were removed." },
+  "отмечено как не принадлежащее MEGAPARC; привязка к объекту и приём обращений сняты.": { ro: "marcat ca neaparținând MEGAPARC; legătura cu proprietatea și primirea solicitărilor au fost eliminate.", en: "marked as not belonging to MEGAPARC; the property link and the enquiry intake were removed." },
   "подтверждение владения снято.": { ro: "confirmarea apartenenței a fost retrasă.", en: "the ownership confirmation was withdrawn." },
-  "привязка к объекту снята.": { ro: "legătura cu obiectul a fost eliminată.", en: "the property link was removed." },
+  "привязка к объекту снята.": { ro: "legătura cu proprietatea a fost eliminată.", en: "the property link was removed." },
   "приём обращений включён.": { ro: "primirea solicitărilor a fost activată.", en: "enquiry intake switched on." },
   "приём обращений выключен.": { ro: "primirea solicitărilor a fost dezactivată.", en: "enquiry intake switched off." },
   "подтверждены как объявления MEGAPARC": { ro: "confirmate ca anunțuri MEGAPARC", en: "confirmed as MEGAPARC adverts" },
@@ -93,7 +93,7 @@ const PART: Record<string, Two> = {
   "площадь — положительное число м²": { ro: "suprafața — un număr pozitiv de m²", en: "area — a positive number of m²" },
   "у этого объявления нет поля площади на 999.md": { ro: "acest anunț nu are câmp de suprafață pe 999.md", en: "this advert has no area field on 999.md" },
   "у этого объявления нет такого поля текста на 999.md": { ro: "acest anunț nu are un astfel de câmp de text pe 999.md", en: "this advert has no such text field on 999.md" },
-  "выберите объект MEGAPARC": { ro: "alegeți un obiect MEGAPARC", en: "choose a MEGAPARC property" },
+  "выберите объект MEGAPARC": { ro: "alegeți o proprietate MEGAPARC", en: "choose a MEGAPARC property" },
   // the server's refusals (remote.ts reasons)
   "у диалога есть карточка клиента — удалите данные через карточку": { ro: "dialogul are o fișă de client — ștergeți datele din fișă", en: "the dialogue has a client card — erase the data from the card" },
   "здесь удаляется только диалог 999.md без карточки": { ro: "aici se șterge doar un dialog 999.md fără fișă", en: "only a 999.md dialogue without a card is erased here" },
@@ -157,7 +157,7 @@ const PART: Record<string, Two> = {
   "Лично на встрече": { ro: "Personal, la întâlnire", en: "In person" }, "По телефону": { ro: "Telefonic", en: "By phone" }, "Другой канал": { ro: "Alt canal", en: "Another channel" },
   // staff changes
   "доступ включён": { ro: "acces activat", en: "access on" }, "доступ отключён": { ro: "acces dezactivat", en: "access off" }, "проводит просмотры": { ro: "efectuează vizionări", en: "conducts viewings" },
-  "не проводит просмотры": { ro: "nu efectuează vizionări", en: "does not conduct viewings" }, "объекты изменены": { ro: "obiectele au fost modificate", en: "properties changed" }, "данные изменены": { ro: "datele au fost modificate", en: "details changed" },
+  "не проводит просмотры": { ro: "nu efectuează vizionări", en: "does not conduct viewings" }, "объекты изменены": { ro: "proprietățile au fost modificate", en: "properties changed" }, "данные изменены": { ro: "datele au fost modificate", en: "details changed" },
   "передавать было нечего": { ro: "nu a fost nimic de transferat", en: "there was nothing to transfer" },
   // words the server puts in place of a person or a value
   "нет": { ro: "niciunul", en: "none" }, "никто": { ro: "nimeni", en: "nobody" }, "не назначен": { ro: "neatribuit", en: "not assigned" },
@@ -166,7 +166,7 @@ const PART: Record<string, Two> = {
 const FRAGMENT_ONLY = new Set(["нет", "никто", "сотрудник", "не назначен", "вакансии", "недвижимость", "прочее", "цена", "фотографии", "заголовок", "описание", "площадь", "характеристики", "контакты"]);
 const ROLE: Record<string, Three> = {
   administrator: { ru: "Администратор", ro: "Administrator", en: "Administrator" }, manager: { ru: "Коммерческий менеджер", ro: "Manager comercial", en: "Commercial manager" },
-  operator: { ru: "Оператор чата", ro: "Operator chat", en: "Chat operator" }, specialist: { ru: "Специалист по объекту", ro: "Specialist obiect", en: "Property specialist" }, management: { ru: "Руководство", ro: "Conducere", en: "Management" },
+  operator: { ru: "Оператор чата", ro: "Operator chat", en: "Chat operator" }, specialist: { ru: "Специалист по объекту", ro: "Specialist proprietăți", en: "Property specialist" }, management: { ru: "Руководство", ro: "Conducere", en: "Management" },
 };
 /** a stage code (client.stage) and a dialogue status (code, or its Romanian name from the Telegram bot) → the name in each language */
 const STAGE: Record<string, Three> = {
@@ -202,7 +202,7 @@ const CODE: Record<string, Three> = {
   handover: { ru: "передача невозможна", ro: "transferul nu este posibil", en: "the transfer is not possible" }, nothing: { ru: "изменений нет", ro: "nu există modificări", en: "nothing to change" },
   into: { ru: "выберите карточку для объединения", ro: "alegeți fișa pentru unire", en: "choose the card to merge into" }, client: { ru: "клиент не найден", ro: "clientul nu a fost găsit", en: "the client was not found" },
   visit: { ru: "визит не найден", ro: "vizita nu a fost găsită", en: "the visit was not found" }, conversation: { ru: "диалог не найден", ro: "dialogul nu a fost găsit", en: "the dialogue was not found" },
-  property: { ru: "объект недоступен", ro: "obiectul nu este disponibil", en: "the property is not available" }, bad_request: { ru: "неверный запрос", ro: "cerere incorectă", en: "bad request" },
+  property: { ru: "объект недоступен", ro: "proprietatea nu este disponibilă", en: "the property is not available" }, bad_request: { ru: "неверный запрос", ro: "cerere incorectă", en: "bad request" },
   // commercial opportunities (OWNER «LOST DEALS …», 04.12.2026: server/assistant/src/visits/opportunities.ts)
   exists: { ru: "такая возможность уже открыта", ro: "această oportunitate este deja deschisă", en: "this opportunity is already open" },
   outcome: { ru: "выберите итог переговоров", ro: "alegeți rezultatul negocierilor", en: "choose the outcome" },
@@ -319,7 +319,7 @@ const changeItem = (item: string, lang: Lang) => {
   if (r) return `${lang === "ru" ? "роли" : lang === "ro" ? "roluri" : "roles"}: ${roleList(r[1], lang)}${r[2] ? ` → ${roleList(r[2], lang)}` : ""}`;
   if (lang === "ru") return item;
   const o = item.match(/^объекты: (.+)$/);
-  if (o) return `${L(lang, "obiecte", "properties")}: ${part(o[1], lang)}`;
+  if (o) return `${L(lang, "proprietăți", "properties")}: ${part(o[1], lang)}`;
   return part(item, lang);
 };
 const person = (name: string, lang: Lx) => part(name, lang);
@@ -477,11 +477,11 @@ const RULES: Rule[] = [
   { re: /^999\.md · объявления \(([^)]+)\) (.+): ([\s\S]+)\.$/, ...both((m, l) => `999.md · ${L(l, "anunțuri", "adverts")} (${m[1]}) ${m[2]}: ${m[3].split("; ").map((item) => serverText(item, l)).join("; ")}.`) },
   // an operation by the OWNER's decision (the server's operations routes) carries its mark after the sentence
   { re: /^999\.md · объявление (\S+): ([\s\S]+?)( · операции по решению OWNER)?$/, ...both((m, l) => `999.md · ${L(l, "anunțul", "advert")} ${m[1]}: ${serverText(m[2], l)}${m[3] ? L(l, " · operațiune la decizia OWNER", " · operation by the OWNER's decision") : ""}`) },
-  { re: /^подтверждено как объявление MEGAPARC и привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `confirmat ca anunț MEGAPARC și legat de obiectul ${m[1]}.`, `confirmed as a MEGAPARC advert and linked to the property ${m[1]}.`)) },
+  { re: /^подтверждено как объявление MEGAPARC и привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `confirmat ca anunț MEGAPARC și legat de proprietatea ${m[1]}.`, `confirmed as a MEGAPARC advert and linked to the property ${m[1]}.`)) },
   { re: /^999\.md · аккаунт ключа подтверждён: (\d+) объявл\. \(в прежнем (\d+)\); привязки, клиенты и история сохранены( · операции по решению OWNER)?$/, ...both((m, l) => L(l, `999.md · contul cheii a fost confirmat: ${m[1]} anunțuri (în cel anterior ${m[2]}); legăturile, clienții și istoricul au fost păstrate${m[3] ? " · operațiune la decizia OWNER" : ""}`, `999.md · the key's account confirmed: ${m[1]} adverts (${m[2]} in the previous one); links, clients and history kept${m[3] ? " · operation by the OWNER's decision" : ""}`)) },
   { re: /^999\.md · черновик (\S+): ([\s\S]+)$/, ...both((m, l) => `999.md · ${L(l, "ciorna", "draft")} ${m[1]}: ${serverText(m[2], l)}`) },
-  { re: /^привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `legat de obiectul ${m[1]}.`, `linked to the property ${m[1]}.`)) },
-  { re: /^привязка к объекту и приём обращений сняты: (.+)$/, ...both((m, l) => L(l, `legătura cu obiectul și primirea solicitărilor au fost eliminate: ${m[1]}`, `the property link and enquiry intake were removed: ${m[1]}`)) },
+  { re: /^привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `legat de proprietatea ${m[1]}.`, `linked to the property ${m[1]}.`)) },
+  { re: /^привязка к объекту и приём обращений сняты: (.+)$/, ...both((m, l) => L(l, `legătura cu proprietatea și primirea solicitărilor au fost eliminate: ${m[1]}`, `the property link and enquiry intake were removed: ${m[1]}`)) },
   { re: /^подтверждение сохранено у привязанных: (.+)$/, ...both((m, l) => L(l, `confirmarea a fost păstrată pentru cele legate: ${m[1]}`, `confirmation retained for linked adverts: ${m[1]}`)) },
   { re: /^категория: (.+)$/, ...both((m, l) => `${L(l, "categoria", "category")}: ${part(m[1], l)}`) },
   { re: /^создан на основе объявления (.+)\.$/, ...both((m, l) => L(l, `creată pe baza anunțului ${m[1]}.`, `created from advert ${m[1]}.`)) },

@@ -44,7 +44,7 @@ export type ClientsText = typeof RU;
 
 const RO: ClientsText = {
   lead: "O singură fișă pentru fiecare client — oriunde ar fi scris. Rândul deschide fișa: istoricul, vizionările, ofertele și oportunitățile.",
-  cols: { segment: "Segment", object: "Obiect", potential: "Potențial / lună", next: "Următoarea acțiune" },
+  cols: { segment: "Segment", object: "Proprietate", potential: "Potențial / lună", next: "Următoarea acțiune" },
   filters: {
     label: "Filtrele clienților", segment: "Segmentul de afaceri", overdue: "Doar cu termen depășit",
     shown: (n, of) => `Afișați ${n} din ${of}`,

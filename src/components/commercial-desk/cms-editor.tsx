@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import type { CmsApi } from "@/components/commercial-desk/cms";
 import { PREVIEW_DRAFT, PREVIEW_READY, type PreviewDraft } from "@/components/commercial-desk/cms-preview-protocol";
@@ -235,6 +235,13 @@ function History({ ctx, api, object, canEdit, dirty, busy, liveN, labelOf, onRes
 /* the editor                                                           */
 /* ------------------------------------------------------------------ */
 
+/** the notices that apply now, as one band of the kit: one line each, the icon of the band's tone */
+function Bands({ tone, icon, lines, live = false }: { tone: "info" | "warn"; icon: "note" | "lock" | "alert"; lines: (string | null | false | undefined)[]; live?: boolean }) {
+  const shown = lines.filter((line): line is string => typeof line === "string" && line.length > 0);
+  if (!shown.length) return null;
+  return <p className={`cd-band cd-band--${tone}`} role={live ? "status" : "note"}><Icon name={icon} size={18} /><span>{shown.map((line, index) => <Fragment key={index}>{index ? <br /> : null}{line}</Fragment>)}</span></p>;
+}
+
 function Body({ ctx, api, object, name, data, previewHref, answer, setAnswer, onClose }: {
   ctx: Ctx; api: CmsApi; object: CmsObject; name: string; data: CmsEditorObject; previewHref: string;
   answer: CmsObjectAnswer; setAnswer: (answer: CmsObjectAnswer) => void; onClose: () => void;
@@ -346,13 +353,9 @@ function Body({ ctx, api, object, name, data, previewHref, answer, setAnswer, on
 
   return (
     <Drawer title={name} kicker={c.kicker} size="xl" onClose={close} head={head}>
-      {api.demo ? <p className="cd-band cd-band--info" role="note"><Icon name="note" size={18} /><span>{c.demo}</span></p> : null}
-      {!canEdit ? <p className="cd-band cd-band--info" role="note"><Icon name="lock" size={18} /><span>{c.readOnly}</span></p> : null}
-      {status === "review" && answer.draft?.basis ? (
-        <p className="cd-band cd-band--info" role="status"><Icon name="hourglass" size={18} /><span>{c.basisShown(answer.draft.basis)}</span></p>
-      ) : null}
-      {status === "review" && !answer.mayApprove && answer.approveBlock && answer.approveBlock !== "forbidden" ? <p className="cd-band cd-band--warn" role="status"><Icon name="lock" size={18} /><span>{c.block[answer.approveBlock]}</span></p> : null}
-      {answer.draft?.returned && status === "draft" ? <p className="cd-band cd-band--warn" role="status"><Icon name="alert" size={18} /><span>{c.returnedLine(fmt.person(answer.draft.returned.by), answer.draft.returned.reason)}</span></p> : null}
+      {/* R2: at most one quiet band and one warning above the editor — the lines that apply, together (never a stack of bands) */}
+      <Bands tone="info" icon={canEdit ? "note" : "lock"} live={status === "review" && Boolean(answer.draft?.basis)} lines={[api.demo ? c.demo : null, canEdit ? null : c.readOnly, status === "review" && answer.draft?.basis ? c.basisShown(answer.draft.basis) : null]} />
+      <Bands tone="warn" icon="alert" live lines={[status === "review" && !answer.mayApprove && answer.approveBlock && answer.approveBlock !== "forbidden" ? c.block[answer.approveBlock] : null, answer.draft?.returned && status === "draft" ? c.returnedLine(fmt.person(answer.draft.returned.by), answer.draft.returned.reason) : null]} />
       {notice ? <p className={`cd-band cd-band--${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}><Icon name={notice.tone === "ok" ? "checkCircle" : "alert"} size={18} /><span>{notice.text}</span></p> : null}
       <EditorSplit preview={<PreviewFrame href={previewHref} message={draft} readyType={PREVIEW_READY} title={c.preview} block={tab === "edit" ? activeTitle : undefined} note={c.previewNote} />}>
         {answer.draft ? (

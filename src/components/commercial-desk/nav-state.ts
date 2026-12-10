@@ -15,7 +15,7 @@ export type DeskLink = { section: string; filters?: Record<string, string> };
 
 /** the query keys of views and filters — cleared when the employee moves to another section from the navigation */
 export const VIEW_KEYS: Record<string, null> = {
-  tab: null, view: null, promo: null, days: null, scope: null, kind: null, overdue: null, status: null, age: null, stage: null,
+  tab: null, view: null, promo: null, days: null, scope: null, kind: null, overdue: null, status: null, age: null, stage: null, segment: null,
   owner: null, stalled: null, date: null, staff: null, object: null, channel: null, source: null, actor: null, action: null,
   sort: null,
 };

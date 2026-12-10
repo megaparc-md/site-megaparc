@@ -139,8 +139,8 @@ const RO: PropertyText = {
     areaOnRequest: "la cerere",
     noRates: "tarife la cerere",
     register: {
-      title: "Suprafețele obiectului",
-      lead: "Din registrul obiectelor: fiecare suprafață cu destinația ei. Suprafețele de tipuri diferite nu se adună.",
+      title: "Suprafețele proprietății",
+      lead: "Din registrul proprietăților: fiecare suprafață cu destinația ei. Suprafețele de tipuri diferite nu se adună.",
       provisional: "preliminar",
       internal: "nu pentru anunțuri",
       approved: (decision, date) => `${decision} · ${date}`,
@@ -192,7 +192,7 @@ const RO: PropertyText = {
     calendar: "Calendar",
   },
   site: {
-    title: "Pagina obiectului pe site",
+    title: "Pagina proprietății pe site",
     lead: "Starea paginii în secțiunea «Site»: versiunea publicată, ciorna deschisă și unde așteaptă.",
     loading: "Se încarcă starea paginii…",
     live: "Versiunea publicată",

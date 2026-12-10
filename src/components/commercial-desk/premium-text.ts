@@ -104,7 +104,7 @@ const RO: PremiumText = {
     inWork: (n: number) => `Clienți în lucru: ${n}`,
     openClients: "Clienți",
     quiet: "Nicio cerere sau vizionare nouă",
-    offline: "Programarea online nu este conectată pentru acest obiect",
+    offline: "Programarea online nu este conectată pentru această proprietate",
     area: "Suprafața imobilului",
   },
   editor: {

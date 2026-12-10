@@ -168,7 +168,7 @@ const RO: CmsText = {
   history: "Istoric",
   historyEmpty: "Încă nu există versiuni aprobate.",
   restore: "Preluați această versiune în lucru",
-  noObjects: "Nu există obiecte de care răspundeți pe site.",
+  noObjects: "Nu există proprietăți de care răspundeți pe site.",
   resetApproved: "Reveniți la textul aprobat",
   restored: "Versiunea a fost preluată în lucru: s-a deschis o ciornă nouă. Ea trece din nou prin aprobare.",
   restoreNeedSave: "Mai întâi salvați sau anulați modificările — apoi puteți prelua altă versiune.",

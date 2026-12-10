@@ -17,6 +17,7 @@ import { partnersModuleOn, partnersRead } from "@/components/commercial-desk/par
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
 import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
+import { DRILL_KEYS, ReturnLink } from "@/components/commercial-desk/drill";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
 import { MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
@@ -225,7 +226,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
     after?.();
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    setAddress({ hash: key, query: { ...RECORD_KEYS, ...VIEW_KEYS }, push: true });
+    setAddress({ hash: key, query: { ...RECORD_KEYS, ...VIEW_KEYS, ...DRILL_KEYS }, push: true });
   };
   const link = (item: NavItem, onClick?: () => void) => {
     const count = state ? sectionCount(state, item.key) : 0;
@@ -265,9 +266,6 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           <div className="cd-side__foot">
             {serverMode ? null : <Link className="cd-side__link" href={plannerHref} title={compact ? t.shell.planner : undefined}><Icon name="external" size={18} /><span className="cd-nav__label">{t.shell.planner}</span></Link>}
             <Link className="cd-side__link" href={siteHref} title={compact ? t.shell.site : undefined}><Icon name="globe" size={18} /><span className="cd-nav__label">{t.shell.site}</span></Link>
-            <button type="button" className="cd-side__link cd-side__toggle" onClick={() => setCompact(!compact)} aria-pressed={compact} title={compact ? t.shell.expand : t.shell.collapse}>
-              <Icon name="sidebar" size={18} /><span className="cd-nav__label">{compact ? t.shell.expand : t.shell.collapse}</span>
-            </button>
           </div>
           </div>
         </aside>
@@ -276,6 +274,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           {/* ---------- the top bar ---------- */}
           <header className="cd-bar">
             <div className="cd-bar__where">
+              <button type="button" className="cd-iconbtn cd-bar__collapse" onClick={() => setCompact(!compact)} aria-pressed={compact} aria-label={compact ? t.shell.expand : t.shell.collapse} title={compact ? t.shell.expand : t.shell.collapse}><Icon name="sidebar" size={18} /></button>
               <span className="cd-bar__mark" aria-hidden="true"><span className="cd-logo" /></span>
               <span className="cd-bar__group">{current ? t.groups[current.group] : ""}</span>
               <Icon name="chevronRight" size={14} className="cd-bar__sep" />
@@ -313,6 +312,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           {serverMode ? <LimitsBand limits={(remote.state?.limits ?? null) as Limits | null} t={t} /> : null}
 
           <main className={`cd-main is-${section}`} id="cd-main">
+            <ReturnLink />
             {!ctx ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{t.common.loading}</p>
               : section === "today" ? <Today ctx={ctx} properties={properties} />
               : section === "tasks" ? <Tasks ctx={ctx} />

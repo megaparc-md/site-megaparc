@@ -36,7 +36,7 @@ const COPY = {
     stale: "Condițiile s-au schimbat — versiunea nouă nu este aprobată",
     onRequest: "tarife la cerere",
     found: (n: number, date: string) => `Textul conține cifre care nu există în condițiile aprobate (versiunea ${n} din ${date}):`,
-    foundOnRequest: "Tarifele acestui obiect nu sunt publicate — prețul din textul anunțului nu este aprobat:",
+    foundOnRequest: "Tarifele acestei proprietăți nu sunt publicate — prețul din textul anunțului nu este aprobat:",
     note: "Verificați textul înainte de salvare. Salvarea nu este blocată, textul nu se schimbă automat.",
     area: "suprafață", price: "preț",
     rounded: (approved: string) => `suma este rotunjită — anunțul indică suma completă ${approved}`,

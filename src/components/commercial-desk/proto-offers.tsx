@@ -34,7 +34,7 @@ const N = " ";
 
 /** the document's own words (content for the client — RO / RU / EN); the terms themselves come from commercialCopy */
 const DOC = {
-  ro: { kicker: "OFERTĂ COMERCIALĂ · ÎNCHIRIERE", preparedFor: (name: string) => `Pregătită pentru: ${name}`, dated: (date: string) => `Data: ${date}`, space: "Spațiul", configuration: "Configurația", onRequest: "Tarifele de închiriere — la cerere.", property: "Obiectul", contacts: "Contacte", unit: "m²" },
+  ro: { kicker: "OFERTĂ COMERCIALĂ · ÎNCHIRIERE", preparedFor: (name: string) => `Pregătită pentru: ${name}`, dated: (date: string) => `Data: ${date}`, space: "Spațiul", configuration: "Configurația", onRequest: "Tarifele de închiriere — la cerere.", property: "Proprietatea", contacts: "Contacte", unit: "m²" },
   ru: { kicker: "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ · АРЕНДА", preparedFor: (name: string) => `Подготовлено для: ${name}`, dated: (date: string) => `Дата: ${date}`, space: "Помещение", configuration: "Конфигурация", onRequest: `Ставки аренды${N}— по${N}запросу.`, property: "Объект", contacts: "Контакты", unit: "м²" },
   en: { kicker: "COMMERCIAL LEASING PROPOSAL", preparedFor: (name: string) => `Prepared for: ${name}`, dated: (date: string) => `Date: ${date}`, space: "The space", configuration: "Configuration", onRequest: "Rental rates on request.", property: "The property", contacts: "Contacts", unit: "m²" },
 } satisfies Record<DocLang, unknown>;
