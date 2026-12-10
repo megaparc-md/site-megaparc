@@ -7,6 +7,8 @@ import { approveCmsDraft, cmsApprovalState, discardCmsDraft, kitApprovalRole, re
 import { ApprovalChip, CategoryLabel } from "@/components/commercial-desk/editor-kit";
 import { Icon } from "@/components/commercial-desk/icons";
 import { useFmt, type Fmt } from "@/components/commercial-desk/labels";
+import { ObjectCard } from "@/components/commercial-desk/object-card";
+import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { Empty, PageHead, Panel } from "@/components/commercial-desk/ui";
 import { serverMode, type DeskAnswer } from "@/components/visit-planner/remote";
 import { setAddress, useDeskRemote, useQuery } from "@/components/visit-planner/use-store";
@@ -222,33 +224,39 @@ function waitsFor(item: CmsListItem, list: CmsListAnswer, actorId: string): bool
   return false;
 }
 
-function ObjectRow({ ctx, item, c, fmt, canEdit, isOwner, primary }: { ctx: Ctx; item: CmsListItem; c: CmsText; fmt: Fmt; canEdit: boolean; isOwner: boolean; primary: boolean }) {
+/**
+ * One object of the site as d5's ObjectCard (R2): its real main frame (objectFrames), the state that matters on the photo (the open draft's,
+ * else the approved one's), the approved version and its date in bold, the open draft in a quiet line. The whole card opens the editor; the
+ * row that waits for THIS person also carries the screen's one primary action.
+ */
+function ObjectTile({ ctx, item, c, fmt, canEdit, isOwner, primary }: { ctx: Ctx; item: CmsListItem; c: CmsText; fmt: Fmt; canEdit: boolean; isOwner: boolean; primary: boolean }) {
   const when = (ms: number) => fmt.stamp(ctx.state, ms);
   const state = draftStateOf(item);
   const liveState = item.live ? cmsApprovalState(item.object, item.live, null) : null;
+  const frame = objectFrames(item.object)?.main ?? null;
+  const name = NAMES[item.object];
+  const label = canEdit ? c.open : c.view;
   return (
-    <li className="cd-line">
-      <div className="cd-row is-static">
-        <div className="cd-row__body">
-          <span className="cd-row__main">{NAMES[item.object]}</span>
-          <span className="cd-row__meta">
-            <ApprovalChip state={liveState} />
-            <span>{item.live ? c.version(item.live.n, when(item.live.at), fmt.person(item.live.by)) : c.page}</span>
-          </span>
-          {item.draft ? (
-            <span className="cd-row__meta">
-              <ApprovalChip state={state} />
-              <CategoryLabel category={item.draft.category} />
-              <span>{item.draft.status === "review" ? c.reviewLine(when(item.draft.at), fmt.person(item.draft.by)) : c.draftLine(when(item.draft.at), fmt.person(item.draft.by))}</span>
-              {isOwner && state === "owner_decision" ? <b>{c.ownerQueue}</b> : null}
-            </span>
-          ) : <span className="cd-row__meta">{c.noDraft}</span>}
-        </div>
-        <a className={`cd-btn ${primary ? "is-primary" : "is-secondary"}`} href={editorHref(item.object)} onClick={(event) => { event.preventDefault(); openEditor(item.object); }}>
-          <Icon name={canEdit ? "note" : "eye"} size={16} />{canEdit ? c.open : c.view}
+    <ObjectCard name={name} size="lg" photo={frame ? { src: frame.src, alt: name } : null}
+      status={<ApprovalChip state={item.draft ? state : liveState} />}
+      facts={[
+        { label: c.card.version, value: item.live ? String(item.live.n) : c.card.original },
+        ...(item.live ? [{ label: c.card.approved, value: when(item.live.at) }] : []),
+      ]}
+      meta={item.draft ? (
+        <>
+          <CategoryLabel category={item.draft.category} />{" "}
+          {item.draft.status === "review" ? c.reviewLine(when(item.draft.at), fmt.person(item.draft.by)) : c.draftLine(when(item.draft.at), fmt.person(item.draft.by))}
+          {isOwner && state === "owner_decision" ? <> · <b>{c.ownerQueue}</b></> : null}
+        </>
+      ) : c.noDraft}
+      openLabel={label}
+      onOpen={() => openEditor(item.object)}
+      action={primary ? (
+        <a className="cd-btn is-primary" href={editorHref(item.object)} onClick={(event) => { event.preventDefault(); openEditor(item.object); }}>
+          <Icon name={canEdit ? "note" : "eye"} size={16} />{label}
         </a>
-      </div>
-    </li>
+      ) : undefined} />
   );
 }
 
@@ -293,8 +301,8 @@ export function SiteContent({ ctx, data, previewHref }: { ctx: Ctx; data: CmsEdi
           {!list ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{c.loading}</p>
             : !items.length ? <Empty text={c.noObjects} icon="building" />
             : (
-              <ul className="cd-rows">
-                {items.map((item) => <ObjectRow key={item.object} ctx={ctx} item={item} c={c} fmt={fmt} canEdit={list.canEdit} isOwner={list.isOwner} primary={item.object === mine} />)}
+              <ul className="cd-objgrid">
+                {items.map((item) => <li key={item.object}><ObjectTile ctx={ctx} item={item} c={c} fmt={fmt} canEdit={list.canEdit} isOwner={list.isOwner} primary={item.object === mine} /></li>)}
               </ul>
             )}
         </Panel>

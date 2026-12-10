@@ -13,7 +13,11 @@
  *    LEGACY_SOURCES — the base is never rewritten; a value that means a code maps to it, a value the OWNER's list has no place for keeps a
  *    label of its own (never folded into «Другое» in silence);
  *  · the origin (inbound · outbound · broker) belongs to the route that creates the opportunity (Active Leasing core), not to the code:
- *    `origin` here is only the cabinet's default for a form.
+ *    `origin` here is only the cabinet's default for a form;
+ *  · the acquisition group A–D (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026: A marketing · B active search · C partners · D
+ *    recommendations) is a property of the code, never a separate field of a record: every inbound code without a partner or a recommender
+ *    is A (the website, the platforms, calls, personal visits, repeat enquiries — the demand the brand and the adverts bring); «Другое» and a
+ *    value not given have none (null — «не определено», never folded into a group). SOURCE_GROUPS stays as it is.
  */
 
 /** the marketing ledger's channels (mkt_ledger.channel) — the one list; marketing.ts reads it from here */
@@ -25,7 +29,13 @@ export type SourceGroup = (typeof SOURCE_GROUPS)[number];
 export type SourceOrigin = "inbound" | "outbound" | "broker";
 export type SourceLang = "ro" | "ru";
 type Words = Readonly<Record<SourceLang, string>>;
-export type SourceEntry = { readonly code: string; readonly group: SourceGroup; readonly origin: SourceOrigin; readonly channel: MktChannel | null; readonly label: Words };
+/** the acquisition group A–D of the OWNER's business architecture (10.12.2026), in its order */
+export const ACQUISITIONS = ["marketing", "active_search", "partners", "recommendations"] as const;
+export type SourceAcquisition = (typeof ACQUISITIONS)[number];
+export type SourceEntry = {
+  readonly code: string; readonly group: SourceGroup; readonly origin: SourceOrigin; readonly channel: MktChannel | null;
+  readonly acquisition: SourceAcquisition | null; readonly label: Words;
+};
 
 export const SOURCE_GROUP_LABEL: Readonly<Record<SourceGroup, Words>> = {
   digital: { ru: "Онлайн-каналы", ro: "Canale online" },
@@ -35,25 +45,34 @@ export const SOURCE_GROUP_LABEL: Readonly<Record<SourceGroup, Words>> = {
   other: { ru: "Другое", ro: "Altele" },
 };
 
+/** A–D: the letter and the words of each acquisition group */
+export const ACQUISITION_LETTER: Readonly<Record<SourceAcquisition, "A" | "B" | "C" | "D">> = { marketing: "A", active_search: "B", partners: "C", recommendations: "D" };
+export const ACQUISITION_LABEL: Readonly<Record<SourceAcquisition, Words>> = {
+  marketing: { ru: "Маркетинг", ro: "Marketing" },
+  active_search: { ru: "Активный поиск", ro: "Căutare activă" },
+  partners: { ru: "Партнёры", ro: "Parteneri" },
+  recommendations: { ru: "Рекомендации", ro: "Recomandări" },
+};
+
 /** the OWNER's list, in its order */
 export const SOURCES = [
-  { code: "site", group: "digital", origin: "inbound", channel: "site", label: { ru: "Сайт", ro: "Site" } },
-  { code: "999", group: "digital", origin: "inbound", channel: "999", label: { ru: "999.md", ro: "999.md" } },
-  { code: "google_organic", group: "digital", origin: "inbound", channel: "organic", label: { ru: "Google · органический поиск", ro: "Google · căutare organică" } },
-  { code: "google_ads", group: "digital", origin: "inbound", channel: "google_ads", label: { ru: "Google Ads", ro: "Google Ads" } },
-  { code: "linkedin", group: "digital", origin: "inbound", channel: "linkedin", label: { ru: "LinkedIn", ro: "LinkedIn" } },
-  { code: "facebook", group: "digital", origin: "inbound", channel: "facebook", label: { ru: "Facebook", ro: "Facebook" } },
-  { code: "instagram", group: "digital", origin: "inbound", channel: "instagram", label: { ru: "Instagram", ro: "Instagram" } },
-  { code: "manager_search", group: "own_search", origin: "outbound", channel: null, label: { ru: "Самостоятельный поиск менеджером", ro: "Căutare proprie a managerului" } },
-  { code: "head_search", group: "own_search", origin: "outbound", channel: null, label: { ru: "Самостоятельный поиск управляющим", ro: "Căutare proprie a directorului" } },
-  { code: "retail_chains", group: "own_search", origin: "outbound", channel: null, label: { ru: "Торговые сети", ro: "Rețele comerciale" } },
-  { code: "producers_brands", group: "own_search", origin: "outbound", channel: null, label: { ru: "Производители и бренды", ro: "Producători și branduri" } },
-  { code: "brokers", group: "partners", origin: "broker", channel: null, label: { ru: "Риелторы", ro: "Agenți imobiliari" } },
-  { code: "recommendations", group: "partners", origin: "inbound", channel: null, label: { ru: "Рекомендации", ro: "Recomandări" } },
-  { code: "calls", group: "direct", origin: "inbound", channel: null, label: { ru: "Звонки", ro: "Apeluri" } },
-  { code: "visits", group: "direct", origin: "inbound", channel: null, label: { ru: "Личные визиты", ro: "Vizite personale" } },
-  { code: "repeat", group: "direct", origin: "inbound", channel: null, label: { ru: "Повторные обращения", ro: "Solicitări repetate" } },
-  { code: "other", group: "other", origin: "inbound", channel: null, label: { ru: "Другое", ro: "Altceva" } },
+  { code: "site", group: "digital", origin: "inbound", channel: "site", acquisition: "marketing", label: { ru: "Сайт", ro: "Site" } },
+  { code: "999", group: "digital", origin: "inbound", channel: "999", acquisition: "marketing", label: { ru: "999.md", ro: "999.md" } },
+  { code: "google_organic", group: "digital", origin: "inbound", channel: "organic", acquisition: "marketing", label: { ru: "Google · органический поиск", ro: "Google · căutare organică" } },
+  { code: "google_ads", group: "digital", origin: "inbound", channel: "google_ads", acquisition: "marketing", label: { ru: "Google Ads", ro: "Google Ads" } },
+  { code: "linkedin", group: "digital", origin: "inbound", channel: "linkedin", acquisition: "marketing", label: { ru: "LinkedIn", ro: "LinkedIn" } },
+  { code: "facebook", group: "digital", origin: "inbound", channel: "facebook", acquisition: "marketing", label: { ru: "Facebook", ro: "Facebook" } },
+  { code: "instagram", group: "digital", origin: "inbound", channel: "instagram", acquisition: "marketing", label: { ru: "Instagram", ro: "Instagram" } },
+  { code: "manager_search", group: "own_search", origin: "outbound", channel: null, acquisition: "active_search", label: { ru: "Самостоятельный поиск менеджером", ro: "Căutare proprie a managerului" } },
+  { code: "head_search", group: "own_search", origin: "outbound", channel: null, acquisition: "active_search", label: { ru: "Самостоятельный поиск управляющим", ro: "Căutare proprie a directorului" } },
+  { code: "retail_chains", group: "own_search", origin: "outbound", channel: null, acquisition: "active_search", label: { ru: "Торговые сети", ro: "Rețele comerciale" } },
+  { code: "producers_brands", group: "own_search", origin: "outbound", channel: null, acquisition: "active_search", label: { ru: "Производители и бренды", ro: "Producători și branduri" } },
+  { code: "brokers", group: "partners", origin: "broker", channel: null, acquisition: "partners", label: { ru: "Риелторы", ro: "Agenți imobiliari" } },
+  { code: "recommendations", group: "partners", origin: "inbound", channel: null, acquisition: "recommendations", label: { ru: "Рекомендации", ro: "Recomandări" } },
+  { code: "calls", group: "direct", origin: "inbound", channel: null, acquisition: "marketing", label: { ru: "Звонки", ro: "Apeluri" } },
+  { code: "visits", group: "direct", origin: "inbound", channel: null, acquisition: "marketing", label: { ru: "Личные визиты", ro: "Vizite personale" } },
+  { code: "repeat", group: "direct", origin: "inbound", channel: null, acquisition: "marketing", label: { ru: "Повторные обращения", ro: "Solicitări repetate" } },
+  { code: "other", group: "other", origin: "inbound", channel: null, acquisition: null, label: { ru: "Другое", ro: "Altceva" } },
 ] as const satisfies readonly SourceEntry[];
 export type SourceCode = (typeof SOURCES)[number]["code"];
 
@@ -61,7 +80,7 @@ export type SourceCode = (typeof SOURCES)[number]["code"];
  * The values stored before the dictionary: `code` = the dictionary code they mean, or null when the OWNER's list has no place for them —
  * then `label` / `group` say what they are. Never written by the dictionary; a writer that adopts the codes stops producing them.
  */
-export type LegacySource = { readonly code: SourceCode | null; readonly group: SourceGroup; readonly label?: Words };
+export type LegacySource = { readonly code: SourceCode | null; readonly group: SourceGroup; readonly label?: Words; readonly acquisition?: SourceAcquisition | null };
 export const LEGACY_SOURCES: Readonly<Record<string, LegacySource>> = {
   assistant: { code: "site", group: "digital" }, // the chat on the website
   tour: { code: "site", group: "digital" }, // the 360° tour on the website
@@ -70,8 +89,8 @@ export const LEGACY_SOURCES: Readonly<Record<string, LegacySource>> = {
   phone: { code: "calls", group: "direct" },
   broker: { code: "brokers", group: "partners" },
   legacy: { code: "other", group: "other" },
-  outbound: { code: null, group: "own_search", label: { ru: "Собственный поиск · кто искал, не записано", ro: "Căutare proprie · autorul nu este înregistrat" } },
-  telegram: { code: null, group: "direct", label: { ru: "Telegram", ro: "Telegram" } },
+  outbound: { code: null, group: "own_search", acquisition: "active_search", label: { ru: "Собственный поиск · кто искал, не записано", ro: "Căutare proprie · autorul nu este înregistrat" } },
+  telegram: { code: null, group: "direct", acquisition: "marketing", label: { ru: "Telegram", ro: "Telegram" } },
   desk: { code: null, group: "other", label: { ru: "Источник не указан", ro: "Sursa nu este indicată" } },
 };
 
@@ -94,6 +113,13 @@ export function sourceGroup(raw: string | null | undefined): SourceGroup | null 
   const value = (raw ?? "").trim().toLowerCase();
   const code = normalizeSource(value);
   return code ? BY_CODE.get(code)!.group : LEGACY_SOURCES[value]?.group ?? null;
+}
+
+/** the acquisition group A–D of a stored value (null: not given, «Другое», or unknown to the dictionary — «не определено») */
+export function sourceAcquisition(raw: string | null | undefined): SourceAcquisition | null {
+  const value = (raw ?? "").trim().toLowerCase();
+  const code = normalizeSource(value);
+  return code ? BY_CODE.get(code)!.acquisition : LEGACY_SOURCES[value]?.acquisition ?? null;
 }
 
 /** the words of a stored value: the dictionary's, a legacy value's own, or the value itself (an unknown code is shown, never hidden) */
@@ -125,4 +151,18 @@ export const storedValuesOf = (code: SourceCode): string[] => [code, ...Object.e
 export function sourceSql(expr: string): string {
   const pairs = Object.entries(LEGACY_SOURCES).filter(([, legacy]) => legacy.code !== null).map(([value, legacy]) => `WHEN '${value}' THEN '${legacy.code}'`);
   return `(CASE LOWER(TRIM(${expr})) ${pairs.join(" ")} ELSE LOWER(TRIM(${expr})) END)`;
+}
+
+/**
+ * SQL: a stored value → its acquisition group A–D (NULL when it has none) — for GROUP BY / filters in a statement, the same rule as
+ * sourceAcquisition(). The values are this file's constants; `expr` is the caller's column expression.
+ */
+export function acquisitionSql(expr: string): string {
+  const pairs: string[] = [];
+  for (const entry of SOURCES) if (entry.acquisition) pairs.push(`WHEN '${entry.code}' THEN '${entry.acquisition}'`);
+  for (const [value, legacy] of Object.entries(LEGACY_SOURCES)) {
+    const acquisition = legacy.code ? BY_CODE.get(legacy.code)!.acquisition : legacy.acquisition ?? null;
+    if (acquisition) pairs.push(`WHEN '${value}' THEN '${acquisition}'`);
+  }
+  return `(CASE LOWER(TRIM(${expr})) ${pairs.join(" ")} ELSE NULL END)`;
 }

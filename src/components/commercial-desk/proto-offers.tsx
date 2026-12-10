@@ -101,6 +101,7 @@ export function OfferPrototype({ ctx, properties }: { ctx: Ctx; properties: Desk
   const x = useProtoText();
   const p = x.offers;
   const fmt = useFmt();
+  const deskLang = useDeskLang();
   const objects = offerable(properties);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -115,20 +116,21 @@ export function OfferPrototype({ ctx, properties }: { ctx: Ctx; properties: Desk
         {!objects.length ? <EmptyState icon="offer" title={p.none} />
           : !drafts.length ? <EmptyState icon="offer" title={p.draftsEmpty} />
           : (
-            <ul className="cd-rows">
+            <ul className="cd-objgrid">
               {drafts.map((draft) => {
                 const property = objects.find((item) => item.slug === draft.object);
                 const client = draft.client ? ctx.state.clients.find((item) => item.id === draft.client) : undefined;
+                const frame = property ? objectFrames(property.slug)?.main ?? null : null;
+                const option = property ? optionsOf(property).find((item) => item.key === draft.option) : undefined;
                 return (
-                  <li key={draft.id} className="cd-line">
-                    <div className="cd-row is-static">
-                      <span className="cd-filetile"><Icon name="offer" size={16} /></span>
-                      <span className="cd-row__body">
-                        <span className="cd-row__main">{p.draftLine(property?.name ?? "—", client ? clientTitle(client) : p.clientNone, draft.lang.toUpperCase())}</span>
-                        <span className="cd-row__meta"><span>{fmt.stamp(ctx.state, draft.at)}</span></span>
-                      </span>
-                      <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setEditing(draft)}><Icon name="note" size={15} />{p.open}</button>
-                    </div>
+                  <li key={draft.id}>
+                    <ObjectCard name={property?.name ?? "—"} photo={frame ? { src: frame.src, alt: property?.name } : null} meta={fmt.stamp(ctx.state, draft.at)}
+                      facts={[
+                        { label: p.client, value: client ? clientTitle(client) : p.clientNone },
+                        { label: p.lang, value: draft.lang.toUpperCase() },
+                        ...(option ? [{ label: p.config, value: `${option.label[deskLang]}${option.area !== null ? ` · ${areaText(option.area, deskLang)}` : ""}` }] : []),
+                      ]}
+                      openLabel={p.open} onOpen={() => setEditing(draft)} />
                   </li>
                 );
               })}

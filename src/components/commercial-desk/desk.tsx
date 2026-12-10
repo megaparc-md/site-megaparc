@@ -12,6 +12,7 @@ import { Ads } from "@/components/commercial-desk/ads";
 import { SiteContent } from "@/components/commercial-desk/cms";
 import type { CmsEditorData } from "@/components/commercial-desk/cms-remote";
 import { Marketing } from "@/components/commercial-desk/marketing";
+import { MARKETING_DEMO } from "@/components/commercial-desk/marketing-demo";
 import { Partners } from "@/components/commercial-desk/partners";
 import { partnersModuleOn, partnersRead } from "@/components/commercial-desk/partners-adapter";
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
@@ -54,6 +55,10 @@ const NAV: NavItem[] = [
   { key: "requests", icon: "requests", group: "work" },
   { key: "clients", icon: "users", group: "work", needs: "client.read" },
   { key: "deals", icon: "deals", group: "work" },
+  // «Риелторы и партнёры» (RM 10.12.2026; R2: in «Управление» beside «Клиенты» and «Переговоры» — a source of clients and deals; the
+  // commission stays a link to «Маркетинг и финансы»): offer.send | analytics.read; the demonstration always, the working mode while the
+  // server has the module (state.modules.brokers — partners-adapter.ts)
+  { key: "partners", icon: "briefcase", group: "work" },
   { key: "offers", icon: "offer", group: "work", needs: "client.read" },
   { key: "calendar", icon: "calendar", group: "work" },
   { key: "visits", icon: "visits", group: "work" },
@@ -64,9 +69,6 @@ const NAV: NavItem[] = [
   // «Маркетинг и финансы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
   // while the server has the module on (state.modules.marketing) — with it off the server's routes answer 404
   { key: "marketing", icon: "wallet", group: "market", needs: "mkt.read" },
-  // «Риелторы и партнёры» (RM 10.12.2026, d5's place right after «Маркетинг и финансы»): offer.send | analytics.read; the demonstration
-  // always, the working mode while the server has the module (state.modules.brokers — partners-adapter.ts)
-  { key: "partners", icon: "briefcase", group: "market" },
   { key: "analytics", icon: "chart", group: "market", needs: "analytics.read" },
   // КОНТЕНТ
   // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
@@ -168,7 +170,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
 
   // the working mode: the signed-in employee — never a choice; the demonstration: a role to try
   const actor = serverMode ? state?.staff.find((person) => person.id === me?.id) ?? null : state?.staff.find((person) => person.id === actorId) ?? state?.staff[0] ?? null;
-  const marketingOn = serverMode && Boolean((remote.state as { modules?: { marketing?: boolean } } | null)?.modules?.marketing);
+  // the working mode: while the server has the module on; the demonstration: its test answer (marketing-demo.ts — false in the production edition)
+  const marketingOn = serverMode ? Boolean((remote.state as { modules?: { marketing?: boolean } } | null)?.modules?.marketing) : MARKETING_DEMO;
   // the demonstration keeps «Сайт» (its editor works on the tab's own copy); the working mode asks the server, per session
   const cmsOn = !serverMode || Boolean((remote.state as { modules?: { cms?: boolean } } | null)?.modules?.cms);
   const partnersOn = partnersModuleOn(remote.state);
