@@ -928,3 +928,233 @@ html.m9-plan-lock, html.m9-plan-lock body { overflow: hidden; }
 .m9-zones__n { display: grid; gap: .15rem; font-size: .9375rem; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .m9-zones__n small { font-size: .8125rem; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .m9-zones__a { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+
+/* production-fix · the plan labels (OWNER, 04.12.2026): every label on a quiet white halo or backing, never cut by a line, a column or
+   the hatching; the block names a touch smaller, centred in their halls (positions: src/components/moscova-9/m9-plan-layout.tsx) */
+.m9-ex__t { dominant-baseline: central; paint-order: stroke; stroke: rgba(255, 255, 255, .94); stroke-width: 9px; stroke-linejoin: round; }
+.m9-partition__t { font-size: 24px; paint-order: stroke; stroke: rgba(255, 255, 255, .94); stroke-width: 8px; stroke-linejoin: round; }
+.m9-blocklabel__k { font-size: 60px; stroke-linejoin: round; }
+.m9-street-bg { fill: rgba(255, 255, 255, .9); }
+.m9-pin .m9-pin__t { stroke-linejoin: round; }
+
+/* ================ R6 · PREMIUM EDITORIAL & COMMERCIAL REFINEMENT (OWNER, 04.12.2026) ================
+   The Moscova 20 «Коммерческие условия» level of presentation across the page: tone cards in the brand palette (Dark Grey #4d3f46 — the
+   colour of value and decision; Graphite; stone; paper), large light figures, small tracked labels, a short red rule on light cards and
+   a white one on dark cards (red is never text, a rule or a mark on Dark Grey), cards of different sizes, light and dark in rhythm. */
+.m9-page { --m9-dg: var(--dark-grey, #4d3f46); --m9-stone: #ebebeb; --m9-blush: #e7e7e7; }
+
+/* 1 · the two products and the whole floor — on a light ground: Block A on Dark Grey, Block B on stone, the whole floor on Graphite */
+.m9-products { background: var(--pm-close, #f1f1f1); color: var(--ink); }
+.m9-products .pm-kicker { color: var(--brand); }
+.m9-products .lg-head__title, .m9-products .lg-head__title .t-accent { color: var(--ink); }
+.m9-products .lg-head__lead { color: var(--lg-text, #454545); }
+.m9-products :is(a, button):focus-visible { outline-color: var(--brand); }
+.m9-product.is-a { --p-bg: var(--m9-dg); --p-ink: #fff; --p-text: rgba(255, 255, 255, .86); --p-muted: rgba(255, 255, 255, .68); --p-line: rgba(255, 255, 255, .18); --p-chip: rgba(255, 255, 255, .09); --p-on: rgba(255, 255, 255, .92); --p-cell: rgba(255, 255, 255, .34); --p-rule: rgba(255, 255, 255, .8); }
+.m9-product.is-b { --p-bg: var(--m9-stone); --p-ink: #222; --p-text: #3a3a3a; --p-muted: #545454; --p-line: rgba(34, 34, 34, .14); --p-chip: rgba(34, 34, 34, .06); --p-on: var(--brand); --p-cell: rgba(34, 34, 34, .3); --p-rule: var(--brand); }
+.m9-product { background: var(--p-bg); border-color: transparent; color: var(--p-ink); }
+.m9-product::before { background: var(--p-rule); }
+.m9-product.is-a :is(a, button):focus-visible { outline-color: #fff; }
+.m9-product .m9-product__k { color: var(--p-muted); }
+.m9-product .m9-product__mark { border-color: var(--p-cell); color: var(--p-ink); }
+.m9-product.is-b .m9-product__mark { border-color: var(--brand); }
+.m9-product .m9-product__n { color: var(--p-ink); }
+.m9-product .m9-product__hero { border-top-color: var(--p-line); }
+.m9-product .m9-product__lbl { color: var(--p-muted); }
+.m9-product .m9-product__fig, .m9-product .m9-product__pct { color: var(--p-ink); }
+.m9-product .m9-product__fig span, .m9-product .m9-product__pct span { color: var(--p-text); }
+.m9-product .m9-flag--dark { background: var(--p-chip); color: var(--p-text); }
+.m9-product .m9-plate rect { stroke: var(--p-cell); }
+.m9-product .m9-plate rect.is-on { fill: var(--p-on); }
+.m9-product .m9-product__key { color: var(--p-muted); }
+.m9-product .m9-product__key i { border-color: var(--p-cell); }
+.m9-product .m9-product__key i.is-on { background: var(--p-on); border-color: transparent; }
+.m9-product .m9-product__facts { border-top-color: var(--p-line); }
+.m9-product .m9-product__facts > div { border-bottom-color: var(--p-line); }
+.m9-product .m9-product__facts dt { color: var(--p-text); }
+.m9-product .m9-product__facts dd { color: var(--p-ink); }
+.m9-product .m9-who__item { border-color: var(--p-line); color: var(--p-ink); }
+.m9-product .m9-who__item:hover { border-color: var(--p-muted); background: var(--p-chip); }
+.m9-product .m9-who__ico { background: var(--p-chip); color: var(--p-ink); }
+.m9-product .m9-who__t small { color: var(--p-muted); }
+.m9-product .m9-product__rows dt { color: var(--p-muted); }
+.m9-product .m9-product__rows dt .m9-ico { color: var(--p-ink); }
+.m9-product .m9-product__rows dd { color: var(--p-text); }
+.m9-product.is-b .m9-linkbtn { color: var(--ink); }
+.m9-floorband { background: #222; border-color: #222; }
+.m9-floorband :is(a, button):focus-visible { outline-color: #fff; }
+
+/* 4 · Block A's working rooms — one card per room group (the first on Dark Grey), the area as its figure */
+.m9-rooms-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.75rem, 1.4vw, 1.25rem); align-items: stretch; }
+.m9-roomcard { position: relative; display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; gap: .45rem; padding: var(--m9-pad); background: #fff; border: 1px solid var(--m9-card-line); }
+.m9-roomcard::before, .m9-move__card::before, .m9-eng__card::before, .m9-ct__card::before, .m9-obj__answer::before { content: ""; position: absolute; top: 0; left: var(--m9-pad); width: 1.6rem; height: 2px; background: var(--brand); }
+.m9-roomcard__no { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.m9-roomcard__n { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.m9-roomcard__fig { display: flex; align-items: flex-start; gap: .25rem; margin: .4rem 0 .6rem; color: var(--ink); white-space: nowrap; }
+.m9-roomcard__fig b { font-size: clamp(2rem, 3.2vw, 2.75rem); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.m9-roomcard__fig span { margin-top: .25em; font-size: .9375rem; font-weight: 600; }
+.m9-roomcard__uses { margin: 0; border-top: 1px solid var(--m9-card-line); align-self: start; }
+.m9-roomcard__uses > div { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--m9-card-line); }
+.m9-roomcard__uses dt { font-size: .72rem; font-weight: 700; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; color: var(--muted); }
+.m9-roomcard__uses dd { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); }
+.m9-roomcard.is-lead { background: var(--m9-dg); border-color: transparent; }
+.m9-roomcard.is-lead::before { background: #fff; }
+.m9-roomcard.is-lead .m9-roomcard__no, .m9-roomcard.is-lead .m9-roomcard__uses dt { color: rgba(255, 255, 255, .68); }
+.m9-roomcard.is-lead :is(.m9-roomcard__n, .m9-roomcard__fig, .m9-roomcard__uses dd) { color: #fff; }
+.m9-roomcard.is-lead .m9-roomcard__uses, .m9-roomcard.is-lead .m9-roomcard__uses > div { border-color: rgba(255, 255, 255, .18); }
+
+/* 7 · location — the figures lead */
+.m9-move { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; margin-top: var(--m9-gap); }
+.m9-move__card { position: relative; display: grid; align-content: start; gap: .45rem; padding: var(--m9-pad); background: #fff; border: 1px solid var(--m9-card-line); }
+.m9-move__k { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.m9-move__fig { display: flex; align-items: flex-start; gap: .3rem; margin: .35rem 0 .25rem; color: var(--ink); white-space: nowrap; }
+.m9-move__fig b { font-size: clamp(2.4rem, 4vw, 3.4rem); font-weight: 300; line-height: 1; letter-spacing: -.035em; font-variant-numeric: lining-nums; }
+.m9-move__fig span { margin-top: .3em; font-size: 1rem; font-weight: 600; }
+.m9-move__t { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.45; color: var(--ink); }
+.m9-move__s { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.m9-move__card.is-lead { background: var(--m9-dg); border-color: transparent; }
+.m9-move__card.is-lead::before { background: #fff; }
+.m9-move__card.is-lead .m9-move__k, .m9-move__card.is-lead .m9-move__s { color: rgba(255, 255, 255, .7); }
+.m9-move__card.is-lead :is(.m9-move__fig, .m9-move__t) { color: #fff; }
+.m9-catch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.4vw, 2rem); margin-top: .9rem; }
+.m9-catch__z { display: grid; gap: .3rem; padding-top: .9rem; border-top: 2px solid var(--ink); }
+.m9-catch__min { display: flex; align-items: flex-start; gap: .25rem; margin: 0; color: var(--ink); }
+.m9-catch__min b { font-size: clamp(2.2rem, 3.6vw, 3rem); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.m9-catch__min span { margin-top: .3em; font-size: .9375rem; font-weight: 600; }
+.m9-catch__t { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); }
+.m9-catch__s { margin: 0; font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* 6 · engineering — what the plan confirms (the structure leads on Dark Grey) · what is confirmed for the format (dashed) */
+.m9-eng + .m9-eng { margin-top: clamp(1.75rem, 3vw, 2.5rem); }
+.m9-eng__k { display: flex; align-items: center; gap: .55rem; margin: 0 0 .9rem; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+.m9-eng__k i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--ink); flex: none; }
+.m9-eng.is-check .m9-eng__k i { background: transparent; border: 1.5px dashed var(--ink); }
+.m9-eng__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: .75rem; }
+.m9-eng__card { position: relative; display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: .5rem; padding: var(--m9-pad); background: #fff; border: 1px solid var(--m9-card-line); }
+.m9-eng__label { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.m9-eng__value { margin: .25rem 0 .1rem; font-size: clamp(1.75rem, 2.8vw, 2.4rem); font-weight: 300; line-height: 1.05; letter-spacing: -.025em; color: var(--ink); font-variant-numeric: lining-nums; }
+.m9-eng__text { margin: 0; align-self: start; padding-top: .7rem; border-top: 1px solid var(--m9-card-line); font-size: .9375rem; line-height: 1.5; color: var(--lg-text, #454545); }
+.m9-eng.is-ok .m9-eng__card.is-lead { background: var(--m9-dg); border-color: transparent; }
+.m9-eng.is-ok .m9-eng__card.is-lead::before { background: #fff; }
+.m9-eng.is-ok .m9-eng__card.is-lead .m9-eng__label { color: rgba(255, 255, 255, .68); }
+.m9-eng.is-ok .m9-eng__card.is-lead :is(.m9-eng__value, .m9-eng__text) { color: #fff; }
+.m9-eng.is-ok .m9-eng__card.is-lead .m9-eng__text { border-top-color: rgba(255, 255, 255, .2); }
+.m9-eng.is-check .m9-eng__card { background: transparent; border: 1px dashed rgba(34, 34, 34, .34); }
+.m9-eng.is-check .m9-eng__card::before { display: none; }
+.m9-eng.is-check .m9-eng__value { font-size: clamp(1.25rem, 1.8vw, 1.5rem); font-weight: 600; letter-spacing: -.012em; }
+.m9-eng__band { margin-top: clamp(1.75rem, 3vw, 2.5rem); padding: 1.35rem 1.6rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.5; }
+
+/* 2 · commercial terms — the base rent leads (Dark Grey, two rows high), the tax and the networks fee as figures, the lease term as its own card */
+.m9-ct { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .75rem; }
+.m9-ct__card { position: relative; display: grid; align-content: start; gap: .6rem; padding: var(--m9-pad); background: var(--t-bg); border: 1px solid var(--t-edge, transparent); color: var(--t-ink);
+  --t-bg: #fff; --t-ink: #222; --t-text: #3f3f3f; --t-muted: #545454; --t-rule: rgba(34, 34, 34, .14); --t-accent: var(--brand); }
+.m9-ct__card::before { background: var(--t-accent); }
+.m9-ct__card.is-rate { grid-column: span 7; grid-row: span 2; align-content: space-between; --t-bg: var(--m9-dg); --t-ink: #fff; --t-text: rgba(255, 255, 255, .86); --t-muted: rgba(255, 255, 255, .68); --t-rule: rgba(255, 255, 255, .2); --t-accent: #fff; }
+.m9-ct__card.is-tax { grid-column: span 5; --t-bg: var(--m9-stone); }
+.m9-ct__card.is-fee { grid-column: span 5; --t-bg: var(--m9-blush); }
+.m9-ct__card.is-term { grid-column: span 8; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: end; gap: 1.25rem 2rem; --t-edge: var(--m9-card-line); }
+.m9-ct__card.is-utilities { grid-column: span 4; --t-bg: var(--paper, #f7f7f7); --t-edge: var(--m9-card-line); }
+.m9-ct__label { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--t-muted); }
+.m9-ct__fig { display: flex; align-items: baseline; gap: .35rem; margin: .2rem 0 .1rem; color: var(--t-ink); white-space: nowrap; }
+.m9-ct__fig b { font-size: clamp(2.6rem, 5vw, 4.25rem); font-weight: 300; line-height: 1; letter-spacing: -.035em; font-variant-numeric: lining-nums; }
+.m9-ct__fig span { font-size: 1.125rem; font-weight: 600; color: var(--t-text); }
+.m9-ct__fig.is-text { white-space: normal; }
+.m9-ct__fig.is-text b { font-size: clamp(1.9rem, 3.2vw, 2.6rem); letter-spacing: -.025em; line-height: 1.05; }
+.m9-ct__card.is-rate .m9-ct__fig.is-text b { font-size: clamp(2.6rem, 5vw, 4.25rem); }
+.m9-ct__text { margin: 0; max-width: 34rem; padding-top: .8rem; border-top: 1px solid var(--t-rule); font-size: .9375rem; line-height: 1.55; color: var(--t-text); }
+.m9-ct__text strong { color: var(--t-ink); font-weight: 700; }
+.m9-ct__main { display: grid; gap: .6rem; }
+.m9-ct__long { display: grid; gap: .45rem; padding: 1.1rem 1.25rem; background: var(--m9-stone); }
+.m9-ct__long .m9-ct__text { padding-top: 0; border-top: 0; }
+.m9-ct__longfig { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.25rem); font-weight: 300; line-height: 1; letter-spacing: -.025em; color: var(--ink); }
+.m9-ct__rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 3vw, 3rem); margin: 1.5rem 0 0; border-top: 1px solid var(--line-strong); }
+.m9-ct__rows > div { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--m9-card-line); }
+.m9-ct__rows dt { font-weight: 700; color: var(--ink); }
+.m9-ct__rows dd { margin: 0; line-height: 1.55; color: var(--lg-text, #454545); }
+
+/* 8 · Leasing Pack — the whole-property edition leads on Dark Grey */
+.m9-packs { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.m9-pack__fig { display: flex; align-items: flex-start; gap: .25rem; margin: 0; color: var(--ink); white-space: nowrap; }
+.m9-pack__fig b { font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.m9-pack__fig span { margin-top: .25em; font-size: .9375rem; font-weight: 600; }
+.m9-pack.is-floor { background: var(--m9-dg); border-color: transparent; grid-template-rows: auto auto auto 1fr auto; }
+.m9-pack.is-floor::before { background: #fff; }
+.m9-pack.is-floor :is(.m9-pack__k, .m9-pack__t, .m9-pack__fig) { color: #fff; }
+.m9-pack.is-floor .m9-pack__t { font-size: clamp(1.4rem, 2.2vw, 1.75rem); }
+.m9-pack.is-floor .m9-pack__fig b { font-size: clamp(2.4rem, 4vw, 3.4rem); }
+.m9-pack.is-floor .m9-pack__meta { color: rgba(255, 255, 255, .7); }
+.m9-pack.is-floor .m9-product__mark { border-color: rgba(255, 255, 255, .42); color: #fff; }
+.m9-pack.is-floor .m9-pack__links a { border-color: rgba(255, 255, 255, .5); color: #fff; }
+.m9-pack.is-floor .m9-pack__links a:hover { border-color: #fff; color: #fff; background: rgba(255, 255, 255, .08); }
+.m9-pack.is-floor .m9-pack__links a.is-main { background: #fff; border-color: #fff; color: var(--ink); }
+.m9-pack.is-floor .m9-pack__links a.is-main:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+.m9-pack.is-floor :is(a, button):focus-visible { outline-color: #fff; }
+
+/* 5 · what matters for your business — the topics as a structured navigation, the answer as an editorial block on Dark Grey */
+.m9-obj__head { max-width: 46rem; }
+.m9-obj__title { font-size: clamp(1.75rem, 3vw, 2.6rem); letter-spacing: -.02em; text-wrap: balance; }
+.m9-obj__intro { margin: .75rem 0 0; font-size: 1.0625rem; line-height: 1.55; color: var(--lg-text, #454545); }
+.m9-obj__grid { grid-template-columns: minmax(0, .95fr) minmax(0, 1.3fr); gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(1.75rem, 3vw, 2.5rem); }
+.m9-obj__nav { display: grid; gap: 1.6rem; align-content: start; }
+.m9-obj__gk { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+.m9-obj__group ul { list-style: none; margin: .55rem 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
+.m9-page .m9-objq { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 1rem; align-items: center; gap: .75rem; width: 100%; min-height: 48px; padding: .7rem .4rem .7rem 0; border: 0; border-bottom: 1px solid var(--m9-card-line); background: none; color: var(--ink); font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; transition: color .2s, padding .25s ease, box-shadow .25s ease; }
+.m9-objq__no { font-size: .75rem; font-weight: 700; letter-spacing: .06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.m9-objq__go { opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .25s; }
+.m9-page .m9-objq:hover { color: var(--brand); border-color: var(--m9-card-line); }
+.m9-objq:hover .m9-objq__go, .m9-objq:focus-visible .m9-objq__go { opacity: 1; transform: none; }
+.m9-page .m9-objq.is-on { background: none; color: var(--ink); border-color: var(--m9-card-line); padding-left: .9rem; box-shadow: inset 3px 0 0 var(--brand); }
+.m9-objq.is-on .m9-objq__no, .m9-objq.is-on .m9-objq__go { color: var(--brand); opacity: 1; transform: none; }
+.m9-page .m9-obj__answer { position: relative; align-self: start; padding: clamp(1.75rem, 3.4vw, 3rem); background: var(--m9-dg); border: 0; color: #fff; }
+.m9-obj__answer::before { background: #fff; left: clamp(1.75rem, 3.4vw, 3rem); }
+.m9-page .m9-obj__space { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .68); }
+.m9-obj__space span { color: #fff; font-variant-numeric: tabular-nums; }
+.m9-page .m9-obj__q { margin: 1.1rem 0 0; font-size: 1.0625rem; font-weight: 600; color: rgba(255, 255, 255, .86); }
+.m9-obj__lead { margin: .7rem 0 0; font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 600; line-height: 1.2; letter-spacing: -.018em; color: #fff; text-wrap: balance; }
+.m9-page .m9-obj__a { margin: 1.25rem 0 0; padding-top: 1.1rem; border-top: 1px solid rgba(255, 255, 255, .2); max-width: 40rem; font-size: 1rem; line-height: 1.6; color: rgba(255, 255, 255, .86); }
+.m9-page .m9-obj__limit { display: grid; gap: .3rem; margin: 1.1rem 0 0; padding: .95rem 1.1rem; background: rgba(255, 255, 255, .09); border: 0; font-size: .9375rem; line-height: 1.5; color: rgba(255, 255, 255, .88); }
+.m9-obj__limit b { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.m9-obj__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 1.75rem; }
+.m9-obj__actions .btn { background: #fff; border-color: #fff; color: var(--ink); }
+.m9-obj__actions .btn:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+.m9-obj__actions .pm-link { color: #fff; border-bottom-color: rgba(255, 255, 255, .7); }
+.m9-obj__actions .pm-link:hover { color: #fff; border-bottom-color: #fff; }
+.m9-obj__answer :is(a, button):focus-visible { outline-color: #fff; }
+
+/* 3 · Business Fit — the main argument of the format in the configuration leads */
+.m9-fit__thesis { margin: 0 0 .4rem; font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 600; line-height: 1.3; letter-spacing: -.012em; color: var(--ink); text-wrap: balance; }
+
+@media (max-width: 1100px) {
+  .m9-rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m9-obj__grid { grid-template-columns: minmax(0, 1fr); }
+  .m9-obj__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; }
+  .m9-ct__card.is-rate { grid-column: 1 / -1; grid-row: auto; }
+  .m9-ct__card.is-tax, .m9-ct__card.is-fee { grid-column: span 6; }
+  .m9-ct__card.is-term { grid-column: span 7; }
+  .m9-ct__card.is-utilities { grid-column: span 5; }
+}
+@media (max-width: 900px) {
+  .m9-move { grid-template-columns: minmax(0, 1fr); }
+  .m9-packs { grid-template-columns: minmax(0, 1fr); }
+  .m9-ct__card.is-tax, .m9-ct__card.is-fee, .m9-ct__card.is-term, .m9-ct__card.is-utilities { grid-column: 1 / -1; }
+  .m9-ct__rows { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 719px) {
+  .m9-rooms-grid { grid-template-columns: minmax(0, 1fr); }
+  .m9-obj__nav { grid-template-columns: minmax(0, 1fr); }
+  .m9-catch { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .m9-ct__card.is-term { grid-template-columns: minmax(0, 1fr); }
+  .m9-ct__rows > div { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .m9-obj__actions { flex-direction: column; align-items: stretch; }
+  .m9-obj__actions .m9-linkbtn { align-self: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m9-page .m9-objq, .m9-objq__go { transition: none; }
+}
+/* R6 · after the visual check: the base rent's figure follows its label, the text sits at the foot of the card; the answer stays in view
+   beside the topics on the desktop; on a phone a chosen topic brings its answer into view (script) */
+.m9-ct__card.is-rate { align-content: stretch; grid-template-rows: auto auto 1fr; }
+.m9-ct__card.is-rate .m9-ct__text { align-self: end; }
+#objection-answer { scroll-margin-top: calc(var(--header-h, 80px) + 1rem); }
+@media (min-width: 1101px) and (min-height: 760px) {
+  .m9-page .m9-obj__answer { position: sticky; top: calc(var(--header-h, 80px) + 1.25rem); }
+}

@@ -20,8 +20,23 @@ export const whenOf = (state: DeskState, visit: DemoVisit) => {
   return { date: start.date, time: start.time, end: toZoned(visit.endUtc, state.config.timezone).time };
 };
 export const clientTitle = (client: DemoClient) => (client.company ? `${client.name} · ${client.company}` : client.name);
-/** two letters for an avatar — the person's or the company's initials */
-export const initialsOf = (text: string) => text.split(/[\s·.-]+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "·";
+/** legal forms are not a name: «SRL «Alfa Group»» reads AG, «Î.I. "Moraru"» reads M (used only when another word exists) */
+const LEGAL_FORMS = new Set(["srl", "sa", "ii", "îi", "ics", "llc", "ltd", "gmbh", "ооо", "оао", "зао", "ао", "ип"]);
+
+/**
+ * two letters for an avatar — the person's or the company's initials. Words are letters and digits only, so a quote or a bracket is
+ * never taken for a letter («Trans Service» → TS); an apostrophe inside a name stays in it (О'Нил Джон → ОД); a dotted legal form
+ * (S.R.L., Î.I.) is read as one word.
+ */
+export const initialsOf = (text: string) => {
+  const words = text
+    .replace(/(^|[^\p{L}\p{N}])((?:\p{L}\.){2,})/gu, (_, before: string, abbr: string) => before + abbr.replace(/\./g, ""))
+    .split(/[^\p{L}\p{N}'’]+/u)
+    .map((word) => word.replace(/^['’]+|['’]+$/g, ""))
+    .filter(Boolean);
+  const named = words.filter((word) => !LEGAL_FORMS.has(word.toLowerCase()));
+  return (named.length ? named : words).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("") || "·";
+};
 
 export type Fmt = ReturnType<typeof makeFmt>;
 

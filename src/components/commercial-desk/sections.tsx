@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { clientTitle, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
+import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
+import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { Avatar, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
-import { LostDealsIntelligence, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
+import { CommercePanel, MarketingSlot, PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
+import { AttentionSlot } from "@/components/commercial-desk/deadlines";
+import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
-import { addBlock, clock, confirmVisit, dutiesOf, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/actions";
+import { addBlock, clock, confirmVisit, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/actions";
 import { commit, setAddress } from "@/components/visit-planner/use-store";
-import { addDays, analytics, confirmsAnyVisit, fromMinutes, icsCalendar, isHoliday, onTimeOff, slotsForDate, toMinutes, toZoned, weekdayOf, type DealStage, type Interval, type LocalDate, type Staff, type Weekday, type WeekHours } from "@/lib/visits/engine";
+import { addDays, confirmsAnyVisit, fromMinutes, icsCalendar, isHoliday, onTimeOff, slotsForDate, toMinutes, toZoned, weekdayOf, type DealStage, type Interval, type LocalDate, type Staff, type Weekday, type WeekHours } from "@/lib/visits/engine";
 
 /**
  * COMMERCIAL DESK — the sections (OWNER «PREMIUM REAL ESTATE WORKSPACE», 04.12.2026, on the sections of «VISIT PLANNER & COMMERCIAL
@@ -43,7 +47,7 @@ function VisitRow({ ctx, visit, quick = false }: { ctx: Ctx; visit: DemoVisit; q
         </span>
         <StatusChip status={visit.status} />
       </button>
-      {quick && confirmable(ctx, visit) ? <button type="button" className="cd-btn is-primary is-sm cd-line__quick" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.requests.confirm}</span></button> : null}
+      {quick && confirmable(ctx, visit) ? <button type="button" className="cd-btn is-secondary is-sm is-confirm cd-line__quick" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.requests.confirm}</span></button> : null}
     </li>
   );
 }
@@ -54,7 +58,7 @@ function VisitRow({ ctx, visit, quick = false }: { ctx: Ctx; visit: DemoVisit; q
 
 type QueueItem = { key: string; kind: keyof DeskText["overview"]["kind"]; icon: IconName; at: number; title: string; meta: string; chip?: ReactNode; open: () => void; quick?: ReactNode };
 
-export function Today({ ctx }: { ctx: Ctx }) {
+export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskProperty[] }) {
   const { state, now } = ctx;
   const t = useDeskText();
   const fmt = useFmt();
@@ -85,7 +89,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
       return {
         key: `r-${visit.id}`, kind: "request", icon: "calendar", at: visit.createdAt, title: nameOf(visit.clientId) ?? visit.ref,
         meta: `${propertyName(visit.propertyId)} · ${t.overview.wantsViewing(`${fmt.dayRelative(when.date, today)}, ${when.time}`)} · ${fmt.staffName(state, visit.staffId)}`, chip: <StatusChip status={visit.status} />,
-        open: () => ctx.open({ visit: visit.id }), quick: confirmable(ctx, visit) ? <button type="button" className="cd-btn is-primary is-sm" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.overview.confirm}</span></button> : undefined,
+        open: () => ctx.open({ visit: visit.id }), quick: confirmable(ctx, visit) ? <button type="button" className="cd-btn is-secondary is-sm is-confirm" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.overview.confirm}</span></button> : undefined,
       };
     }),
     ...enquiries.map((item): QueueItem => ({
@@ -102,12 +106,12 @@ export function Today({ ctx }: { ctx: Ctx }) {
     })),
   ].sort((a, b) => a.at - b.at);
 
-  // interest by property — the clients in work and the coming viewings, read from the same record
-  const interest = Object.entries(state.clients.filter((client) => !["won", "lost"].includes(client.stage)).reduce<Record<string, number>>((acc, client) => ({ ...acc, [client.propertyId]: (acc[client.propertyId] ?? 0) + 1 }), {}))
+  // interest by property — the clients in work and the coming viewings, read from the same record; on «Главная» as the executive overview
+  // (09.12.2026) the portfolio table carries these columns for the register's properties, the bars stay only where no property list exists
+  const interest = properties.length ? [] : Object.entries(state.clients.filter((client) => !["won", "lost"].includes(client.stage)).reduce<Record<string, number>>((acc, client) => ({ ...acc, [client.propertyId]: (acc[client.propertyId] ?? 0) + 1 }), {}))
     .map(([id, clients]) => ({ id, clients, visits: state.visits.filter((visit) => visit.propertyId === id && ["requested", "confirmed"].includes(visit.status) && visit.endUtc >= now).length }))
     .sort((a, b) => b.clients - a.clients);
   const topInterest = Math.max(1, ...interest.map((item) => item.clients));
-  const team = state.staff.filter((person) => person.active && !person.roles.every((role) => role === "management")).map((person) => ({ person, held: dutiesOf(state, person.id, now) }));
 
   return (
     <>
@@ -117,7 +121,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
         <Kpi icon="inbox" label={t.overview.kpi.newTalks} value={newTalks.length} note={t.overview.kpi.newTalksNote} onClick={() => goTo("chat")} />
         <Kpi icon="calendar" label={t.overview.kpi.today} value={day.length} note={t.overview.kpi.todayNote(day.filter((visit) => visit.status === "confirmed").length)} tone="info" onClick={() => goTo("calendar")} />
         <Kpi icon="deals" label={t.overview.kpi.deals} value={deals.length} note={t.overview.kpi.dealsNote} tone="pending" onClick={() => goTo("deals")} />
-        <Kpi icon="offer" label={t.overview.kpi.offers} value={offers30.length} note={t.overview.kpi.offersNote} tone="success" onClick={ctx.may("client.read") ? () => goTo("offers") : undefined} />
+        <Kpi icon="offer" label={t.overview.kpi.offers} value={offers30.length} note={t.overview.kpi.offersNote} tone={offers30.length ? "success" : undefined} onClick={ctx.may("client.read") ? () => goTo("offers") : undefined} />
         <Kpi icon="clock" label={t.overview.kpi.overdue} value={overdue.length + awaiting.length} note={t.overview.kpi.overdueNote} tone={overdue.length + awaiting.length ? "attention" : undefined} />
       </div>
 
@@ -156,17 +160,6 @@ export function Today({ ctx }: { ctx: Ctx }) {
               </li>
             ); })}</ol> : <Empty text={t.overview.scheduleEmpty} icon="calendar" />}
           </Panel>
-          {ctx.may("analytics.read") && team.length ? (
-            <Panel title={t.overview.team}>
-              <p className="cd-muted cd-muted--top">{t.overview.teamNote}</p>
-              <div className="cd-scroll">
-                <table className="cd-table cd-table--compact">
-                  <thead><tr><th scope="col">{t.overview.teamCols.person}</th><th scope="col" className="is-num">{t.overview.teamCols.clients}</th><th scope="col" className="is-num">{t.overview.teamCols.deals}</th><th scope="col" className="is-num">{t.overview.teamCols.chats}</th><th scope="col" className="is-num">{t.overview.teamCols.visits}</th></tr></thead>
-                  <tbody>{team.map(({ person, held }) => <tr key={person.id}><th scope="row"><span className="cd-person"><Avatar name={person.name} size="sm" />{person.name}</span></th><td className="is-num">{held.clients}</td><td className="is-num">{held.negotiations}</td><td className="is-num">{held.chats}</td><td className="is-num">{held.visits}</td></tr>)}</tbody>
-                </table>
-              </div>
-            </Panel>
-          ) : null}
         </div>
         <div className="cd-stack">
           <Panel title={t.overview.upcoming} count={upcoming.length}>
@@ -183,7 +176,7 @@ export function Today({ ctx }: { ctx: Ctx }) {
               </ul>
             ) : <Empty text={t.overview.nextEmpty} />}
           </Panel>
-          <Panel title={t.overview.interest}>
+          {properties.length ? null : <Panel title={t.overview.interest}>
             {interest.length ? (
               <ul className="cd-bars">
                 {interest.map((item) => (
@@ -195,9 +188,25 @@ export function Today({ ctx }: { ctx: Ctx }) {
                 ))}
               </ul>
             ) : <Empty text={t.overview.interestEmpty} icon="building" />}
-          </Panel>
+          </Panel>}
         </div>
       </div>
+
+      {/* the executive overview (OWNER «Commercial Operating System» §7 / §9): each source in its own slot, every figure with its method */}
+      {/* publication and promotion deadlines (4c r5): the server answers only for mkt.read and hides the slot otherwise */}
+      <AttentionSlot ctx={ctx} />
+      <PortfolioPanel ctx={ctx} properties={properties} />
+      {ctx.may("analytics.read") ? (
+        <>
+          <div className="cd-grid-half cd-dash-row">
+            <CommercePanel ctx={ctx} />
+            <MarketingSlot ctx={ctx} />
+          </div>
+          {/* the team — now and over 30 days, counted like «Коммерция»; named rows for administrator / management only (the panel checks audit.read) */}
+          <TeamPanel ctx={ctx} />
+          <SiteSlot ctx={ctx} />
+        </>
+      ) : null}
     </>
   );
 }
@@ -213,6 +222,8 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
   const monday = (date: LocalDate) => addDays(date, 1 - weekdayOf(date));
   const [start, setStart] = useState<LocalDate>(monday(today));
   const [staffId, setStaffId] = useState("");
+  // OWNER «MOSCOVA 9 — ONLINE BOOKING»: one property or all of them — the free time of every property with online booking
+  const [place, setPlace] = useState("");
   const snapshot = useMemo(() => snapshotOf(state), [state]);
   const workdays = ([1, 2, 3, 4, 5, 6, 7] as Weekday[]).filter((day) => state.config.week[day]?.length);
   const days = workdays.map((day) => addDays(start, day - 1));
@@ -235,9 +246,9 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   const cell = (date: LocalDate, time: string) => {
-    const visits = state.visits.filter((visit) => { const when = whenOf(state, visit); return when.date === date && when.time === time && ["requested", "confirmed", "completed", "no_show"].includes(visit.status) && (!staffId || visit.staffId === staffId); });
+    const visits = state.visits.filter((visit) => { const when = whenOf(state, visit); return when.date === date && when.time === time && ["requested", "confirmed", "completed", "no_show"].includes(visit.status) && (!place || visit.propertyId === place) && (!staffId || visit.staffId === staffId); });
     const block = state.blocks.find((item) => item.date === date && toMinutes(item.from) <= toMinutes(time) && toMinutes(time) < toMinutes(item.to) && (!staffId || item.staffId === null || item.staffId === staffId));
-    const free = slotsForDate(snapshot, "moscova-20", date, ctx.now, { internal: true, staffId: staffId || undefined }).some((slot) => slot.time === time);
+    const free = (place ? [place] : visitProperties).some((id) => slotsForDate(snapshot, id, date, ctx.now, { internal: true, staffId: staffId || undefined }).some((slot) => slot.time === time));
     return { visits, block, free };
   };
   const event = (visit: DemoVisit, time: string) => { const client = state.clients.find((item) => item.id === visit.clientId); return (
@@ -256,6 +267,10 @@ export function WeekCalendar({ ctx }: { ctx: Ctx }) {
             <button type="button" className="cd-btn is-secondary is-sm" onClick={() => setStart(monday(today))}>{t.calendar.thisWeek}</button>
             <button type="button" className="cd-iconbtn" onClick={() => setStart(addDays(start, 7))} aria-label={t.calendar.next}><Icon name="chevronRight" size={18} /></button>
           </div>
+          <select className="cd-select cd-select--auto" value={place} onChange={(changeEvent) => setPlace(changeEvent.target.value)} aria-label={t.calendar.property}>
+            <option value="">{t.calendar.allProperties}</option>
+            {Object.keys(propertyLabel).map((id) => <option key={id} value={id}>{propertyName(id)}</option>)}
+          </select>
           <select className="cd-select cd-select--auto" value={staffId} onChange={(changeEvent) => setStaffId(changeEvent.target.value)} aria-label={t.calendar.staff}>
             <option value="">{t.common.allStaff}</option>
             {conductors.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
@@ -497,7 +512,7 @@ export function Deals({ ctx }: { ctx: Ctx }) {
                   {client.lostReason ? <em>{client.lostReason}</em> : null}
                 </button>
               ))}
-              {!items.length ? <p className="cd-board__empty">—</p> : null}
+              {!items.length ? <BoardEmpty /> : null}
             </section>
           );
         })}
@@ -521,7 +536,7 @@ export function Offers({ ctx }: { ctx: Ctx }) {
       <PageHead eyebrow={t.nav.offers} title={t.offers.title} lead={t.offers.lead} />
       <div className="cd-kpis cd-kpis--three">
         <Kpi icon="offer" label={t.offers.total} value={list.length} />
-        <Kpi icon="clock" label={t.offers.last30} value={last30} tone="success" />
+        <Kpi icon="clock" label={t.offers.last30} value={last30} tone={last30 ? "success" : undefined} />
         <Kpi icon="deals" label={t.offers.atStage} value={atStage} tone="pending" onClick={() => goTo("deals")} />
       </div>
       <Panel className="cd-panelbox--flush">
@@ -583,77 +598,6 @@ function Timeline({ fmt, t, state, events, ctx }: { fmt: Fmt; t: DeskText; state
         );
       })}
     </ol>
-  );
-}
-
-/* ================================================================== */
-/* Аналитика                                                             */
-/* ================================================================== */
-export function Analytics({ ctx }: { ctx: Ctx }) {
-  const { state } = ctx;
-  const t = useDeskText();
-  const fmt = useFmt();
-  const [days, setDays] = useState(30);
-  const from = ctx.now - days * 86_400_000;
-  const data = useMemo(() => analytics(
-    state.visits.map((visit) => ({ propertyId: visit.propertyId, staffId: visit.staffId, status: visit.status, source: visit.source, createdAt: visit.createdAt, firstResponseAt: visit.firstResponseAt, startUtc: visit.startUtc })),
-    state.clients.map((client) => ({ propertyId: client.propertyId, ownerId: client.ownerId, stage: client.stage, source: client.source, createdAt: client.createdAt, offers: state.offers.filter((offer) => offer.clientId === client.id).length })),
-    from, ctx.now + 1,
-  ), [state, from, ctx.now]);
-  const funnel: [string, number][] = [[t.analytics.funnel.enquiries, data.enquiries], [t.analytics.funnel.planned, data.planned], [t.analytics.funnel.confirmed, data.confirmed], [t.analytics.funnel.held, data.held], [t.analytics.funnel.offers, data.offers], [t.analytics.funnel.leases, data.leases]];
-  const top = Math.max(1, ...funnel.map(([, value]) => value));
-  const csv = t.analytics.csv;
-  const exportCsv = () => {
-    const rows: (string | number)[][] = [
-      [serverMode ? csv.title : csv.titleDemo], [csv.period, days], [csv.made, fmt.stamp(state, clock())], [],
-      [csv.metric, csv.value], ...funnel, [csv.cancelled, data.cancelled], [csv.noShow, data.noShow], [csv.conversion, fmt.percent(data.conversion)], [csv.response, data.responseMinutes ?? ""], [],
-      [csv.property, csv.enquiries, csv.held, csv.leases], ...Object.entries(data.byProperty).map(([id, row]) => [propertyName(id), row.enquiries, row.held, row.leases]), [],
-      [csv.person, csv.visits, csv.held, csv.leases, csv.responsePerson], ...Object.entries(data.byStaff).map(([id, row]) => [fmt.staffName(state, id), row.visits, row.held, row.leases, row.responseMinutes ?? ""]), [],
-      [csv.source, csv.enquiries], ...Object.entries(data.bySource).map(([id, value]) => [sourceName(t, id), value]),
-    ];
-    const text = String.fromCharCode(0xfeff) + rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = serverMode ? `MEGAPARC-visit-report-${fmt.dayNumeric(todayOf(ctx))}.csv` : `MEGAPARC-visit-report-DEMO-${fmt.dayNumeric(todayOf(ctx))}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-  return (
-    <>
-      <PageHead eyebrow={t.nav.analytics} title={t.analytics.title} lead={t.analytics.lead}>
-        <div className="cd-toolbar">
-          <div className="cd-segment" role="group" aria-label={t.analytics.period}>
-            {[7, 30, 90].map((value) => <button key={value} type="button" className="cd-segment__item" aria-pressed={days === value} onClick={() => setDays(value)}>{t.analytics.days(value)}</button>)}
-          </div>
-          {ctx.may("analytics.export") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={exportCsv}><Icon name="download" size={16} /><span>{t.analytics.export}</span></button> : null}
-        </div>
-      </PageHead>
-      <More show={Boolean(limitsOf()?.offers?.more) && deskPages.more("offers")} label={t.analytics.moreOffers} load={deskPages.moreOffers} />
-      <div className="cd-kpis">
-        <Kpi icon="inbox" label={t.analytics.kpi.enquiries} value={fmt.number(data.enquiries)} />
-        <Kpi icon="eye" label={t.analytics.kpi.held} value={fmt.number(data.held)} tone="info" />
-        <Kpi icon="xCircle" label={t.analytics.kpi.cancelled} value={fmt.number(data.cancelled)} />
-        <Kpi icon="ban" label={t.analytics.kpi.noShow} value={fmt.number(data.noShow)} />
-        <Kpi icon="checkCircle" label={t.analytics.kpi.conversion} value={fmt.percent(data.conversion)} tone="success" />
-        <Kpi icon="clock" label={t.analytics.kpi.response} value={fmt.minutes(data.responseMinutes)} tone="pending" />
-      </div>
-      <div className="cd-grid-half">
-        <Panel title={t.analytics.funnelTitle}>
-          <ul className="cd-funnel">{funnel.map(([label, value], index) => <li key={label}><span>{label}</span><span className="cd-funnel__track" aria-hidden="true"><i style={{ width: `${(value / top) * 100}%` }} className={index === funnel.length - 1 ? "is-last" : ""} /></span><b>{fmt.number(value)}</b></li>)}</ul>
-        </Panel>
-        <Panel title={t.analytics.sources}>
-          <table className="cd-table"><tbody>{Object.entries(data.bySource).sort((a, b) => b[1] - a[1]).map(([id, value]) => <tr key={id}><th scope="row"><SourceTag source={id} label={sourceName(t, id)} /></th><td className="is-num">{fmt.number(value)}</td></tr>)}</tbody></table>
-        </Panel>
-      </div>
-      <Panel title={t.analytics.properties} className="cd-panelbox--table">
-        <div className="cd-scroll"><table className="cd-table"><thead><tr><th scope="col">{t.analytics.cols.property}</th><th scope="col" className="is-num">{t.analytics.cols.enquiries}</th><th scope="col" className="is-num">{t.analytics.cols.held}</th><th scope="col" className="is-num">{t.analytics.cols.leases}</th></tr></thead><tbody>{Object.entries(data.byProperty).map(([id, row]) => <tr key={id}><th scope="row">{propertyName(id)}</th><td className="is-num">{row.enquiries}</td><td className="is-num">{row.held}</td><td className="is-num">{row.leases}</td></tr>)}</tbody></table></div>
-      </Panel>
-      <Panel title={t.analytics.staff} className="cd-panelbox--table">
-        <div className="cd-scroll"><table className="cd-table"><thead><tr><th scope="col">{t.analytics.cols.person}</th><th scope="col" className="is-num">{t.analytics.cols.visits}</th><th scope="col" className="is-num">{t.analytics.cols.heldPerson}</th><th scope="col" className="is-num">{t.analytics.cols.leases}</th><th scope="col" className="is-num">{t.analytics.cols.response}</th></tr></thead><tbody>{Object.entries(data.byStaff).map(([id, row]) => <tr key={id}><th scope="row"><span className="cd-person"><Avatar name={fmt.staffName(state, id)} size="sm" />{fmt.staffName(state, id)}</span></th><td className="is-num">{row.visits}</td><td className="is-num">{row.held}</td><td className="is-num">{row.leases}</td><td className="is-num">{fmt.minutes(row.responseMinutes)}</td></tr>)}</tbody></table></div>
-      </Panel>
-      {opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null}
-    </>
   );
 }
 
@@ -733,7 +677,9 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
     const date = String(data.get("date") ?? ""), from = String(data.get("from") ?? ""), to = String(data.get("to") ?? ""), who = String(data.get("who") ?? "");
     if (!date || !from || !to || to <= from) return setError(s.badBlock);
     setError("");
-    commit(addBlock(state, { propertyId: who ? null : "moscova-20", staffId: who || null, date, from, to, reason: String(data.get("reason") ?? "").trim() }, actor.id, at()));
+    // «place:<slug>» — the whole property (any MEGAPARC property); otherwise one employee
+    const place = who.startsWith("place:") ? who.slice(6) : null;
+    commit(addBlock(state, { propertyId: place, staffId: place ? null : who || null, date, from, to, reason: String(data.get("reason") ?? "").trim() }, actor.id, at()));
     event.currentTarget.reset();
   };
   return (
@@ -806,7 +752,7 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
         {avail ? (
           <form className="cd-inline" onSubmit={addManualBlock}>
             <input type="date" name="date" min={today} aria-label={s.blockDay} required /><input type="time" name="from" step={900} aria-label={s.blockFrom} required /><input type="time" name="to" step={900} aria-label={s.blockTo} required />
-            <select name="who" className="cd-select" aria-label={s.blockWho}><option value="">{t.common.wholeProperty}</option>{state.staff.filter((person) => person.conducts).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+            <select name="who" className="cd-select" aria-label={s.blockWho}>{Object.keys(propertyLabel).map((id) => <option key={`place:${id}`} value={`place:${id}`}>{`${propertyName(id)} · ${t.common.wholeProperty}`}</option>)}{state.staff.filter((person) => person.conducts).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
             <input type="text" name="reason" placeholder={s.blockReason} aria-label={s.blockReason} /><button type="submit" className="cd-btn is-secondary is-sm"><Icon name="lock" size={16} /><span>{s.blockSubmit}</span></button>
           </form>
         ) : null}
@@ -819,5 +765,5 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
   );
 }
 
-export type SectionKey = "today" | "chat" | "calendar" | "requests" | "visits" | "properties" | "clients" | "deals" | "offers" | "history" | "analytics" | "schedule" | "staff" | "settings";
+export type SectionKey = "today" | "chat" | "calendar" | "requests" | "visits" | "properties" | "clients" | "deals" | "offers" | "history" | "analytics" | "ads" | "marketing" | "site" | "schedule" | "staff" | "settings";
 export const sectionCount = (state: DeskState, key: SectionKey) => (key === "chat" ? waitingConversations(state).length : key === "requests" ? state.visits.filter((visit) => visit.status === "requested").length + state.enquiries.filter((item) => !item.handled).length : 0);

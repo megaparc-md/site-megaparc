@@ -31,6 +31,7 @@ const productionStubs = {
   // the demonstration's content never ships in the production edition, with or without the booking server
   "@/components/visit-planner/seed": "./src/editions/production/visit-seed.ts",
   "@/components/commercial-desk/demo-band": "./src/editions/production/desk-demo-band.tsx",
+  "@/components/commercial-desk/ads-demo": "./src/editions/production/desk-ads-demo.ts",
   ...(m9Approved ? {} : { "@/components/moscova-9/m9-page": "./src/editions/production/moscova-9-page.tsx" }),
   ...(visitsLive ? {} : { "@/components/visit-planner/planner": "./src/editions/production/visit-planner.tsx", "@/components/commercial-desk/desk": "./src/editions/production/commercial-desk.tsx" }),
 };

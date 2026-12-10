@@ -30,7 +30,14 @@ export const deskProductionRoute = "/desk";
  * area, status, photographs and map links are read from the property record (never typed again), and the planner opens only while
  * the property has a published unit with the viewing action allowed (a let or reserved unit closes it without a code change).
  */
-export const visitProperties: readonly string[] = ["moscova-20"];
+export const visitProperties: readonly string[] = ["moscova-20", "moscova-9"];
+
+/**
+ * OWNER «MOSCOVA 9 — ONLINE BOOKING» (04.12.2026): the configurations a visitor may name with the request, per property — the choice goes to
+ * the request's comment (the visitor's words; the employee reads it in the visit's card). A property without configurations shows none.
+ */
+export type VisitConfiguration = "floor" | "a" | "b" | "consult";
+export const visitConfigurations: Readonly<Record<string, readonly VisitConfiguration[]>> = { "moscova-9": ["floor", "a", "b", "consult"] };
 
 /**
  * THE ONE MAIN CALL TO ACTION (OWNER «VISIT PLANNER & COMMERCIAL DESK V2» §2, 2026-11-27) — used wherever a viewing can be planned;

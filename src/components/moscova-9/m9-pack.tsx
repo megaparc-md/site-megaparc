@@ -151,7 +151,7 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
   pages.push((n, of) => (
     <Page key="plan" n={n} of={of} locale={locale} title={L(p.plan)}>
       <div className="m9pk-plan"><PlanStatic focus={edition} locale={locale} labels={labels} /></div>
-      <p className="m9pk-note">{L(c.plan.caption)} {L(p.split)}</p>
+      <p className="m9pk-note">{L(c.plan.hatchNote)} {L(c.plan.caption)} {L(p.split)}</p>
     </Page>
   ));
 
@@ -178,7 +178,7 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
       return (
         <Page key={`block-${k}`} n={n} of={of} locale={locale} title={`${L(sp.label)} · ${L(sp.product)}`}>
           <div className="m9pk-split">
-            <div className="m9pk-plan m9pk-plan--small"><PlanStatic focus={k} locale={locale} labels={labels} numbers={false} /></div>
+            <div><div className="m9pk-plan m9pk-plan--small"><PlanStatic focus={k} locale={locale} labels={labels} numbers={false} /></div><p className="m9pk-note m9pk-note--plan">{L(c.plan.hatchNote)}</p></div>
             <div>
               <div className="m9pk-kpis">
                 <div><span>{L(c.space.total)}</span><b>{area(t.total)}</b></div>
@@ -221,7 +221,7 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
         <div className={`m9pk-fits is-${list.length}`}>
           {list.map((f) => <figure key={f.fit}><div className="m9pk-plan m9pk-plan--tiny"><PlanStatic focus={f.k} fit={f.fit} locale={locale} labels={labels} numbers={false} /></div><figcaption>{L(f.title)}</figcaption></figure>)}
         </div>
-        <p className="m9pk-note">{L(c.plan.testFitNote)} {edition !== "b" ? L(c.concepts.c1.why) + " " + L(c.concepts.c2.why) : ""}</p>
+        <p className="m9pk-note">{L(c.plan.hatchNote)} {L(c.plan.testFitNote)} {edition !== "b" ? L(c.concepts.c1.why) + " " + L(c.concepts.c2.why) : ""}</p>
       </Page>
     );
   });
@@ -235,7 +235,7 @@ export function M9PackPrint({ locale, edition }: { locale: SiteLocale; edition: 
             <figure key={r.file}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={publicAsset(`/assets/leasing/moscova-9/3d/${r.file}-print.jpg`)} alt="" />
-              <figcaption>{L(r.caption)}</figcaption>
+              <figcaption>{L(r.caption)}{r.hatched ? ` ${L(c.plan.hatchNote)}` : ""}</figcaption>
             </figure>
           ))}
         </div>

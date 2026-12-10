@@ -5,7 +5,7 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { sourceName, useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { Avatar, Chip, Empty, Kpi, Panel, StageChip, type Tone } from "@/components/commercial-desk/ui";
+import { Avatar, BoardEmpty, Chip, Empty, Kpi, Panel, StageChip, type Tone } from "@/components/commercial-desk/ui";
 import { useCodeNames, useLostText } from "@/components/commercial-desk/lost-deals-text";
 import {
   AREA_BUCKETS, BASES, CATEGORIES, CURRENCIES, NO_FILTERS, OPEN_STAGES, REASON_GROUPS, REASONS, UNQUALIFIED, VATS, aggregatedRows, closeProblem, deviationOf,
@@ -440,7 +440,7 @@ export function OpportunityBoard({ ctx }: { ctx: Ctx }) {
               );
             })}
             {column.closed && column.items.length > CLOSED_SHOWN ? <p className="cd-board__empty">+{column.items.length - CLOSED_SHOWN}</p> : null}
-            {!column.items.length ? <p className="cd-board__empty">—</p> : null}
+            {!column.items.length ? <BoardEmpty /> : null}
           </section>
         ))}
       </div>
@@ -591,11 +591,11 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
         <>
           <div className="cd-kpis">
             <Kpi icon="deals" label={A.kpi.qualified} value={fmt.number(stats.qualified)} note={`${A.kpi.open}: ${stats.open}`} />
-            <Kpi icon="checkCircle" label={A.kpi.won} value={fmt.number(stats.won)} tone="success" />
+            <Kpi icon="checkCircle" label={A.kpi.won} value={fmt.number(stats.won)} tone={stats.won ? "success" : undefined} />
             <Kpi icon="xCircle" label={A.kpi.lost} value={fmt.number(stats.lost)} />
             <Kpi icon="hourglass" label={A.kpi.postponed} value={fmt.number(stats.postponed)} tone="pending" />
             <Kpi icon="chart" label={A.kpi.winRate} value={n.share(stats.winRate)} note={A.kpi.winRateNote} tone="info" />
-            <Kpi icon="flag" label={A.kpi.competitor} value={fmt.number(stats.competitor)} tone="attention" />
+            <Kpi icon="flag" label={A.kpi.competitor} value={fmt.number(stats.competitor)} tone={stats.competitor ? "attention" : undefined} />
           </div>
           <div className="cd-grid-half">
             <Panel title={A.outcomes}>

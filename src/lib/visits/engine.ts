@@ -340,13 +340,43 @@ export type Permission =
   | "visit.read" | "visit.create" | "visit.confirm" | "visit.reschedule" | "visit.cancel" | "visit.assign" | "visit.result"
   | "client.read" | "client.edit" | "client.merge" | "client.erase" | "note.write" | "offer.send" | "deal.close"
   | "schedule.edit" | "availability.edit" | "staff.manage" | "analytics.read" | "analytics.export" | "audit.read"
-  | "chat.read" | "chat.reply" | "chat.assign" | "client.transfer" | "staff.read" | "availability.own";
+  | "chat.read" | "chat.reply" | "chat.assign" | "client.transfer" | "staff.read" | "availability.own"
+  // «Объявления и продвижение» (OWNER «COMMERCIAL DESK — ADVERTISING MANAGEMENT», 07.12.2026): the channels, adverts, balance and enquiry
+  // statistics are read by the administrator, the commercial manager and management; ownership, the advert ↔ object mapping and the intake
+  // switch are integration settings — the administrator's alone. Paid operations (stage 2) get a permission of their own.
+  | "ads.read" | "ads.manage"
+  // LinkedIn (OWNER «LINKEDIN × COMMERCIAL DESK INTEGRATION», 09.12.2026): preparing, approving and publishing content are three separate
+  // rights; OWNER decision 09.12.2026 — the commercial manager prepares (drafts, media, the content plan, objects and campaigns, sending for
+  // approval); approving, publishing, connecting the Page (ads.manage) and any budget stay the administrator's; management reads (ads.read)
+  | "promo.prepare" | "promo.approve" | "promo.publish"
+  // «Маркетинг и финансы» (OWNER directive and answers O1–O7, 09.12.2026, through the Release Manager): the campaigns of every channel
+  // and the manual attribution of a client are prepared by the administrator (mkt.prepare — the commercial manager only if the OWNER
+  // grants it, O2: no automatic extension) and read by the commercial manager and management (mkt.read); the money — balances, top-ups,
+  // commitments, spend, budgets, the economics of won deals — is read by the administrator and management only (fin.read), recorded by
+  // the administrator (fin.record), and the OWNER's decision on a budget is recorded by the administrator (fin.approve, O1). mkt.prepare
+  // and the financial rights are denied to manager / operator / specialist (O2); an approved budget unlocks no paid operation.
+  // OWNER approval model (09.12.2026, through the Release Manager; supersedes O2 for drafts): the commercial manager creates campaign DRAFTS
+  // for the objects assigned to them and edits only their own drafts (mkt.draft — activating, archiving, budgets and money stay the
+  // administrator's), and registers a client's enquiry source on the cards they hold in full, through the attribution history (mkt.attribute)
+  | "mkt.read" | "mkt.prepare" | "fin.read" | "fin.record" | "fin.approve" | "mkt.draft" | "mkt.attribute"
+  // Website content in the Desk (OWNER decisions D1–D4, 09.12.2026; RM review of CMS v1): reading, editing a draft and approving it for
+  // publication are three rights; commercial terms are only PROPOSED by an employee (terms.propose) and decided with the OWNER's recorded
+  // basis (terms.decide). OWNER decision 09.12.2026 «CMS GOVERNANCE»: the commercial manager reads, edits drafts and proposes terms ONLY for the
+  // objects assigned to them (the server checks the employee's objects); approving, publishing and deciding terms are never the manager's;
+  // the OWNER (DESK_OWNER_IDS — data of the environment, never a role) decides category C on top of any role. RM / OWNER 09.12.2026:
+  // management reads (cms.read — the pages, the drafts and the history of approvals) only for the objects they control; editing, approving
+  // and publishing are separate rights management never holds
+  | "cms.read" | "cms.edit" | "cms.approve" | "terms.propose" | "terms.decide";
 
 const ALL: Permission[] = [
   "visit.read", "visit.create", "visit.confirm", "visit.reschedule", "visit.cancel", "visit.assign", "visit.result",
   "client.read", "client.edit", "client.merge", "client.erase", "note.write", "offer.send", "deal.close",
   "schedule.edit", "availability.edit", "staff.manage", "analytics.read", "analytics.export", "audit.read",
   "chat.read", "chat.reply", "chat.assign", "client.transfer", "staff.read", "availability.own",
+  "ads.read", "ads.manage",
+  "promo.prepare", "promo.approve", "promo.publish",
+  "mkt.read", "mkt.prepare", "fin.read", "fin.record", "fin.approve", "mkt.draft", "mkt.attribute",
+  "cms.read", "cms.edit", "cms.approve", "terms.propose", "terms.decide",
 ];
 
 /**
@@ -357,14 +387,15 @@ const ALL: Permission[] = [
  */
 export const PERMISSIONS: Record<StaffRole, Permission[]> = {
   administrator: ALL,
-  manager: ALL.filter((p) => !["staff.manage", "client.erase", "audit.read", "schedule.edit"].includes(p)),
+  // every right added to ALL reaches the manager unless it is denied here — approving content, deciding terms (OWNER «CMS GOVERNANCE»)
+  manager: ALL.filter((p) => !["staff.manage", "client.erase", "audit.read", "schedule.edit", "ads.manage", "promo.approve", "promo.publish", "mkt.prepare", "fin.read", "fin.record", "fin.approve", "cms.approve", "terms.decide"].includes(p)),
   // the chat operator (the secretary) holds the common queue: answers, registers, distributes the dialogues (chat.assign — OWNER matrix
   // 02.12.2026, Codex re-audit); never a confirmation of a viewing
   operator: ["visit.read", "visit.create", "visit.reschedule", "visit.cancel", "client.read", "client.edit", "note.write", "chat.read", "chat.reply", "chat.assign"],
   // the property specialist shows the property: the minimum of the viewings they conduct (server scope), confirms or declines a request for
   // their own viewing (Codex re-audit 02.12.2026: nobody else could), records the result, keeps their own availability
   specialist: ["visit.read", "visit.confirm", "visit.reschedule", "visit.result", "client.read", "note.write", "chat.read", "availability.own"],
-  management: ["visit.read", "client.read", "chat.read", "staff.read", "analytics.read", "analytics.export", "audit.read"],
+  management: ["visit.read", "client.read", "chat.read", "staff.read", "analytics.read", "analytics.export", "audit.read", "ads.read", "mkt.read", "fin.read", "cms.read"],
 };
 
 /** the rights of a person are the union of the rights of their roles (a single role may be passed too) */

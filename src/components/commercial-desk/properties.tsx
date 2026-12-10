@@ -4,9 +4,14 @@ import Link from "next/link";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
-import { Empty, PageHead } from "@/components/commercial-desk/ui";
-import { setAddress } from "@/components/visit-planner/use-store";
+import { Chip, Empty, PageHead } from "@/components/commercial-desk/ui";
+import { useFmt } from "@/components/commercial-desk/labels";
+import { usePremiumText } from "@/components/commercial-desk/premium-text";
+import { isPropertyTab, nextStepOf, PropertyCard } from "@/components/commercial-desk/property-card";
+import { usePropertyText } from "@/components/commercial-desk/property-text";
+import { setAddress, useQuery } from "@/components/visit-planner/use-store";
 import type { DealStage } from "@/lib/visits/engine";
+import type { AreaKind, DeskTerms } from "@/data/commercial-register";
 
 /**
  * COMMERCIAL DESK — «ОБЪЕКТЫ» (OWNER «PREMIUM REAL ESTATE WORKSPACE» §10, 04.12.2026). The properties the commercial department works
@@ -16,6 +21,21 @@ import type { DealStage } from "@/lib/visits/engine";
  * without online booking says so plainly: the Desk keeps its enquiries and viewings only for properties with the planner.
  */
 type Localized = { ro: string; ru: string; en: string };
+/**
+ * the property's place in the portfolio (session 22, the property register — filled in properties-data.ts; «Главная», 09.12.2026).
+ * Every state is said apart and never replaced by a zero: «fully-let» (occupied = the property's area), «on-request» (the owner does not
+ * publish the free area), «offered» (the sum of the published AVAILABLE_NOW spaces — alternative layouts of one space never added up).
+ * `upcoming` = the published AVAILABLE_FROM_DATE spaces; `null` for the whole field = the property is not in the register («нет данных»).
+ * The building area is the owner's figure, never the registered (cadastral) area. Negotiations are the Desk's record, never here.
+ */
+export type DeskPortfolio = {
+  buildingArea: number;
+  occupied: number;
+  free: { state: "offered"; area: number } | { state: "fully-let" } | { state: "on-request" };
+  upcoming: { from: string; area: number | null; provisional: boolean; scheduledVacancy: boolean }[];
+  source: Localized;
+  asOf: string;
+};
 export type DeskProperty = {
   slug: string;
   name: string;
@@ -29,7 +49,42 @@ export type DeskProperty = {
   pageHref: Localized;
   plannerHref: Localized | null;
   /** the published offer of the property: the units the website shows, with the website's own wording */
-  spaces: { id: string; code: string; unit: Localized; area: Localized | null; availability: Localized }[];
+  spaces: { id: string; code: string; unit: Localized; area: Localized | null; availability: Localized;
+    /** for the advert check (08.12.2026): the published area in m² and, where the site publishes rates, the charged area and the
+     *  preliminary monthly rent in EUR excl. VAT — null when the site publishes none */
+    areaValue?: number | null; chargedArea?: number | null; monthly?: number | null;
+    /** the published levels of the unit (09.12.2026: the area ladder of the ads section) — `charged` = the level enters the rent */
+    levels?: { key: string; label: Localized; area: number; charged: boolean }[] | null;
+    /** the published rates of the unit (09.12.2026: LinkedIn posts read them, never typed again) — the rate shown and its wording; null when none */
+    rates?: { key: string; rate: number; text: Localized }[] | null }[];
+  /** the approved commercial terms of the object (src/data/commercial-register.ts, 09.12.2026) — null when the object has none */
+  terms?: DeskTerms | null;
+  /** the portfolio figures of «Главная» (session 22) — absent or null: «нет данных» in every column */
+  portfolio?: DeskPortfolio | null;
+  /** the register's areas by kind (D6, session 22) — absent: no block; never summed into one «area» */
+  areas?: DeskArea[];
+  /** alternative configurations of one space (M9: the whole floor · block A · block B) — never added up; absent: no block */
+  configurations?: DeskConfiguration[];
+  /** the register's commercial terms and the versions they were approved in — absent: no block */
+  termsDetail?: DeskTermsDetail;
+};
+
+/** one area figure of the commercial register (src/data/commercial-register.ts › AreaFigure); the kind's words: AREA_KINDS */
+export type DeskArea = {
+  key: string; kind: AreaKind; value: number; label: Localized; evidence: "OWNER_CONFIRMED" | "PROVISIONAL";
+  /** the OWNER decision and its date (YYYY-MM-DD) that approved the figure */
+  decision: string; date: string;
+  /** may an external advert (999.md, LinkedIn) name it — false: internal only («не для объявлений») */
+  external: boolean;
+};
+/** `space` = the id of the space in `spaces`; the options are alternatives of that one space */
+export type DeskConfiguration = { space: string; options: { key: string; label: Localized; area: number | null; note: Localized | null }[] };
+/** RegisterTerms + the versions (stage 1: the current one only) and whether the figures still match the approved fingerprint */
+export type DeskTermsDetail = {
+  rates: "published" | "on-request"; depositMonths: number | null; feePercentOfUtilities: number;
+  leaseTermYears: [number, number]; leaseTermExtendedYears: number; indexation: "annual"; availableFrom: string | null;
+  versions: { n: number; date: string; decision: string }[];
+  current: boolean;
 };
 
 const ACTIVE: DealStage[] = ["visit_planned", "visited", "offer_sent", "negotiation"];
@@ -39,6 +94,14 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
   const t = useDeskText();
   const lang = useDeskLang();
   const p = t.properties;
+  const fmt = useFmt();
+  const pt = usePremiumText().property;
+  const x = usePropertyText();
+  // the property card over the section (OWNER §6): the address carries it — ?property=<slug>&ptab=<tab> — so «Главная» can open it too
+  const params = new URLSearchParams(useQuery());
+  const opened = properties.find((item) => item.slug === params.get("property")) ?? null;
+  const ptab = params.get("ptab");
+  const openCard = (slug: string) => setAddress({ query: { property: slug, ptab: null } });
   return (
     <>
       <PageHead eyebrow={t.nav.properties} title={p.title} lead={p.lead} />
@@ -47,41 +110,52 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
           {properties.map((item) => {
             const clients = state.clients.filter((client) => client.propertyId === item.slug && !["won", "lost"].includes(client.stage)).length;
             const deals = state.clients.filter((client) => client.propertyId === item.slug && ACTIVE.includes(client.stage)).length;
-            const visits = state.visits.filter((visit) => visit.propertyId === item.slug && ["requested", "confirmed"].includes(visit.status) && visit.endUtc >= now).length;
+            const ahead = state.visits.filter((visit) => visit.propertyId === item.slug && ["requested", "confirmed"].includes(visit.status) && visit.endUtc >= now).sort((a, b) => a.startUtc - b.startUtc);
+            const visits = ahead.length;
+            // the next step of the card (premium UI pass, 09.12.2026): what waits for the department on this property — the same rule as the property card
+            const next = nextStepOf(ctx, item, { pt, calendar: p.calendar }, fmt);
             return (
               <article key={item.slug} className={`cd-prop-card${item.online ? " is-online" : ""}`}>
                 <div className="cd-prop-card__media">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the card derivative is already sized (scripts/photo-grade.mjs) */}
-                  {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name="building" size={32} /></span>}
+                  {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name="building" size={28} /><span>{item.name}</span></span>}
                   <span className={`cd-prop-card__badge${item.online ? " is-on" : ""}`}><Icon name={item.online ? "checkCircle" : "dot"} size={14} />{item.online ? p.online : p.offline}</span>
                 </div>
                 <div className="cd-prop-card__body">
                   <header>
-                    <h2 className="cd-prop-card__name">{item.name}</h2>
+                    <h2 className="cd-prop-card__name"><button type="button" className="cd-prop-card__open" onClick={() => openCard(item.slug)}>{item.name}</button></h2>
                     <p className="cd-prop-card__place"><Icon name="map" size={14} />{item.place[lang]}</p>
-                    <p className="cd-prop-card__facts"><span className="cd-mono">{item.size[lang]}</span><span>{item.status[lang]}</span></p>
                   </header>
+                  <dl className="cd-prop-card__keys">
+                    <div><dt>{pt.area}</dt><dd className="cd-mono">{item.size[lang]}</dd></div>
+                    <div><dt>{pt.status}</dt><dd>{item.status[lang]}</dd></div>
+                  </dl>
                   <div className="cd-prop-card__offer">
                     <p className="cd-eyebrow">{p.offered}</p>
                     {item.spaces.length ? (
                       <ul>
                         {item.spaces.map((space) => (
-                          <li key={space.id}><span className="cd-mono cd-prop-card__code">{space.code}</span><span className="cd-prop-card__unit">{space.unit[lang]}</span>{space.area ? <b className="cd-mono">{space.area[lang]}</b> : null}<span className="cd-prop-card__avail">{space.availability[lang]}</span></li>
+                          <li key={space.id}><span className="cd-mono cd-prop-card__code">{space.code}</span><span className="cd-prop-card__unit">{space.unit[lang]}</span>{space.area ? <b className="cd-mono">{space.area[lang]}</b> : null}<span className="cd-prop-card__avail"><Chip tone="info" icon="dot" label={space.availability[lang]} /></span></li>
                         ))}
                       </ul>
-                    ) : <p className="cd-muted">{p.noOffer}</p>}
+                    ) : <p className="cd-prop-card__none"><Chip tone="neutral" icon="dot" label={pt.noOffer} /></p>}
                   </div>
-                  {item.online ? (
-                    <dl className="cd-prop-card__stats">
-                      <div><dt>{p.clients}</dt><dd>{clients}</dd></div>
-                      <div><dt>{p.deals}</dt><dd>{deals}</dd></div>
-                      <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
-                    </dl>
-                  ) : null}
+                  <div className={`cd-prop-card__next is-${next.tone}`}>
+                    <p className="cd-prop-card__next-label">{pt.next}</p>
+                    <p className="cd-prop-card__next-text"><Icon name={next.icon} size={16} /><span>{next.text}</span></p>
+                    {next.action ? <button type="button" className="cd-btn is-secondary is-sm" onClick={((hash) => () => setAddress({ hash }))(next.action.hash)}>{next.action.label}<Icon name="arrowRight" size={16} /></button> : null}
+                  </div>
+                  {/* the figures of every property — commercial work never depends on online booking */}
+                  <dl className="cd-prop-card__stats">
+                    <div><dt>{p.clients}</dt><dd>{clients}</dd></div>
+                    <div><dt>{p.deals}</dt><dd>{deals}</dd></div>
+                    <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
+                  </dl>
                   <div className="cd-prop-card__actions">
+                    <button type="button" className="cd-btn is-primary is-sm" onClick={() => openCard(item.slug)}><Icon name="building" size={16} /><span>{x.open}</span></button>
                     <Link className="cd-btn is-secondary is-sm" href={item.pageHref[lang]} target="_blank" rel="noopener"><Icon name="external" size={16} /><span>{p.page}</span></Link>
-                    {item.online ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "calendar" })}><Icon name="calendar" size={16} /><span>{p.calendar}</span></button> : null}
-                    {item.plannerHref ? <Link className="cd-btn is-tertiary is-sm" href={item.plannerHref[lang]} target="_blank" rel="noopener"><span>{p.planner}</span></Link> : null}
+                    {next.action?.hash === "calendar" ? null : <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "calendar" })}><Icon name="calendar" size={16} /><span>{p.calendar}</span></button>}
+                    {item.plannerHref ? <Link className="cd-btn is-tertiary is-sm" href={item.plannerHref[lang]} target="_blank" rel="noopener"><Icon name="eye" size={16} /><span>{p.planner}</span></Link> : null}
                   </div>
                 </div>
               </article>
@@ -91,6 +165,7 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
       ) : <Empty text={t.common.emptyHere} icon="building" />}
       {/* the activity of each card is counted only within the employee's scope — the same set every other section shows */}
       <p className="cd-muted cd-muted--note"><Icon name="alert" size={14} />{p.deskOnly}</p>
+      {opened ? <PropertyCard ctx={ctx} item={opened} tab={isPropertyTab(ptab) ? ptab : "overview"} /> : null}
     </>
   );
 }

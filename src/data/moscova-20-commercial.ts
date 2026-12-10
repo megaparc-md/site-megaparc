@@ -1,5 +1,5 @@
 import type { AreaLevel } from "@/data/leasing-inventory";
-import { contactLinks } from "@/data/demo-content";
+import { contactLinks } from "@/data/public-contacts";
 import { publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**

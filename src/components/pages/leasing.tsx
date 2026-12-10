@@ -4,15 +4,15 @@ import { MaskTitle, Val } from "@/components/experience";
 import { TenantAdvisor, type AdvisorCopy } from "@/components/leasing/tenant-advisor";
 import { SpaceImage, viewingHref } from "@/components/leasing/unit-card";
 import { PageShell } from "@/components/page-shell";
-import { viewingCta } from "@/components/visit-planner/href";
+import { viewingCta, visitHref } from "@/components/visit-planner/href";
 import { ProducerRetail } from "@/components/producer-retail";
 import { trustCopy } from "@/components/leasing/property-trust";
 import { Figure, NB, R3Button, R3Label, R3Link, tel, viewableNow } from "@/components/r3";
 import { Icon } from "@/components/ui";
-import { availabilityLabel, availabilityOf, getProject, publicSpaces, sortSpaces, spaceArea } from "@/content/source";
+import { availabilityLabel, availabilityOf, getProject, publicSpaces, sortSpaces, spaceArea, spacePath, viewingEnabled } from "@/content/source";
 import { company, contactLinks, leasingProcess, shown } from "@/data/demo-content";
 import { cadastreNumbers } from "@/data/property-trust";
-import { leaseRequestsClosed, leasingOnRequest, leasingProjects, viewingPropertyHref, waitlistHref, waitlistLabel } from "@/lib/portfolio";
+import { leaseRequestsClosed, leasingOnRequest, leasingProjects, leasingRank, viewingPropertyHref, waitlistHref, waitlistLabel } from "@/lib/portfolio";
 import { ArtImage } from "@/components/primitives";
 import { projectState } from "@/components/r3";
 import { propertyOccupancy, spacesFor, type ProjectEntry } from "@/content/source";
@@ -160,11 +160,17 @@ function PropertyRow({ project, locale, c, strong }: { project: ProjectEntry; lo
   const area = unit ? spaceArea(unit, locale) : null;
   // a district is shown only when confirmed (Creangă 78's is not — the production dataset carries the sentinel)
   const district = project.district[locale] === "__DEMO_OMITTED__" ? null : project.district[locale];
-  const primary = unit
-    ? { href: viewingHref(locale, unit), label: viewableNow(unit) ? viewingCta(locale, project.slug, c.viewingCta) : c.earlyCta }
+  // OWNER «LEASING NAVIGATION FIX» §4 (07.12.2026): the viewing action is the one of the property page — the Visit Planner where it is
+  // offered and the unit allows a viewing (src/components/leasing-experience/offer.ts), the request otherwise
+  const planner = unit && viewingEnabled(unit) ? visitHref(locale, project.slug, "site") : null;
+  const primary = planner
+    ? { href: planner, label: viewingCta(locale, project.slug, c.viewingCta) }
+    : unit ? { href: viewingHref(locale, unit), label: viewableNow(unit) ? c.viewingCta : c.earlyCta }
     : fullyLet ? (leaseRequestsClosed.has(project.slug) ? null : { href: waitlistHref(locale, project.slug), label: waitlistLabel[locale] })
     : onRequest ? { href: viewingPropertyHref(locale, project.slug), label: viewingCta(locale, project.slug, c.viewingCta) } : null;
-  const detail = unit && project.slug !== "moscova-20" ? p(`/leasing/${unit.id}`) : p(`/projects/${project.slug}`);
+  const projectPath = `/projects/${project.slug}`;
+  const own = unit ? spacePath(unit) : projectPath;
+  const detail = p(own);
   return (
     <article className={`r3-space r33-prop${strong ? "" : " r32-space--compact"}`} data-space={project.slug} data-reveal>
       <Link href={p(`/projects/${project.slug}`)} className="r3-space__media" tabIndex={-1} aria-hidden="true">
@@ -178,10 +184,23 @@ function PropertyRow({ project, locale, c, strong }: { project: ProjectEntry; lo
         <p className="r3-space__line">{unit ? unit.headline[locale] : project.editorial?.headline[locale] ?? project.line[locale]}</p>
         <div className="r3-actions">
           {primary ? <R3Button href={primary.href}>{primary.label}</R3Button> : null}
-          <R3Link href={detail}>{unit && project.slug !== "moscova-20" ? c.offerSpace : c.open}</R3Link>
+          <R3Link href={detail}>{own !== projectPath ? c.offerSpace : c.open}</R3Link>
         </div>
       </div>
     </article>
+  );
+}
+
+/** OWNER «LEASING NAVIGATION FIX» §2 (07.12.2026): a fully let building below the current offers — one compact row, the waiting list. */
+function FullyLetRow({ project, locale }: { project: ProjectEntry; locale: SiteLocale }) {
+  const state = projectState(project, locale);
+  const district = project.district[locale] === "__DEMO_OMITTED__" ? null : project.district[locale];
+  return (
+    <li className="r4-lease-full__item" data-space={project.slug}>
+      <Link className="r4-lease-full__name" href={localePath(locale, `/projects/${project.slug}`)}>{project.name}</Link>
+      <p className="r4-lease-full__meta">{district ? <span>{district}</span> : null}<span className="r3-state is-full">{state.text}</span></p>
+      {leaseRequestsClosed.has(project.slug) ? null : <R3Link href={waitlistHref(locale, project.slug)}>{waitlistLabel[locale]}</R3Link>}
+    </li>
   );
 }
 
@@ -191,6 +210,8 @@ const r3Copy = {
     earlyCta: "Discutați condițiile de amplasare", stepsLabel: "Cum închiriem", advisorOpen: "Alegeți spațiul după formatul afacerii",
     question: ["Ce puteți", "închiria."],
     nowTitle: "Se poate vedea acum", soonTitle: "Deschiși pentru propuneri",
+    currentTitle: "Oferte actuale", fullTitle: "Închiriate integral",
+    fullLead: "Momentan aici nu sunt spații libere — vă puteți înscrie pe lista de așteptare.",
     soonNote: "Termenele de începere a închirierii le convenim pentru proiectul dumneavoastră.",
     count: (now: number, soon: number) => `${now} ${now === 1 ? "ofertă se poate vedea" : "oferte se pot vedea"} acum · ${soon} cu termene prin acord`,
   },
@@ -199,6 +220,8 @@ const r3Copy = {
     earlyCta: "Обсудить условия размещения", stepsLabel: "Как проходит аренда", advisorOpen: "Подобрать помещение под\u00a0формат бизнеса",
     question: ["Что можно", "арендовать."],
     nowTitle: "Можно посмотреть сейчас", soonTitle: "Открыты к\u00a0предложениям",
+    currentTitle: "Актуальные предложения", fullTitle: "Сданы полностью",
+    fullLead: `Свободных площадей здесь сейчас нет${NB}— можно встать в${NB}лист ожидания.`,
     soonNote: "Сроки начала аренды согласуем под\u00a0ваш проект.",
     count: (now: number, soon: number) => `${now} ${now === 1 ? "предложение можно посмотреть" : "предложения можно посмотреть"} сейчас · ${soon} со\u00a0сроками по\u00a0согласованию`,
   },
@@ -207,6 +230,8 @@ const r3Copy = {
     earlyCta: "Discuss the terms", stepsLabel: "How we lease", advisorOpen: "Match a space to your business format",
     question: ["What you", "can lease."],
     nowTitle: "Available to view now", soonTitle: "Open to proposals",
+    currentTitle: "Current offers", fullTitle: "Fully let",
+    fullLead: "No space is free here right now — you can join the waiting list.",
     soonNote: "The lease start is agreed around your project.",
     count: (now: number, soon: number) => `${now} ${now === 1 ? "offer" : "offers"} to view now · ${soon} with the start by agreement`,
   },
@@ -272,8 +297,12 @@ export function LeasingPage({ locale }: { locale: SiteLocale }) {
   const p = (path: string) => localePath(locale, path);
   const list = sortSpaces(publicSpaces);
   /** R3.1 §15: what can be viewed now (available now, or a building that can be visited today) · what comes later. */
-  /** R3.3 §7: the leasing portfolio — Moscova 20 · Creangă 78 · Moscova 9 · Dacia 31 (src/lib/portfolio.ts) */
+  /** R3.3 §7 + OWNER «LEASING NAVIGATION FIX» §2–3 (07.12.2026): the leasing buildings in the order of their status (src/lib/portfolio.ts) —
+   *  the current offers first, the fully let buildings apart below them */
   const portfolio = leasingProjects();
+  const current = portfolio.filter((project) => leasingRank(project.slug) < 4);
+  const full = portfolio.filter((project) => leasingRank(project.slug) === 4);
+  const count = (n: number) => String(n).padStart(2, "0");
   const linkTo = (value: string) => {
     const [pathQuery, hash] = value.split("#");
     const [route, query] = pathQuery.split("?");
@@ -294,12 +323,27 @@ export function LeasingPage({ locale }: { locale: SiteLocale }) {
         </div>
       </section>
 
-      {/* THE LEASING PORTFOLIO — exactly the four buildings (OWNER R3.3 §7), each with its own status */}
+      {/* THE LEASING PORTFOLIO — the four buildings (OWNER R3.3 §7), each with its own status: the current offers in the order of their
+          status, then the fully let buildings as compact rows with the waiting list (OWNER «LEASING NAVIGATION FIX» §2, 07.12.2026) */}
       <section className="r3-sec r3-sec--ivory r3-sec--flush-top r3-avail" id="available">
         <div className="r3-shell">
-          <div className="r3-avail__list">
-            {portfolio.map((project) => <PropertyRow key={project.slug} project={project} locale={locale} c={c} strong={project.slug === "moscova-20" || project.slug === "dacia-31"} />)}
-          </div>
+          {current.length ? (
+            <div className="r3-avail__group r3-avail__group--current">
+              <h2 className="r3-avail__title">{c.currentTitle}<span>{count(current.length)}</span></h2>
+              <div className="r3-avail__list">
+                {current.map((project) => <PropertyRow key={project.slug} project={project} locale={locale} c={c} strong />)}
+              </div>
+            </div>
+          ) : null}
+          {full.length ? (
+            <div className="r3-avail__group r3-avail__group--full" id="fully-let">
+              <h2 className="r3-avail__title">{c.fullTitle}<span>{count(full.length)}</span></h2>
+              {full.some((project) => !leaseRequestsClosed.has(project.slug)) ? <p className="r3-lead">{c.fullLead}</p> : null}
+              <ul className="r4-lease-full">
+                {full.map((project) => <FullyLetRow key={project.slug} project={project} locale={locale} />)}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -336,7 +380,7 @@ export function LeasingPage({ locale }: { locale: SiteLocale }) {
                   demo: space.dataStatus === "DEMO",
                   avail: availabilityOf(space).key,
                   availLabel: availabilityLabel(space, locale),
-                  href: p(`/leasing/${space.id}`),
+                  href: p(spacePath(space)),
                   viewing: viewingHref(locale, space),
                   media: <SpaceImage photo={space.photos[0]} space={space} locale={locale} sizes="(min-width: 1024px) 40vw, 100vw" />,
                 }))}

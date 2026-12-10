@@ -117,3 +117,17 @@
 .r4-about .r3-opening__title, .r4-leasing .r3-opening__title { max-width: 12ch; }
 
 /* ---- reduced motion: nothing animates here; the page inherits the R3 rules ---- */
+
+/* ---- LEASING · OWNER «LEASING NAVIGATION FIX» §2 (07.12.2026): the current offers first; the fully let buildings below them as compact
+   rows — the name, the district and the status, the waiting list — never competing with an offer ---- */
+.r4-leasing .r3-avail__group--full > .r3-lead { max-width: 44rem; margin: -1.2rem 0 1.8rem; }
+.r4-lease-full { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--r3-hair); }
+.r4-lease-full__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .35rem 2rem; padding: 1.25rem 0; border-bottom: 1px solid var(--r3-hair); }
+.r4-lease-full__name { grid-column: 1; width: fit-content; color: var(--r3-ink); font-size: clamp(1.3rem, 1.9vw, 1.7rem); font-weight: 350; line-height: 1.15; letter-spacing: -.012em; text-decoration: none; transition: color .3s ease; }
+.r4-lease-full__name:hover, .r4-lease-full__name:focus-visible { color: var(--r3-burgundy); }
+.r4-lease-full__meta { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.1rem; margin: 0; color: var(--r3-muted); font-size: .95rem; }
+.r4-lease-full__item > .r3-link { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 640px) {
+  .r4-lease-full__item { grid-template-columns: minmax(0, 1fr); }
+  .r4-lease-full__item > .r3-link { grid-column: 1; grid-row: auto; margin-top: .55rem; }
+}

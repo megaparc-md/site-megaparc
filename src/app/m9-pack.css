@@ -4,6 +4,8 @@
 .m9pk { background: #e9e9e9; font-family: var(--font); color: #222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .m9pk-page { position: relative; width: 297mm; height: 210mm; overflow: hidden; background: #fff; margin: 0 auto 8mm; padding: 14mm 16mm 16mm; display: flex; flex-direction: column; box-sizing: border-box; page-break-after: always; break-after: page; }
 @media print { .m9pk { background: #fff; } .m9pk-page { margin: 0; } }
+/* no page break after the last sheet — otherwise Chromium adds an empty page at the end of every PDF (the footer counted N, the file had N + 1) */
+.m9pk-page:last-child { break-after: auto; page-break-after: auto; }
 .m9pk-page.is-dark { background: #222; color: #fff; }
 .m9pk-head { display: flex; align-items: baseline; gap: 5mm; margin-bottom: 7mm; padding-bottom: 3mm; border-bottom: .3mm solid #222; }
 .m9pk-head__n { font-size: 10pt; font-weight: 700; color: #cb0102; letter-spacing: .08em; }
@@ -14,6 +16,7 @@
 .m9pk-kicker { font-size: 8.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .7); margin: 0; }
 .m9pk-note { font-size: 8pt; line-height: 1.5; color: #545454; margin: 0; }
 .is-dark .m9pk-note { color: rgba(255, 255, 255, .6); }
+.m9pk-note--plan { margin-top: 2.5mm; }
 
 /* cover */
 .m9pk-cover { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10mm; height: 100%; margin: -14mm -16mm -16mm; }
@@ -69,7 +72,7 @@
 .m9pk-table--wide { font-size: 10pt; }
 .m9pk-table--wide th, .m9pk-table--wide td { padding: 3mm 3mm; }
 .m9pk-table .is-total th, .m9pk-table .is-total td { font-weight: 700; border-top: .4mm solid #222; }
-.m9pk-table--boh { font-size: 7.5pt; margin-top: 3mm; }
+.m9pk-table--boh { font-size: 7.5pt; margin-top: 0; } /* the body gap is enough: with 3 mm the RU table reached the footer */
 .m9pk-table--boh td, .m9pk-table--boh th { text-align: left; vertical-align: top; padding: 1.4mm 1.6mm; border: .2mm solid #dcdcdc; }
 .m9pk-table--boh thead th { background: #2d2d2d; color: #fff; }
 .m9pk-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
@@ -83,6 +86,8 @@
 .m9pk-rows dd { margin: .8mm 0 0; font-size: 8.5pt; line-height: 1.45; color: #545454; }
 .m9pk-fits { display: grid; gap: 5mm; grid-template-columns: 1fr 1fr; }
 .m9pk-fits.is-2 { grid-template-columns: 1fr 1fr; }
+/* four test-fits (the whole-floor edition): two rows of 104 mm plans leave room for the note under them — at 130 mm the note fell off the A4 page and the footer ran over the lower plans */
+.m9pk-fits.is-4 { grid-template-columns: repeat(2, 104mm); justify-content: center; gap: 4mm 10mm; }
 .m9pk-fits figure { margin: 0; }
 .m9pk-fits figcaption { font-size: 8.5pt; font-weight: 700; margin-top: 1.5mm; }
 /* the renders fill the page body: a 2 × 2 grid (whole floor) or one lead image + two (a block); each image fits its cell (contain on the

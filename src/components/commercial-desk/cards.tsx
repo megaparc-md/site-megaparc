@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { clientTitle, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
+import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
@@ -27,17 +27,30 @@ const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset(
 
 export type Ctx = { state: DeskState; now: number; actor: Staff; may: (permission: Permission) => boolean; open: (target: { visit?: string; client?: string; create?: string; chat?: string } | null) => void };
 
-export function Drawer({ title, kicker, onClose, children, size = "md", head }: { title: string; kicker?: string; onClose: () => void; children: ReactNode; size?: "md" | "lg"; head?: ReactNode }) {
+export function Drawer({ title, kicker, onClose, children, size = "md", head }: { title: string; kicker?: string; onClose: () => void; children: ReactNode; size?: "md" | "lg" | "xl"; head?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const t = useDeskText();
+  // the latest close action without re-running the effect: an inline onClose would otherwise move the focus back to the panel on every render
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    // cards can stack (a client opened from the property card): Escape closes only the card on top — the last panel in the document
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const panels = document.querySelectorAll(".cd-drawer__panel");
+      if (panels[panels.length - 1] === ref.current) close.current();
+    };
     document.addEventListener("keydown", onKey);
     document.documentElement.classList.add("cd-locked");
-    return () => { document.removeEventListener("keydown", onKey); document.documentElement.classList.remove("cd-locked"); previous?.focus?.(); };
-  }, [onClose]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // the page stays locked while another card is still open (the cleanup runs after this panel has left the document)
+      if (!document.querySelector(".cd-drawer__panel")) document.documentElement.classList.remove("cd-locked");
+      previous?.focus?.();
+    };
+  }, []);
   return (
     <div className="cd-drawer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className={`cd-drawer__panel is-${size}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
@@ -534,7 +547,9 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
   const [slot, setSlot] = useState<Slot | null>(null);
   const [withVisit, setWithVisit] = useState(mode !== "client");
   const [error, setError] = useState("");
-  const propertyId = talk?.propertyId ?? enquiry?.propertyId ?? presetClient?.propertyId ?? "moscova-20";
+  // OWNER «MOSCOVA 9 — ONLINE BOOKING»: the property is a choice — any MEGAPARC property (commercial work never depends on the public calendar);
+  // the dialogue's, the enquiry's or the card's property comes first
+  const [propertyId, setPropertyId] = useState<string>(talk?.propertyId || enquiry?.propertyId || presetClient?.propertyId || "moscova-20");
   const conductors = state.staff.filter((person) => person.conducts && person.active && person.properties.includes(propertyId));
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -592,6 +607,11 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
             <select className="cd-select" value={source} onChange={(event) => setSource(event.target.value as VisitSource)}>{offeredSources.map((item) => <option key={item} value={item}>{sourceName(t, item)}</option>)}</select>
           </label>
         </fieldset>
+        <label className="cd-field"><span className="cd-field__label">{n.property}</span>
+          <select className="cd-select" value={propertyId} onChange={(event) => { setPropertyId(event.target.value); setStaffId(""); setSlot(null); }}>
+            {Object.keys(propertyLabel).map((id) => <option key={id} value={id}>{propertyName(id)}</option>)}
+          </select>
+        </label>
         <label className="cd-switch cd-switch--inline">
           <input type="checkbox" checked={withVisit} onChange={(event) => setWithVisit(event.target.checked)} />
           <span className="cd-switch__track" aria-hidden="true"><span /></span>
@@ -606,6 +626,7 @@ export function NewVisit({ ctx, preset }: { ctx: Ctx; /** a client id, a telepho
                 {conductors.map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)}</option>)}
               </select>
             </label>
+            {!conductors.length ? <p className="cd-muted"><Icon name="alert" size={14} /> {n.noConductor}</p> : null}
             <SlotPicker ctx={ctx} propertyId={propertyId} staffId={staffId} value={slot} onChange={setSlot} />
             <label className="cd-field"><span className="cd-field__label">{n.wishes}</span><textarea name="note" rows={2} /></label>
             <p className="cd-muted">{n.confirmedNote}</p>

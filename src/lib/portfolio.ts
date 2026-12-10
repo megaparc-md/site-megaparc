@@ -1,11 +1,12 @@
-import { getProject, spacesFor, type ProjectEntry } from "@/content/source";
+import { availabilityOf, getProject, spacesFor, type ProjectEntry } from "@/content/source";
+import type { AvailableSpace } from "@/data/leasing-inventory";
 import { landRecords } from "@/data/demo-content";
 import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
  * PORTFOLIO STRUCTURE — OWNER «R3.3 STRICT OWNER CORRECTION» §5 (2026-11-10). One source for every listing
  * (Projects, Leasing, the header dropdown, the footer, Home, History): three categories, OWNER order.
- *   A · LEASING — Moscova 20 · Creangă 78 · Moscova 9 · Dacia 31 (each with its own status — never copied)
+ *   A · LEASING — Moscova 20 · Moscova 9 · Dacia 31 · Creangă 78, ordered by status (leasingRank — each with its own status, never copied)
  *   B · LAND FOR DEVELOPMENT — Hîncești · Drochia · Orhei · Chișinău · Florilor 32/2 (never mixed with operating assets)
  *   C · PROJECTS UNDER DEVELOPMENT / CONSTRUCTION — VATRA · Vasile Lupu 48/3 (never presented as leasing)
  * Only OWNER-confirmed values are shown; a missing value is an OWNER INPUT (docs/OWNER_INPUTS_R3.md), never invented.
@@ -37,9 +38,8 @@ export const portfolioCategories: { key: PortfolioKey; anchor: string; label: Lo
   },
 ];
 
-/** A · LEASING — OWNER order. */
-export const leasingSlugs = ["moscova-20", "creanga-78", "moscova-9", "dacia-31"] as const;
-export const leasingProjects = (): ProjectEntry[] => leasingSlugs.map((slug) => getProject(slug)!).filter(Boolean);
+/** A · LEASING — the base order (OWNER «LEASING NAVIGATION FIX» §2, 07.12.2026); the public order follows the status (leasingRank). */
+export const leasingSlugs = ["moscova-20", "moscova-9", "dacia-31", "creanga-78"] as const;
 
 /**
  * Leasing status where no unit is published and the building is not fully let. Dacia 31 (OWNER R3 / R3.1 / R3.2: an
@@ -50,6 +50,33 @@ export const leasingProjects = (): ProjectEntry[] => leasingSlugs.map((slug) => 
 export const leasingOnRequest: Partial<Record<string, Localized>> = {
   "dacia-31": { ro: "Se închiriază · suprafața și termenele — la cerere", ru: "Сдаётся в\u00a0аренду · площадь и\u00a0сроки\u00a0— по\u00a0запросу", en: "For lease · area and timing on request" },
 };
+
+/**
+ * THE LEASING ORDER — OWNER «LEASING NAVIGATION FIX» §3 (07.12.2026): read from the one unit register, so a change of status moves the
+ * building in every listing without a code change — 0 available now · 1 open to commercial proposals (a scheduled vacancy: never
+ * «available now» before the vacancy is confirmed in fact) · 2 upcoming availability (a dated offer) · 3 partly let with space offered
+ * (a reserved unit; a building offered on request) · 4 fully let (no published space — a physical vacancy is never shown as available).
+ * The base order breaks a tie.
+ */
+export type LeasingRank = 0 | 1 | 2 | 3 | 4;
+const unitRank = (space: AvailableSpace): LeasingRank => {
+  const availability = availabilityOf(space);
+  if (availability.key === "now") return 0;
+  if (space.scheduledVacancy && availability.key === "soon") return 1;
+  return availability.key === "soon" ? 2 : 3;
+};
+export function leasingRank(slug: string): LeasingRank {
+  const units = spacesFor(slug);
+  if (units.length) return Math.min(...units.map(unitRank)) as LeasingRank;
+  return leasingOnRequest[slug] ? 3 : 4;
+}
+/** the leasing buildings in the public order: current offers by status, fully let last */
+export const leasingProjects = (): ProjectEntry[] =>
+  leasingSlugs
+    .map((slug, order) => ({ project: getProject(slug), rank: leasingRank(slug), order }))
+    .filter((item): item is { project: ProjectEntry; rank: LeasingRank; order: number } => Boolean(item.project))
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .map((item) => item.project);
 
 /** A fully let building in the leasing portfolio keeps a waiting list (OWNER 2026-10-09: «only fully let and a waitlist»). */
 export const waitlistLabel: Localized = { ro: "Înscrieți-vă pe lista de așteptare", ru: "Встать в\u00a0лист ожидания", en: "Join the waiting list" };

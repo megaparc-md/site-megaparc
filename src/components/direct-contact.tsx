@@ -1,5 +1,5 @@
 import { Icon } from "@/components/ui";
-import { company, contactLinks } from "@/data/demo-content";
+import { contactLinks, publicContacts } from "@/data/public-contacts";
 import type { Localized, SiteLocale } from "@/lib/site-data";
 
 /**
@@ -36,9 +36,9 @@ export function DirectContact({ locale, subject = "general", context, title, not
   void subjects[subject];
   void context;
   const rows: [string, string, string][] = [
-    [copy.email[locale], company.email.value[locale], contactLinks.email],
-    [copy.mobile[locale], company.mobile.value[locale], contactLinks.mobile],
-    [copy.landline[locale], company.landline.value[locale], contactLinks.landline],
+    [copy.email[locale], publicContacts.email, contactLinks.email],
+    [copy.mobile[locale], publicContacts.mobile, contactLinks.mobile],
+    [copy.landline[locale], publicContacts.landline, contactLinks.landline],
   ];
   return (
     <div id={id} className={`dc ${className}`.trim()}>

@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { initialsOf } from "@/components/commercial-desk/labels";
 import { useDeskText } from "@/components/commercial-desk/i18n";
+import { usePremiumText } from "@/components/commercial-desk/premium-text";
 import type { ChatStatus, DemoVisit } from "@/components/visit-planner/store";
 import type { DealStage } from "@/lib/visits/engine";
 
@@ -44,15 +45,23 @@ export function Empty({ text, icon = "check" }: { text: string; icon?: IconName 
 }
 
 export function Kpi({ label, value, note, tone, icon, onClick }: { label: string; value: ReactNode; note?: string; tone?: "attention" | "success" | "info" | "pending"; icon: IconName; onClick?: () => void }) {
+  // a figure the Desk cannot know («—») is said in words — never read as a zero (premium UI pass, 09.12.2026)
+  const noData = usePremiumText().noData;
+  const empty = value === "—" || value === null || value === undefined;
   const body = (
     <>
       <span className="cd-kpi__top"><span className="cd-kpi__icon"><Icon name={icon} size={18} /></span><span className="cd-kpi__label">{label}</span></span>
-      <b className="cd-kpi__value">{value}</b>
+      <b className="cd-kpi__value">{empty ? <><span aria-hidden="true">—</span><span className="cd-kpi__nodata">{noData}</span></> : value}</b>
       {note ? <span className="cd-kpi__note">{note}</span> : null}
     </>
   );
-  const className = `cd-kpi${tone ? ` is-${tone}` : ""}`;
+  const className = `cd-kpi${tone && !empty ? ` is-${tone}` : ""}${empty ? " is-empty" : ""}`;
   return onClick ? <button type="button" className={className} onClick={onClick}>{body}</button> : <div className={className}>{body}</div>;
+}
+
+/** the empty column of a board: a calm word instead of a dash */
+export function BoardEmpty() {
+  return <p className="cd-board__empty">{usePremiumText().boardEmpty}</p>;
 }
 
 export function Avatar({ name, size = "md", tone }: { name: string; size?: "sm" | "md" | "lg"; tone?: "dark" | "light" }) {

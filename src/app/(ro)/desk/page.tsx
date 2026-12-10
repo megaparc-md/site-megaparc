@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CommercialDesk } from "@/components/commercial-desk/desk";
 import { deskProperties, deskSignInImage } from "@/components/commercial-desk/properties-data";
+import { cmsEditorData } from "@/components/commercial-desk/cms-targets";
 import { visitProperties, visitRoute, visitsEndpoint } from "@/data/visit-planner";
-import { localePath } from "@/lib/site-data";
+import { localePath, publicAsset } from "@/lib/site-data";
 import "@/components/visit-planner/visit-planner.css";
 import "@/components/commercial-desk/commercial-desk.css";
+import "@/components/commercial-desk/linkedin.css";
+import "@/components/commercial-desk/marketing.css";
 
 /**
  * COMMERCIAL DESK — the working cabinet of the commercial department (OWNER «COMMERCIAL DESK V2» + «FINALIZATION FOR PRODUCTION»,
@@ -38,7 +41,7 @@ export default function Page() {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: FRAME_GUARD }} />
-      <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} />
+      <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} cms={cmsEditorData()} cmsPreviewHref={publicAsset("/desk/preview/")} />
     </>
   );
 }

@@ -1,10 +1,12 @@
+import { liveCmsFields, overlayM9Copy } from "@/content/cms-overlay";
 import { T } from "@/data/leasing-experience-model";
 
 /**
  * MOSCOVA 9 · R1 — interface copy of the commercial page (RU master, RO / EN adapted from meaning, never word for word).
  * Facts are not typed here: areas, dates, terms and rooms come from src/data/moscova-9-leasing.ts.
  */
-export const m9Copy = {
+/** the copy as typed here — the Desk editor starts from it; the site reads `m9Copy` below */
+export const m9CopyBase = {
   meta: {
     title: T("Moscova 9 — parter comercial pe bulevardul Moscova · MEGAPARC", "Moscova 9 — коммерческий первый этаж на бульваре Москова · MEGAPARC", "Moscova 9 — commercial ground floor on Moscova Boulevard · MEGAPARC"),
     description: T(
@@ -86,6 +88,8 @@ export const m9Copy = {
     hint: T("Atingeți o încăpere pentru detalii.", "Нажмите на помещение — появятся детали.", "Tap a room for details."),
     bank: T("Bancă · nu se închiriază", "Банк · не входит", "Bank · not included"),
     terrace: T("Terasa băncii", "Терраса банка", "Bank terrace"),
+    /** The hatched zones on the plans (the bank, its terrace) and in the 3D views (the rooms under verification, the neighbouring structure) are outside the offer. */
+    hatchNote: T("Zonele hașurate nu fac parte din ofertă.", "Заштрихованные зоны не входят в\u00a0предложение.", "Hatched areas are not part of the offer."),
     neighbour: T("Construcție existentă", "Существующее строение", "Existing building"),
     partition: T("Axa 6 · peretele nou", "Ось 6 · новая перегородка", "Axis 6 · new partition"),
     entranceA: T("Intrare A", "Вход A", "Entrance A"),
@@ -180,6 +184,17 @@ export const m9Copy = {
     note: T("Mai întâi verificăm fezabilitatea tehnică a conceptului dumneavoastră — apoi discutăm condițiile comerciale.", "Сначала проверяем техническую реализуемость вашей концепции — затем обсуждаем коммерческие условия.", "First we check the technical feasibility of your concept — then we discuss the commercial terms."),
     confirmed: T("confirmat", "подтверждено", "confirmed"),
     checking: T("se verifică", "проверяется", "being checked"),
+    // R6: the same rows as cards — what the plan confirms, and what is confirmed for the format
+    groups: { ok: T("Confirmat pe plan", "Подтверждено по плану", "Confirmed on the plan"), check: T("Se confirmă pentru formatul dumneavoastră", "Подтверждается под ваш формат", "Confirmed for your format") },
+    cards: [
+      { label: T("Cotele", "Отметки", "Levels"), value: T("±0,000", "±0,000", "±0.000"), text: T("Sala la ±0,000; descărcarea la −0,600; intrările de pe bulevard la −0,020.", "Зал на ±0,000; разгрузка на −0,600; входы с бульвара на −0,020.", "Hall at ±0.000; unloading at −0.600; boulevard entrances at −0.020."), ok: true },
+      { label: T("Structura", "Конструкция", "Structure"), value: T("6,40 m", "6,40 m", "6.40 m"), text: T("Rețeaua de stâlpi și pereții de rigidizare se păstrează în orice configurație.", "Сетка колонн и стены-диафрагмы сохраняются в любой конфигурации.", "The column grid and the shear walls stay in any configuration."), ok: true },
+      { label: T("Panificație", "Выпечка", "Bakery"), value: T("32,47 m²", "32,47 m²", "32.47 m²"), text: T("Secție de panificație caldă în Blocul A; parametrii ventilației se verifică.", "Цех горячей выпечки в блоке A; параметры вытяжки проверяются.", "A hot-bakery room in Block A; the extraction parameters are being checked."), ok: true },
+      { label: T("Puterea electrică", "Электрическая мощность", "Electrical power"), value: T("Pentru format", "Под формат", "For the format"), text: T("Se confirmă pentru formatul dumneavoastră și pe blocuri.", "Подтверждается под ваш формат и по блокам.", "Confirmed for your format and per block."), ok: false },
+      { label: T("Contorizarea", "Учёт", "Metering"), value: T("Pe blocuri", "По блокам", "Per block"), text: T("Contorizarea separată pe blocuri se verifică.", "Раздельный учёт по блокам проверяется.", "Separate metering per block is being checked."), ok: false },
+      { label: T("Ventilație și climă", "Вентиляция и климат", "Ventilation & climate"), value: T("Pentru format", "Под формат", "For the format"), text: T("Se verifică sistemele existente și traseele pentru format.", "Проверяются существующие системы и трассы под формат.", "The existing systems and routes are checked for the format."), ok: false },
+      { label: T("Înălțimea", "Высота", "Ceiling height"), value: T("La vizionare", "На осмотре", "At the viewing"), text: T("Nu figurează pe plan — se măsoară la inspecție.", "На плане не указана — измеряется при осмотре.", "Not on the plan — measured at the inspection."), ok: false },
+    ],
   },
   producer: {
     kicker: T("Pentru producători și branduri", "Для производителей и брендов", "For manufacturers & brands"),
@@ -211,6 +226,17 @@ export const m9Copy = {
       { label: T("Amenajarea", "Адаптация помещения", "Fit-out"), value: T("Se convine individual pentru concept.", "Согласуется индивидуально под концепцию.", "Agreed individually for the concept.") },
     ],
     ask: T("Solicitați condițiile pentru spațiul ales", "Запросить условия по выбранному пространству", "Request terms for the chosen space"),
+    // R6 (OWNER «PREMIUM EDITORIAL & COMMERCIAL REFINEMENT», 04.12.2026): the same terms as the rows, composed as cards — the page reads
+    // these; the rows stay for the Leasing Pack print
+    cards: {
+      rate: { label: T("Chiria de bază", "Базовая ставка", "Base rent"), figure: T("La cerere", "По запросу", "On request"), text: T("Pentru un bloc sau pentru tot etajul; **diferențiată** pe săli comerciale, depozite și încăperi de serviciu. Fără impozitul pe venitul persoanei fizice.", "Отдельно по блоку или для всего этажа; возможна **дифференциация** по торговым, складским и вспомогательным помещениям. Без налога на доход физического лица.", "Per block or for the whole floor; it can be **differentiated** for sales halls, storage and support rooms. Excluding the individual's income tax.") },
+      tax: { label: T("Impozitul pe venit", "Налог на доход", "Income tax"), figure: T("12", "12", "12"), unit: T("%", "%", "%"), text: T("Proprietarul este persoană fizică; chiriașul — persoană juridică reține impozitul **la sursă** (art. 90¹ alin. (3) din Codul fiscal, în redacția în vigoare). Chiria din contract = chiria de bază / (1 − cota); cota aplicabilă se fixează în oferta comercială.", "Собственник — физическое лицо; арендатор-юрлицо удерживает налог **у источника** (ст. 90¹ ч. (3) Налогового кодекса, в действующей редакции). Арендная плата по договору = базовая ставка / (1 − ставка); применимая ставка фиксируется в коммерческом предложении.", "The owner is an individual; a legal-entity tenant withholds the tax **at source** (art. 90¹ (3) of the Fiscal Code, current wording). Contract rent = base rent / (1 − rate); the applicable rate is fixed in the commercial offer.") },
+      utilities: { label: T("Utilități", "Коммунальные услуги", "Utilities"), figure: T("După consum", "По факту", "By consumption"), text: T("Se plătesc după consumul real.", "Оплачиваются по фактическому потреблению.", "Paid by actual consumption.") },
+      fee: { label: T("Rețelele inginerești", "Инженерные сети", "Engineering networks"), figure: T("15", "15", "15"), unit: T("%", "%", "%"), text: T("Deservirea — 15 % din costul utilităților, **fără dublă facturare**.", "Обслуживание — 15 % от стоимости коммунальных услуг, **без двойного начисления**.", "Maintenance — 15 % of the utilities cost, **never charged twice**.") },
+      term: { label: T("Termenul închirierii", "Срок аренды", "Lease term"), figure: T("3–5", "3–5", "3–5"), unit: T("ani", "лет", "years"), text: T("Cu drept preferențial de prelungire.", "С преимущественным правом пролонгации.", "With a priority right to renew."), longFigure: T("10 ani", "10 лет", "10 years"), long: T("cu garanții convenite", "при согласованных гарантиях", "with agreed guarantees") },
+      index: { label: T("Indexarea", "Индексация", "Indexation"), text: T("Anuală, după mecanismul stabilit în contract.", "Ежегодная, по механизму, закреплённому в договоре.", "Annual, by the mechanism set in the lease.") },
+      fitout: { label: T("Amenajarea", "Адаптация помещения", "Fit-out"), text: T("Se convine individual pentru conceptul dumneavoastră.", "Согласуется индивидуально под вашу концепцию.", "Agreed individually for your concept.") },
+    },
   },
   calc: {
     kicker: T("Calculatoare", "Калькуляторы", "Calculators"),
@@ -276,11 +302,11 @@ export const m9Copy = {
       { q: T("Când poate începe închirierea?", "Когда можно начать аренду?", "When can the lease start?"), a: T("Termenele de începere a închirierii, de predare a spațiului și de amenajare le convenim pentru proiectul dumneavoastră și le fixăm în contract. Scrieți-ne — precizăm disponibilitatea.", "Сроки начала аренды, передачи помещения и адаптации согласуем под ваш проект и закрепляем в договоре. Напишите нам — уточним доступность.", "The lease start, the hand-over and the fit-out period are agreed around your project and fixed in the lease. Write to us — we confirm the availability.") },
       { q: T("Cum se organizează vizionarea?", "Как организовать показ?", "How is a viewing arranged?"), a: T("Vizionarea exterioară — oricând; vizionarea spațiului o convenim cu dumneavoastră din timp. Planul, verificarea tehnică și un test-fit preliminar le pregătim înainte de vizionare.", "Внешний осмотр — в любое время; показ помещения согласуем с вами заранее. План, техническую проверку и предварительный test-fit подготовим ещё до показа.", "An exterior viewing — at any time; a viewing of the space is arranged with you in advance. The plan, the technical check and a preliminary test-fit are ready before the viewing.") },
       { q: T("Ce configurații se pot închiria?", "Какие конфигурации можно арендовать?", "Which configurations can be leased?"), a: T("Trei: tot parterul, Blocul A sau Blocul B — împărțite pe axa 6 a clădirii. Alte părți ale etajului nu se închiriază separat. Blocul A are intrare dinspre bulevard; intrarea Blocului B (tamburul nr. 2, proiectul din 2020) se verifică la fața locului.", "Три: весь первый этаж, блок A или блок B — с разделением по оси 6 здания. Другие части этажа отдельно не сдаются. У блока A вход с\u00a0бульвара; вход блока B (тамбур №\u00a02, проект 2020\u00a0г.) проверяется на\u00a0месте.", "Three: the whole ground floor, Block A or Block B — divided on the building's axis 6. Other parts of the floor are not leased separately. Block A has an entrance from the boulevard; Block B's entrance (vestibule no. 2, 2020 design) is verified on site.") },
-      { q: T("Se pot demola stâlpii pentru un open space?", "Можно ли убрать колонны ради open space?", "Can the columns be removed for open plan?"), a: T("Nu. Stâlpii și pereții de rigidizare sunt structura clădirii. Rețeaua de 6,40 m se integrează în amenajare — vedeți test-fit-urile.", "Нет. Колонны и стены-диафрагмы — несущая конструкция здания. Сетка 6,40 м встраивается в планировку — смотрите test-fit.", "No. The columns and shear walls are the building's structure. The 6.40 m grid is built into the layout — see the test-fits.") },
-      { q: T("Plătesc la fel pentru depozite și pentru sală?", "Плачу ли я одинаково за склад и за зал?", "Do I pay the same for storage and for the floor?"), a: T("Nu neapărat: chiria se poate stabili diferențiat pe categorii de spații. Totalul — în oferta individuală.", "Не обязательно: ставка может быть дифференцированной по категориям помещений. Итог — в индивидуальном предложении.", "Not necessarily: rent can be differentiated by space category. The total is in the individual offer.") },
+      { q: T("Cum lucrează rețeaua de stâlpi?", "Как работает сетка колонн?", "How does the column grid work?"), a: T("Stâlpii și pereții de rigidizare sunt structura clădirii și se păstrează. Rețeaua de 6,40 m se integrează în amenajare — vedeți test-fit-urile.", "Колонны и стены-диафрагмы — несущая конструкция здания и сохраняются. Сетка 6,40 м встраивается в планировку — смотрите test-fit.", "The columns and shear walls are the building's structure and stay. The 6.40 m grid is built into the layout — see the test-fits.") },
+      { q: T("Cum se formează chiria pe categorii de spații?", "Как формируется ставка по категориям помещений?", "How is the rent set by space category?"), a: T("Chiria se poate stabili diferențiat pentru săli comerciale, depozite și încăperi de serviciu. Totalul — în oferta individuală.", "Ставка может быть дифференцированной для торговых, складских и вспомогательных помещений. Итог — в индивидуальном предложении.", "The rent can be differentiated for sales halls, storage and support rooms. The total is in the individual offer.") },
       { q: T("Ce se adaugă la chiria de bază?", "Что добавляется к базовой ставке?", "What is added to the base rent?"), a: T("Impozitul pe venitul proprietarului — persoană fizică, reținut la sursă de chiriașul — persoană juridică (în redacția în vigoare — 12 %; cota aplicabilă se fixează în ofertă); utilitățile după consum și 15 % din costul utilităților pentru deservirea rețelelor. Calculatorul le arată separat.", "Налог на доход собственника — физического лица, который удерживает арендатор-юрлицо (в действующей редакции — 12 %; применимая ставка фиксируется в предложении); коммунальные по потреблению и 15 % от стоимости коммунальных за обслуживание сетей. Калькулятор показывает их отдельно.", "The tax on the owner's income (the owner is an individual), withheld by the legal-entity tenant (12 % in the current wording; the applicable rate is fixed in the offer); utilities by consumption and 15 % of the utilities for network maintenance. The calculator shows each separately.") },
-      { q: T("Cum primesc marfa în Blocul B?", "Как принимать товар в блоке B?", "How are goods delivered to Block B?"), a: T("Blocul B nu are rampă proprie: loturile mici trec prin tambur sau prin scara din spate. Pentru livrări mari se potrivește Blocul A.", "У блока B нет собственной рампы: небольшие партии — через тамбур или заднюю лестницу. Для крупных поставок подходит блок A.", "Block B has no ramp of its own: small consignments go via the vestibule or the rear stair. Block A suits large deliveries.") },
-      { q: T("Există parcare?", "Есть ли парковка?", "Is there parking?"), a: T("Parcare de-a lungul bulevardului; locuri dedicate nu sunt garantate.", "Парковка вдоль бульвара; закреплённые места не гарантируются.", "Parking along the boulevard; dedicated spaces are not guaranteed.") },
+      { q: T("Cum sunt organizate livrările în Blocul B?", "Как организованы поставки в блок B?", "How are deliveries to Block B organised?"), a: T("Livrările în Blocul B — în loturi mici, prin tambur sau pe scara din spate. Pentru livrări mari se potrivește Blocul A, cu rampă proprie.", "Поставки в блок B — небольшими партиями через тамбур или заднюю лестницу. Для крупных поставок подходит блок A с собственной рампой.", "Deliveries to Block B come in small consignments via the vestibule or the rear stair. Block A, with its own ramp, suits large deliveries.") },
+      { q: T("Cum este organizată parcarea?", "Как организована парковка?", "How is parking organised?"), a: T("Parcare de-a lungul bulevardului; locuri dedicate nu sunt garantate.", "Парковка вдоль бульвара; закреплённые места не гарантируются.", "Parking along the boulevard; dedicated spaces are not guaranteed.") },
       { q: T("Ce termen de contract e posibil?", "Какой срок договора возможен?", "What lease term is possible?"), a: T("3–5 ani cu drept preferențial de prelungire; 10 ani — cu garanții convenite.", "3–5 лет с преимущественным правом пролонгации; 10 лет — при согласованных гарантиях.", "3–5 years with a priority right to renew; 10 years — with agreed guarantees.") },
       { q: T("Cine verifică dacă formatul meu încape tehnic?", "Кто проверит, подходит ли мой формат технически?", "Who checks whether my format fits technically?"), a: T("Directorul tehnic și arhitectul MEGAPARC — înainte de discuția comercială.", "Технический директор и архитектор MEGAPARC — до коммерческого обсуждения.", "MEGAPARC's Technical Director and Architect — before the commercial discussion.") },
     ],
@@ -296,6 +322,8 @@ export const m9Copy = {
     copied: T("Link copiat", "Ссылка скопирована", "Link copied"),
     copy: T("Copiați linkul", "Скопировать ссылку", "Copy link"),
     mailNote: T("Butoanele deschid aplicația de e-mail cu subiectul completat — scrisoarea o trimiteți dumneavoastră.", "Кнопки открывают почтовое приложение с заполненной темой — письмо отправляете вы.", "The buttons open your mail app with the subject filled in — you send the letter yourself."),
+    // OWNER «MOSCOVA 9 — ONLINE BOOKING» (04.12.2026): where the calendar is offered, the viewing is booked there and only the offer is a letter
+    plannerNote: T("Vizionarea se programează în calendarul MEGAPARC. Butonul ofertei deschide aplicația de e-mail cu subiectul completat — scrisoarea o trimiteți dumneavoastră.", "Просмотр записывается в\u00a0календаре MEGAPARC. Кнопка предложения открывает почтовое приложение с\u00a0заполненной темой — письмо отправляете вы.", "The viewing is booked in the MEGAPARC calendar. The offer button opens your mail app with the subject filled in — you send the letter yourself."),
   },
   mail: {
     viewingSubject: T("Moscova 9 — vizionare · {space}", "Moscova 9 — показ · {space}", "Moscova 9 — viewing · {space}"),
@@ -331,7 +359,7 @@ export const m9Copy = {
     b: {
       best: T("Fashion, non-food, casă, electronică, sport, magazine de brand, showroomuri specializate, Health & Beauty.", "Fashion, non-food, товары для дома, электроника, спорт, фирменные магазины, специализированные шоурумы, Health & Beauty.", "Fashion, non-food, home goods, electronics, sport, brand stores, specialised showrooms, Health & Beauty."),
       plus: T("Cca 95 % din suprafață lucrează pentru vânzare; fațadă proprie de cca 19 m.", "Около 95 % площади работает на продажу; собственный фасад около 19 м.", "About 95 % of the area works for sales; its own frontage of about 19 m."),
-      check: T("Nu există rampă, iar personalul și stocul au doar 16 m² de depozitare — verificăm logistica, grupurile sanitare și ingineria formatului. Stâlpii rămân.", "Нет рампы, а персоналу и запасу — только кладовая 16 м²: проверяем логистику, санузлы и инженерию формата. Колонны остаются.", "There is no ramp, and staff and stock have only a 16 m² storeroom — we check the format's logistics, washrooms and engineering. The columns stay."),
+      check: T("Logistica — în loturi mici: rampă proprie nu există, depozitul are 16 m². Verificăm logistica, grupurile sanitare și ingineria formatului; stâlpii se păstrează.", "Логистика — небольшими партиями: собственной рампы нет, кладовая — 16 м². Проверяем логистику, санузлы и инженерию формата; колонны сохраняются.", "Logistics in small consignments: there is no ramp of its own, and the storeroom is 16 m². We check the format's logistics, washrooms and engineering; the columns stay."),
     },
     compare: T("Comparați economia", "Сравнить экономику", "Compare the economics"),
   },
@@ -344,12 +372,14 @@ export const m9Copy = {
   },
   objections: {
     kicker: T("Întrebările chiriașului", "Вопросы арендатора", "The tenant's questions"),
-    title: T("Răspunsuri pentru **spațiul ales.**", "Ответы для **выбранного пространства.**", "Answers for **the chosen space.**"),
-    lead: T("Alegeți întrebarea — răspunsul ține cont de bloc, arată încăperile pe plan și deschide calculul.", "Выберите вопрос — ответ учитывает блок, показывает помещения на плане и открывает расчёт.", "Pick a question — the answer follows the block, shows the rooms on the plan and opens the calculation."),
+    title: T("Tot ce contează pentru **afacerea dumneavoastră.**", "Всё, что важно для **вашего бизнеса.**", "Everything that matters for **your business.**"),
+    lead: T("Alegeți tema: răspunsul ține cont de configurația aleasă, arată încăperile pe plan și deschide calculul.", "Выберите тему: ответ учитывает выбранную конфигурацию, показывает помещения на плане и открывает расчёт.", "Pick a topic: the answer follows the chosen configuration, shows the rooms on the plan and opens the calculation."),
     show: T("Arătați pe plan", "Показать на плане", "Show on the plan"),
     calc: T("Calculați", "Посчитать", "Calculate"),
     limit: T("Când nu se potrivește", "Когда не подходит", "When it does not fit"),
     clear: T("Toate încăperile", "Все помещения", "All rooms"),
+    groups: { economy: T("Economie", "Экономика", "Economics"), space: T("Spațiu", "Пространство", "Space"), access: T("Acces și brand", "Доступ и бренд", "Access and brand"), launch: T("Lansare", "Запуск", "Launch") },
+    cta: T("Discutați cu MEGAPARC", "Обсудить с MEGAPARC", "Discuss with MEGAPARC"),
   },
   ecac: {
     title: T("Costul spațiului", "Стоимость пространства", "Cost of the space"),
@@ -390,3 +420,6 @@ export const m9Copy = {
     lead: T("Vizualizări conceptuale pe geometria exactă a planului: stâlpii și pereții de rigidizare rămân la locul lor. Nu sunt fotografii ale interiorului și nici un proiect aprobat.", "Концептуальные визуализации на точной геометрии плана: колонны и стены-диафрагмы остаются на своих местах. Это не фотографии интерьера и не утверждённый проект.", "Conceptual visualisations on the exact plan geometry: columns and shear walls stay where they are. These are not photographs of the interior and not an approved design."),
   },
 };
+
+/** the copy as published: the approved website content of the Commercial Desk laid over it (the copy itself while none is approved) */
+export const m9Copy = overlayM9Copy(m9CopyBase, liveCmsFields("moscova-9"));

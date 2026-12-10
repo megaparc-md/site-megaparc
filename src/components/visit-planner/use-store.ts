@@ -80,10 +80,12 @@ export function useHash(): string {
 }
 
 /** change the query or the fragment without a navigation */
-export function setAddress(update: { query?: Record<string, string | null>; hash?: string }) {
+export function setAddress(update: { query?: Record<string, string | null>; hash?: string; push?: boolean }) {
   const url = new URL(window.location.href);
   for (const [key, value] of Object.entries(update.query ?? {})) { if (value === null) url.searchParams.delete(key); else url.searchParams.set(key, value); }
   if (update.hash !== undefined) url.hash = update.hash;
-  window.history.replaceState(null, "", url);
+  // push: a step the visitor may go back from (a section of the cabinet's navigation); otherwise the address is only corrected in place
+  if (update.push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
   window.dispatchEvent(new Event(ADDRESS));
 }

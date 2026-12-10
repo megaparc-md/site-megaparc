@@ -213,3 +213,15 @@
 .vp-summary__obj { font-size: 1.15rem; font-weight: 700; color: var(--vp-ink); }
 .vp-summary__when { font-size: 1rem; font-weight: 600; color: var(--vp-ink); font-variant-numeric: tabular-nums; }
 .vp-summary__note { font-size: .875rem; color: var(--vp-graphite); }
+/* OWNER «MOSCOVA 9 — ONLINE BOOKING» (04.12.2026): the configuration choice — four options, two rows on phones, one row from 720 px */
+.vp-config .vp-lang__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* a long option («Am nevoie de consultanță», «I need a consultation») wraps inside its cell, never touches the rules */
+.vp-config .vp-lang__item { padding: .5rem .75rem; text-align: center; line-height: 1.25; }
+.vp-config .vp-lang__item:has(input:checked) { background: var(--vp-ink); color: #fff; }
+.vp-config .vp-lang__item:nth-child(3) { border-left: 0; }
+.vp-config .vp-lang__item:nth-child(n + 3) { border-top: 1px solid var(--vp-line-strong); }
+@media (min-width: 720px) {
+  .vp-config .vp-lang__row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vp-config .vp-lang__item:nth-child(3) { border-left: 1px solid var(--vp-line-strong); }
+  .vp-config .vp-lang__item:nth-child(n + 3) { border-top: 0; }
+}

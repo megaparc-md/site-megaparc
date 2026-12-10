@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { propertyName, useFmt } from "@/components/commercial-desk/labels";
+import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
+import { ObjectAssignments, PersonObjects, useObjectAssignments } from "@/components/commercial-desk/object-assignments";
 import { Avatar, PageHead, Panel } from "@/components/commercial-desk/ui";
 import { addStaff, clock, dutiesOf, editStaff, endStaffSessions, handOver, type Duty, type StaffCard, type StaffInput } from "@/components/visit-planner/actions";
 import { serverMode } from "@/components/visit-planner/remote";
@@ -43,7 +44,8 @@ function PropertyPicker({ value, onChange, disabled }: { value: string[]; onChan
   return (
     <fieldset className="cd-roles cd-roles--inline" disabled={disabled}>
       <legend>{t.staff.properties}</legend>
-      {visitProperties.map((slug) => (
+      {/* OWNER «MOSCOVA 9 — ONLINE BOOKING»: any MEGAPARC property — manual viewings never depend on the public calendar */}
+      {Object.keys(propertyLabel).map((slug) => (
         <label key={slug} className={`cd-role${value.includes(slug) ? " is-on" : ""}`}>
           <input type="checkbox" checked={value.includes(slug)} onChange={(event) => onChange(event.target.checked ? [...value, slug] : value.filter((item) => item !== slug))} />
           <span><b>{propertyName(slug)}</b></span>
@@ -142,6 +144,8 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [handing, setHanding] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // the objects each employee answers for (assignments.ts) — read from the server only; the demonstration has none
+  const assignments = useObjectAssignments(serverMode);
   const toggle = (person: StaffCard) => {
     const result = editStaff(state, person.id, { active: !person.active }, actor.id, clock());
     if (!result.ok) return setError(f.reason[result.reason]);
@@ -174,6 +178,7 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
                 <span><Icon name="building" size={14} />{person.conducts ? f.conducts(person.properties.map((slug) => propertyName(slug)).join(", ") || f.noProperties) : f.noViewings}</span>
                 <span><Icon name="users" size={14} />{f.held(held.clients, held.negotiations, held.chats, held.visits)}</span>
                 <span><Icon name="eye" size={14} />{f.clientSees(f.visitorRole)}</span>
+                {serverMode ? <PersonObjects state={assignments.state} staffId={person.id} /> : null}
               </div>
               {manage ? (
                 <div className="cd-actions cd-actions--row">
@@ -189,6 +194,8 @@ export function StaffSection({ ctx }: { ctx: Ctx }) {
           );
         })}
       </ul>
+
+      {serverMode ? <ObjectAssignments ctx={ctx} state={assignments.state} reload={assignments.reload} /> : null}
 
       <Panel title={f.rights} className="cd-panelbox--table">
         <div className="cd-scroll">

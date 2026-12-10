@@ -94,7 +94,7 @@ export type DemoClient = {
   updatedAt?: number;
 };
 
-export type EventKind = "request" | "confirm" | "decline" | "move" | "cancel" | "assign" | "result" | "no_show" | "note" | "offer" | "stage" | "next" | "client" | "link" | "schedule" | "message" | "accept" | "reply" | "transfer" | "status" | "staff";
+export type EventKind = "request" | "confirm" | "decline" | "move" | "cancel" | "assign" | "result" | "no_show" | "note" | "offer" | "stage" | "next" | "client" | "link" | "schedule" | "message" | "accept" | "reply" | "transfer" | "status" | "staff" | "ads";
 
 export type DemoEvent = {
   id: string;
@@ -743,7 +743,7 @@ export const keepApart = (current: DeskState, clientId: string, by: string, nowM
 /* ------------------------------------------------------------------ */
 
 export type StaffInput = { name: string; publicName: string; roles: StaffRole[]; conducts: boolean; properties: string[]; telegramId: string; email: string };
-export type StaffResult = { ok: true; state: DeskState; staffId: string } | { ok: false; reason: "name" | "roles" | "last_admin" | "duplicate" };
+export type StaffResult = { ok: true; state: DeskState; staffId: string } | { ok: false; reason: "name" | "roles" | "last_admin" | "duplicate" | "telegram" };
 
 const activeAdmins = (state: DeskState, without?: string) => state.staff.filter((person) => person.active && person.roles.includes("administrator") && person.id !== without).length;
 
@@ -752,6 +752,8 @@ export function addStaff(current: DeskState, input: StaffInput, by: string, nowM
   const name = input.name.trim();
   if (name.length < 2) return { ok: false, reason: "name" };
   if (!input.roles.length) return { ok: false, reason: "roles" };
+  // (OWNER «new employee», 07.12.2026) the server takes a numeric Telegram ID only — said here, before anything is sent
+  if (input.telegramId.trim() && !/^\d{3,15}$/.test(input.telegramId.trim())) return { ok: false, reason: "telegram" };
   if (current.staff.some((person) => (input.telegramId && person.telegramId === input.telegramId.trim()) || (input.email && person.email.toLowerCase() === input.email.trim().toLowerCase()))) return { ok: false, reason: "duplicate" };
   const state = clone(current);
   const staffId = uid("s");
@@ -769,6 +771,7 @@ export function editStaff(current: DeskState, staffId: string, patch: Partial<St
   if (!person) return { ok: false, reason: "name" };
   if (patch.name !== undefined && patch.name.trim().length < 2) return { ok: false, reason: "name" };
   if (patch.roles !== undefined && !patch.roles.length) return { ok: false, reason: "roles" };
+  if (patch.telegramId !== undefined && patch.telegramId.trim() && !/^\d{3,15}$/.test(patch.telegramId.trim())) return { ok: false, reason: "telegram" };
   const losesAdmin = person.roles.includes("administrator") && person.active && ((patch.roles !== undefined && !patch.roles.includes("administrator")) || patch.active === false);
   if (losesAdmin && activeAdmins(current, staffId) === 0) return { ok: false, reason: "last_admin" };
   const state = clone(current);

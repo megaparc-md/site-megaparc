@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CommercialDesk } from "@/components/commercial-desk/desk";
 import { deskProperties, deskSignInImage } from "@/components/commercial-desk/properties-data";
+import { cmsEditorData } from "@/components/commercial-desk/cms-targets";
 import { visitPlannerOpen, visitProperties, visitRoute } from "@/data/visit-planner";
-import { localePath } from "@/lib/site-data";
+import { localePath, publicAsset } from "@/lib/site-data";
 import "@/components/visit-planner/visit-planner.css";
 import "@/components/commercial-desk/commercial-desk.css";
+import "@/components/commercial-desk/linkedin.css";
 
 /**
  * COMMERCIAL DESK · OWNER DEMO — the employees' cabinet of the Visit Planner (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1,
@@ -24,5 +26,5 @@ export const metadata: Metadata = {
 
 export default function Page() {
   if (!visitPlannerOpen) notFound();
-  return <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} />;
+  return <CommercialDesk plannerHref={localePath("ru", visitRoute(visitProperties[0]))} siteHref="/ru/" properties={deskProperties()} signInImage={deskSignInImage()} cms={cmsEditorData()} cmsPreviewHref={publicAsset("/owner-demo/commercial-desk/preview/")} />;
 }

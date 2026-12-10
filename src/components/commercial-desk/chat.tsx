@@ -52,7 +52,7 @@ export function Chat({ ctx, selected, onSelect }: { ctx: Ctx; selected: string |
         <header className="cd-inbox__head">
           <h1 className="cd-inbox__title">{t.chat.title}<span className="cd-count">{waiting.length}</span></h1>
           <p className="cd-inbox__lead">{t.chat.lead}</p>
-          <div className="cd-tabs cd-tabs--scroll" role="tablist">{FILTERS.map((key) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}>{t.chat.filters[key]}<span className="cd-count">{lists[key].length}</span></button>)}</div>
+          <div className="cd-tabs cd-inbox__filters" role="tablist" aria-label={t.chat.title}>{FILTERS.map((key) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}>{t.chat.filters[key]}<span className="cd-count">{lists[key].length}</span></button>)}</div>
         </header>
         {list.length ? (
           <ul className="cd-talks">

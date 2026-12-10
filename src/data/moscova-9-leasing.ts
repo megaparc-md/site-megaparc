@@ -225,8 +225,8 @@ export const m9Segments: Segment[] = [
       T("Încăperile de serviciu nu sunt «metri pierduți» pentru acest format: ele preiau logistica care altfel ar ocupa sala.", "Служебные помещения для этого формата — не потерянные метры: они забирают логистику, которая иначе заняла бы зал.", "For this format the back-of-house rooms are not lost metres: they take the logistics that would otherwise occupy the floor."),
     ],
     objections: [
-      { q: T("Sala nu e un open space — stâlpii încurcă amenajarea?", "Зал не open space — колонны мешают планировке?", "The hall is not open plan — do the columns get in the way?"), a: T("Rețeaua de 6,40 m permite două rânduri de gondole între stâlpi, cu culoare de cca 2 m — vedeți test-fit-ul pe plan.", "Сетка 6,40 м позволяет поставить два ряда стеллажей между колоннами с проходами около 2 м — смотрите test-fit на плане.", "The 6.40 m grid takes two gondola runs between columns with aisles of about 2 m — see the test-fit on the plan.") },
-      { q: T("Plătesc pentru coridoare și birouri?", "Плачу за коридоры и кабинеты?", "Do I pay for corridors and offices?"), a: T("Oferta poate fi construită pe categorii de spații — sala și încăperile de serviciu nu trebuie evaluate la fel. Detaliile — în oferta individuală.", "Предложение можно построить по категориям помещений — зал и служебные помещения не обязаны стоить одинаково. Детали — в индивидуальном предложении.", "The offer can be built by space category — the floor and the back-of-house need not be valued the same. Details are in the individual offer.") },
+      { q: T("Cum se integrează gondolele în rețeaua de stâlpi?", "Как стеллажи встраиваются в сетку колонн?", "How do the gondolas fit the column grid?"), a: T("Rețeaua de 6,40 m permite două rânduri de gondole între stâlpi, cu culoare de cca 2 m — vedeți test-fit-ul pe plan.", "Сетка 6,40 м позволяет поставить два ряда стеллажей между колоннами с проходами около 2 м — смотрите test-fit на плане.", "The 6.40 m grid takes two gondola runs between columns with aisles of about 2 m — see the test-fit on the plan.") },
+      { q: T("Cum se plătesc încăperile de serviciu?", "Как оплачиваются служебные помещения?", "How are the back-of-house rooms charged?"), a: T("Oferta poate fi construită pe categorii de spații — sala și încăperile de serviciu nu trebuie evaluate la fel. Detaliile — în oferta individuală.", "Предложение можно построить по категориям помещений — зал и служебные помещения не обязаны стоить одинаково. Детали — в индивидуальном предложении.", "The offer can be built by space category — the floor and the back-of-house need not be valued the same. Details are in the individual offer.") },
     ],
     needs: [T("Putere electrică pentru frig — se confirmă", "Мощность под холодильное оборудование — подтверждается", "Power for refrigeration — to be confirmed"), T("Program de livrări prin curte", "График поставок через двор", "Delivery schedule via the yard"), T("Ventilația secției de panificație", "Вытяжка цеха выпечки", "Extraction of the bakery room")],
   },
@@ -238,8 +238,8 @@ export const m9Segments: Segment[] = [
       T("Fațadă de cca 19 m pe prima linie — vitrină și firmă proprie.", "Фасад около 19 м на первой линии — собственная витрина и вывеска.", "About 19 m of frontage directly on the boulevard — own shop window and signage."),
     ],
     objections: [
-      { q: T("Unde primesc marfa fără rampă?", "Как принимать товар без рампы?", "How do I take deliveries without a ramp?"), a: T("Livrările de loturi mici trec prin tambur în afara programului sau prin scara din spate; pentru loturi mari — Blocul A cu rampă.", "Небольшие партии — через тамбур вне часов работы или по задней лестнице; для крупных поставок подходит блок A с рампой.", "Small consignments go through the vestibule out of hours or by the rear stair; for large deliveries Block A has the ramp.") },
-      { q: T("Stâlpii afectează rafturile?", "Колонны мешают стеллажам?", "Do the columns affect shelving?"), a: T("Stâlpii pot fi integrați în insule de expunere; rafturile perimetrale rămân continue.", "Колонны встраиваются в выкладочные острова; пристенные стеллажи остаются непрерывными.", "Columns are built into display islands; the wall shelving stays continuous.") },
+      { q: T("Cum se organizează livrările în Blocul B?", "Как организовать поставки в блок B?", "How are deliveries to Block B organised?"), a: T("Livrările de loturi mici trec prin tambur în afara programului sau prin scara din spate; pentru loturi mari — Blocul A cu rampă.", "Небольшие партии — через тамбур вне часов работы или по задней лестнице; для крупных поставок подходит блок A с рампой.", "Small consignments go through the vestibule out of hours or by the rear stair; for large deliveries Block A has the ramp.") },
+      { q: T("Cum se integrează rafturile în rețeaua de stâlpi?", "Как стеллажи встраиваются в сетку колонн?", "How does shelving fit the column grid?"), a: T("Stâlpii pot fi integrați în insule de expunere; rafturile perimetrale rămân continue.", "Колонны встраиваются в выкладочные острова; пристенные стеллажи остаются непрерывными.", "Columns are built into display islands; the wall shelving stays continuous.") },
     ],
     needs: [T("Contor electric separat", "Отдельный учёт электроэнергии", "Separate electricity metering"), T("Proiect de firmă de comun acord", "Вывеска по согласованному проекту", "Signage to an agreed design"), T("Program de livrări", "График поставок", "Delivery schedule")],
   },
@@ -251,8 +251,8 @@ export const m9Segments: Segment[] = [
       T("Sala de 433 m² se împarte în cabinete de-a lungul fațadei, cu recepție lângă intrare — vedeți test-fit-ul.", "Зал 433 м² делится на кабинеты вдоль фасада с ресепшен у входа — смотрите test-fit.", "The 433 m² hall divides into rooms along the facade with reception by the entrance — see the test-fit."),
     ],
     objections: [
-      { q: T("Câte cabinete încap?", "Сколько кабинетов поместится?", "How many rooms fit?"), a: T("Indicativ 20–24 de cabinete: cca 10 încăperi existente și 12–14 noi în sală. Numărul exact — după proiectul arhitectului.", "Ориентировочно 20–24 кабинета: около 10 существующих помещений и 12–14 новых в зале. Точное число — после проекта архитектора.", "Indicatively 20–24 rooms: about 10 existing and 12–14 new in the hall. The exact number follows the architect's design.") },
-      { q: T("Normele sanitare și autorizarea?", "Санитарные нормы и лицензирование?", "Sanitary rules and licensing?"), a: T("Cerințele se verifică pentru concept împreună cu directorul tehnic și arhitectul MEGAPARC înainte de condițiile comerciale.", "Требования проверяем под концепцию вместе с техническим директором и архитектором MEGAPARC до коммерческих условий.", "The requirements are checked for the concept with MEGAPARC's Technical Director and Architect before the commercial terms.") },
+      { q: T("Câte cabinete se pot amenaja?", "Сколько кабинетов можно разместить?", "How many consulting rooms can be laid out?"), a: T("Indicativ 20–24 de cabinete: cca 10 încăperi existente și 12–14 noi în sală. Numărul exact — după proiectul arhitectului.", "Ориентировочно 20–24 кабинета: около 10 существующих помещений и 12–14 новых в зале. Точное число — после проекта архитектора.", "Indicatively 20–24 rooms: about 10 existing and 12–14 new in the hall. The exact number follows the architect's design.") },
+      { q: T("Cum se iau în calcul normele sanitare și licențierea?", "Как учитываются санитарные нормы и лицензирование?", "How are sanitary rules and licensing covered?"), a: T("Cerințele se verifică pentru concept împreună cu directorul tehnic și arhitectul MEGAPARC înainte de condițiile comerciale.", "Требования проверяем под концепцию вместе с техническим директором и архитектором MEGAPARC до коммерческих условий.", "The requirements are checked for the concept with MEGAPARC's Technical Director and Architect before the commercial terms.") },
     ],
     needs: [T("Ventilație și apă în cabinete", "Вентиляция и вода в кабинетах", "Ventilation and water in the rooms"), T("Putere pentru echipamente de diagnostic", "Мощность под диагностическое оборудование", "Power for diagnostic equipment"), T("Acces fără bariere — se verifică", "Безбарьерный доступ — проверяется", "Step-free access — to be verified")],
   },
@@ -264,8 +264,8 @@ export const m9Segments: Segment[] = [
       T("Sălile nr. 23, 27 și 4 sunt deja separate de sală prin pereți — gata pentru cabinete.", "Залы № 23, 27 и 4 уже отделены стенами — готовы под кабинеты.", "Halls no. 23, 27 and 4 are already walled off — ready for treatment rooms."),
     ],
     objections: [
-      { q: T("442 m² nu sunt prea mult pentru un salon?", "442 м² — не слишком много для салона?", "Isn't 442 m² too much for a salon?"), a: T("Pentru un singur salon — da; ca centru de frumusețe și sănătate cu mai multe servicii — e o dimensiune de lucru.", "Для одного салона — да; для центра красоты и здоровья с несколькими услугами — рабочий размер.", "For a single salon — yes; for a beauty and health centre with several services it is a working size.") },
-      { q: T("Apa și canalizarea în cabinete?", "Вода и канализация в кабинетах?", "Water and drainage in the rooms?"), a: T("Se verifică punctele existente; amplasarea cabinetelor urmează rețelele.", "Проверяем существующие точки; кабинеты размещаем по сетям.", "Existing points are checked; rooms are placed along the services.") },
+      { q: T("Cum se folosesc 442 m² pentru Health & Beauty?", "Как использовать 442 м² для формата Health & Beauty?", "How are 442 m² used for Health & Beauty?"), a: T("Pentru un singur salon — da; ca centru de frumusețe și sănătate cu mai multe servicii — e o dimensiune de lucru.", "Для одного салона — да; для центра красоты и здоровья с несколькими услугами — рабочий размер.", "For a single salon — yes; for a beauty and health centre with several services it is a working size.") },
+      { q: T("Cum se aduc apa și canalizarea la cabinete?", "Как подводятся вода и канализация к кабинетам?", "How do water and drainage reach the treatment rooms?"), a: T("Se verifică punctele existente; amplasarea cabinetelor urmează rețelele.", "Проверяем существующие точки; кабинеты размещаем по сетям.", "Existing points are checked; rooms are placed along the services.") },
     ],
     needs: [T("Puncte de apă și canalizare", "Точки воды и канализации", "Water and drainage points"), T("Ventilație", "Вентиляция", "Ventilation"), T("Iluminat de vitrină", "Освещение витрины", "Shop-window lighting")],
   },
@@ -278,7 +278,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Spațiul este gândit pentru o singură farmacie?", "Пространство рассчитано на одну аптеку?", "Is the space sized for a single pharmacy?"), a: T("Pentru o farmacie separată este mare — valoarea lui o pune în valoare un centru de sănătate: farmacie, optică și ortopedie în Blocul B sau farmacia în cadrul unui centru medical în Blocul A.", "Для отдельной аптеки оно велико — его ценность раскрывает центр здоровья: аптека, оптика и ортопедия в блоке B или аптека в составе медицинского центра в блоке A.", "For a stand-alone pharmacy it is large — its value comes out as a health centre: pharmacy, optics and orthopaedics in Block B, or a pharmacy within a medical centre in Block A.") },
-      { q: T("Licențierea farmaceutică?", "Фармацевтическая лицензия?", "Pharmacy licensing?"), a: T("Cerințele spațiului se verifică pentru concept înainte de condițiile comerciale.", "Требования к помещению проверяем под концепцию до коммерческих условий.", "The premises requirements are checked for the concept before the commercial terms.") },
+      { q: T("Cum se iau în calcul cerințele licenței farmaceutice?", "Как учитываются требования фармацевтической лицензии?", "How are the pharmacy licence requirements covered?"), a: T("Cerințele spațiului se verifică pentru concept înainte de condițiile comerciale.", "Требования к помещению проверяем под концепцию до коммерческих условий.", "The premises requirements are checked for the concept before the commercial terms.") },
     ],
     needs: [T("Depozitare cu temperatură controlată", "Хранение с контролем температуры", "Temperature-controlled storage"), T("Acces fără bariere — se verifică", "Безбарьерный доступ — проверяется", "Step-free access — to be verified"), T("Firmă luminoasă", "Световая вывеска", "Illuminated sign")],
   },
@@ -291,7 +291,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Cum aduc mobila voluminoasă?", "Как завозить габаритную мебель?", "How do I bring in bulky furniture?"), a: T("Prin tamburul de pe bulevard în afara programului; pentru stoc mare — Blocul A sau tot etajul, cu rampă.", "Через тамбур с бульвара вне часов работы; для большого склада — блок A или весь этаж с рампой.", "Through the boulevard vestibule out of hours; for large stock — Block A or the whole floor with the ramp.") },
-      { q: T("Stâlpii rup expoziția?", "Колонны разрывают экспозицию?", "Do the columns break up the display?"), a: T("Rețeaua de 6,40 m e un ritm natural pentru scenarii de 30–40 m².", "Сетка 6,40 м — естественный ритм для сцен по 30–40 м².", "The 6.40 m grid is a natural rhythm for 30–40 m² room sets.") },
+      { q: T("Cum lucrează rețeaua de stâlpi pentru expoziție?", "Как сетка колонн работает на экспозицию?", "How does the column grid work for the display?"), a: T("Rețeaua de 6,40 m e un ritm natural pentru scenarii de 30–40 m².", "Сетка 6,40 м — естественный ритм для сцен по 30–40 м².", "The 6.40 m grid is a natural rhythm for 30–40 m² room sets.") },
     ],
     needs: [T("Iluminat de expunere", "Экспозиционное освещение", "Display lighting"), T("Program de livrări", "График поставок", "Delivery schedule"), T("Firmă pe fațadă", "Вывеска на фасаде", "Facade signage")],
   },
@@ -304,7 +304,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Unde țin stocul de electrocasnice mari?", "Где хранить крупную технику?", "Where do I keep large appliances?"), a: T("În Blocul A — depozite și descărcare; în Blocul B — doar stoc de sală și livrare de la depozitul central.", "В блоке A — кладовые и разгрузка; в блоке B — только торговый запас и доставка с центрального склада.", "In Block A — storerooms and unloading; in Block B — floor stock only with delivery from a central warehouse.") },
-      { q: T("Puterea electrică pentru demonstrații?", "Мощность для демонстрации техники?", "Power for live demos?"), a: T("Se confirmă pentru formatul dumneavoastră împreună cu directorul tehnic.", "Подтверждаем под ваш формат вместе с техническим директором.", "Confirmed for your format together with the Technical Director.") },
+      { q: T("Cum se confirmă puterea pentru demonstrarea tehnicii?", "Как подтверждается мощность для демонстрации техники?", "How is the power for product demonstrations confirmed?"), a: T("Se confirmă pentru formatul dumneavoastră împreună cu directorul tehnic.", "Подтверждаем под ваш формат вместе с техническим директором.", "Confirmed for your format together with the Technical Director.") },
     ],
     needs: [T("Putere electrică", "Электрическая мощность", "Electrical power"), T("Securitate și pază", "Охрана и сигнализация", "Security and alarms"), T("Program de livrări", "График поставок", "Delivery schedule")],
   },
@@ -316,8 +316,8 @@ export const m9Segments: Segment[] = [
       T("Secția nr. 33 din Blocul A permite producție la vedere — pentru brandurile alimentare.", "Цех № 33 в блоке A позволяет производство на виду — для пищевых брендов.", "Room no. 33 in Block A allows production in view — for food brands."),
     ],
     objections: [
-      { q: T("Un magazin propriu e mai profitabil decât rețelele?", "Свой магазин выгоднее сетей?", "Is an own store more profitable than the chains?"), a: T("Nu întotdeauna — se compară pe cifrele dumneavoastră. Magazinul propriu nu înlocuiește rețelele, ci adaugă un canal.", "Не всегда — сравнивается на ваших цифрах. Свой магазин не заменяет сети, а добавляет канал.", "Not always — it is compared on your own figures. An own store does not replace the chains, it adds a channel.") },
-      { q: T("Ce suprafață îmi trebuie?", "Какая площадь мне нужна?", "What area do I need?"), a: T("Blocul B pentru un magazin de brand; Blocul A dacă aveți nevoie de producție și spațiu de depozitare.", "Блок B — для фирменного магазина; блок A — если нужны производство и склад.", "Block B for a brand store; Block A if you need production and storage.") },
+      { q: T("Ce adaugă un magazin propriu vânzărilor prin rețele?", "Чем свой магазин дополняет продажи через сети?", "What does an own store add to sales through the chains?"), a: T("Un magazin propriu nu înlocuiește rețelele, ci adaugă un canal; avantajul îl comparăm pe cifrele dumneavoastră.", "Свой магазин не заменяет сети, а добавляет канал; выгоду сравниваем на ваших цифрах.", "An own store does not replace the chains, it adds a channel; the gain is compared on your own figures.") },
+      { q: T("Ce configurație se potrivește unui brand?", "Какая конфигурация подходит бренду?", "Which configuration suits a brand?"), a: T("Blocul B pentru un magazin de brand; Blocul A dacă aveți nevoie de producție și spațiu de depozitare.", "Блок B — для фирменного магазина; блок A — если нужны производство и склад.", "Block B for a brand store; Block A if you need production and storage.") },
     ],
     needs: [T("Firmă de brand", "Фирменная вывеска", "Brand signage"), T("Depozitare lângă sală", "Склад рядом с залом", "Storage next to the floor"), T("Contor separat", "Отдельный учёт", "Separate metering")],
   },
@@ -329,7 +329,7 @@ export const m9Segments: Segment[] = [
       T("Rampă și depozite pentru materie primă.", "Рампа и кладовые для сырья.", "A ramp and storerooms for ingredients."),
     ],
     objections: [
-      { q: T("Ventilația secției e funcțională?", "Вытяжка цеха рабочая?", "Is the bakery extraction working?"), a: T("Parametrii se verifică la inspecția tehnică — nu promitem nimic înainte de verificare.", "Параметры проверяем при технической инспекции — до проверки ничего не обещаем.", "The parameters are checked at the technical inspection — nothing is promised before it.") },
+      { q: T("Cum se verifică ventilația secției?", "Как проверяется вытяжка цеха?", "How is the production room's extraction checked?"), a: T("Parametrii se verifică la inspecția tehnică — nu promitem nimic înainte de verificare.", "Параметры проверяем при технической инспекции — до проверки ничего не обещаем.", "The parameters are checked at the technical inspection — nothing is promised before it.") },
       { q: T("Pot vedea secția?", "Можно увидеть цех?", "Can I see the production room?"), a: T("Da — la o vizionare convenită din timp; planul și verificarea tehnică le pregătim înainte.", "Да — на показе, который согласуем заранее; план и техническую проверку подготовим до показа.", "Yes — at a viewing arranged in advance; the plan and the technical check are ready before it.") },
     ],
     needs: [T("Ventilație și hotă", "Вытяжка и вентиляция", "Extraction and ventilation"), T("Putere pentru cuptoare", "Мощность под печи", "Power for ovens"), T("Avize sanitare", "Санитарные согласования", "Sanitary approvals")],
@@ -343,7 +343,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Se poate face bucătărie cu hotă?", "Можно ли сделать кухню с вытяжкой?", "Can a kitchen with extraction be built?"), a: T("Doar după verificarea tehnică a traseului de evacuare a aerului — înainte de orice angajament.", "Только после технической проверки трассы вытяжки — до любых обязательств.", "Only after a technical check of the extraction route — before any commitment.") },
-      { q: T("Terasă?", "Терраса?", "A terrace?"), a: T("Spațiul nu include terasă; terasa de lângă clădire aparține băncii.", "Терраса не входит в помещение; терраса рядом со зданием принадлежит банку.", "No terrace is included; the terrace next to the building belongs to the bank.") },
+      { q: T("Intră terasa în spațiu?", "Входит ли терраса в помещение?", "Is the terrace part of the premises?"), a: T("Spațiul nu include terasă; terasa de lângă clădire aparține băncii.", "Терраса не входит в помещение; терраса рядом со зданием принадлежит банку.", "No terrace is included; the terrace next to the building belongs to the bank.") },
     ],
     needs: [T("Traseu de hotă — se verifică", "Трасса вытяжки — проверяется", "Extraction route — to be verified"), T("Separator de grăsimi", "Жироуловитель", "Grease separator"), T("Avize", "Согласования", "Approvals")],
   },
@@ -356,7 +356,7 @@ export const m9Segments: Segment[] = [
     ],
     objections: [
       { q: T("Cum se folosește sala de 433 m²?", "Как использовать зал 433 м²?", "How is the 433 m² hall used?"), a: T("Punctul de ridicare pune sala în valoare împreună cu un showroom sau o zonă de service, iar depozitele și rampa lucrează pentru logistică.", "Пункт выдачи раскрывает зал в сочетании с шоурумом или сервисной зоной, а кладовые и рампа работают на логистику.", "A pickup point uses the hall together with a showroom or a service zone, while the storerooms and the ramp work for logistics.") },
-      { q: T("Accesul curierilor?", "Доступ курьеров?", "Courier access?"), a: T("Prin curte și rampă, conform programului convenit.", "Через двор и рампу по согласованному графику.", "Through the yard and ramp to an agreed schedule.") },
+      { q: T("Cum este organizat accesul curierilor?", "Как организован доступ курьеров?", "How is courier access organised?"), a: T("Prin curte și rampă, conform programului convenit.", "Через двор и рампу по согласованному графику.", "Through the yard and ramp to an agreed schedule.") },
     ],
     needs: [T("Program de acces în curte", "График доступа во двор", "Yard access schedule"), T("Rafturi de stocare", "Стеллажи хранения", "Storage racking"), T("Securitate", "Охрана", "Security")],
   },
@@ -368,8 +368,8 @@ export const m9Segments: Segment[] = [
       T("Blocul A are intrare dinspre bulevard; tamburul Blocului B (proiectul din 2020) se verifică la fața locului.", "У блока A есть вход с\u00a0бульвара; тамбур блока B (проект 2020\u00a0г.) проверяется на\u00a0месте.", "Block A has an entrance from the boulevard; Block B's vestibule (2020 design) is verified on site."),
     ],
     objections: [
-      { q: T("Cine administrează subchiriașii?", "Кто управляет субарендаторами?", "Who manages the sub-tenants?"), a: T("Se convine în contractul de închiriere.", "Определяется договором аренды.", "Agreed in the lease.") },
-      { q: T("Contoare separate?", "Раздельный учёт?", "Separate meters?"), a: T("Se verifică posibilitatea contorizării separate pe blocuri.", "Проверяем возможность раздельного учёта по блокам.", "Separate metering per block is being checked.") },
+      { q: T("Cum se împarte administrarea operatorilor?", "Как распределяется управление операторами?", "How is the management of the operators shared?"), a: T("Se convine în contractul de închiriere.", "Определяется договором аренды.", "Agreed in the lease.") },
+      { q: T("Este posibilă contorizarea separată?", "Возможен ли раздельный учёт?", "Is separate metering possible?"), a: T("Se verifică posibilitatea contorizării separate pe blocuri.", "Проверяем возможность раздельного учёта по блокам.", "Separate metering per block is being checked.") },
     ],
     needs: [T("Contorizare separată", "Раздельный учёт", "Separate metering"), T("Reguli de utilizare comună", "Правила совместного использования", "Shared-use rules"), T("Firme coordonate", "Согласованные вывески", "Coordinated signage")],
   },

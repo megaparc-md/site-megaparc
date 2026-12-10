@@ -116,8 +116,12 @@ export function LeasingPropertyTemplate({ locale, project, unit, experience: x }
       {toolkit ? <CommercialTerms breakdown={offer.breakdown} locale={locale} fallbackHref="#viewing" /> : null}
       <Reasons x={x} offer={offer} locale={locale} />
       <FormatLens x={x} offer={offer} locale={locale} />
-      <LocationMotion x={x} offer={offer} project={project} locale={locale} decision={decision} />
-      <PhotoStory x={x} locale={locale} />
+      {/* the one arrangement the Desk may change (CMS «layout.story»): the two scenes swap, both keep their anchors (#location · #photos) */}
+      {x.layout?.story === "photos-first" ? (
+        <><PhotoStory x={x} locale={locale} /><LocationMotion x={x} offer={offer} project={project} locale={locale} decision={decision} /></>
+      ) : (
+        <><LocationMotion x={x} offer={offer} project={project} locale={locale} decision={decision} /><PhotoStory x={x} locale={locale} /></>
+      )}
       <PlansScene x={x} offer={offer} locale={locale} />
       <CapitalBase x={x} locale={locale} />
       {/* OWNER overnight release §5 / §6: Technical Director + Architect · official e-Cadastru verification — the same component on every object */}

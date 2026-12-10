@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     ".qa/**",
     // The assistant server (a Cloudflare Worker with its own package, tsconfig and tools).
     "server/**",
+    // The operator's 360° tour package — an immutable vendor module (never edited; AGENTS.md 2026-11-26):
+    // its bundled pannellum.js is not our code, so its style rules (no-this-alias) are not ours to fix (CI red since 27.11).
+    "public/Moscova20_3D_tour_site/**",
   ]),
   // Node CommonJS tooling (tools/release/*.cjs, 2026-11-15): `require` is how a .cjs file imports — the rule is for the ES-module code
   { files: ["**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },

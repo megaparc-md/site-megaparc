@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import { m20TourLayer, m20TourLive, type VendorSceneLevel } from "@/data/moscova-20-media";
 import { googleDirectionsUrl, googleMapsUrl, type MapLocation } from "@/lib/assets";
-import { siteUrl } from "@/lib/seo";
+import { siteUrl } from "@/lib/site-url";
 import { localePath, publicAsset, type SiteLocale } from "@/lib/site-data";
 
 /**

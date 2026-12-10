@@ -1,7 +1,8 @@
-import { testFits, type TestFitKind } from "@/components/moscova-9/m9-testfit";
+import { testFitBlock, testFits, type TestFitKind } from "@/components/moscova-9/m9-testfit";
 import { m9Anchors, m9Isochrones, m9MapBase, m9MapSite, m9MapViewBox, m9Stops, m9WalkRoutes, type MapPt } from "@/data/moscova-9-map";
 import { M9_BASE, M9_FLIP, m9Excluded, m9Partition, m9Points, m9RoomShapes, type Pt } from "@/data/moscova-9-plan";
 import { m9Rooms } from "@/data/moscova-9-leasing";
+import { ExLabel, M9_LABEL, StreetLabel } from "@/components/moscova-9/m9-plan-layout";
 import { publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
@@ -17,7 +18,7 @@ const centroid = (pts: Pt[]): Pt => {
   for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; const f = x1 * y2 - x2 * y1; a += f; cx += (x1 + x2) * f; cy += (y1 + y2) * f; }
   return Math.abs(a) < 1e-6 ? pts[0] : [cx / (3 * a), cy / (3 * a)];
 };
-const ANCHOR: Record<string, Pt> = { "1A": [760, 470], "1B": [1520, 470], "5": [540, 1150], "16": [765, 800], "10": [640, 790], "39": [430, 900], "7": [560, 960] };
+const ANCHOR: Record<string, Pt> = M9_LABEL.rooms;
 const L = (x: Localized, locale: SiteLocale) => x[locale];
 
 export function PlanStatic({ focus, fit, locale, numbers = true, labels }: { focus: "a" | "b" | "floor"; fit?: TestFitKind | null; locale: SiteLocale; numbers?: boolean; labels: { a: string; b: string; partition: string; entranceA: string; entranceB: string; unloading: string; rear: string; boulevard: string; bank: string } }) {
@@ -31,7 +32,7 @@ export function PlanStatic({ focus, fit, locale, numbers = true, labels }: { foc
       <img className="m9-plan__base" src={publicAsset(M9_BASE.replace(".svg", "-print.jpg"))} alt="" aria-hidden="true" style={{ left: `${((30 - VIEW.x) / VIEW.w) * 100}%`, top: `${((2 - VIEW.y) / VIEW.h) * 100}%`, width: `${(2232 / VIEW.w) * 100}%` }} />
       <svg className="m9-plan__svg" viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} aria-hidden="true">
         <defs><pattern id={`pk-hatch-${focus}`} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" className="m9-hatch" /></pattern></defs>
-        <g className="m9-ex"><path d={path(m9Excluded.bank)} fill={`url(#pk-hatch-${focus})`} /><path d={path(m9Excluded.bankTerrace)} fill={`url(#pk-hatch-${focus})`} /><text x={1912} y={Y(450)} className="m9-ex__t">{labels.bank.split(" · ").map((t, i, all) => <tspan key={i} x={1912} dy={i ? 26 : all.length > 1 ? -13 : 0}>{t}</tspan>)}</text></g>
+        <g className="m9-ex"><path d={path(m9Excluded.bank)} fill={`url(#pk-hatch-${focus})`} /><path d={path(m9Excluded.bankTerrace)} fill={`url(#pk-hatch-${focus})`} /><ExLabel text={labels.bank} at={M9_LABEL.bank} /></g>
         <g className="m9-rooms">
           {rooms.map(({ room, key, part }) => {
             const block = part ?? room.block;
@@ -39,7 +40,7 @@ export function PlanStatic({ focus, fit, locale, numbers = true, labels }: { foc
             return <g key={key} className={cls}>{m9RoomShapes[key].shapes.map((pts, i) => <path key={i} d={path(pts)} />)}</g>;
           })}
         </g>
-        {focus !== "floor" ? <g className="m9-partition"><path d={line(m9Partition)} /><text x={m9Partition[0][0] + 10} y={Y(560) - 8} className="m9-partition__t">{labels.partition}</text></g> : null}
+        {focus !== "floor" ? <g className="m9-partition"><path d={line(m9Partition)} /><text x={m9Partition[0][0] + M9_LABEL.partition.dx} y={Y(M9_LABEL.partition.y)} className="m9-partition__t">{labels.partition}</text></g> : null}
         {shapes.length ? <g className="m9-fit">{shapes.map((s, i) => <path key={i} d={path(s.pts)} className={`m9-fit__${s.kind}`} />)}</g> : null}
         {numbers ? (
           <g className="m9-labels">
@@ -51,14 +52,15 @@ export function PlanStatic({ focus, fit, locale, numbers = true, labels }: { foc
           </g>
         ) : null}
         <g className="m9-labels">
-          {(["A", "B"] as const).map((part) => { const [x, y] = ANCHOR[`1${part}`]; return <g key={part} className={`m9-blocklabel is-${part.toLowerCase()}${active(part) ? "" : " is-off"}`} transform={`translate(${x} ${Y(y)})`}><text className="m9-blocklabel__k" dy="-6">{part === "A" ? labels.a : labels.b}</text></g>; })}
+          {(["A", "B"] as const).map((part) => { if (shapes.length && fit && testFitBlock[fit] === part) return null; const [x, y] = M9_LABEL.block[part]; return <g key={part} className={`m9-blocklabel is-${part.toLowerCase()}${active(part) ? "" : " is-off"}`} transform={`translate(${x} ${Y(y)})`}><text className="m9-blocklabel__k" dominantBaseline="central">{part === "A" ? labels.a : labels.b}</text></g>; })}
         </g>
         <g className="m9-access">
           {([["entranceA", "A", labels.entranceA, focus !== "b"], ["entranceB", "B", labels.entranceB, focus !== "a"], ["unloading", "↧", labels.unloading, focus !== "b"], ["rearTambour37", "R", labels.rear, focus !== "a"]] as const).map(([k, g, t, on]) => {
             const [x, y] = m9Points[k];
-            return <g key={k} className={`m9-pin${on ? "" : " is-off"}`} transform={`translate(${x} ${Y(y)})`}><circle r="24" /><text dy="9">{g}</text><text className="m9-pin__t" y={k === "entranceA" || k === "entranceB" ? 60 : -36}>{t}</text></g>;
+            const [ox, oy] = M9_LABEL.pinOffset[k] ?? [0, 0];
+            return <g key={k} className={`m9-pin${on ? "" : " is-off"}`} transform={`translate(${x + ox} ${Y(y + oy)})`}><circle r="24" /><text dy="9">{g}</text><text className="m9-pin__t" y={k === "entranceA" || k === "entranceB" ? 60 : -36}>{t}</text></g>;
           })}
-          <text x={980} y={Y(150)} className="m9-street">{labels.boulevard}</text>
+          <StreetLabel text={labels.boulevard} />
         </g>
       </svg>
     </span>

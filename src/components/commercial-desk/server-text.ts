@@ -41,6 +41,59 @@ const PART: Record<string, Two> = {
   // Stage A — the session's own actions (remote.ts, actions.ts)
   "удаление диалога 999.md": { ro: "ștergerea dialogului 999.md", en: "erasing the 999.md dialogue" }, "выход на всех устройствах": { ro: "ieșirea de pe toate dispozitivele", en: "signing out on every device" },
   "выход на устройстве": { ro: "ieșirea de pe dispozitiv", en: "signing out on the device" }, "выход из Commercial Desk": { ro: "ieșirea din Commercial Desk", en: "signing out of Commercial Desk" }, "завершение сеансов сотрудника": { ro: "încheierea sesiunilor angajatului", en: "ending the employee’s sessions" },
+  // «Объявления и продвижение» (OWNER «ADVERTISING MANAGEMENT», 07.12.2026): the section's action labels (remote.ts ADS_LABEL), its refusals,
+  // and what the server's journal line «999.md · объявление <id>: …» says happened (server/assistant/src/visits/ads.ts)
+  "подтверждение принадлежности объявления": { ro: "confirmarea apartenenței anunțului", en: "confirming the advert’s ownership" },
+  "привязка объявления к объекту": { ro: "legarea anunțului de un obiect", en: "linking the advert to a property" },
+  "приём обращений по объявлению": { ro: "primirea solicitărilor pentru anunț", en: "the advert’s enquiry intake" },
+  "классификация объявлений": { ro: "clasificarea anunțurilor", en: "classifying adverts" },
+  "редактирование объявления на 999.md": { ro: "editarea anunțului pe 999.md", en: "editing the advert on 999.md" },
+  "загрузка фотографии объявления": { ro: "încărcarea fotografiei anunțului", en: "uploading the advert photo" },
+  "управление продвижением объявления": { ro: "gestionarea promovării anunțului", en: "managing advert promotion" },
+  "перепубликация объявления": { ro: "republicarea anunțului", en: "republishing the advert" },
+  "подтверждение аккаунта 999.md": { ro: "confirmarea contului 999.md", en: "confirming the 999.md account" },
+  "999.md временно ограничил число запросов — повторите через минуту": { ro: "999.md a limitat temporar numărul de cereri — reîncercați peste un minut", en: "999.md has temporarily limited requests — try again in a minute" },
+  "смены аккаунта 999.md не обнаружено": { ro: "nu a fost detectată o schimbare a contului 999.md", en: "no change of the 999.md account was detected" },
+  "999.md не ответил — синхронизируйте данные и повторите": { ro: "999.md nu a răspuns — sincronizați datele și reîncercați", en: "999.md did not respond — synchronise and try again" },
+  "создание черновика объявления": { ro: "crearea ciornei de anunț", en: "creating the advert draft" },
+  "редактирование черновика объявления": { ro: "editarea ciornei de anunț", en: "editing the advert draft" },
+  "удаление черновика объявления": { ro: "ștergerea ciornei de anunț", en: "deleting the advert draft" },
+  "публикация черновика объявления": { ro: "publicarea ciornei de anunț", en: "publishing the advert draft" },
+  "сначала подтвердите, что объявление принадлежит MEGAPARC": { ro: "confirmați mai întâi că anunțul aparține MEGAPARC", en: "first confirm that the advert belongs to MEGAPARC" },
+  "объявление привязано к объекту — сначала снимите привязку": { ro: "anunțul este legat de un obiect — eliminați mai întâi legătura", en: "the advert is linked to a property — remove the link first" },
+  "объявление не привязано к объекту": { ro: "anunțul nu este legat de un obiect", en: "the advert is not linked to a property" },
+  "подтверждено как объявление MEGAPARC.": { ro: "confirmat ca anunț MEGAPARC.", en: "confirmed as a MEGAPARC advert." },
+  "отмечено как не принадлежащее MEGAPARC.": { ro: "marcat ca neaparținând MEGAPARC.", en: "marked as not belonging to MEGAPARC." },
+  "отмечено как не принадлежащее MEGAPARC; привязка к объекту и приём обращений сняты.": { ro: "marcat ca neaparținând MEGAPARC; legătura cu obiectul și primirea solicitărilor au fost eliminate.", en: "marked as not belonging to MEGAPARC; the property link and the enquiry intake were removed." },
+  "подтверждение владения снято.": { ro: "confirmarea apartenenței a fost retrasă.", en: "the ownership confirmation was withdrawn." },
+  "привязка к объекту снята.": { ro: "legătura cu obiectul a fost eliminată.", en: "the property link was removed." },
+  "приём обращений включён.": { ro: "primirea solicitărilor a fost activată.", en: "enquiry intake switched on." },
+  "приём обращений выключен.": { ro: "primirea solicitărilor a fost dezactivată.", en: "enquiry intake switched off." },
+  "подтверждены как объявления MEGAPARC": { ro: "confirmate ca anunțuri MEGAPARC", en: "confirmed as MEGAPARC adverts" },
+  "отмечены как не принадлежащие MEGAPARC": { ro: "marcate ca neaparținând MEGAPARC", en: "marked as not belonging to MEGAPARC" },
+  "подтверждение владения снято": { ro: "confirmarea apartenenței a fost retrasă", en: "ownership confirmation removed" },
+  "отмечены как актуальные": { ro: "marcate ca actuale", en: "marked as current" },
+  "перенесены в архив": { ro: "mutate în arhivă", en: "moved to the archive" },
+  "отметка актуальности снята": { ro: "marcajul de actualitate a fost eliminat", en: "current-status mark removed" },
+  "категория по данным площадки": { ro: "categoria conform datelor platformei", en: "category from the platform data" },
+  "результат публикации неизвестен; повтор запрещён": { ro: "rezultatul publicării este necunoscut; repetarea este interzisă", en: "the publication outcome is unknown; retry is prohibited" },
+  // values that only appear inside the advertising journal's structured sentences
+  "вакансии": { ro: "posturi vacante", en: "jobs" }, "недвижимость": { ro: "imobiliare", en: "real estate" }, "прочее": { ro: "altele", en: "other" },
+  "цена": { ro: "preț", en: "price" }, "фотографии": { ro: "fotografii", en: "photos" }, "заголовок": { ro: "titlu", en: "title" }, "описание": { ro: "descriere", en: "description" },
+  "площадь": { ro: "suprafață", en: "area" }, "характеристики": { ro: "caracteristici", en: "characteristics" }, "контакты": { ro: "contacte", en: "contacts" },
+  // the editor's visibility (PUT access_policy, 09.12.2026) and its refusals
+  "скрыто на 999.md (не удалено).": { ro: "ascuns pe 999.md (nu a fost șters).", en: "hidden on 999.md (not deleted)." },
+  "снова показано на 999.md.": { ro: "afișat din nou pe 999.md.", en: "shown again on 999.md." },
+  "скрытие или показ объявления на 999.md": { ro: "ascunderea sau afișarea anunțului pe 999.md", en: "hiding or showing the advert on 999.md" },
+  "контакты — от одного до трёх номеров, подтверждённых в аккаунте 999.md": { ro: "contacte — de la unul la trei numere confirmate în contul 999.md", en: "contacts — one to three numbers verified in the 999.md account" },
+  "характеристики не приняты — проверьте значения": { ro: "caracteristicile nu au fost acceptate — verificați valorile", en: "the characteristics were not accepted — check the values" },
+  "характеристика не принята — проверьте значение": { ro: "caracteristica nu a fost acceptată — verificați valoarea", en: "the characteristic was not accepted — check the value" },
+  "неизвестное действие видимости": { ro: "acțiune de vizibilitate necunoscută", en: "unknown visibility action" },
+  // the area and the property of an advert (08.12.2026)
+  "площадь — положительное число м²": { ro: "suprafața — un număr pozitiv de m²", en: "area — a positive number of m²" },
+  "у этого объявления нет поля площади на 999.md": { ro: "acest anunț nu are câmp de suprafață pe 999.md", en: "this advert has no area field on 999.md" },
+  "у этого объявления нет такого поля текста на 999.md": { ro: "acest anunț nu are un astfel de câmp de text pe 999.md", en: "this advert has no such text field on 999.md" },
+  "выберите объект MEGAPARC": { ro: "alegeți un obiect MEGAPARC", en: "choose a MEGAPARC property" },
   // the server's refusals (remote.ts reasons)
   "у диалога есть карточка клиента — удалите данные через карточку": { ro: "dialogul are o fișă de client — ștergeți datele din fișă", en: "the dialogue has a client card — erase the data from the card" },
   "здесь удаляется только диалог 999.md без карточки": { ro: "aici se șterge doar un dialog 999.md fără fișă", en: "only a 999.md dialogue without a card is erased here" },
@@ -63,8 +116,30 @@ const PART: Record<string, Two> = {
   "нужно подтверждение кодом из Telegram": { ro: "este necesară confirmarea cu un cod din Telegram", en: "a confirmation with a code from Telegram is needed" },
   "запрос отклонён проверкой безопасности — обновите страницу": { ro: "cererea a fost respinsă de verificarea de securitate — reîncărcați pagina", en: "the security check refused the request — reload the page" },
   "этот вход в кабинет отключён — откройте кабинет по новой ссылке": { ro: "această intrare în cabinet este dezactivată — deschideți cabinetul cu un link nou", en: "this way into the Desk is switched off — open the Desk with a new link" },
-  "запись не найдена": { ro: "înregistrarea nu a fost găsită", en: "the record was not found" }, "бот не смог отправить сообщение": { ro: "botul nu a putut trimite mesajul", en: "the bot could not send the message" },
+  "запись не найдена": { ro: "înregistrarea nu a fost găsită", en: "the record was not found" }, "нужен Telegram ID из цифр, не @имя — или оставьте поле пустым: сотрудник из рабочей группы нажмёт Start у бота MEGAPARC, и карточка появится сама": { ro: "este necesar un Telegram ID din cifre, nu @nume — sau lăsați câmpul gol: angajatul din grupul de lucru apasă Start la botul MEGAPARC și fișa apare singură", en: "a numeric Telegram ID is needed, not @username — or leave the field empty: an employee in the work group presses Start in the MEGAPARC bot and the card appears by itself" },
   "сеанс завершён — войдите снова": { ro: "sesiunea s-a încheiat — autentificați-vă din nou", en: "the session ended — sign in again" },
+  "нужно подтверждение администратора — повторите действие": { ro: "este necesară confirmarea administratorului — repetați acțiunea", en: "administrator confirmation is required — repeat the action" },
+  "объявление не найдено на счёте площадки — обновите данные": { ro: "anunțul nu a fost găsit în contul platformei — actualizați datele", en: "the advert was not found in the platform account — refresh the data" },
+  "выбрано слишком много объявлений или неверный номер": { ro: "au fost selectate prea multe anunțuri sau numărul este greșit", en: "too many adverts were selected or the number is invalid" },
+  "не выбрано, что изменить": { ro: "nu a fost ales ce trebuie modificat", en: "nothing was selected to change" },
+  "операция может списать средства и заблокирована до отдельного разрешения OWNER": { ro: "operațiunea poate debita contul și este blocată până la aprobarea separată a OWNER-ului", en: "the operation may debit the account and is blocked until separate OWNER approval" },
+  "999.md сейчас не отдаёт данные объявления": { ro: "999.md nu furnizează acum datele anunțului", en: "999.md is not returning the advert data now" },
+  "999.md не подтвердил результат — автоматического повтора не будет": { ro: "999.md nu a confirmat rezultatul — nu va exista o repetare automată", en: "999.md did not confirm the outcome — there will be no automatic retry" },
+  "999.md отклонил доступ к объявлению": { ro: "999.md a refuzat accesul la anunț", en: "999.md denied access to the advert" },
+  "999.md отклонил изменение": { ro: "999.md a refuzat modificarea", en: "999.md rejected the change" },
+  "999.md вернул неполный ответ": { ro: "999.md a returnat un răspuns incomplet", en: "999.md returned an incomplete response" },
+  "выберите JPEG, PNG или WebP до 10 МБ": { ro: "alegeți un fișier JPEG, PNG sau WebP de cel mult 10 MB", en: "choose a JPEG, PNG or WebP file up to 10 MB" },
+  "проверьте список фотографий": { ro: "verificați lista fotografiilor", en: "check the photo list" },
+  "проверьте цену и валюту": { ro: "verificați prețul și moneda", en: "check the price and currency" },
+  "проверьте заголовок на румынском": { ro: "verificați titlul în română", en: "check the Romanian title" },
+  "проверьте заголовок на русском": { ro: "verificați titlul în rusă", en: "check the Russian title" },
+  "проверьте описание на румынском": { ro: "verificați descrierea în română", en: "check the Romanian description" },
+  "проверьте описание на русском": { ro: "verificați descrierea în rusă", en: "check the Russian description" },
+  "выберите подтверждённое объявление MEGAPARC как основу": { ro: "alegeți ca bază un anunț MEGAPARC confirmat", en: "choose a confirmed MEGAPARC advert as the template" },
+  "одновременно можно хранить не более 20 черновиков": { ro: "pot fi păstrate simultan cel mult 20 de ciorne", en: "no more than 20 drafts can be stored at once" },
+  "черновики слишком велики — уменьшите число фотографий или полей": { ro: "ciornele sunt prea mari — reduceți numărul de fotografii sau câmpuri", en: "the drafts are too large — reduce the number of photos or fields" },
+  "черновик уже публикуется, опубликован или требует ручной проверки результата": { ro: "ciorna este deja în curs de publicare, publicată sau necesită verificarea manuală a rezultatului", en: "the draft is already publishing, published, or requires a manual outcome check" },
+  "для публикации заполните тексты, цену и фотографии; категория шаблона должна быть полной": { ro: "pentru publicare completați textele, prețul și fotografiile; categoria șablonului trebuie să fie completă", en: "to publish, complete the texts, price, and photos; the template category must be complete" },
   "сервер ещё не поддерживает это действие": { ro: "serverul nu suportă încă această acțiune", en: "the server does not support this action yet" },
   "сервер не подтвердил выход — сеанс на этом устройстве ещё действует, повторите": { ro: "serverul nu a confirmat ieșirea — sesiunea pe acest dispozitiv este încă activă, repetați", en: "the server did not confirm the sign-out — the session on this device is still valid, try again" },
   "бот не смог отправить код: откройте чат с ботом MEGAPARC, нажмите «Start» и повторите": { ro: "botul nu a putut trimite codul: deschideți chatul cu botul MEGAPARC, apăsați «Start» și repetați", en: "the bot could not send the code: open the chat with the MEGAPARC bot, press “Start” and try again" },
@@ -86,7 +161,7 @@ const PART: Record<string, Two> = {
   "нет": { ro: "niciunul", en: "none" }, "никто": { ro: "nimeni", en: "nobody" }, "не назначен": { ro: "neatribuit", en: "not assigned" },
 };
 /** words that only ever live inside a sentence — never translated when they stand alone (a person could write «нет» as a whole note) */
-const FRAGMENT_ONLY = new Set(["нет", "никто", "сотрудник", "не назначен"]);
+const FRAGMENT_ONLY = new Set(["нет", "никто", "сотрудник", "не назначен", "вакансии", "недвижимость", "прочее", "цена", "фотографии", "заголовок", "описание", "площадь", "характеристики", "контакты"]);
 const ROLE: Record<string, Three> = {
   administrator: { ru: "Администратор", ro: "Administrator", en: "Administrator" }, manager: { ru: "Коммерческий менеджер", ro: "Manager comercial", en: "Commercial manager" },
   operator: { ru: "Оператор чата", ro: "Operator chat", en: "Chat operator" }, specialist: { ru: "Специалист по объекту", ro: "Specialist obiect", en: "Property specialist" }, management: { ru: "Руководство", ro: "Conducere", en: "Management" },
@@ -221,7 +296,12 @@ const PROPERTY: Record<string, string> = { "moscova-20": "Moscova 20", "moscova-
 export const propertyOfId = (id: string) => PROPERTY[id] ?? id.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 const where = (id: string, unit: string | undefined) => `${propertyOfId(id)}${unit ? ` · ${unit}` : ""}`;
 const withNote = (note: string | undefined) => (note ? ` — ${note}` : "");
-const reason =(text: string, lang: Lang) => (lang === "ru" ? CODE[text]?.ru ?? text : PART[text]?.[lang] ?? CODE[text]?.[lang] ?? text);
+/** a reason; « · 999.md: …» after it is the platform's own explanation, kept as 999 wrote it */
+const reason = (text: string, lang: Lang): string => {
+  const at = text.indexOf(" · 999.md: ");
+  if (at > 0) return reason(text.slice(0, at), lang) + text.slice(at);
+  return lang === "ru" ? CODE[text]?.ru ?? text : PART[text]?.[lang] ?? CODE[text]?.[lang] ?? text;
+};
 const L = (lang: Lx, ro: string, en: string) => (lang === "ro" ? ro : en);
 const part = (text: string, lang: Lx) => PART[text]?.[lang] ?? EXACT[text]?.[lang] ?? text;
 const roleList = (list: string, lang: Lang) => list.split(/,\s*/).map((code) => ROLE[code]?.[lang] ?? code).join(", ");
@@ -288,6 +368,7 @@ const EXACT: Record<string, Two> = {
   "Сообщение клиента не доставлено в группу.": { ro: "Mesajul clientului nu a fost livrat în grup.", en: "The client’s message was not delivered to the group." },
   "999.md не подтвердил доставку ответа. Проверьте чат в кабинете 999.md — повторно ответ автоматически не отправляется.": { ro: "999.md nu a confirmat livrarea răspunsului. Verificați chatul în cabinetul 999.md — răspunsul nu se retrimite automat.", en: "999.md did not confirm the reply’s delivery. Check the chat in the 999.md account — the reply is not resent automatically." },
   "Ответ не дошёл до чата 999.md. Проверьте в кабинете 999.md и при необходимости ответьте там.": { ro: "Răspunsul nu a ajuns în chatul 999.md. Verificați în cabinetul 999.md și, dacă e nevoie, răspundeți acolo.", en: "The reply did not reach the 999.md chat. Check the 999.md account and reply there if needed." },
+  "Диалог относится к прежнему аккаунту 999.md — ответ через текущий ключ не отправляется. Ответьте из кабинета 999.md того аккаунта.": { ro: "Dialogul aparține contului 999.md anterior — răspunsul nu se trimite prin cheia actuală. Răspundeți din cabinetul 999.md al acelui cont.", en: "The dialogue belongs to the previous 999.md account — the reply is not sent through the current key. Reply from that account's 999.md cabinet." },
   // names and labels the server gives records
   "Сотрудник": { ro: "Angajat", en: "Employee" }, "Администратор": { ro: "Administrator", en: "Administrator" },
   "создано сотрудником": { ro: "creat de angajat", en: "created by staff" }, "заявка": { ro: "cerere", en: "request" }, "форма записи": { ro: "formularul de programare", en: "booking form" }, "добавлено сотрудником": { ro: "adăugat de angajat", en: "added by staff" },
@@ -310,6 +391,11 @@ const EXACT: Record<string, Two> = {
   "Клиент отменил запрос.": { ro: "Clientul a anulat cererea.", en: "The client cancelled the request." },
   "Связь записей подтверждена сотрудником.": { ro: "Legătura înregistrărilor a fost confirmată de un angajat.", en: "The record link was confirmed by an employee." },
   "Параметры расписания изменены.": { ro: "Parametrii programului au fost modificați.", en: "The schedule parameters were changed." },
+  "изменения сохранены.": { ro: "modificările au fost salvate.", en: "changes saved." },
+  "удалён.": { ro: "ștearsă.", en: "deleted." },
+  "публикация начата; автоматический повтор запрещён.": { ro: "publicarea a început; repetarea automată este interzisă.", en: "publication started; automatic retry is prohibited." },
+  "Booster приостановлен на 999.md.": { ro: "Booster a fost suspendat pe 999.md.", en: "Booster was paused on 999.md." },
+  "объявление платно переподнято на 999.md.": { ro: "anunțul a fost ridicat contra cost pe 999.md.", en: "the advert was bumped for a fee on 999.md." },
 };
 
 type Rule = { re: RegExp; ro: (m: RegExpMatchArray) => string; en: (m: RegExpMatchArray) => string; ru?: (m: RegExpMatchArray) => string };
@@ -385,19 +471,42 @@ const RULES: Rule[] = [
   { re: /^Оператор диалога (\S+): (.+?)(?: \(был: (.+)\))?\.$/, ...both((m, l) => `${L(l, "Operatorul dialogului", "Dialogue operator")} ${m[1]}: ${person(m[2], l)}${m[3] ? ` (${L(l, "înainte", "was")}: ${person(m[3], l)})` : ""}.`) },
   { re: /^Статус диалога (\S+): (.+)\.$/, ...both((m, l) => `${L(l, "Statusul dialogului", "Dialogue status")} ${m[1]}: ${TALK[m[2]]?.[l] ?? m[2]}.`), ru: (m) => `Статус диалога ${m[1]}: ${TALK[m[2]]?.ru ?? m[2]}.` },
   { re: /^Диалог (\S+) связан с карточкой клиента\.$/, ...both((m, l) => L(l, `Dialogul ${m[1]} a fost legat de fișa clientului.`, `Dialogue ${m[1]} was linked to the client card.`)) },
+  // the journal — «Объявления и продвижение»: the advert's number kept, what happened translated as a part
+  { re: /^999\.md · объявления \(([^)]+)\) (.+): ([\s\S]+)\.$/, ...both((m, l) => `999.md · ${L(l, "anunțuri", "adverts")} (${m[1]}) ${m[2]}: ${m[3].split("; ").map((item) => serverText(item, l)).join("; ")}.`) },
+  // an operation by the OWNER's decision (the server's operations routes) carries its mark after the sentence
+  { re: /^999\.md · объявление (\S+): ([\s\S]+?)( · операции по решению OWNER)?$/, ...both((m, l) => `999.md · ${L(l, "anunțul", "advert")} ${m[1]}: ${serverText(m[2], l)}${m[3] ? L(l, " · operațiune la decizia OWNER", " · operation by the OWNER's decision") : ""}`) },
+  { re: /^подтверждено как объявление MEGAPARC и привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `confirmat ca anunț MEGAPARC și legat de obiectul ${m[1]}.`, `confirmed as a MEGAPARC advert and linked to the property ${m[1]}.`)) },
+  { re: /^999\.md · аккаунт ключа подтверждён: (\d+) объявл\. \(в прежнем (\d+)\); привязки, клиенты и история сохранены( · операции по решению OWNER)?$/, ...both((m, l) => L(l, `999.md · contul cheii a fost confirmat: ${m[1]} anunțuri (în cel anterior ${m[2]}); legăturile, clienții și istoricul au fost păstrate${m[3] ? " · operațiune la decizia OWNER" : ""}`, `999.md · the key's account confirmed: ${m[1]} adverts (${m[2]} in the previous one); links, clients and history kept${m[3] ? " · operation by the OWNER's decision" : ""}`)) },
+  { re: /^999\.md · черновик (\S+): ([\s\S]+)$/, ...both((m, l) => `999.md · ${L(l, "ciorna", "draft")} ${m[1]}: ${serverText(m[2], l)}`) },
+  { re: /^привязано к объекту (.+)\.$/, ...both((m, l) => L(l, `legat de obiectul ${m[1]}.`, `linked to the property ${m[1]}.`)) },
+  { re: /^привязка к объекту и приём обращений сняты: (.+)$/, ...both((m, l) => L(l, `legătura cu obiectul și primirea solicitărilor au fost eliminate: ${m[1]}`, `the property link and enquiry intake were removed: ${m[1]}`)) },
+  { re: /^подтверждение сохранено у привязанных: (.+)$/, ...both((m, l) => L(l, `confirmarea a fost păstrată pentru cele legate: ${m[1]}`, `confirmation retained for linked adverts: ${m[1]}`)) },
+  { re: /^категория: (.+)$/, ...both((m, l) => `${L(l, "categoria", "category")}: ${part(m[1], l)}`) },
+  { re: /^создан на основе объявления (.+)\.$/, ...both((m, l) => L(l, `creată pe baza anunțului ${m[1]}.`, `created from advert ${m[1]}.`)) },
+  { re: /^загружена фотография \((.+) байт\)\.$/, ...both((m, l) => L(l, `fotografie încărcată (${m[1]} octeți).`, `photo uploaded (${m[1]} bytes).`)) },
+  { re: /^создано объявление (.+)\.$/, ...both((m, l) => L(l, `a fost creat anunțul ${m[1]}.`, `advert ${m[1]} was created.`)) },
+  { re: /^публикация отклонена \((.+)\)$/, ...both((m, l) => L(l, `publicarea a fost refuzată (${m[1]})`, `publication was rejected (${m[1]})`)) },
+  { re: /^изменено на 999\.md: (.+)\.$/, ...both((m, l) => `${L(l, "modificat pe 999.md", "changed on 999.md")}: ${m[1].split(", ").map((item) => part(item, l)).join(", ")}.`) },
+  { re: /^загружена фотография для редактирования \((.+) байт\); к объявлению ещё не прикреплена\.$/, ...both((m, l) => L(l, `fotografie încărcată pentru editare (${m[1]} octeți); nu este încă atașată anunțului.`, `photo uploaded for editing (${m[1]} bytes); it is not attached to the advert yet.`)) },
+  { re: /^Booster включён на 999\.md: период (.+) дн\.; дневной лимит (.+) банов; цена клика (.+) банов\.$/, ...both((m, l) => L(l, `Booster activat pe 999.md: perioadă ${m[1]} zile; limită zilnică ${m[2]} bani; preț per clic ${m[3]} bani.`, `Booster enabled on 999.md: ${m[1]} days; daily limit ${m[2]} bani; click price ${m[3]} bani.`)) },
   // messages that are not text
-  { re: /^Событие: ([\s\S]*)$/, ...both((m, l) => `${L(l, "Eveniment", "Event")}: ${m[1]}`) },
+  { re: /^Событие:([\s\S]*)$/, ...both((m, l) => `${L(l, "Eveniment", "Event")}: ${m[1]}`) },
   { re: /^Файл: ([\s\S]*)$/, ...both((m, l) => `${L(l, "Fișier", "File")}: ${m[1]}`) },
 ];
 
 /** where the coverage script may meet Russian that never reaches a Desk screen — each with its reason. Anything else must be translated. */
 export const NOT_SHOWN: { match: string | RegExp; why: string }[] = [
+  { match: " · операции по решению OWNER", why: "the mark the server appends to a journal sentence of an operation by the OWNER's decision; the advert rule translates it with its sentence" },
+  { match: /^999\.md · аккаунт ключа подтверждён: /, why: "translated by its own rule with the real advert counts (digits); the coverage script's sample values are not numbers" },
   { match: /^(INSERT INTO|UPDATE) activity/, why: "a database statement; the Russian journal line inside it is translated as its own sentence" },
+  { match: /^(?:вакансии|недвижимость|прочее|цена|фотографии|заголовок|описание|площадь|характеристики|контакты)$/, why: "a structured advertising-journal value translated only inside its complete sentence; alone it could be an employee’s own text" },
   { match: "Менеджер MEGAPARC", why: "the role name a client sees for every employee (OWNER MANAGER_NAME = role); the Desk shows the employee’s own name" },
   { match: "менеджер MEGAPARC", why: "the demonstration’s visitor-facing role name; the Desk shows the employee’s own name" },
   { match: /^Диалог с MEGAPARC продолжен в Telegram/, why: "sent to the visitor’s own Telegram in the visitor’s language" },
   { match: /^Чтобы написать MEGAPARC, откройте чат на сайте/, why: "sent to the visitor’s own Telegram in the visitor’s language" },
   { match: /^Ссылка устарела\. Откройте чат на сайте/, why: "sent to the visitor’s own Telegram in the visitor’s language" },
+  { match: /^Commercial Desk открывается только участникам рабочей группы/, why: "the bot's answer to /desk in a person's own private chat, in their Telegram language — never in the Desk" },
+  { match: /^(Ссылка для входа в Commercial Desk\.|Открыть Commercial Desk$|Кнопка «🗂 Commercial Desk» теперь всегда внизу)/, why: "the Quick Access words of an employee's own private chat with the bot, in their Telegram language — never in the Desk" },
   { match: /^Этот тип сообщения не передаётся/, why: "sent to the visitor’s own Telegram in the visitor’s language" },
   { match: /^ \((?:был|ранее): \$\{…\}\)$/, why: "a fragment the demonstration appends to a sentence translated as a whole" },
   { match: /^(?:телефону|нет|никто|сотрудник|не назначен)$/, why: "a word only ever joined into a sentence translated as a whole; alone it could be a person’s own note" },

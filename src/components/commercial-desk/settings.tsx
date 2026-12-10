@@ -5,13 +5,16 @@ import { chooseDeskLang, DESK_LANGS, useDeskLang, useDeskText, type DeskText } f
 import { Icon } from "@/components/commercial-desk/icons";
 import { useFmt } from "@/components/commercial-desk/labels";
 import { Avatar, PageHead, Panel, setCompact, useCompact } from "@/components/commercial-desk/ui";
-import { serverMode } from "@/components/visit-planner/remote";
+import { sendDesk, serverMode } from "@/components/visit-planner/remote";
+import { useDeskRemote } from "@/components/visit-planner/use-store";
 import { permissionsOf } from "@/lib/visits/engine";
 
 /**
  * COMMERCIAL DESK — «НАСТРОЙКИ» (OWNER «PREMIUM REAL ESTATE WORKSPACE» §6, 04.12.2026): what the employee sets for themselves on this
  * device (the interface language, the compact menu), their account as the server knows it, and — for the administrator and management,
- * the only roles the server sends it to — the state of the system with its real reasons. Nothing here changes a right or a record.
+ * the only roles the server sends it to — the state of the system with its real reasons. Nothing here changes a right or a record, except
+ * one shared setting (OWNER 10.12.2026): the working Telegram group's language RU / RO / EN — shown while the server sends it, changed by
+ * the administrator only (staff.manage; the server checks it again and journals the change), the same setting as /lang in the group.
  */
 type Area = { ready: boolean; reasons: string[] };
 export type Readiness = { checkedAt: number; technical: Area; chat: Area; desk: Area; planner: Area; operations: Area };
@@ -36,6 +39,13 @@ export function Settings({ ctx, readiness }: { ctx: Ctx; readiness: Readiness | 
   const compact = useCompact();
   const s = t.settings;
   const lines = readinessLines(readiness, t);
+  const remote = useDeskRemote();
+  const groupLang = serverMode ? ((remote.state as { telegram?: { groupLang?: string } } | null)?.telegram?.groupLang ?? null) : null;
+  const group = groupLang && (DESK_LANGS as readonly string[]).includes(groupLang) ? (groupLang as (typeof DESK_LANGS)[number]) : null;
+  const admin = ctx.may("staff.manage");
+  const setGroupLang = (code: (typeof DESK_LANGS)[number]) => {
+    if (code !== group) void sendDesk([{ method: "PUT", path: "/v1/desk/telegram/lang", body: { lang: code }, label: s.groupLang }]);
+  };
   return (
     <>
       <PageHead eyebrow={t.nav.settings} title={s.title} lead={s.lead} />
@@ -68,6 +78,20 @@ export function Settings({ ctx, readiness }: { ctx: Ctx; readiness: Readiness | 
           </div>
         </div>
       </Panel>
+      {group ? (
+        <Panel title={s.groupLang}>
+          {admin ? (
+            <div className="cd-choice" role="radiogroup" aria-label={s.groupLang}>
+              {DESK_LANGS.map((code) => (
+                <button key={code} type="button" role="radio" aria-checked={group === code} className="cd-choice__item" disabled={remote.busy > 0} onClick={() => setGroupLang(code)}>
+                  <span className="cd-choice__code">{code.toUpperCase()}</span><span>{t.locale[code]}</span>{group === code ? <Icon name="check" size={18} /> : null}
+                </button>
+              ))}
+            </div>
+          ) : <p><span className="cd-tag">{group.toUpperCase()} · {t.locale[group]}</span></p>}
+          <p className="cd-muted">{admin ? s.groupLangNote : s.groupLangReadOnly}</p>
+        </Panel>
+      ) : null}
       {serverMode ? (
         <Panel title={s.system}>
           {!readiness ? <p className="cd-muted">{t.readiness.notShared}</p> : lines.length ? (

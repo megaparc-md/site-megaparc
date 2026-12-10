@@ -49,7 +49,7 @@ const ru = {
     closed: (day: string) => `итог ${day}`,
   },
   a: {
-    title: "Lost Deals Intelligence", lead: "Почему переговоры не заканчиваются договором — по записанным итогам и причинам. Только агрегированные показатели, без персональных данных.",
+    title: "Анализ потерянных сделок", lead: "Почему переговоры не заканчиваются договором — по записанным итогам и причинам. Только агрегированные показатели, без персональных данных.",
     filters: "Фильтры", reset: "Сбросить", all: "Все", period: "Период", periods: { 30: "30 дней", 90: "90 дней", 180: "180 дней", 365: "Год", 0: "Всё время" } as Record<number, string>,
     property: "Объект", unit: "Блок", area: "Площадь", category: "Категория", staff: "Сотрудник", source: "Источник", stage: "Этап", reason: "Причина",
     areas: { lt100: "до 100 м²", "100-300": "100–300 м²", "300-600": "300–600 м²", gt600: "от 600 м²" } as Record<string, string>,
@@ -77,7 +77,7 @@ const ru = {
     compare: (a: string, aw: string, b: string, bw: string) => `Доля договоров: ${a} — ${aw}, ${b} — ${bw}.`,
     compareFew: (a: string, b: string, need: number) => `Для сравнения ${a} и ${b} нужно не меньше ${need} закрытых целевых возможностей по каждому объекту.`,
   },
-  csv: { title: "MEGAPARC · Lost Deals · агрегированные показатели", titleDemo: "MEGAPARC · Lost Deals · ДЕМО", made: "Сформировано", filters: "Фильтры", period: "Период, дней" },
+  csv: { title: "MEGAPARC · Анализ потерянных сделок · агрегированные показатели", titleDemo: "MEGAPARC · Анализ потерянных сделок · ДЕМО", made: "Сформировано", filters: "Фильтры", period: "Период, дней" },
 };
 export type LostText = typeof ru;
 
@@ -122,7 +122,7 @@ const ro: LostText = {
     closed: (day) => `rezultat ${day}`,
   },
   a: {
-    title: "Lost Deals Intelligence", lead: "De ce negocierile nu se încheie cu un contract — după rezultatele și motivele înregistrate. Doar indicatori agregați, fără date personale.",
+    title: "Analiza tranzacțiilor pierdute", lead: "De ce negocierile nu se încheie cu un contract — după rezultatele și motivele înregistrate. Doar indicatori agregați, fără date personale.",
     filters: "Filtre", reset: "Resetați", all: "Toate", period: "Perioada", periods: { 30: "30 de zile", 90: "90 de zile", 180: "180 de zile", 365: "Un an", 0: "Tot timpul" },
     property: "Obiect", unit: "Bloc", area: "Suprafața", category: "Categoria", staff: "Angajat", source: "Sursa", stage: "Etapa", reason: "Motiv",
     areas: { lt100: "până la 100 m²", "100-300": "100–300 m²", "300-600": "300–600 m²", gt600: "de la 600 m²" },
@@ -150,7 +150,7 @@ const ro: LostText = {
     compare: (a, aw, b, bw) => `Ponderea contractelor: ${a} — ${aw}, ${b} — ${bw}.`,
     compareFew: (a, b, need) => `Pentru compararea ${a} și ${b} sunt necesare cel puțin ${need} oportunități țintă închise la fiecare obiect.`,
   },
-  csv: { title: "MEGAPARC · Lost Deals · indicatori agregați", titleDemo: "MEGAPARC · Lost Deals · DEMO", made: "Generat", filters: "Filtre", period: "Perioada, zile" },
+  csv: { title: "MEGAPARC · Analiza tranzacțiilor pierdute · indicatori agregați", titleDemo: "MEGAPARC · Analiza tranzacțiilor pierdute · DEMO", made: "Generat", filters: "Filtre", period: "Perioada, zile" },
 };
 
 const en: LostText = {

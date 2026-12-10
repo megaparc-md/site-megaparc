@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { getClosedVacancy, getProject, getSpace, getVacancy, leasingExperienceForSpace, spaceArea } from "@/content/source";
+import { getClosedVacancy, getProject, getSpace, getVacancy, spaceArea, spacePath } from "@/content/source";
 import { vacancyCopy } from "@/data/careers-copy";
 import type { Vacancy } from "@/lib/careers";
 import { privacyCopy, privacyReady } from "@/lib/candidate-privacy";
 import { sitePrivacyCopy, sitePrivacyReady } from "@/lib/site-privacy";
 import { creangaProfile, demoContentPresent } from "@/data/demo-content";
+import { siteUrl } from "@/lib/site-url";
 import { m20TourLive } from "@/data/moscova-20-media";
 import { brand, isPreviewBuild, localePath, locales, type Localized, type SiteLocale } from "@/lib/site-data";
+import { liveCmsFields, overlaySeoCopy } from "@/content/cms-overlay";
+import { isCmsObject } from "@/lib/visits/cms-schema";
 
 /**
  * SEO metadata — plain, search-oriented and factual (editorial source: RU).
@@ -25,7 +28,8 @@ import { brand, isPreviewBuild, localePath, locales, type Localized, type SiteLo
  */
 
 /** Canonical origin — OWNER "PRODUCTION V1" (2026-11-09) §8: https://www.megaparc.md. */
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.megaparc.md").replace(/\/$/, "");
+// the canonical origin lives in lib/site-url.ts (client code imports it there, never this module and the register behind it)
+export { siteUrl };
 
 export const robotsPolicy: NonNullable<Metadata["robots"]> = isPreviewBuild || demoContentPresent
   ? { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } }
@@ -175,16 +179,26 @@ export function pageMetadata(locale: SiteLocale, id: PageId, path: string) {
   return buildMetadata(locale, path, pageSeo[id], { noindex: internal.includes(id) });
 }
 
-export function projectMetadata(locale: SiteLocale, slug: string): Metadata {
+/** the site's own search title and description of a property page — the base the Desk's search texts are laid over (CMS stage 1) */
+export function projectSeoCopy(slug: string): PageCopy | null {
   const project = getProject(slug);
-  if (!project) return {};
+  if (!project) return null;
   const title: Localized = {
     ro: `${project.name} — ${project.format.ro} · MEGAPARC`,
     ru: `${project.name} — ${project.format.ru} · MEGAPARC`,
     en: `${project.name} — ${project.format.en} · MEGAPARC`,
   };
   const description = project.slug === "creanga-78" ? creangaProfile.lead.value : project.asset?.lead ?? project.development?.lead ?? project.line;
-  return buildMetadata(locale, `/projects/${project.slug}`, { title, description }, { image: project.slug === "moscova-20" ? m20ShareImage(locale) : project.media?.wide });
+  return { title, description };
+}
+
+export function projectMetadata(locale: SiteLocale, slug: string): Metadata {
+  const project = getProject(slug);
+  const base = projectSeoCopy(slug);
+  if (!project || !base) return {};
+  // the approved search texts of the Desk (src/data/cms/snapshot.json): only title and description — an empty snapshot keeps the base
+  const copy = isCmsObject(project.slug) ? overlaySeoCopy(base, liveCmsFields(project.slug)) : base;
+  return buildMetadata(locale, `/projects/${project.slug}`, copy, { image: project.slug === "moscova-20" ? m20ShareImage(locale) : project.media?.wide });
 }
 
 /** The Moscova 20 Digital Leasing Pack (OWNER toolkit mandate 2026-11-11): public, indexable, the entrance photograph as its share image. */
@@ -229,7 +243,7 @@ export function spaceMetadata(locale: SiteLocale, id: string): Metadata {
   const project = getProject(space.project)!;
   const title = Object.fromEntries((["ro", "ru", "en"] as SiteLocale[]).map((l) => [l, `${[project.name, spaceArea(space, l)].filter(Boolean).join(" · ")} — ${space.unit[l]} · MEGAPARC`])) as Localized;
   // A unit with a gold-standard leasing experience renders the same page as its property: the property URL is canonical (OWNER 2026-11-06).
-  const path = leasingExperienceForSpace(space.id) ? `/projects/${project.slug}` : `/leasing/${space.id}`;
+  const path = spacePath(space);
   return buildMetadata(locale, path, { title, description: space.headline }, { image: project.slug === "moscova-20" ? m20ShareImage(locale) : project.media?.wide });
 }
 

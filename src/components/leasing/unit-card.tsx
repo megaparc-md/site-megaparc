@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConceptImage, DemoMark } from "@/components/experience";
 import { ArtImage } from "@/components/primitives";
 import { Icon } from "@/components/ui";
-import { availabilityLabel, availabilityOf, getProject, isDemoField, spaceArea } from "@/content/source";
+import { availabilityLabel, availabilityOf, getProject, isDemoField, spaceArea, spacePath } from "@/content/source";
 import type { AvailableSpace, SpacePhoto } from "@/data/leasing-inventory";
 import { uses as useTaxonomy } from "@/lib/leasing";
 import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
@@ -53,7 +53,7 @@ export function labelOfUse(key: string, locale: SiteLocale) {
  */
 export function UnitCard({ space, locale, priority = false, compact = false }: { space: AvailableSpace; locale: SiteLocale; priority?: boolean; compact?: boolean }) {
   const project = getProject(space.project)!;
-  const href = localePath(locale, `/leasing/${space.id}`);
+  const href = localePath(locale, spacePath(space));
   const a = availabilityOf(space);
   return (
     <article

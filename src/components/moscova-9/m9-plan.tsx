@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { m9Copy } from "@/components/moscova-9/m9-copy";
+import { ExLabel, M9_LABEL, StreetLabel } from "@/components/moscova-9/m9-plan-layout";
 import { testFitBlock, testFits, type TestFitKind } from "@/components/moscova-9/m9-testfit";
 import { M9_BASE, M9_FLIP, m9Excluded, m9Partition, m9Points, m9RoomShapes, m9Routes, type Pt } from "@/data/moscova-9-plan";
 import { m9Rooms, roleOf, type M9Room, type Role, type Segment, type SpaceKey } from "@/data/moscova-9-leasing";
@@ -29,8 +30,8 @@ const centroid = (pts: Pt[]): Pt => {
   if (Math.abs(a) < 1e-6) return pts[0];
   return [cx / (3 * a), cy / (3 * a)];
 };
-// label anchors where the centroid falls on a column or a narrow arm
-const ANCHOR: Record<string, Pt> = { "1A": [760, 470], "1B": [1520, 470], "5": [540, 1150], "16": [765, 800], "10": [640, 790], "39": [430, 900], "7": [560, 960] };
+// label anchors where the centroid falls on a column, a narrow arm or an entrance marker (one layout with the static plan)
+const ANCHOR: Record<string, Pt> = M9_LABEL.rooms;
 const ROLE_CLASS: Record<Role, string> = { revenue: "is-revenue", client: "is-client", operational: "is-operational", storage: "is-storage", office: "is-office", circulation: "is-circulation", technical: "is-technical" };
 
 export type PlanLayer = "blocks" | "roles" | "access" | "fit";
@@ -138,8 +139,8 @@ export function M9Plan({ locale, space, segment, layers, fit, highlight = null, 
             <g className="m9-ex" aria-hidden="true">
               <path d={path(m9Excluded.bank)} fill={`url(#${id}-hatch)`} />
               <path d={path(m9Excluded.bankTerrace)} fill={`url(#${id}-hatch)`} />
-              <text x={1912} y={Y(450)} className="m9-ex__t">{c.bank[locale].split(" · ").map((t, i, all) => <tspan key={i} x={1912} dy={i ? 26 : all.length > 1 ? -13 : 0}>{t}</tspan>)}</text>
-              <text x={1912} y={Y(262)} className="m9-ex__t">{c.terrace[locale]}</text>
+              <ExLabel text={c.bank[locale]} at={M9_LABEL.bank} />
+              <ExLabel text={c.terrace[locale]} at={M9_LABEL.terrace} max={8} />
             </g>
             {/* rooms */}
             <g className="m9-rooms">
@@ -164,7 +165,7 @@ export function M9Plan({ locale, space, segment, layers, fit, highlight = null, 
             {space !== "floor" && show("blocks") ? (
               <g className="m9-partition" aria-hidden="true">
                 <path d={line(m9Partition)} />
-                <text x={m9Partition[0][0] + 10} y={Y(560) - 8} className="m9-partition__t">{c.partition[locale]}</text>
+                <text x={m9Partition[0][0] + M9_LABEL.partition.dx} y={Y(M9_LABEL.partition.y)} className="m9-partition__t">{c.partition[locale]}</text>
               </g>
             ) : null}
             {/* test-fit */}
@@ -186,10 +187,12 @@ export function M9Plan({ locale, space, segment, layers, fit, highlight = null, 
                 );
               })}
               {space !== "floor" || show("blocks") ? (["A", "B"] as const).map((part) => {
-                const [x, y] = ANCHOR[`1${part}`];
+                // the block's name stays out of a test-fit drawn in that block (the legend and the caption name it)
+                if (fitShapes.length && fitDim === part) return null;
+                const [x, y] = M9_LABEL.block[part];
                 return (
                   <g key={part} className={`m9-blocklabel is-${part.toLowerCase()}${activeBlock(m9Rooms[0], part) ? "" : " is-off"}`} transform={`translate(${x} ${Y(y)})`}>
-                    <text className="m9-blocklabel__k" dy="-6">{blockLabel(part)}</text>
+                    <text className="m9-blocklabel__k" dominantBaseline="central">{blockLabel(part)}</text>
                   </g>
                 );
               }) : null}
@@ -207,18 +210,19 @@ export function M9Plan({ locale, space, segment, layers, fit, highlight = null, 
                   ["rearTambour37", "R", c.rear[locale], space !== "a"],
                 ] as const).map(([k, glyph, text, on]) => {
                   const [x, y] = m9Points[k];
+                  const [ox, oy] = M9_LABEL.pinOffset[k] ?? [0, 0];
                   return (
-                    <g key={k} className={`m9-pin${on ? "" : " is-off"}`} transform={`translate(${x} ${Y(y)})`}>
+                    <g key={k} className={`m9-pin${on ? "" : " is-off"}`} transform={`translate(${x + ox} ${Y(y + oy)})`}>
                       <circle r="24" />
                       <text dy="9">{glyph}</text>
                       <text className="m9-pin__t" y={k === "entranceA" || k === "entranceB" ? 60 : -36}>{text}</text>
                     </g>
                   );
                 })}
-                <text x={980} y={Y(150)} className="m9-street">{c.boulevard[locale]}</text>
+                <StreetLabel text={c.boulevard[locale]} />
               </g>
             ) : (
-              <text x={980} y={Y(150)} className="m9-street" aria-hidden="true">{c.boulevard[locale]}</text>
+              <g aria-hidden="true"><StreetLabel text={c.boulevard[locale]} /></g>
             )}
           </svg>
         </div>
@@ -239,7 +243,7 @@ export function M9Plan({ locale, space, segment, layers, fit, highlight = null, 
           )}
         </p>
         <PlanLegend locale={locale} layers={layers} segment={segment} fit={Boolean(fitShapes.length)} />
-        <figcaption id={`${id}-cap`} className="m9-plan__cap">{c.caption[locale]}{fitShapes.length ? ` ${c.testFitNote[locale]}` : ""}</figcaption>
+        <figcaption id={`${id}-cap`} className="m9-plan__cap">{c.hatchNote[locale]} {c.caption[locale]}{fitShapes.length ? ` ${c.testFitNote[locale]}` : ""}</figcaption>
       </div>
     </figure>
   );

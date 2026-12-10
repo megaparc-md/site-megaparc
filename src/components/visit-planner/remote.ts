@@ -27,22 +27,25 @@ export const DESK_ENDPOINT = (process.env.NEXT_PUBLIC_DESK_ENDPOINT ?? "").repla
 export const cookieMode = DESK_ENDPOINT.length > 0;
 
 export class VisitsError extends Error {
-  constructor(public status: number, public code: string) { super(code); }
+  /** detail = the platform's own explanation of a refused change (999.md's error block, already stripped of values on the server) */
+  constructor(public status: number, public code: string, public detail?: string) { super(code); }
 }
+const detailOf = (data: { platformMessage?: unknown } | null) => (typeof data?.platformMessage === "string" && data.platformMessage.trim() ? data.platformMessage.trim().slice(0, 300) : undefined);
 
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
+  const form = typeof FormData !== "undefined" && init.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`${VISITS_ENDPOINT}${path}`, {
       method: init.method ?? "GET", credentials: "omit", cache: "no-store",
-      headers: { ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      headers: { ...(init.body !== undefined && !form ? { "Content-Type": "application/json" } : {}), ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
+      body: init.body !== undefined ? (form ? init.body as FormData : JSON.stringify(init.body)) : undefined,
     });
   } catch {
     throw new VisitsError(0, "offline");
   }
-  const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server");
+  const data = (await response.json().catch(() => null)) as (T & { error?: string; platformMessage?: unknown }) | null;
+  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data));
   return data as T;
 }
 
@@ -52,18 +55,19 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
  */
 async function deskCall<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
   if (!cookieMode) return call<T>(path, init);
+  const form = typeof FormData !== "undefined" && init.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`${DESK_ENDPOINT}${path}`, {
       method: init.method ?? "GET", credentials: "include", cache: "no-store",
-      headers: { ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}), "X-MP-Desk": "1" },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      headers: { ...(init.body !== undefined && !form ? { "Content-Type": "application/json" } : {}), "X-MP-Desk": "1" },
+      body: init.body !== undefined ? (form ? init.body as FormData : JSON.stringify(init.body)) : undefined,
     });
   } catch {
     throw new VisitsError(0, "offline");
   }
-  const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server");
+  const data = (await response.json().catch(() => null)) as (T & { error?: string; platformMessage?: unknown }) | null;
+  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data));
   return data as T;
 }
 
@@ -541,11 +545,207 @@ export const deskPages = {
   },
 };
 
+/* ------------------------------------------------------------------ */
+/* «Объявления и продвижение» (OWNER «COMMERCIAL DESK — ADVERTISING      */
+/* MANAGEMENT», 07.12.2026) — the section's own record, apart from the   */
+/* working set: GET /v1/desk/ads (the server reads 999.md with GETs at   */
+/* most once a minute; «refresh» asks it to read again, ≥ 15 s apart)    */
+/* ------------------------------------------------------------------ */
+/** enquiries counted from the Desk's own dialogues; null on an advert means «never collected» — never shown as zero */
+export type AdsCounts = { dialogues: number; clients: number; viewings: number; lastAt: number | null };
+export type AdsMapping = { object: string; name: string; unit: string | null; campaign: string | null; lang: string | null; path: string | null };
+export type AdsAdvert = {
+  key: string; channel: string; id: string; url: string;
+  /** in the platform account: null when the platform did not answer (unknown — never «missing») */
+  inAccount: boolean | null;
+  state: string | null; group: "active" | "awaiting_payment" | "inactive" | null; title: string | null; posted: string | null; expire: string | null; views: number | null;
+  ownership: "ours" | "not_ours" | "config" | "unconfirmed"; ownershipBy: string | null; ownershipAt: number | null;
+  mapping: AdsMapping | null; intake: boolean;
+  /** the hook takes its messages in (OWNER rule 07.12.2026): ownership confirmed by an administrator AND mapped AND intake on — absent on an older server */
+  receiving?: boolean;
+  enquiries: AdsCounts | null;
+  /* PREMIUM REFINEMENT (OWNER, 07.12.2026) — absent on an older server: the section then derives what it can and never calls an advert active */
+  postedAt?: number | null; expireAt?: number | null; republishedAt?: number | null;
+  category?: AdsCategory | null; subcategory?: AdsCategory | null;
+  /** the Desk's three categories: 999's own, or an administrator's correction («manual») */
+  kind?: AdsKind | null; kindSource?: "manual" | "platform" | null;
+  price?: { value: number; unit: string | null } | null; image?: string | null; area?: { value: number; unit: string } | null; blocked?: string[];
+  /** the real activity, apart from the platform's state: «active» only when public + in 999's «active» tab + the end date ahead */
+  activity?: AdsActivity | null; activityReason?: string | null;
+  /** the administrator's relevance record — apart from ownership */
+  relevance?: "current" | "archive" | null; classBy?: string | null; classAt?: number | null; archived?: boolean;
+};
+export type AdsKind = "realty" | "jobs" | "other";
+export type AdsActivity = "active" | "ended" | "awaiting_payment" | "hidden" | "blocked" | "unverified";
+export type AdsCategory = { id: string | null; title: string | null; url: string | null };
+export type AdsReconcile = { total: number; listed: number; byState: Record<string, number>; publicTab: number | null; publicDateAhead: number; publicDatePassed: number; publicNoDate: number; active: number };
+/** the synchronisation with 999.md (P0 09.12.2026): the status from what 999 answered — never from the presence of a key or of stored data */
+export type AdsSync = {
+  status: "ok" | "auth" | "busy" | "error" | "off" | "never"; httpStatus: number | null; okAt: number | null; attemptAt: number | null; stale: boolean;
+  /** the key's account shares no advert with the acknowledged one: an administrator confirms it; nothing is re-bound by it */
+  accountChange: { at: number; previous: number; current: number } | null; accountAt: number | null; accountBy: string | null;
+};
+export type AdsChannel = {
+  id: string; name: string; enabled: boolean; connected: boolean; apiOk: boolean | null; balance: number | null; currency: string; fetchedAt: number | null;
+  /** absent on an older server */
+  sync?: AdsSync;
+  webhook: "here" | "elsewhere" | "none" | null; advertsTotal: number | null; mapped: number; intakeOn: number; unconfirmed: number; calls: number;
+  /** what 999 reports state by state against its «active» tab and the end dates (absent on an older server) */
+  reconcile?: AdsReconcile | null;
+};
+/** the funnel of the 999 enquiries for a property (absent on an older server) */
+export type AdsFunnel = { qualified: number; negotiations: number; won: number; lost: number };
+export type AdsAnswer = {
+  channels: AdsChannel[]; adverts: AdsAdvert[]; objects: { object: string; name: string | null; adverts: number; enquiries: AdsCounts; funnel?: AdsFunnel }[];
+  drafts?: AdsDraft[]; paidOperations?: boolean;
+  history: { at: number; staffId: string | null; staffName: string | null; action: string; detail: string | null }[]; canManage: boolean; at: number;
+};
+/** the section's action labels (sendDesk composes its refusal from them; server-text.ts translates them as parts) */
+export const ADS_LABEL = {
+  ownership: "подтверждение принадлежности объявления", mapping: "привязка объявления к объекту", intake: "приём обращений по объявлению", bulk: "классификация объявлений",
+  edit: "редактирование объявления на 999.md", image: "загрузка фотографии объявления", visibility: "скрытие или показ объявления на 999.md", promotion: "управление продвижением объявления", republish: "перепубликация объявления",
+  account: "подтверждение аккаунта 999.md", draftCreate: "создание черновика объявления", draftEdit: "редактирование черновика объявления", draftDelete: "удаление черновика объявления", draftPublish: "публикация черновика объявления",
+} as const;
+export async function readAds(refresh = false): Promise<{ data: AdsAnswer } | { error: string; status: number }> {
+  const token = deskStore.token();
+  if (!token) return { error: "session", status: 401 };
+  try {
+    return { data: await deskCall<AdsAnswer>(`/v1/desk/ads${refresh ? "?refresh=1" : ""}`, { token }) };
+  } catch (error) {
+    return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 };
+  }
+}
+
+export type AdsEditorImage = { id: string; url: string | null };
+export type AdsPromotion = {
+  readable: boolean; state: string | null; clickPrice: number | null; dailyLimit: number | null; period: number | null;
+  dateEnd: string | null; daysLeft: number | null; totalClicks: number | null;
+  budget: { overall: number | null; dailyLimit: number | null; spentToday: number | null } | null;
+};
+export type AdsEditor = {
+  id: string; title: { ro: string; ru: string }; description: { ro: string; ru: string };
+  price: { value: number; unit: string | null } | null; images: AdsEditorImage[];
+  promotion: AdsPromotion; paidOperations: boolean; fetchedAt: number;
+  /** the advert's own area feature (absent on an older server) */
+  area?: { value: number; unit: string } | null;
+  /** NEXT RELEASE 09.12.2026 (absent on an older server): 999's own state, every documented characteristic with its form, the contacts */
+  state?: string | null;
+  fields?: AdsField[];
+  contacts?: { current: string[] | null; verified: string[] | null };
+};
+/** one characteristic of the advert's subcategory: its form, its value and — when set — why the Desk does not change it (the 999 cabinet does) */
+export type AdsField = {
+  id: string; title: { ro: string; ru: string }; kind: "select" | "check" | "number" | "text" | "contacts" | "readonly";
+  options: { id: string; title: { ro: string; ru: string } }[] | null; units: string[]; unit: string | null; value: unknown; required: boolean;
+  reason: "structure" | "type" | null;
+};
+/** an earlier version of the advert, kept by the server before each change (newest first; contacts in free text masked) */
+export type AdsVersion = {
+  at: number; by: string | null; ops: boolean; changed: string[]; title: { ro: string; ru: string }; description: { ro: string; ru: string };
+  price: { value: number; unit: string | null } | null; area: { value: number; unit: string | null } | null; images: AdsEditorImage[];
+  features: { id: string; value: unknown; unit: string | null }[];
+};
+export type AdsDraft = {
+  id: string; templateId: string; categoryId: string | null; subcategoryId: string | null; offerType: string | null;
+  title: { ro: string; ru: string }; description: { ro: string; ru: string };
+  price: { value: number; unit: string | null } | null; images: AdsEditorImage[];
+  status: "draft" | "publishing" | "unknown" | "published"; publishedId: string | null; lastError: string | null;
+  createdAt: number; updatedAt: number; baseFeatureCount: number;
+  /** the property (site slug) and offered unit the draft is for, and its area (absent on an older server) */
+  object?: string | null; unit?: string | null; area?: { value: number; unit: string } | null;
+};
+
+export async function readAdsEditor(id: string): Promise<{ data: AdsEditor } | { error: string; status: number }> {
+  const token = deskStore.token();
+  if (!token) return { error: "session", status: 401 };
+  try {
+    return { data: await deskCall<AdsEditor>(`/v1/desk/ads/999-${id}/editor`, { token }) };
+  } catch (error) {
+    return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 };
+  }
+}
+
+type AdsMutationOptions<T> = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknown; label: string; done?: (answer: T) => void; failed?: (code: string) => void };
+async function mutateAd<T>(options: AdsMutationOptions<T>): Promise<void> {
+  const token = deskStore.token();
+  if (!token) { options.failed?.("session"); return; }
+  emit({ busy: snapshot.busy + 1 });
+  try {
+    const answer = await deskCall<T>(options.path, { method: options.method, body: options.body, token });
+    emit({ error: "" });
+    options.done?.(answer);
+  } catch (error) {
+    const code = error instanceof VisitsError ? error.code : "server";
+    if (isStepUp(error)) { askStepUp(options.label, () => mutateAd(options)); return; }
+    const detail = error instanceof VisitsError && error.detail ? ` · 999.md: ${error.detail.replace(/\.+$/, "")}` : "";
+    emit({ error: `Не выполнено: ${options.label} — ${reasons[code] ?? code}${detail}.` });
+    options.failed?.(code);
+  } finally {
+    emit({ busy: Math.max(0, snapshot.busy - 1) });
+    recheckNow = true;
+    await deskStore.refresh();
+  }
+}
+
+/** the administrator confirms that the key's account is MEGAPARC's working 999.md account (bindings, clients and history are kept) */
+export const confirmAdsAccount = (done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "POST", path: "/v1/desk/ads/account/confirm", body: { confirm: "new-account" }, label: ADS_LABEL.account, done, failed });
+
+export const updateAdsAdvert = (id: string, body: Record<string, unknown>, done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "PATCH", path: `/v1/desk/ads/999-${id}`, body: { ...body, confirm: id }, label: ADS_LABEL.edit, done, failed });
+
+export function uploadAdsImage(id: string, file: File, done: (image: AdsEditorImage) => void, failed?: (code: string) => void): Promise<void> {
+  const form = new FormData();
+  form.set("file", file, file.name);
+  return mutateAd<AdsEditorImage>({ method: "POST", path: `/v1/desk/ads/999-${id}/image`, body: form, label: ADS_LABEL.image, done, failed });
+}
+
+export async function readAdsVersions(id: string): Promise<{ data: AdsVersion[] } | { error: string; status: number }> {
+  const token = deskStore.token();
+  if (!token) return { error: "session", status: 401 };
+  try { return { data: (await deskCall<{ versions: AdsVersion[] }>(`/v1/desk/ads/999-${id}/versions`, { token })).versions }; }
+  catch (error) { return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 }; }
+}
+
+/** hide or show the advert on 999.md without deleting it (PUT access_policy — free per the official API) */
+export const setAdsVisibility = (id: string, policy: "private" | "public", done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "POST", path: `/v1/desk/ads/999-${id}/visibility`, body: { confirm: id, policy }, label: ADS_LABEL.visibility, done, failed });
+
+export const changeAdsPromotion = (id: string, body: Record<string, unknown>, done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "POST", path: `/v1/desk/ads/999-${id}/promotion`, body: { ...body, confirm: id }, label: ADS_LABEL.promotion, done, failed });
+
+export const republishAdsAdvert = (id: string, done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "POST", path: `/v1/desk/ads/999-${id}/republish`, body: { confirm: id }, label: ADS_LABEL.republish, done, failed });
+
+export async function readAdsDraft(id: string): Promise<{ data: { draft: AdsDraft; paidOperations: boolean } } | { error: string; status: number }> {
+  const token = deskStore.token();
+  if (!token) return { error: "session", status: 401 };
+  try { return { data: await deskCall<{ draft: AdsDraft; paidOperations: boolean }>(`/v1/desk/ads-drafts/${encodeURIComponent(id)}`, { token }) }; }
+  catch (error) { return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 }; }
+}
+export const createAdsDraft = (templateId: string, target: { object?: string | null; unit?: string | null }, done: (draft: AdsDraft) => void, failed?: (code: string) => void) =>
+  mutateAd<{ draft: AdsDraft }>({ method: "POST", path: "/v1/desk/ads-drafts", body: { templateId, ...(target.object ? { object: target.object } : {}), ...(target.unit ? { unit: target.unit } : {}) }, label: ADS_LABEL.draftCreate, done: (answer) => done(answer.draft), failed });
+export const updateAdsDraft = (id: string, body: Record<string, unknown>, done: (draft: AdsDraft) => void, failed?: (code: string) => void) =>
+  mutateAd<{ draft: AdsDraft }>({ method: "PATCH", path: `/v1/desk/ads-drafts/${encodeURIComponent(id)}`, body: { ...body, confirm: id }, label: ADS_LABEL.draftEdit, done: (answer) => done(answer.draft), failed });
+export function uploadAdsDraftImage(id: string, file: File, done: (draft: AdsDraft) => void, failed?: (code: string) => void): Promise<void> {
+  const form = new FormData(); form.set("file", file, file.name);
+  return mutateAd<{ draft: AdsDraft }>({ method: "POST", path: `/v1/desk/ads-drafts/${encodeURIComponent(id)}/image`, body: form, label: ADS_LABEL.image, done: (answer) => done(answer.draft), failed });
+}
+export const deleteAdsDraft = (id: string, done?: () => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean }>({ method: "DELETE", path: `/v1/desk/ads-drafts/${encodeURIComponent(id)}`, label: ADS_LABEL.draftDelete, done, failed });
+export const publishAdsDraft = (id: string, done?: (advertId: string) => void, failed?: (code: string) => void) =>
+  mutateAd<{ ok: boolean; id: string }>({ method: "POST", path: `/v1/desk/ads-drafts/${encodeURIComponent(id)}/publish`, body: { confirm: id }, label: ADS_LABEL.draftPublish, done: (answer) => done?.(answer.id), failed });
+
 export type DeskCall = { method: "POST" | "PATCH" | "PUT" | "DELETE"; path: string; body?: unknown; label: string };
 /** Stage A — one of the employee's sessions as the server lists it (never a token) */
 export type DeskDevice = { id: string | null; mode: "cookie" | "bearer"; device: string; createdAt: number; lastSeenAt: number; endsAt: number; current: boolean };
 
 const reasons: Record<string, string> = {
+  // «Объявления и продвижение» — the area and the property of an advert (08.12.2026)
+  area: "площадь — положительное число м²", area_feature: "у этого объявления нет поля площади на 999.md", text_feature: "у этого объявления нет такого поля текста на 999.md", object: "выберите объект MEGAPARC",
+  // the editor's characteristics, contacts and visibility (09.12.2026)
+  contacts: "контакты — от одного до трёх номеров, подтверждённых в аккаунте 999.md", features: "характеристики не приняты — проверьте значения", feature: "характеристика не принята — проверьте значение",
+  policy: "неизвестное действие видимости",
   // the erase of a 999.md dialogue without a card (Codex P1-999-05)
   linked: "у диалога есть карточка клиента — удалите данные через карточку", not_999: "здесь удаляется только диалог 999.md без карточки",
   forbidden: "у вашей роли нет этого права", slot_taken: "это время уже занято", staff_busy: "сотрудник занят в это время", state: "состояние уже изменилось", not_yet: "просмотр ещё не начался",
@@ -559,7 +759,13 @@ const reasons: Record<string, string> = {
   channel: "укажите канал, через который предложение передано клиенту", sent_at: "укажите, когда предложение передано клиенту (не позже текущего момента)",
   // Stage A
   step_up: "нужно подтверждение кодом из Telegram", csrf: "запрос отклонён проверкой безопасности — обновите страницу", bearer_disabled: "этот вход в кабинет отключён — откройте кабинет по новой ссылке",
-  not_found: "запись не найдена", telegram: "бот не смог отправить сообщение", session: "сеанс завершён — войдите снова",
+  // «Объявления и продвижение»
+  ownership: "сначала подтвердите, что объявление принадлежит MEGAPARC", mapped: "объявление привязано к объекту — сначала снимите привязку", not_mapped: "объявление не привязано к объекту",
+  confirm: "нужно подтверждение администратора — повторите действие", unknown: "объявление не найдено на счёте площадки — обновите данные", ids: "выбрано слишком много объявлений или неверный номер", change: "не выбрано, что изменить",
+  platform_busy: "999.md временно ограничил число запросов — повторите через минуту", no_change: "смены аккаунта 999.md не обнаружено", sync_failed: "999.md не ответил — синхронизируйте данные и повторите",
+  owner_approval_required: "операция может списать средства и заблокирована до отдельного разрешения OWNER", platform_unavailable: "999.md сейчас не отдаёт данные объявления", platform_unknown: "999.md не подтвердил результат — автоматического повтора не будет", platform_access: "999.md отклонил доступ к объявлению", platform_rejected: "999.md отклонил изменение", platform_response: "999.md вернул неполный ответ", file: "выберите JPEG, PNG или WebP до 10 МБ", images: "проверьте список фотографий", price: "проверьте цену и валюту", titleRo: "проверьте заголовок на румынском", titleRu: "проверьте заголовок на русском", descriptionRo: "проверьте описание на румынском", descriptionRu: "проверьте описание на русском",
+  template: "выберите подтверждённое объявление MEGAPARC как основу", drafts_limit: "одновременно можно хранить не более 20 черновиков", drafts_size: "черновики слишком велики — уменьшите число фотографий или полей", draft_state: "черновик уже публикуется, опубликован или требует ручной проверки результата", draft_incomplete: "для публикации заполните тексты, цену и фотографии; категория шаблона должна быть полной",
+  not_found: "запись не найдена", telegram: "нужен Telegram ID из цифр, не @имя — или оставьте поле пустым: сотрудник из рабочей группы нажмёт Start у бота MEGAPARC, и карточка появится сама", session: "сеанс завершён — войдите снова",
 };
 
 /**
@@ -633,5 +839,25 @@ export async function sendDesk(calls: DeskCall[]): Promise<void> {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
     recheckNow = true;
     await deskStore.refresh();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* LinkedIn — the second promotion channel (commercial-desk/linkedin.tsx) */
+/* ------------------------------------------------------------------ */
+
+/** a request of the LinkedIn workspace: the answer, or the refusal's code for the caller to word (step-up: the code is asked and the request runs again, `after` gets its answer) */
+export type DeskAnswer<T> = { data: T } | { error: string; status: number; waiting?: boolean };
+export async function deskRequest<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, label = "LinkedIn", after?: (answer: DeskAnswer<T>) => void): Promise<DeskAnswer<T>> {
+  const token = deskStore.token();
+  if (!token) return { error: "session", status: 401 };
+  try {
+    return { data: await deskCall<T>(path, { method, body: body ?? (method === "GET" || method === "DELETE" ? undefined : {}), token }) };
+  } catch (error) {
+    if (isStepUp(error)) {
+      askStepUp(label, async () => { const again = await deskRequest<T>(method, path, body, label, after); after?.(again); });
+      return { error: "step_up", status: 403, waiting: true };
+    }
+    return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 };
   }
 }

@@ -4,6 +4,7 @@ import { spaces, type AvailableSpace, type SpaceField, type SpaceProject, type S
 import { developmentProjects, portfolioAssets, type AssetMedia, type DevelopmentProject, type PortfolioAsset } from "@/lib/assets";
 import { closedVacancies, openVacancies, type ClosedVacancy, type Vacancy } from "@/lib/careers";
 import { numberLocale, type Localized, type SiteLocale } from "@/lib/site-data";
+import { formatArea, formatAreaExact } from "@/lib/format-area";
 
 /**
  * CONTENT SOURCE — the one read API every page uses for CMS-managed content
@@ -34,18 +35,8 @@ import { numberLocale, type Localized, type SiteLocale } from "@/lib/site-data";
 
 const intl: Record<SiteLocale, string> = { ro: "ro-RO", ru: "ru-RU", en: "en-GB" };
 
-export function formatArea(m2: number, locale: SiteLocale) {
-  const n = m2.toLocaleString(numberLocale(locale), { maximumFractionDigits: 2 }).replace(/\s/g, " ");
-  return `${n} ${locale === "ru" ? "м²" : "m²"}`;
-}
-
-/** Documented level areas keep both decimals as measured (293,70 m², not 293,7) — OWNER Moscova 20 mandate §4. */
-export function formatAreaExact(m2: number, locale: SiteLocale) {
-  if (Number.isInteger(m2)) return formatArea(m2, locale);
-  const nb = " ";
-  const n = m2.toLocaleString(numberLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\s/g, nb);
-  return `${n}${nb}${locale === "ru" ? "м²" : "m²"}`;
-}
+// the two area formats live in lib/format-area.ts (client code imports them there, never this module and the register behind it)
+export { formatArea, formatAreaExact };
 
 export function formatAreaRange(min: number | undefined, max: number, locale: SiteLocale) {
   if (!min || min === max) return formatArea(max, locale);
@@ -165,6 +156,15 @@ export function leasingExperienceForSpace(spaceId: string) {
   if (!unit || !publicSpaces.includes(unit)) return null;
   const experience = Object.values(leasingExperiences).find((item) => item.unitId === unit.id);
   return experience ? { unit, experience } : null;
+}
+
+/**
+ * THE PAGE OF A PUBLISHED UNIT — OWNER «LEASING NAVIGATION FIX» §1 (07.12.2026): every internal link to a unit goes where its search
+ * canonical goes (src/lib/seo.ts) — the project page when the unit belongs to its property's own page (Moscova 20, Moscova 9), its
+ * own /leasing/<id> page otherwise. One rule, never a typed address.
+ */
+export function spacePath(space: AvailableSpace) {
+  return leasingExperienceForSpace(space.id) ? `/projects/${space.project}` : `/leasing/${space.id}`;
 }
 
 /** Public order: available now, then soon (by date), then reserved; within a group records built on confirmed facts lead, then by area. */

@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ClientCard, NewVisit, VisitCard, type Ctx } from "@/components/commercial-desk/cards";
 import { Chat } from "@/components/commercial-desk/chat";
 import { StaffSection } from "@/components/commercial-desk/staff";
-import { Analytics, Clients, Deals, History, Offers, Requests, Schedule, Today, Visits, WeekCalendar, sectionCount, type SectionKey } from "@/components/commercial-desk/sections";
+import { Clients, Deals, History, Offers, Requests, Schedule, Today, Visits, WeekCalendar, sectionCount, type SectionKey } from "@/components/commercial-desk/sections";
 import { Properties, type DeskProperty } from "@/components/commercial-desk/properties";
+import { CommercialAnalytics } from "@/components/commercial-desk/commercial-analytics-view";
+import { Ads } from "@/components/commercial-desk/ads";
+import { SiteContent } from "@/components/commercial-desk/cms";
+import type { CmsEditorData } from "@/components/commercial-desk/cms-remote";
+import { Marketing } from "@/components/commercial-desk/marketing";
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
@@ -15,7 +20,7 @@ import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, setCompact, useCompact } from "@/components/commercial-desk/ui";
 import { chooseDeskLang, DESK_LANGS, useDeskLang, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { useFmt } from "@/components/commercial-desk/labels";
-import { deskStore, serverMode } from "@/components/visit-planner/remote";
+import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
 import { setAddress, useDeskRemote, useDeskState, useHash, useNow, useQuery } from "@/components/visit-planner/use-store";
 import { can, type Permission } from "@/lib/visits/engine";
 import { publicAsset } from "@/lib/site-data";
@@ -43,7 +48,15 @@ const NAV: NavItem[] = [
   { key: "clients", icon: "users", group: "commercial", needs: "client.read" },
   { key: "offers", icon: "offer", group: "commercial", needs: "client.read" },
   { key: "analytics", icon: "chart", group: "commercial", needs: "analytics.read" },
+  // «Объявления и продвижение» (OWNER «ADVERTISING MANAGEMENT», 07.12.2026): ads.read — the administrator, the manager, management
+  { key: "ads", icon: "megaphone", group: "commercial", needs: "ads.read" },
+  // «Маркетинг и финансы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
+  // while the server has the module on (state.modules.marketing) — with it off the server's routes answer 404
+  { key: "marketing", icon: "flag", group: "commercial", needs: "mkt.read" },
   { key: "history", icon: "log", group: "commercial" },
+  // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
+  // shown only while the server has the module for this session (state.modules.cms: CMS_ENABLED "true", or "owner" and the OWNER signed in)
+  { key: "site", icon: "globe", group: "management", needs: "cms.read" },
   { key: "staff", icon: "team", group: "management", needs: "staff.read" },
   { key: "schedule", icon: "clock", group: "management" },
   { key: "settings", icon: "settings", group: "management" },
@@ -89,7 +102,10 @@ function LangSwitch({ className }: { className?: string }) {
   );
 }
 
-export function CommercialDesk({ plannerHref, siteHref, properties = [], signInImage = null }: { plannerHref: string; siteHref: string; properties?: DeskProperty[]; signInImage?: string | null }) {
+/** the address keys that name a record over a section — cleared when the employee moves to a section from the navigation */
+const RECORD_KEYS: Record<string, null> = { visit: null, client: null, create: null, chat: null, property: null, ptab: null, deadlines: null };
+
+export function CommercialDesk({ plannerHref, siteHref, properties = [], signInImage = null, cms = {}, cmsPreviewHref = "" }: { plannerHref: string; siteHref: string; properties?: DeskProperty[]; signInImage?: string | null; cms?: CmsEditorData; cmsPreviewHref?: string }) {
   const state = useDeskState();
   const now = useNow();
   const hash = useHash();
@@ -132,12 +148,41 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
 
   // the working mode: the signed-in employee — never a choice; the demonstration: a role to try
   const actor = serverMode ? state?.staff.find((person) => person.id === me?.id) ?? null : state?.staff.find((person) => person.id === actorId) ?? state?.staff[0] ?? null;
-  const nav = NAV.filter((item) => !item.needs || (actor && can(actor.roles, item.needs)));
+  const marketingOn = serverMode && Boolean((remote.state as { modules?: { marketing?: boolean } } | null)?.modules?.marketing);
+  // the demonstration keeps «Сайт» (its editor works on the tab's own copy); the working mode asks the server, per session
+  const cmsOn = !serverMode || Boolean((remote.state as { modules?: { cms?: boolean } } | null)?.modules?.cms);
+  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (!item.needs || (actor && can(actor.roles, item.needs))));
   const section = (nav.find((item) => `#${item.key}` === hash)?.key ?? "today") as SectionKey;
   const ctx: Ctx | null = state && now && actor ? { state, now, actor, may: (permission) => can(actor.roles, permission), open } : null;
   const visit = ctx && params.get("visit") ? ctx.state.visits.find((item) => item.id === params.get("visit")) ?? null : null;
   const client = ctx && params.get("client") ? ctx.state.clients.find((item) => item.id === params.get("client")) ?? null : null;
   const create = ctx?.may("visit.create") ? params.get("create") : null;
+  // OWNER «Commercial Desk — Quick Access» (04.12.2026): a link from a Telegram notice names a record that may lie beyond the working set — its
+  // page is read once (the server applies the employee's scope); a refusal (no right, erased) is said, never a silent empty screen
+  // «?create=<dialogue>» (a viewing from a Telegram notice) reads the dialogue too — the form takes its client, channel and property from it
+  const createId = create && create !== "new" ? create.split(":")[0] : null;
+  const wantedKey = serverMode && remote.phase === "ready" ? (params.get("client") ? `client:${params.get("client")}` : params.get("chat") ? `chat:${params.get("chat")}` : params.get("visit") ? `visit:${params.get("visit")}` : createId ? `create:${createId}` : null) : null;
+  const [missing, setMissing] = useState<string | null>(null);
+  const tried = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wantedKey || tried.current === wantedKey) return;
+    tried.current = wantedKey;
+    const [kind, id] = [wantedKey.slice(0, wantedKey.indexOf(":")), wantedKey.slice(wantedKey.indexOf(":") + 1)];
+    const present = () => {
+      const now = deskStore.get().state;
+      if (kind === "create") return Boolean(now?.conversations.some((item) => item.id === id) || now?.enquiries.some((item) => item.id === id) || now?.clients.some((item) => item.id === id));
+      return kind === "client" ? Boolean(now?.clients.some((item) => item.id === id)) : kind === "chat" ? Boolean(now?.conversations.some((item) => item.id === id)) : Boolean(now?.visits.some((item) => item.id === id));
+    };
+    if (present()) return;
+    void (async () => {
+      if (kind === "client") await deskPages.card(id);
+      if (kind === "chat") await deskPages.conversation(id);
+      if (kind === "create") { await deskPages.conversation(id); if (!present()) await deskPages.card(id); }
+      if (!present()) setMissing(wantedKey);
+    })();
+  }, [wantedKey]);
+  // the refusal is said for the record the address still names
+  const missingShown = Boolean(missing) && missing === wantedKey;
   const current = nav.find((item) => item.key === section);
   const readiness = (remote.state?.readiness ?? null) as Readiness | null;
   const goSettings = () => setAddress({ hash: "settings" });
@@ -150,10 +195,19 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
     );
   }
 
+  // a section of the navigation opens the section itself: the record the address named (a card, a dialogue, a new visit, the property card)
+  // stays behind — OWNER «TELEGRAM COMMERCIAL WORKSPACE» §3 (09.12.2026: «?chat=<id>#analytics»); a step back returns to it. A click with a
+  // modifier keeps the browser's own behaviour (a new tab, a new window)
+  const toSection = (key: string, after?: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    after?.();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setAddress({ hash: key, query: RECORD_KEYS, push: true });
+  };
   const link = (item: NavItem, onClick?: () => void) => {
     const count = state ? sectionCount(state, item.key) : 0;
     return (
-      <a key={item.key} href={`#${item.key}`} className="cd-nav__item" aria-current={item.key === section ? "page" : undefined} title={compact ? t.nav[item.key] : undefined} onClick={onClick}>
+      <a key={item.key} href={`#${item.key}`} className="cd-nav__item" aria-current={item.key === section ? "page" : undefined} title={compact ? t.nav[item.key] : undefined} onClick={toSection(item.key, onClick)}>
         <Icon name={item.icon} />
         <span className="cd-nav__label">{t.nav[item.key]}</span>
         {count ? <b className="cd-nav__count" aria-label={`${count}`}>{count}</b> : null}
@@ -206,7 +260,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
             </div>
             <div className="cd-bar__tools">
               <LangSwitch className="cd-bar__lang" />
-              {ctx?.may("visit.create") ? <button type="button" className="cd-btn is-primary is-sm cd-bar__new" onClick={() => open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.shell.newVisit}</span></button> : null}
+              {ctx?.may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm cd-bar__new" onClick={() => open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.shell.newVisit}</span></button> : null}
               {serverMode ? (
                 actor ? (
                   <div className="cd-me">
@@ -230,13 +284,14 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           </header>
 
           {serverMode && remote.notice ? <p className="cd-band cd-band--ok" role="status"><Icon name="checkCircle" size={18} /><span>{fmt.server(remote.notice)}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
+          {serverMode && missingShown ? <p className="cd-band cd-band--warn" role="status"><Icon name="lock" size={18} /><span>{t.shell.missingRecord}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => { setMissing(null); setAddress({ query: { visit: null, client: null, chat: null, create: null } }); }}>{t.common.close}</button></p> : null}
           {serverMode && remote.error ? <p className="cd-band cd-band--error" role="alert"><Icon name="alert" size={18} /><span>{fmt.server(remote.error)}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => deskStore.clearError()}>{t.common.hide}</button></p> : null}
           {serverMode && section !== "settings" ? <ReadinessBand readiness={readiness} t={t} onOpen={goSettings} /> : null}
           {serverMode ? <LimitsBand limits={(remote.state?.limits ?? null) as Limits | null} t={t} /> : null}
 
           <main className={`cd-main is-${section}`} id="cd-main">
             {!ctx ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{t.common.loading}</p>
-              : section === "today" ? <Today ctx={ctx} />
+              : section === "today" ? <Today ctx={ctx} properties={properties} />
               : section === "chat" ? <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />
               : section === "calendar" ? <WeekCalendar ctx={ctx} />
               : section === "requests" ? <Requests ctx={ctx} />
@@ -246,7 +301,10 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
               : section === "deals" ? <Deals ctx={ctx} />
               : section === "offers" ? <Offers ctx={ctx} />
               : section === "history" ? <History ctx={ctx} />
-              : section === "analytics" ? <Analytics ctx={ctx} />
+              : section === "analytics" ? <CommercialAnalytics ctx={ctx} properties={properties} />
+              : section === "ads" ? <Ads ctx={ctx} properties={properties} />
+              : section === "site" ? <SiteContent ctx={ctx} data={cms} previewHref={cmsPreviewHref} />
+              : section === "marketing" ? <Marketing ctx={ctx} />
               : section === "staff" ? <StaffSection ctx={ctx} />
               : section === "settings" ? <Settings ctx={ctx} readiness={readiness} />
               : <Schedule ctx={ctx} />}
@@ -258,7 +316,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
       <nav className="cd-tabs-bar" aria-label={t.shell.sections}>
         {TABS.map((key) => nav.find((item) => item.key === key)).filter((item): item is NavItem => Boolean(item)).map((item) => {
           const count = state ? sectionCount(state, item.key) : 0;
-          return <a key={item.key} href={`#${item.key}`} className="cd-tabs-bar__item" aria-current={item.key === section ? "page" : undefined}><span className="cd-tabs-bar__icon"><Icon name={item.icon} />{count ? <b>{count}</b> : null}</span><span>{t.navTab[item.key] ?? t.nav[item.key]}</span></a>;
+          return <a key={item.key} href={`#${item.key}`} className="cd-tabs-bar__item" aria-current={item.key === section ? "page" : undefined} onClick={toSection(item.key)}><span className="cd-tabs-bar__icon"><Icon name={item.icon} />{count ? <b>{count}</b> : null}</span><span>{t.navTab[item.key] ?? t.nav[item.key]}</span></a>;
         })}
         <button type="button" className="cd-tabs-bar__item" onClick={() => setSheet(true)} aria-expanded={sheet}><span className="cd-tabs-bar__icon"><Icon name="more" /></span><span>{t.shell.more}</span></button>
       </nav>
@@ -266,7 +324,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
       {serverMode && devices ? <DevicesDrawer onClose={closeDevices} /> : null}
       {serverMode ? <StepUpDialog /> : null}
 
-      {ctx && create ? <NewVisit key={`n-${create}`} ctx={ctx} preset={create} /> : ctx && visit ? <VisitCard key={visit.id} ctx={ctx} visit={visit} /> : ctx && client ? <ClientCard key={client.id} ctx={ctx} client={client} /> : null}
+      {ctx && create ? <NewVisit key={`n-${create}-${createId && (ctx.state.conversations.some((item) => item.id === createId) || ctx.state.enquiries.some((item) => item.id === createId) || ctx.state.clients.some((item) => item.id === createId)) ? "known" : "open"}`} ctx={ctx} preset={create} /> : ctx && visit ? <VisitCard key={visit.id} ctx={ctx} visit={visit} /> : ctx && client ? <ClientCard key={client.id} ctx={ctx} client={client} /> : null}
     </div>
   );
 }
@@ -301,7 +359,9 @@ function MoreSheet({ onClose, nav, link, t, actor, siteHref, plannerHref, roles,
           {serverMode ? null : <Link className="cd-side__link" href={plannerHref}><Icon name="external" size={18} /><span>{t.shell.planner}</span></Link>}
           <Link className="cd-side__link" href={siteHref}><Icon name="globe" size={18} /><span>{t.shell.site}</span></Link>
           {serverMode && actor ? <button type="button" className="cd-side__link" onClick={onDevices}><Icon name="shield" size={18} /><span>{t.session.devices}</span></button> : null}
-          {serverMode && actor ? <button type="button" className="cd-side__link" onClick={() => void deskStore.signOut()}><Icon name="logout" size={18} /><span>{t.shell.signOut}</span></button> : null}
+          {/* (Codex P2-SA-005) the sheet closes as the sign-out starts: a refused sign-out (cookie mode) shows its band on the cabinet — the page
+              is brought to the top where the band is — never behind the sheet; «Выйти» stays one tap away in the sheet for a retry */}
+          {serverMode && actor ? <button type="button" className="cd-side__link" onClick={() => { onClose(); void deskStore.signOut().then(() => { const now = deskStore.get(); if (now.phase === "ready" && now.error) window.scrollTo(0, 0); }); }}><Icon name="logout" size={18} /><span>{t.shell.signOut}</span></button> : null}
         </div>
       </div>
     </div>

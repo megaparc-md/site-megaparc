@@ -60,7 +60,9 @@ export function TechnicalSheetPrint({ locale }: { locale: SiteLocale }) {
       <span className="ob-foot__code"><DataAsOf locale={locale} date={ts.dataAsOf} short /> · {n}{N}/{N}{total}</span>
     </footer>
   );
-  const Group = ({ k }: { k: string }) => {
+  // A render helper, not a component: a component declared inside render is a new type on every render
+  // (react-hooks/static-components). Called as {groupBlock("…")} — the same markup.
+  const groupBlock = (k: string) => {
     const g = group(k);
     if (!g) return null;
     return (
@@ -149,7 +151,7 @@ export function TechnicalSheetPrint({ locale }: { locale: SiteLocale }) {
             <p className="db-caption">{t(passport.sides.caption)}</p>
           </div>
         ) : null}
-        <div className="ts-pass__eng"><Group k="engineering" /></div>
+        <div className="ts-pass__eng">{groupBlock("engineering")}</div>
         {foot(2)}
       </section>
 
@@ -159,9 +161,9 @@ export function TechnicalSheetPrint({ locale }: { locale: SiteLocale }) {
           <DocKicker n={3}>{t(ts.specTitle)}</DocKicker>
         </div>
         <div className="ts-spec__cols">
-          <div><Group k="logistics" /><Group k="sanitary" /></div>
-          <div><Group k="access" /></div>
-          <div><Group k="fitout" /></div>
+          <div>{groupBlock("logistics")}{groupBlock("sanitary")}</div>
+          <div>{groupBlock("access")}</div>
+          <div>{groupBlock("fitout")}</div>
         </div>
         {foot(3)}
       </section>

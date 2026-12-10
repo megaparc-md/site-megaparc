@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Analytics } from "@/components/analytics/analytics";
 import { RouteTransition } from "@/components/route-transition";
+import { assertCmsSnapshot } from "@/content/cms-guard";
 import { publicAsset, type SiteLocale } from "@/lib/site-data";
 
 /**
@@ -37,6 +38,8 @@ const fontFaces = WEIGHTS.map(
  * correct `lang` before any JavaScript runs.
  */
 export function RootDocument({ locale, children }: { locale: SiteLocale; children: ReactNode }) {
+  // the approved website content is checked before any page is built — a bad snapshot fails the build (src/content/cms-guard.ts)
+  assertCmsSnapshot();
   return (
     <html lang={locale} className="antialiased" suppressHydrationWarning>
       {/* App Router root layout: a real <head> is correct here (the lint rule targets the Pages Router) */}

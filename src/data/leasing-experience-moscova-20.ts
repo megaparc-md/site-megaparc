@@ -1,6 +1,7 @@
 import { commercialCopy, ratesLine } from "@/data/moscova-20-commercial";
 import { T, type Evidence, type LeasingExperience, type Photo, type PlanZone, type Pt } from "@/data/leasing-experience-model";
 import { consultCopy, producerFormat } from "@/data/producer-retail";
+import { liveCmsFields, overlayLeasingExperience } from "@/content/cms-overlay";
 import { publicAsset } from "@/lib/site-data";
 
 /**
@@ -100,7 +101,8 @@ const stairEast = rect(29900, 5900, 31300, 10500);
 const stairLabel = T("Scară între niveluri", "Лестница между уровнями", "Stair between the levels");
 const grid = (rows: number[], cols: number[]) => rows.flatMap((y) => cols.map((x) => [x, y] as Pt));
 
-export const moscova20Experience: LeasingExperience = {
+/** the dataset as typed here — the Desk editor starts from it; the site reads `moscova20Experience` below */
+export const moscova20ExperienceBase: LeasingExperience = {
   unitId: "moscova-20-corner",
   project: "moscova-20",
   address: T("Bd. Moscova 20", "бул. Москова, 20", "20 Moscova Blvd"),
@@ -841,3 +843,6 @@ export const moscova20Experience: LeasingExperience = {
     film: null,
   },
 };
+
+/** the page as published: the dataset with the approved website content of the Commercial Desk laid over it (the dataset itself while none is approved) */
+export const moscova20Experience: LeasingExperience = overlayLeasingExperience(moscova20ExperienceBase, liveCmsFields("moscova-20"));

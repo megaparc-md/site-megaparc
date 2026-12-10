@@ -1,11 +1,10 @@
-import Link from "next/link";
-import type { CSSProperties } from "react";
-import { M9CalcSection, M9CompareButton, M9ConceptButton, M9FinalActions, M9FitSection, M9FormatButton, M9Provider, M9SpaceButton, M9SpaceSection, M9TermsAction, Bold } from "@/components/moscova-9/m9-interactive";
+import { M9CalcSection, M9CompareButton, M9ConceptButton, M9FinalActions, M9FitSection, M9FormatButton, M9Provider, M9SpaceButton, M9SpaceSection, M9StickyVisit, M9TermsAction, Bold } from "@/components/moscova-9/m9-interactive";
 import { M9Icon, M9ShareGrid } from "@/components/moscova-9/m9-icons";
 import { M9Map } from "@/components/moscova-9/m9-map";
 import { m9BackOfHouse, m9BohFormatLabel, m9BohFormats } from "@/data/moscova-9-objections";
 import { m9Copy } from "@/components/moscova-9/m9-copy";
-import { StickyCta } from "@/components/leasing-experience/sticky-cta";
+import { ALT, Head, Img, M9Hero, M9Why, PHOTOS } from "@/components/moscova-9/m9-blocks";
+import { plannerFor } from "@/components/visit-planner/href";
 import { PageShell } from "@/components/page-shell";
 import { R3Trust } from "@/components/r3";
 import { Icon } from "@/components/ui";
@@ -14,7 +13,7 @@ import { company, contactLinks } from "@/data/demo-content";
 import { m9Campaign, m9Explication, m9Pack, m9Spaces, segmentByKey, spaceTotals } from "@/data/moscova-9-leasing";
 import { m9Renders } from "@/data/moscova-9-renders";
 import { m9Location as loc } from "@/data/moscova-9-location";
-import { isProductionEdition, localePath, numberLocale, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
+import { localePath, numberLocale, publicAsset, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
  * MOSCOVA 9 · COMMERCIAL LEASING PAGE R1 (OWNER directive R1 + R1.1 + R1.2 axis 6 + R1.3 terms, 2026-12-02) — preview edition until
@@ -29,40 +28,10 @@ import { isProductionEdition, localePath, numberLocale, publicAsset, type Locali
  * Not shown until it exists: the 360° tour (16 — no package; never a fake one) and the Leasing Pack PDFs (19 — next step).
  */
 
-const photo = (file: string, width: number, height: number) => ({ src: publicAsset(`/assets/leasing/moscova-9/photos/${file}.webp`), small: publicAsset(`/assets/leasing/moscova-9/photos/${file}-s.webp`), width, height });
-const PHOTOS = {
-  // OWNER «FINAL OWNER GO» §3 (03.12.2026): neutralised copies — the current tenants' signs and advertising faces replaced by neutral
-  // surfaces of the same size (docs/moscova-9/tools/signage); the documentary derivatives stay in the folder, the originals are untouched
-  front: photo("m9-front-neutral", 1600, 899),
-  phone: photo("m9-front-phone-neutral", 1080, 1080),
-  boulevard: photo("m9-boulevard-neutral", 1600, 600),
-  angle: photo("m9-angle-neutral", 1600, 711),
-};
-const ALT = {
-  front: { ro: "Moscova 9 din aer: clădirea cu un nivel pe prima linie a bulevardului Moscova, parcarea de-a lungul drumului", ru: "Moscova 9 с высоты: одноэтажное здание на первой линии бульвара Москова, парковка вдоль дороги", en: "Moscova 9 from the air: the single-storey building directly on Moscova Boulevard, parking along the road" },
-  boulevard: { ro: "Bulevardul Moscova și clădirea Moscova 9 în contextul cartierului rezidențial", ru: "Бульвар Москова и здание Moscova 9 в окружении жилого района", en: "Moscova Boulevard and the Moscova 9 building in its residential setting" },
-  angle: { ro: "Moscova 9: fațada spre bulevard, intrările și parcarea", ru: "Moscova 9: фасад на бульвар, входы и парковка", en: "Moscova 9: the boulevard frontage, the entrances and parking" },
-} satisfies Record<string, Localized>;
 
-function Img({ p, alt, locale, sizes, priority = false, className = "" }: { p: { src: string; small: string; width: number; height: number }; alt: Localized; locale: SiteLocale; sizes: string; priority?: boolean; className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className={className} src={p.src} srcSet={`${p.small} 820w, ${p.src} ${p.width}w`} sizes={sizes} width={p.width} height={p.height} alt={alt[locale]} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" />
-  );
-}
-
-function Head({ kicker, title, lead, id }: { kicker: string; title: string; lead?: string; id: string }) {
-  return (
-    <header className="lg-head lg-head--stack m9-head" data-reveal>
-      <p className="pm-kicker">{kicker}</p>
-      <h2 className="lg-head__title" id={id}><Bold text={title} /></h2>
-      {lead ? <p className="lg-head__lead">{lead}</p> : null}
-    </header>
-  );
-}
-
-export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; project: ProjectEntry }) {
-  const c = m9Copy;
+/** `copy` — only the Desk preview passes one (the employee’s draft laid over the copy); the site always renders the published copy */
+export function Moscova9LeasingPage({ locale, project, copy = m9Copy }: { locale: SiteLocale; project: ProjectEntry; copy?: typeof m9Copy }) {
+  const c = copy;
   const L = (x: Localized) => x[locale];
   const floor = spaceTotals("floor");
   const a = spaceTotals("a");
@@ -70,52 +39,16 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
   const nf = new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const nf1 = new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const area = (v: number) => `${nf.format(v)}\u00a0m²`;
-  const [figure, unit] = [nf.format(m9Explication.total), "m²"];
   const pageUrl = `https://www.megaparc.md${localePath(locale, `/projects/${project.slug}`)}/`;
   const { lat, lon } = m9Campaign.coordinates;
   const routeHref = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
   const mapHref = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-  const preview = !isProductionEdition;
 
   return (
     <PageShell locale={locale} experience mainClassName="lg-page lg-page--moscova-9 m9-page">
       <M9Provider mailto={contactLinks.email}>
         {/* 01 · HERO */}
-        <section className="lg-hero m9-hero" aria-labelledby="m9-hero-title">
-          <div className="xp-shell lg-hero__grid">
-            <div className="lg-hero__text">
-              <Link href={localePath(locale, "/leasing")} className="pp2-back lg-hero__back"><Icon name="left" /> {L(c.hero.back)}</Link>
-              <p className="lg-hero__place lg-rise" style={{ "--d": 0 } as CSSProperties}>{L(c.hero.place)}</p>
-              <h1 className="lg-hero__h1" id="m9-hero-title">
-                <span className="lg-hero__name lg-rise" style={{ "--d": 1 } as CSSProperties}>{project.name}</span>
-                <span className="lg-hero__title lg-rise" style={{ "--d": 2 } as CSSProperties}><Bold text={L(c.hero.title)} /></span>
-              </h1>
-              {/* OWNER «MOSCOVA 9 · EVERGREEN» §2 (2026-12-04): the area is the architectural accent with its caption on its own line; the
-                  property's lasting advantages beneath it; the status a quiet line after the actions — never the vacancy date */}
-              <div className="m9-hero__offer lg-rise" style={{ "--d": 3 } as CSSProperties}>
-                <p className="m9-hero__area"><strong className="m9-hero__figure">{figure}</strong> <span className="m9-hero__unit">{unit}</span></p>
-                <p className="m9-hero__note">{L(c.hero.offered)}</p>
-              </div>
-              <ul className="m9-hero__keys lg-rise" style={{ "--d": 4 } as CSSProperties}>
-                {c.hero.keys.map((k, i) => <li key={i}><b>{L(k.v)}</b><span>{L(k.t)}</span></li>)}
-              </ul>
-              <div className="lg-hero__actions m9-hero__actions lg-rise" style={{ "--d": 5 } as CSSProperties}>
-                <a className="btn" href="#space"><span>{L(c.hero.choose)}</span><Icon /></a>
-                <a className="pm-link" href="#final"><span>{L(c.hero.viewing)}</span><Icon /></a>
-              </div>
-              <p className="m9-hero__status lg-rise" style={{ "--d": 6 } as CSSProperties}><i aria-hidden="true" />{L(c.hero.status)}</p>
-              {preview ? <p className="m9-preview-flag">{L(c.preview)}</p> : null}
-            </div>
-            <figure className="lg-hero__media" data-depth="10">
-              <span className="lg-photo lg-hero__photo">
-                <picture>
-                  <source media="(max-width: 719px)" srcSet={`${PHOTOS.phone.small} 820w, ${PHOTOS.phone.src} ${PHOTOS.phone.width}w`} sizes="100vw" />
-                  <Img p={PHOTOS.front} alt={ALT.front} locale={locale} sizes="(min-width: 1024px) 64vw, 100vw" priority />
-                </picture>
-              </span>
-            </figure>
-          </div>
-        </section>
+        <M9Hero locale={locale} project={project} c={c} />
 
         {/* decision navigation — the four ways into the page (the M20 architectural navigation, M9 content) */}
         <nav className="m9-portals" aria-label={L(c.portals.label)}>
@@ -149,16 +82,7 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
         </section>
 
         {/* 03 · WHY */}
-        <section className="lg-sec lg-sec--warm m9-sec" aria-labelledby="m9-why">
-          <div className="xp-shell">
-            <Head kicker={L(c.why.kicker)} title={L(c.why.title)} id="m9-why" />
-            <ol className="m9-why">
-              {c.why.items.map((it) => (
-                <li key={it.no} data-reveal><span className="m9-why__no">{it.no}</span><h3>{L(it.title)}</h3><p>{L(it.text)}</p></li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <M9Why locale={locale} c={c} />
 
         {/* 04 + 05 · CHOOSE THE SPACE + PLAN */}
         <section id="space" className="lg-sec lg-sec--white m9-sec" aria-labelledby="m9-space">
@@ -222,8 +146,8 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
                       <div className="is-check"><dt><M9Icon name="search" />{L(c.products.check)}</dt><dd>{L(pc.check)}</dd></div>
                     </dl>
                     <div className="m9-product__actions">
-                      <M9SpaceButton space={k} label={L(c.concepts.show)} className="btn btn--light" describedBy={`m9-product-${k}`} />
-                      <M9CompareButton space={k} label={L(c.products.compare)} describedBy={`m9-product-${k}`} />
+                      <M9SpaceButton space={k} label={L(c.concepts.show)} className={k === "a" ? "btn btn--light" : "btn"} describedBy={`m9-product-${k}`} />
+                      <M9CompareButton space={k} label={L(c.products.compare)} describedBy={`m9-product-${k}`} light={k === "a"} />
                     </div>
                   </article>
                 );
@@ -268,18 +192,18 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
         <section className="lg-sec lg-sec--warm m9-sec" aria-labelledby="m9-boh">
           <div className="xp-shell">
             <Head kicker={L(c.boh.kicker)} title={L(c.boh.title)} lead={L(c.boh.lead)} id="m9-boh" />
-            <div className="m9-scroll m9-scroll--boh">
-              <table className="m9-boh">
-                <thead><tr><th scope="col">{L(c.boh.room)}</th>{m9BohFormats.map((k) => <th key={k} scope="col">{L(m9BohFormatLabel[k])}</th>)}</tr></thead>
-                <tbody>
-                  {m9BackOfHouse.map((r) => (
-                    <tr key={r.rooms}>
-                      <th scope="row"><b>{L(r.name)}</b><span>№ {r.rooms} · {area(r.area)}</span></th>
-                      {m9BohFormats.map((k) => <td key={k} data-label={L(m9BohFormatLabel[k])}>{L(r.use[k])}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* R6: one card per room group — the area leads, the five formats read the same room on hairline rows */}
+            <div className="m9-rooms-grid">
+              {m9BackOfHouse.map((r, i) => (
+                <article key={r.rooms} className={`m9-roomcard${i === 0 ? " is-lead" : ""}`} data-reveal>
+                  <p className="m9-roomcard__no">№ {r.rooms}</p>
+                  <h3 className="m9-roomcard__n">{L(r.name)}</h3>
+                  <p className="m9-roomcard__fig"><b>{nf.format(r.area)}</b> <span>m²</span></p>
+                  <dl className="m9-roomcard__uses">
+                    {m9BohFormats.map((k) => <div key={k}><dt>{L(m9BohFormatLabel[k])}</dt><dd>{L(r.use[k])}</dd></div>)}
+                  </dl>
+                </article>
+              ))}
             </div>
             <p className="m9-note m9-note--wide">{L(c.boh.note)}</p>
           </div>
@@ -315,7 +239,7 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
                   <figure key={r.file} className={`m9-render${r.block === "both" ? " is-wide" : ""}`} data-reveal>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={publicAsset(`/assets/leasing/moscova-9/3d/${r.file}.webp`)} alt={L(r.caption)} width={1600} height={1000} loading="lazy" decoding="async" />
-                    <figcaption className="m9-cap">{L(r.caption)}</figcaption>
+                    <figcaption className="m9-cap">{L(r.caption)}{r.hatched ? ` ${L(c.plan.hatchNote)}` : ""}</figcaption>
                   </figure>
                 ))}
               </div>
@@ -361,19 +285,37 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
               </div>
             </div>
             {/* 10 · traffic & accessibility — verified routes and modelled walking distances only */}
-            <dl className="m9-transport">
-              <div><dt>{L({ ro: "Transport public", ru: "Общественный транспорт", en: "Public transport" })}</dt><dd>≈&nbsp;{loc.stop.walkM}&nbsp;m <small>{L(loc.copy.stop)}</small><small>≈&nbsp;{loc.stop.oppositeM}&nbsp;m — {L(loc.copy.opposite)}</small></dd></div>
-              <div><dt>{L(loc.copy.routes)}</dt><dd>{L(loc.copy.trolleybus)} {loc.stop.routes.trolleybus.join(", ")} <small>{L(loc.copy.bus)} {loc.stop.routes.bus.join(", ")}</small></dd></div>
-              <div><dt>{L({ ro: "Treceri", ru: "Переходы", en: "Crossings" })}</dt><dd>≈&nbsp;{loc.crossingM}&nbsp;m <small>{L(loc.copy.crossing)}</small></dd></div>
-            </dl>
+            <div className="m9-move">
+              <article className="m9-move__card is-lead">
+                <p className="m9-move__k">{L({ ro: "Transport public", ru: "Общественный транспорт", en: "Public transport" })}</p>
+                <p className="m9-move__fig"><b>≈&nbsp;{loc.stop.walkM}</b> <span>m</span></p>
+                <p className="m9-move__t">{L(loc.copy.stop)}</p>
+                <p className="m9-move__s">≈&nbsp;{loc.stop.oppositeM}&nbsp;m — {L(loc.copy.opposite)}</p>
+              </article>
+              <article className="m9-move__card">
+                <p className="m9-move__k">{L(loc.copy.routes)}</p>
+                <p className="m9-move__fig"><b>{loc.stop.routes.trolleybus.length + loc.stop.routes.bus.length}</b></p>
+                <p className="m9-move__t">{L(loc.copy.trolleybus)} {loc.stop.routes.trolleybus.join(", ")}</p>
+                <p className="m9-move__s">{L(loc.copy.bus)} {loc.stop.routes.bus.join(", ")}</p>
+              </article>
+              <article className="m9-move__card">
+                <p className="m9-move__k">{L({ ro: "Treceri", ru: "Переходы", en: "Crossings" })}</p>
+                <p className="m9-move__fig"><b>≈&nbsp;{loc.crossingM}</b> <span>m</span></p>
+                <p className="m9-move__t">{L(loc.copy.crossing)}</p>
+              </article>
+            </div>
             <p className="m9-note m9-note--wide">{L(loc.copy.distanceNote)}</p>
             {/* 09 · catchment */}
             <h3 className="m9-fit__k">{L(loc.copy.catchment)}</h3>
-            <dl className="m9-transport m9-transport--catch">
+            <div className="m9-catch">
               {loc.catchment.map((z) => (
-                <div key={z.min}><dt>{L(loc.copy.minutes).replace("{n}", String(z.min))}</dt><dd>{L(loc.copy.reach).replace("{m}", new Intl.NumberFormat(numberLocale(locale)).format(z.reachM))}<small>≈&nbsp;{new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2 }).format(z.km2)}&nbsp;km²</small></dd></div>
+                <div key={z.min} className="m9-catch__z">
+                  <p className="m9-catch__min"><b>{z.min}</b> <span>{L(loc.copy.minutes).replace("{n}", "").trim()}</span></p>
+                  <p className="m9-catch__t">{L(loc.copy.reach).replace("{m}", new Intl.NumberFormat(numberLocale(locale)).format(z.reachM))}</p>
+                  <p className="m9-catch__s">≈&nbsp;{new Intl.NumberFormat(numberLocale(locale), { minimumFractionDigits: 2 }).format(z.km2)}&nbsp;km²</p>
+                </div>
               ))}
-            </dl>
+            </div>
             <p className="m9-note m9-note--wide">{L(loc.copy.catchmentNote)}</p>
             <M9Map locale={locale} />
             {/* 11 · commercial ecosystem */}
@@ -401,15 +343,21 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
         <section className="lg-sec lg-sec--stone m9-sec" aria-labelledby="m9-eng">
           <div className="xp-shell">
             <Head kicker={L(c.engineering.kicker)} title={L(c.engineering.title)} id="m9-eng" />
-            <dl className="m9-spec">
-              {c.engineering.rows.map((row, i) => (
-                <div key={i} className={row.ok ? "is-ok" : "is-check"}>
-                  <dt>{L(row.label)}</dt>
-                  <dd>{L(row.value)}</dd>
-                  <span className="m9-spec__s"><i aria-hidden="true" />{row.ok ? L(c.engineering.confirmed) : L(c.engineering.checking)}</span>
+            {(["ok", "check"] as const).map((g) => (
+              <div key={g} className={`m9-eng is-${g}`}>
+                <p className="m9-eng__k"><i aria-hidden="true" />{L(c.engineering.groups[g])}</p>
+                <div className="m9-eng__grid">
+                  {c.engineering.cards.filter((card) => card.ok === (g === "ok")).map((card, i) => (
+                    <article key={i} className={`m9-eng__card${g === "ok" && i === 1 ? " is-lead" : ""}`} data-reveal>
+                      <h3 className="m9-eng__label">{L(card.label)}</h3>
+                      <p className="m9-eng__value">{L(card.value)}</p>
+                      <p className="m9-eng__text">{L(card.text)}</p>
+                    </article>
+                  ))}
                 </div>
-              ))}
-            </dl>
+              </div>
+            ))}
+            <p className="m9-band m9-eng__band">{L(c.engineering.note)}</p>
           </div>
         </section>
 
@@ -427,8 +375,44 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
         <section id="terms" className="lg-sec lg-sec--white m9-sec" aria-labelledby="m9-terms">
           <div className="xp-shell">
             <Head kicker={L(c.terms.kicker)} title={L(c.terms.title)} lead={L(c.terms.rates)} id="m9-terms" />
-            <dl className="m9-terms">
-              {c.terms.rows.map((row, i) => <div key={i}><dt>{L(row.label)}</dt><dd>{L(row.value)}</dd></div>)}
+            {/* R6: the same terms as the rows, composed — the rent on request leads (Dark Grey), the tax and the networks fee as figures,
+                the lease term as its own card (the Moscova 20 «Коммерческие условия» reference); no figure that is not in the terms */}
+            <div className="m9-ct">
+              <article className="m9-ct__card is-rate">
+                <h3 className="m9-ct__label">{L(c.terms.cards.rate.label)}</h3>
+                <p className="m9-ct__fig is-text"><b>{L(c.terms.cards.rate.figure)}</b></p>
+                <p className="m9-ct__text"><Bold text={L(c.terms.cards.rate.text)} /></p>
+              </article>
+              <article className="m9-ct__card is-tax">
+                <h3 className="m9-ct__label">{L(c.terms.cards.tax.label)}</h3>
+                <p className="m9-ct__fig"><b>{L(c.terms.cards.tax.figure)}</b><span>{L(c.terms.cards.tax.unit)}</span></p>
+                <p className="m9-ct__text"><Bold text={L(c.terms.cards.tax.text)} /></p>
+              </article>
+              <article className="m9-ct__card is-fee">
+                <h3 className="m9-ct__label">{L(c.terms.cards.fee.label)}</h3>
+                <p className="m9-ct__fig"><b>{L(c.terms.cards.fee.figure)}</b><span>{L(c.terms.cards.fee.unit)}</span></p>
+                <p className="m9-ct__text"><Bold text={L(c.terms.cards.fee.text)} /></p>
+              </article>
+              <article className="m9-ct__card is-term">
+                <div className="m9-ct__main">
+                  <h3 className="m9-ct__label">{L(c.terms.cards.term.label)}</h3>
+                  <p className="m9-ct__fig"><b>{L(c.terms.cards.term.figure)}</b><span>{L(c.terms.cards.term.unit)}</span></p>
+                  <p className="m9-ct__text">{L(c.terms.cards.term.text)}</p>
+                </div>
+                <div className="m9-ct__long">
+                  <p className="m9-ct__longfig">{L(c.terms.cards.term.longFigure)}</p>
+                  <p className="m9-ct__text">{L(c.terms.cards.term.long)}</p>
+                </div>
+              </article>
+              <article className="m9-ct__card is-utilities">
+                <h3 className="m9-ct__label">{L(c.terms.cards.utilities.label)}</h3>
+                <p className="m9-ct__fig is-text"><b>{L(c.terms.cards.utilities.figure)}</b></p>
+                <p className="m9-ct__text">{L(c.terms.cards.utilities.text)}</p>
+              </article>
+            </div>
+            <dl className="m9-ct__rows">
+              <div><dt>{L(c.terms.cards.index.label)}</dt><dd>{L(c.terms.cards.index.text)}</dd></div>
+              <div><dt>{L(c.terms.cards.fitout.label)}</dt><dd>{L(c.terms.cards.fitout.text)}</dd></div>
             </dl>
             <M9TermsAction locale={locale} />
           </div>
@@ -443,6 +427,7 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
                 <article key={e.key} className={`m9-pack is-${e.key}`} data-reveal>
                   <p className="m9-pack__k"><span className="m9-product__mark" aria-hidden="true">{e.key === "floor" ? "A+B" : e.key.toUpperCase()}</span>{L(c.pack.editions[e.key])}</p>
                   <p className="m9-pack__t">{L(m9Spaces[e.key].product)}</p>
+                  <p className="m9-pack__fig"><b>{nf.format(spaceTotals(e.key).total)}</b> <span>m²</span></p>
                   <p className="m9-pack__meta"><span>PDF</span><span>{L(c.pack.meta).replace(/^PDF · /, "")}</span><span>{m9Pack.code}</span></p>
                   <p className="m9-pack__links">
                     {([locale, ...(["ro", "ru", "en"] as const).filter((x) => x !== locale)] as const).map((lang, i) => (
@@ -494,12 +479,12 @@ export function Moscova9LeasingPage({ locale, project }: { locale: SiteLocale; p
               <a href={contactLinks.landline}><M9Icon name="phone" />{company.landline.value[locale]}</a>
               <a href={contactLinks.email}><M9Icon name="mail" />{company.email.value[locale]}</a>
             </p>
-            <p className="m9-note">{L(c.final.mailNote)}</p>
+            <p className="m9-note">{L(plannerFor("moscova-9") ? c.final.plannerNote : c.final.mailNote)}</p>
             </div>
           </div>
         </section>
 
-        <StickyCta name={project.name} meta={`${area(floor.total)} · ${L(c.hero.statusShort)}`} label={L(c.hero.viewing)} href="#final" />
+        <M9StickyVisit locale={locale} name={project.name} meta={`${area(floor.total)} · ${L(c.hero.statusShort)}`} fallback={L(c.hero.viewing)} />
       </M9Provider>
     </PageShell>
   );

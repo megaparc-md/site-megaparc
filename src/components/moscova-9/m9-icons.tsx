@@ -137,6 +137,12 @@ const UI = {
       <circle cx="12" cy="10" r="2.3" />
     </>
   ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="1.5" />
+      <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
+    </>
+  ),
   download: <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15" />,
   up: <path d="M7 17 17 7M9 7h8v8" />,
   calc: (

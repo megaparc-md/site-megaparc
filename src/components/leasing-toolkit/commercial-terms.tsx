@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui";
 import { visitCopy } from "@/components/visit-planner/copy";
 import { visitHref } from "@/components/visit-planner/href";
 import { UtilityIcon } from "@/components/utility-icons";
-import { formatAreaExact } from "@/content/source";
+import { formatAreaExact } from "@/lib/format-area";
 import type { AreaLevel } from "@/data/leasing-inventory";
 import { commercialCopy as c, euro, individualOfferHref, m20Commercial, perMonth, rateParts, rentCalculation, type RateLevel } from "@/data/moscova-20-commercial";
 import { isProductionEdition, type SiteLocale } from "@/lib/site-data";

@@ -7,11 +7,13 @@ import { UnitPlan } from "@/components/leasing/unit-plan";
 import { PageShell } from "@/components/page-shell";
 import { Button, Icon, TextLink } from "@/components/ui";
 import { LeasingPropertyTemplate } from "@/components/leasing-experience/property-template";
+import { MovedPage } from "@/components/moved-page";
 import { OperatingPropertyPage } from "@/components/operating-property";
 import { availabilityCopy, availabilityLabel, availabilityOf, formatDate, spaceArea, getProject, isDemoField, leasingExperienceForSpace, publicSpaces, sortSpaces } from "@/content/source";
 import { leasingProcess, tenantFit, shown } from "@/data/demo-content";
 import type { AvailableSpace, SpaceField } from "@/data/leasing-inventory";
 import { fitCopy, leasingSteps, needOrder, needs, noPrice, uses } from "@/lib/leasing";
+import { m9Campaign, m9CampaignVisible } from "@/data/moscova-9-campaign";
 import { localePath, type Localized, type SiteLocale } from "@/lib/site-data";
 
 /**
@@ -77,6 +79,9 @@ export function UnitPage({ locale, space }: { locale: SiteLocale; space: Availab
   // OWNER «LEASING TEMPLATE LOCK» (2026-11-10): a unit whose property has a leasing dataset opens the shared
   // leasing template (canonical: the project page); every other unit keeps this template.
   const experience = leasingExperienceForSpace(space.id);
+  // OWNER «LEASING NAVIGATION FIX» §1 (07.12.2026): the Moscova 9 project page is the commercial page of the space — the old unit address
+  // (still in external links and search) moves the visitor there with the query and the fragment; the canonical already names it
+  if (space.project === m9Campaign.slug && m9CampaignVisible) return <MovedPage locale={locale} path={`/projects/${space.project}`} name={getProject(space.project)!.name} />;
   // OWNER «PROPERTY COMMERCIAL EXPERIENCE 2026» Part A (2026-11-23): a let property keeps the URL and opens its short page
   if (experience?.experience.presentation === "operating") return <OperatingPropertyPage locale={locale} project={getProject(space.project)!} x={experience.experience} />;
   if (experience) return <LeasingPropertyTemplate locale={locale} project={getProject(space.project)!} unit={experience.unit} experience={experience.experience} />;

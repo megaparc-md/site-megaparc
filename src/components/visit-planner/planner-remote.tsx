@@ -14,6 +14,7 @@ import { addDays, type LocalDate, type Slot, type VisitSource } from "@/lib/visi
 import { registrationKey } from "@/lib/analytics/registration";
 import { track } from "@/lib/track";
 import type { PlannerProperty } from "@/components/visit-planner/types";
+import { visitConfigurations } from "@/data/visit-planner";
 
 /**
  * VISIT PLANNER — the working mode (contract C3 §2; the server module of feature/visit-desk-server-v2). The calendar shows only the
@@ -171,6 +172,10 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
 }) {
   const intl = dateLocale(locale);
   const { data } = availability;
+  // the property's configurations (none for most); the property page may pass the visitor's current choice (?space=a|b|floor)
+  const query = useQuery();
+  const configs = visitConfigurations[property.slug] ?? [];
+  const preset = configs.find((item) => item === new URLSearchParams(query).get("space")) ?? "";
   const [startView, setStartView] = useState<LocalDate | null>(null);
   const [datePick, setDate] = useState<LocalDate | null>(null);
   const [startPick, setStart] = useState<number | null>(null);
@@ -263,7 +268,10 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
       const clientId = (attempts.current[slot.startUtc] ??= randomKey());
       // EITHER the chat's conversation (the server reads the contacts from it) OR the typed contacts — never both (Codex P1-01)
       const who = known ? { conversation: known.conversation } : { name: get("name"), phone: get("phone"), email: get("email") };
-      const made = await visitorApi.request({ property: property.slug, start: slot.startUtc, ...who, company: get("company"), note: get("note"), locale: language, source, clientId, challenge: proof, website: get("website") });
+      // OWNER «MOSCOVA 9 — ONLINE BOOKING»: the configuration the visitor named, first in the comment (the employee reads it in the visit's card)
+      const chosen = configs.find((item) => item === get("config"));
+      const note = [chosen ? `${t.form.config}: ${t.form.configs[chosen]}.` : "", get("note")].filter(Boolean).join("\n").slice(0, 600);
+      const made = await visitorApi.request({ property: property.slug, start: slot.startUtc, ...who, company: get("company"), note, locale: language, source, clientId, challenge: proof, website: get("website") });
       // after the server's answer only: `confirmed` is what the analytics counts; `lead` — the contacts were typed here, not taken from the
       // chat; `reg` — the one-way mark of the registered request (a repeated send returns the same request and is counted once)
       track("visit_request", { property: property.slug, source, confirmed: true, lead: !known, reg: registrationKey(made.id) });
@@ -336,6 +344,16 @@ function RemoteBooking({ t, locale, property, source, availability, contact, mov
                 <Field id={id("email")} name="email" label={t.form.email} required type="email" autoComplete="email" error={errors.email} />
               </>
             )}
+            {configs.length ? (
+              <fieldset className="vp-field vp-field--full vp-lang vp-config">
+                <legend>{t.form.config} <span className="vp-field__hint">{t.form.optional}</span></legend>
+                <div className="vp-lang__row">
+                  {configs.map((item) => (
+                    <label key={item} className="vp-lang__item"><input type="radio" name="config" value={item} defaultChecked={item === preset} /><span>{t.form.configs[item]}</span></label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
             <Field id={id("company")} name="company" label={t.form.company} hint={t.form.optional} autoComplete="organization" />
             <div className="vp-field vp-field--full">
               <label htmlFor={id("note")}>{t.form.note} <span className="vp-field__hint">{t.form.optional}</span></label>

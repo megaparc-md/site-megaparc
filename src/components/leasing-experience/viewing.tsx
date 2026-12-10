@@ -10,7 +10,7 @@ import { visitHref } from "@/components/visit-planner/href";
 import { Icon } from "@/components/ui";
 import type { TemplateOffer } from "@/components/leasing-experience/offer";
 import type { ProjectEntry } from "@/content/source";
-import { company, contactLinks } from "@/data/demo-content";
+import { contactLinks, publicContacts } from "@/data/public-contacts";
 import type { LeasingExperience } from "@/data/leasing-experience-model";
 import { isProductionEdition, type SiteLocale } from "@/lib/site-data";
 
@@ -60,7 +60,7 @@ export function ViewingScene({ x, offer, project, locale }: { x: LeasingExperien
         <ul className="lg-actions" data-reveal>
           <li>{planner ? <Link className="lg-card lg-action is-primary" href={planner} data-visit-planner=""><span className="lg-action__label">{offer.primary}</span><span className="lg-action__meta">{label}</span><Icon /></Link> : <a className="lg-card lg-action is-primary" href="#lg-form" data-intent="viewing"><span className="lg-action__label">{offer.primary}</span><span className="lg-action__meta">{label}</span><Icon /></a>}</li>
           <li><a className="lg-card lg-action" href={second.href} {...(second.download ? { download: "" } : { "data-intent": second.intent })}><span className="lg-action__label">{second.label}</span><span className="lg-action__meta">{second.meta}</span><Icon /></a></li>
-          <li><a className="lg-card lg-action" href={contactLinks.mobile}><span className="lg-action__label">{ui.call[locale]}</span><span className="lg-action__meta">{company.mobile.value[locale]}</span><Icon /></a></li>
+          <li><a className="lg-card lg-action" href={contactLinks.mobile}><span className="lg-action__label">{ui.call[locale]}</span><span className="lg-action__meta">{publicContacts.mobile}</span><Icon /></a></li>
         </ul>
         <div className="lg-viewing__grid">
           {v.film ? (
@@ -72,7 +72,7 @@ export function ViewingScene({ x, offer, project, locale }: { x: LeasingExperien
           ) : null}
           <div className="xp-form lg-viewing__form" data-reveal>
             {/* production edition: no form backend yet (n8n off) — direct contacts, never a form that cannot send */}
-            {planner ? <div id="lg-form"><VisitEntry locale={locale} slug={x.project} unitLabel={label} /></div> : isProductionEdition ? <DirectContact id="lg-form" locale={locale} subject="viewing" context={`${project.name} · ${label}`} /> : <ViewingForm locale={locale} mode={open ? "viewing" : "waitlist"} unitLabel={label} mailbox={company.email.value[locale]} property={project.name} />}
+            {planner ? <div id="lg-form"><VisitEntry locale={locale} slug={x.project} unitLabel={label} /></div> : isProductionEdition ? <DirectContact id="lg-form" locale={locale} subject="viewing" context={`${project.name} · ${label}`} /> : <ViewingForm locale={locale} mode={open ? "viewing" : "waitlist"} unitLabel={label} mailbox={publicContacts.email} property={project.name} />}
           </div>
           <aside className="lg-viewing__aside">
             <dl className="lg-steps" data-reveal>
@@ -85,9 +85,9 @@ export function ViewingScene({ x, offer, project, locale }: { x: LeasingExperien
             </dl>
             <div className="lg-viewing__contacts" data-reveal>
               <p className="lg-label">{v.contactsLine[locale]}</p>
-              <a href={contactLinks.email}>{company.email.value[locale]}</a>
-              <a href={contactLinks.mobile}>{company.mobile.value[locale]}</a>
-              <a href={contactLinks.landline}>{company.landline.value[locale]}</a>
+              <a href={contactLinks.email}>{publicContacts.email}</a>
+              <a href={contactLinks.mobile}>{publicContacts.mobile}</a>
+              <a href={contactLinks.landline}>{publicContacts.landline}</a>
             </div>
           </aside>
         </div>

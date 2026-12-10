@@ -268,6 +268,11 @@ export type LeasingExperience = {
   project: string;
   /** the CMS field «Формат страницы» (Part A, 2026-11-23): "operating" renders the short page of a let property from `operating`; absent → the leasing template */
   presentation?: "leasing" | "operating";
+  /**
+   * the arrangement of the scenes the Desk may change (CMS stage 1, slot «layout.story» — allowed arrangements only): "photos-first" shows
+   * the photo story before the location scene; absent → the template's own order. Every anchored scene keeps its anchor and its place.
+   */
+  layout?: { story?: "location-first" | "photos-first" };
   operating?: OperatingProfile;
   address: Localized;
   photos: Record<string, Photo>;

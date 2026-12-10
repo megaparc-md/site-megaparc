@@ -5,10 +5,10 @@ import { MaskTitle } from "@/components/experience";
 import { PageShell } from "@/components/page-shell";
 import { LanguageEntry } from "@/components/language-entry";
 import { ArtImage } from "@/components/primitives";
-import { Figure, NB, R3Label, R3Link, ValueSequence, projectState, r3Href, viewableNow } from "@/components/r3";
+import { Figure, NB, R3Label, R3Link, ValueSequence, projectState, r3Href } from "@/components/r3";
 import { Icon } from "@/components/ui";
 import { getProject, spaceArea, spacesFor } from "@/content/source";
-import { itemHref, leaseRequestsClosed, leasingOnRequest, leasingProjects, portfolioCategories, portfolioCounts, waitlistHref, waitlistLabel } from "@/lib/portfolio";
+import { itemHref, leaseRequestsClosed, leasingProjects, leasingRank, portfolioCategories, portfolioCounts, waitlistHref, waitlistLabel } from "@/lib/portfolio";
 import { company, contactLinks, portfolioFigures } from "@/data/demo-content";
 import { businessStatement, positioning } from "@/lib/business";
 import { noPrice } from "@/lib/leasing";
@@ -144,13 +144,13 @@ export function HomePage({ locale }: { locale: SiteLocale }) {
   /** the index after the three large scenes: the other leasing buildings, then the two other categories (R3.3 §5) */
   const indexLeasing = leasing.filter((project) => project.slug !== m20.slug);
   const m20State = projectState(m20, locale);
-  // R4 §13 — the leasing hierarchy from the status model: viewable now (an available unit, or a building that can be visited
-  // today — Dacia 31 on request) · upcoming (occupied until a date — Moscova 9) · fully let (Creangă 78, a waiting list)
+  // R4 §13 + OWNER «LEASING NAVIGATION FIX» §2–3 (07.12.2026) — the leasing hierarchy from the status rank: available now (Moscova 20) ·
+  // open to proposals and offered on request (Moscova 9, then Dacia 31) · fully let (Creangă 78, a waiting list)
   const offers = leasing.map((project) => {
     const unit = spacesFor(project.slug)[0] ?? null;
     const state = projectState(project, locale);
-    const now = unit ? viewableNow(unit) : Boolean(leasingOnRequest[project.slug]);
-    return { project, unit, state, now, full: state.tone === "full" };
+    const rank = leasingRank(project.slug);
+    return { project, unit, state, now: rank === 0, full: rank === 4 };
   });
   const offersNow = offers.filter((offer) => !offer.full && offer.now);
   const offersSoon = offers.filter((offer) => !offer.full && !offer.now);
