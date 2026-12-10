@@ -482,13 +482,86 @@ export function PageFrame({ orientation = "landscape", page, total, label, child
 
 /* ================================ the funnel board ================================ */
 
-/** The board of the funnel: columns side by side, scrolled sideways on narrow screens (focusable, so the keyboard scrolls it too). */
-export function KanbanBoard({ label, children }: { label: string; children: ReactNode }) {
+/** One stage in the board's navigation strip — the same order as the columns. */
+export type KanbanNavItem = { title: string; count: number; outcome?: KanbanOutcome };
+const kanbanColumns = (board: HTMLElement | null) => [...(board?.querySelector(".cd-kanban__track")?.children ?? [])] as HTMLElement[];
+
+/**
+ * The board of the funnel: columns side by side, scrolled sideways (focusable, so the keyboard scrolls it too). With `nav` (one item a
+ * column, in their order) a strip above it moves the board: ‹ › one column, a stage's label straight to its column; the first visible
+ * column is marked. Without `nav` the board is exactly as before.
+ */
+export function KanbanBoard({ label, children, nav }: { label: string; children: ReactNode; nav?: KanbanNavItem[] }) {
   const w = useKitV2Text().board;
-  return (
-    <div className="cd-kanban" role="region" aria-label={label} tabIndex={0}>
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLOListElement>(null);
+  const [view, setView] = useState({ current: 0, atEnd: false });
+  const hasNav = Boolean(nav && nav.length);
+
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board || !hasNav) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const left = board.getBoundingClientRect().left + 24;
+        const index = Math.max(0, kanbanColumns(board).findIndex((column) => column.getBoundingClientRect().right > left));
+        const atEnd = board.scrollLeft + board.clientWidth >= board.scrollWidth - 2;
+        setView((was) => (was.current === index && was.atEnd === atEnd ? was : { current: index, atEnd }));
+      });
+    };
+    measure();
+    board.addEventListener("scroll", measure, { passive: true });
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    resize?.observe(board);
+    return () => { cancelAnimationFrame(frame); board.removeEventListener("scroll", measure); resize?.disconnect(); };
+  }, [hasNav]);
+
+  // the marked stage stays visible in the strip (it scrolls by itself on a phone) — the strip only, never the page
+  useEffect(() => {
+    const strip = stripRef.current;
+    const item = strip?.children[view.current] as HTMLElement | undefined;
+    if (!strip || !item || strip.scrollWidth <= strip.clientWidth) return;
+    const left = item.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + item.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: Math.max(0, left - 8) });
+  }, [view]);
+
+  const go = (index: number) => {
+    const board = boardRef.current;
+    const list = kanbanColumns(board);
+    const column = list[Math.min(list.length - 1, Math.max(0, index))];
+    if (!board || !column) return;
+    const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const offset = column.getBoundingClientRect().left - board.getBoundingClientRect().left;
+    board.scrollTo({ left: board.scrollLeft + offset - 4, behavior: still ? "auto" : "smooth" });
+  };
+
+  const board = (
+    <div className="cd-kanban" role="region" aria-label={label} tabIndex={0} ref={boardRef}>
       <p className="cd-visually-hidden">{w.scrollHint}</p>
       <div className="cd-kanban__track">{children}</div>
+    </div>
+  );
+  if (!nav || !hasNav) return board;
+  return (
+    <div className="cd-kanban-wrap">
+      <nav className="cd-kanban__nav" aria-label={w.stages}>
+        <button type="button" className="cd-iconbtn cd-kanban__arrow" onClick={() => go(view.current - 1)} disabled={view.current === 0} aria-label={w.prevStage}><Icon name="chevronLeft" /></button>
+        <ol className="cd-kanban__steps" ref={stripRef}>
+          {nav.map((item, index) => (
+            <li key={`${index}-${item.title}`}>
+              <button type="button" className={`cd-kanban__step${index === view.current ? " is-current" : ""}${item.outcome ? " is-outcome" : ""}`} aria-current={index === view.current ? "true" : undefined} onClick={() => go(index)}>
+                {item.outcome ? <Icon name={OUTCOME_ICON[item.outcome]} size={14} /> : null}
+                <span>{item.title}</span>
+                <span className="cd-count">{item.count}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="cd-iconbtn cd-kanban__arrow" onClick={() => go(view.current + 1)} disabled={view.atEnd || view.current >= nav.length - 1} aria-label={w.nextStage}><Icon name="chevronRight" /></button>
+      </nav>
+      {board}
     </div>
   );
 }

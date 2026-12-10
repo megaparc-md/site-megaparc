@@ -139,7 +139,8 @@ export function marketingDemo(now: number): MktState | null {
 
   /* ---------- channels, the attribution and the money by channel ---------- */
   const funnels: Partial<Record<MktAttrChannel, Funnel>> = {
-    "999": funnel(14, 6, 5, 4, 2, 1, 2), linkedin: funnel(5, 3, 2, 2, 1, 0, 0), site: funnel(9, 4, 3, 2, 1, 0, 1), organic: funnel(3, 2, 1, 1, 1, 1, 0), direct: funnel(2, 1, 1, 1, 0, 0, 0),
+    "999": funnel(14, 6, 5, 4, 2, 0, 2), linkedin: funnel(5, 3, 2, 2, 1, 0, 0), site: funnel(9, 4, 3, 2, 1, 1, 1), organic: funnel(3, 2, 1, 1, 1, 0, 0), direct: funnel(2, 1, 1, 1, 0, 0, 0),
+    other: funnel(1, 1, 1, 1, 1, 1, 0),
   };
   const CHANNELS: MktChannel[] = ["999", "linkedin", "google_ads", "facebook", "instagram", "site", "organic", "email", "outdoor", "other"];
   const read999 = now - 12 * 60_000;
@@ -177,20 +178,26 @@ export function marketingDemo(now: number): MktState | null {
     };
     return { perEnquiry: per(f.leads), perQualified: per(f.qualified), perViewingScheduled: per(f.viewingsScheduled), perViewingHeld: per(f.viewingsHeld), perNegotiation: per(f.negotiations), cac: per(f.won) };
   };
-  const results = (spend: Money, deals: number, rent12: number | null): Results => {
+  const results = (spend: Money, deals: number, rents: [Currency, number][]): Results => {
     const cost = spend ? (spend.byCurrency.length === 1 ? spend.byCurrency[0].amountMinor : spend.consolidatedMdl ?? 0) : 0;
     const costCurrency: Currency = spend && spend.byCurrency.length === 1 ? spend.byCurrency[0].currency : "MDL";
     const basis = spend && spend.byCurrency.length > 1 ? "nbm" : "original";
     const lacking = (have: number) => noFig(deals ? "insufficient_data" : "no_deals", { have, of: deals });
+    const rent = money(rents);
+    const rentOne = rent && rent.byCurrency.length === 1 ? rent.byCurrency[0] : null;
+    // the payback: the cost against a month of rent in one currency — the original when both share it, else both in MDL at the NBM rate
+    const same = rentOne !== null && costCurrency === rentOne.currency && basis === "original";
+    const monthly = rent ? (same ? rentOne!.amountMinor : rent.consolidatedMdl ?? 0) / 12 : 0;
+    const costFor = same ? cost : spend ? spend.consolidatedMdl ?? 0 : 0;
     return {
       deals,
-      contractRent12m: rent12 !== null ? fig(rent12, "MDL", "original", { have: deals, of: deals }) : lacking(0),
+      contractRent12m: rent ? (rentOne ? fig(rentOne.amountMinor, rentOne.currency, "original", { have: deals, of: deals }) : fig(rent.consolidatedMdl ?? 0, "MDL", "nbm", { have: deals, of: deals })) : lacking(0),
       forecastMargin: lacking(deals ? 1 : 0), actualRevenue: lacking(0), actualMargin: lacking(0),
       marketingCosts: spend ? fig(cost, costCurrency, basis) : noFig("no_spend"),
       resultAfterMarketing: lacking(0), marketingCostRatio: lacking(0),
       cac: spend && deals ? fig(Math.round(cost / deals), costCurrency, basis) : noFig(spend ? "no_events" : "no_spend"),
       romiForecast: lacking(deals ? 1 : 0), romiActual: lacking(0),
-      paybackMonths: spend && rent12 ? fig(cost / (rent12 / 12), null, basis) : lacking(0),
+      paybackMonths: spend && rent && monthly > 0 ? fig(costFor / monthly, null, same ? "original" : "nbm") : lacking(0),
     };
   };
   const channelMoney = (channel: MktChannel): ChannelMoney => {
@@ -198,7 +205,7 @@ export function marketingDemo(now: number): MktState | null {
     const f = funnels[channel] ?? ZERO;
     const balance = channel === "999" ? { amountMinor: 155_000, currency: "MDL" as Currency, at: read999, on: today, source: "api" as const }
       : channel === "linkedin" ? { amountMinor: 9_450, currency: "EUR" as Currency, at: at(1), on: on(1), source: "manual" as const } : null;
-    const wonRent = channel === "999" ? 60_000_000 : channel === "organic" ? 36_000_000 : null;
+    const wonRent: [Currency, number][] = channel === "site" ? [["EUR", 4_405_500]] : channel === "other" ? [["MDL", 36_000_000]] : [];
     return {
       channel, spend, topups: money(kindOf("topup", channel)), commitmentsOpen: money(kindOf("commitment", channel)), balance,
       costs: costs(spend, f), results: results(spend, f.won, wonRent),
@@ -214,6 +221,7 @@ export function marketingDemo(now: number): MktState | null {
     { channel: "site" as MktAttrChannel, object: "dacia-31", campaignId: null, ...funnels.site! },
     { channel: "organic" as MktAttrChannel, object: "moscova-20", campaignId: null, ...funnels.organic! },
     { channel: "direct" as MktAttrChannel, object: null, campaignId: null, ...funnels.direct! },
+    { channel: "other" as MktAttrChannel, object: "dacia-31", campaignId: null, ...funnels.other! },
   ];
   const ATTR: MktAttrChannel[] = [...CHANNELS, "direct", "unknown"];
 
@@ -223,7 +231,7 @@ export function marketingDemo(now: number): MktState | null {
     channels,
     campaigns,
     attribution: {
-      rows, byChannel: ATTR.map((channel) => ({ channel, ...(funnels[channel] ?? ZERO) })), bases: { manual: 19, utm: 0, auto: 14 }, corrected: 1, utm: false, truncated: false,
+      rows, byChannel: ATTR.map((channel) => ({ channel, ...(funnels[channel] ?? ZERO) })), bases: { manual: 20, utm: 0, auto: 14 }, corrected: 1, utm: false, truncated: false,
       dataStatus: confirmed(now),
     },
     own: funnel(8, 4, 3, 3, 1, 1, 1),
@@ -248,13 +256,16 @@ export function marketingDemo(now: number): MktState | null {
       }),
       totals: {
         spend: totalSpend, topups: money(kindOf("topup", null)), commitmentsOpen: money(kindOf("commitment", null)),
-        costs: costs(totalSpend, totalFunnel), results: results(totalSpend, totalFunnel.won, 96_000_000), dataStatus: confirmed(at(2)),
+        costs: costs(totalSpend, totalFunnel), results: results(totalSpend, totalFunnel.won, [["EUR", 4_405_500], ["MDL", 36_000_000]]), dataStatus: confirmed(at(2)),
       },
       deals: [
-        { opportunityId: "op-demo-won-1", clientId: "c-demo-won-1", property: "moscova-20", unit: null, closedAt: at(4), channel: "999", campaignId: "mc-demo-999", basis: "auto", corrections: 0,
-          figures: { contract_rent_12m: { amountMinor: 60_000_000, currency: "MDL", asOf: on(4), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(4) }, forecast_margin: { amountMinor: 48_000_000, currency: "MDL", asOf: on(4), fxRateE4: null, fxOn: null, basis: "DEMO · расчёт (тест)", at: at(4) }, actual_revenue: null, actual_margin: null } },
-        { opportunityId: "op-demo-won-2", clientId: "c-demo-won-2", property: "moscova-9", unit: null, closedAt: at(9), channel: "organic", campaignId: null, basis: "manual", corrections: 1,
-          figures: { contract_rent_12m: { amountMinor: 36_000_000, currency: "MDL", asOf: on(9), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(9) }, forecast_margin: null, actual_revenue: null, actual_margin: null } },
+        // 22's seed: op-c-7 · Moscova 20 · Нижний уровень · 293,7 m² × 12,50 €/m² = 3 671,25 EUR / month → 44 055,00 EUR for 12 months (source «site», A)
+        { opportunityId: "op-c-7", clientId: "c-7", property: "moscova-20", unit: "Нижний уровень", closedAt: at(12), channel: "site", campaignId: null, basis: "auto", corrections: 0,
+          figures: { contract_rent_12m: { amountMinor: 4_405_500, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(12) }, forecast_margin: { amountMinor: 3_524_400, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · расчёт (тест)", at: at(12) }, actual_revenue: null, actual_margin: null } },
+        // op-c-17 · Dacia 31 · Офис · 30 000 MDL / month → 360 000 MDL for 12 months; source «manager_search» (B, active search) — the attribution has
+        // no channel for it (the channels are marketing's own + «direct» / «unknown»), so it is recorded by hand as «other»
+        { opportunityId: "op-c-17", clientId: "c-17", property: "dacia-31", unit: "Офис", closedAt: at(4), channel: "other", campaignId: null, basis: "manual", corrections: 0,
+          figures: { contract_rent_12m: { amountMinor: 36_000_000, currency: "MDL", asOf: on(4), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(4) }, forecast_margin: null, actual_revenue: null, actual_margin: null } },
       ],
       budgets,
       ledger,

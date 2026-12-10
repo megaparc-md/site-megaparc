@@ -13,4 +13,6 @@ export const PROTOTYPES_ON = !serverMode;
 export { MediaLibraryPrototype, PropertyMediaTab, hasPropertyMedia, usePropertyMediaLabel } from "@/components/commercial-desk/proto-media";
 export { OfferPrototype } from "@/components/commercial-desk/proto-offers";
 export { VacanciesPrototype } from "@/components/commercial-desk/proto-careers";
+// «Активный поиск» (0b) and «Договоры» (22) — OWNER «FINAL BUSINESS ARCHITECTURE»: views over the funnel's own-search opportunities and its contracts
+export { ActiveSearchPrototype } from "@/components/commercial-desk/proto-search";
 export { ContractsPrototype } from "@/components/commercial-desk/proto-contracts";

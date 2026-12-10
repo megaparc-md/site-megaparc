@@ -772,19 +772,19 @@ function SourceOptions({ present, current }: { present: string[]; current: strin
   );
 }
 /** a sentence the server wrote, in the interface language (its Romanian wording from the funnel text; a person's own words unchanged) */
-function useSaid() {
+export function useSaid() {
   const F = useFunnelText();
   const fmt = useFmt();
   return useCallback((text: string) => saidWords(F, text, fmt.server), [F, fmt]);
 }
 /** a due instant in the Desk's time zone: «сегодня, 16:00» · «12 дек., 10:00» */
-function useDue(ctx: Ctx) {
+export function useDue(ctx: Ctx) {
   const fmt = useFmt();
   const tz = ctx.state.config.timezone;
   const today = dayOf(ctx.state, ctx.now);
   return useCallback((ms: number) => { const z = toZoned(ms, tz); return `${fmt.dayRelative(z.date, today)}, ${z.time}`; }, [fmt, tz, today]);
 }
-const placeOf = (row: Pick<FunnelView, "propertyId" | "unit">) => `${propertyName(row.propertyId)}${row.unit ? ` · ${row.unit}` : ""}`;
+export const placeOf = (row: Pick<FunnelView, "propertyId" | "unit">) => `${propertyName(row.propertyId)}${row.unit ? ` · ${row.unit}` : ""}`;
 /** the four filters of the funnel live in the address (V2-1 nav-state): a link can be shared, a step back returns to it */
 function useFunnelFilters(): [FunnelFilters, (key: keyof FunnelFilters, value: string) => void, () => void] {
   const object = useQueryValue("object") ?? "", owner = useQueryValue("owner") ?? "", source = useQueryValue("source") ?? "", stage = useQueryValue("stage") ?? "", origin = useQueryValue("origin") ?? "";
@@ -909,10 +909,20 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/**
+ * «Требуют уточнения» — compact (R2): one line with the count and the reasons; the records unfold on demand (open by itself while there
+ * are three or fewer). A record leaves the queue only when its owner, next action and due date are filled in the opportunity card.
+ */
 function ClarifyQueue({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void }) {
   const F = useFunnelText();
+  const [open, setOpen] = useState(rows.length <= 3);
+  const tally = new Map<string, number>();
+  for (const row of rows) tally.set(row.clarificationReason ?? "", (tally.get(row.clarificationReason ?? "") ?? 0) + 1);
+  const reasons = [...tally].map(([code, n]) => `${F.queue.reason[code] ?? F.queue.title} · ${n}`).join(" · ");
   return (
-    <Panel title={F.queue.title} count={rows.length}>
+    <details className="cd-disclosure cd-clarify" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary><Icon name="alert" size={16} /><span>{F.queue.title}</span><span className="cd-count">{rows.length}</span><span className="cd-muted">{reasons}</span></summary>
+      <div>
       <p className="cd-muted">{F.queue.lead}</p>
       <ul className="cd-rows cd-rows--tight">
         {rows.slice(0, QUEUE_SHOWN).map((row) => (
@@ -925,7 +935,8 @@ function ClarifyQueue({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onO
         ))}
       </ul>
       {rows.length > QUEUE_SHOWN ? <p className="cd-muted">{F.more(rows.length - QUEUE_SHOWN)}</p> : null}
-    </Panel>
+      </div>
+    </details>
   );
 }
 
@@ -933,9 +944,15 @@ const byDue = (a: FunnelView, b: FunnelView) => (a.nextDue ?? Number.MAX_SAFE_IN
 const byClosed = (a: FunnelView, b: FunnelView) => (b.closedAt ?? b.updatedAt) - (a.closedAt ?? a.updatedAt);
 
 /** the ONE mapping of a funnel row to the kit's card (d5 kit v2-2): the server's values only; «overdue» is the funnel's, in the Desk's zone */
-function useCardView(ctx: Ctx) {
+/**
+ * R2 card (d5 kit 5b12b4d2): the source from the ONE dictionary, the last result (the latest completed action of the opportunity, its own
+ * words) and the stage — the stage only where no column says it (the client card's list); the board passes none.
+ */
+function useCardView(ctx: Ctx, { withStage = false }: { withStage?: boolean } = {}) {
+  const F = useFunnelText();
   const fmt = useFmt();
   const said = useSaid();
+  const source = useSourceLabel();
   return useCallback((row: FunnelView): OpportunityCardView => ({
     id: row.id,
     client: row.company || row.person || "—",
@@ -951,7 +968,10 @@ function useCardView(ctx: Ctx) {
     // an older record (0019 «legacy») has no known origin — the card then names none rather than guess
     origin: row.originKind === "outbound" || row.originKind === "inbound" || row.originKind === "broker" ? row.originKind : null,
     potentialRent: row.potential,
-  }), [fmt, said, ctx.state]);
+    source: row.source && row.source !== "legacy" ? source(row.source) : null,
+    stage: withStage ? F.stage[row.lane] ?? row.lane : null,
+    lastResult: row.lastResult?.result ? { text: said(row.lastResult.result), at: row.lastResult.completedAt } : null,
+  }), [F, fmt, said, source, ctx.state, withStage]);
 }
 
 /** the Kanban: the eight open stages of the contract (the funnel's ramp), then signed · postponed · closed · disqualified */
@@ -1352,7 +1372,7 @@ function ActivateForm({ ctx, view, kind, lostStage, onDone, onDirty }: FormProps
 /* ------------------------------------------------------------------ */
 /* the registration of a prospective tenant                             */
 /* ------------------------------------------------------------------ */
-function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => void; onCreated: (opportunityId: string) => void }) {
+export function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => void; onCreated: (opportunityId: string) => void }) {
   const F = useFunnelText();
   const source = useSourceLabel();
   const { state } = ctx;
@@ -1490,7 +1510,7 @@ const isLiveRow = (row: FunnelView) => row.outcome === null || row.outcome === "
  */
 function ClientOpportunities({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const L = useLostText();
-  const card = useCardView(ctx);
+  const card = useCardView(ctx, { withStage: true });
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const rows = useMemo(() => funnelRows(ctx.state, ctx.now).filter((row) => row.clientId === client.id)

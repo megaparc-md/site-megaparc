@@ -12,7 +12,7 @@ import { marketingDemo } from "@/components/commercial-desk/marketing-demo";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { LaneChip, OpportunityDrawer } from "@/components/commercial-desk/opportunities";
 import { useContractsText } from "@/components/commercial-desk/proto-contracts-text";
-import { filterRows, funnelRows, sourceKey, type FunnelHistory, type FunnelView } from "@/components/commercial-desk/funnel";
+import { NO_FUNNEL_FILTERS, filterRows, funnelRows, sourceKey, type FunnelHistory, type FunnelView } from "@/components/commercial-desk/funnel";
 import { funnel, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
 import { saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { PageHead, Panel } from "@/components/commercial-desk/ui";
@@ -104,7 +104,7 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
 
   const from = period === "all" ? null : ctx.now - Number(period) * DAY;
   const inPeriod = all.filter((row) => from === null || (row.view.closedAt as number) >= from);
-  const shown = filterRows(inPeriod.map((row) => row.view), { object, owner: staff, source, stage: "" }).map((view) => inPeriod.find((row) => row.view.id === view.id) as Row);
+  const shown = filterRows(inPeriod.map((row) => row.view), { ...NO_FUNNEL_FILTERS, object, owner: staff, source }).map((view) => inPeriod.find((row) => row.view.id === view.id) as Row);
   const filtered = Boolean(object || staff || source);
   const reset = () => setAddress({ query: { object: null, staff: null, source: null } });
   const set = (key: "object" | "staff" | "source") => (value: string) => setAddress({ query: { [key]: value || null } });

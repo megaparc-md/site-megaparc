@@ -178,7 +178,7 @@ export function seedState(nowMs: number): DeskState {
   let row = 0;
   /** one TEST opportunity as the contract keeps it: its stage journal, its completed actions and, while live, its one planned action */
   const leased = (owner: DemoClient, p: {
-    start: string; ownerId: string; origin: "outbound" | "inbound"; source: string; segment: string; propertyId?: string; unit?: string; area?: number; monthly?: number; initiatorId?: string;
+    start: string; ownerId: string; origin: "outbound" | "inbound"; source: string; segment: string; propertyId?: string; unit?: string; area?: number; monthly?: number; initiatorId?: string; detail?: string;
     done?: { at: number; action: string; result: string; to?: string }[]; next?: string; due?: number; outcome?: Outcome; returnAt?: number; closedAt?: number; note?: string;
   }) => {
     const id = `op-${owner.id}`;
@@ -207,7 +207,7 @@ export function seedState(nowMs: number): DeskState {
       primaryReason: null, secondaryReasons: [], reasonBasis: null, note: p.note ?? "", finance: p.monthly && p.area ? { currency: "EUR", vat: "excluded", basis: "month", area: p.area, offeredMonthly: p.monthly } : null,
       ownerId: p.ownerId, lostStage: closed ? prev ?? stage : null, closedAt: closed ? p.closedAt ?? at : null, closedBy: closed ? p.ownerId : null, reopenedAt: null, reopenCount: 0,
       nextContactAt: p.outcome === "postponed" ? p.returnAt ?? null : null, createdAt: owner.createdAt, updatedAt: p.closedAt ?? at,
-      businessSegment: p.segment, originKind: p.origin, initialSource: p.source, sourceDetail: null, initiatorId: p.initiatorId ?? p.ownerId, brokerReferralId: null,
+      businessSegment: p.segment, originKind: p.origin, initialSource: p.source, sourceDetail: p.detail ?? null, initiatorId: p.initiatorId ?? p.ownerId, brokerReferralId: null,
       nextAction: closed ? null : text, nextDue: closed ? null : due, currentActionId, actionVersion: 1 + (p.done?.length ?? 0) + (closed ? 1 : 0), needsClarification: false, clarificationReason: null,
     });
     owner.ownerId = p.ownerId;
@@ -241,6 +241,31 @@ export function seedState(nowMs: number): DeskState {
   });
   const signed17 = opportunities.find((item) => item.id === "op-c-17");
   if (signed17?.finance) Object.assign(signed17.finance, { currency: "MDL", vat: "included", termMonths: 36 });
+  // «Активный поиск» (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12): TEST tenants found by the employees themselves — the own-search codes of the
+  // ONE dictionary, the list a prospect came from in its source detail, who found it (initiator) apart from who leads it (owner)
+  const c23 = client("ТЕСТ · Сергей Список", "Аптечная сеть «Образец-Фарм»", 23, "desk", "new", "s-m1", "Аптека у остановки, 80–120 м², первый этаж.", nowMs - 6 * DAY);
+  leased(c23, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m1", origin: "outbound", source: "retail_chains", detail: "аптечные сети Кишинёва", segment: "Аптека", propertyId: "moscova-20",
+    done: [{ at: nowMs - 5 * DAY, action: "Позвонить в отдел развития сети", result: "Сеть открывает две точки в Рышкановке; ждут планы первого этажа.", to: "initial_contact" }], next: "Отправить планы первого этажа", due: at(d(2), "11:00") });
+  const c24 = client("ТЕСТ · Виктор Бренд", "Молочный завод «Образец»", 24, "desk", "new", "s-m2", "Фирменный магазин производителя, 100–150 м².", nowMs - 12 * DAY);
+  leased(c24, { start: "prospect", ownerId: "s-m2", initiatorId: "s-m2", origin: "outbound", source: "producers_brands", detail: "производители — фирменная розница", segment: "Фирменный магазин производителя", propertyId: "moscova-20",
+    done: [{ at: nowMs - 11 * DAY, action: "Написать директору по продажам", result: "Интересна собственная точка продаж; просили формат и площади.", to: "qualification" },
+      { at: nowMs - 4 * DAY, action: "Отправить презентацию Moscova 20", result: "Презентацию получили; согласовали просмотр.", to: "viewing" }], next: "Провести просмотр: оба уровня и витрины", due: at(d(1), "11:00") });
+  const c25 = client("ТЕСТ · Ольга Фитнес", "Студия фитнеса", 25, "desk", "new", "s-m1", "Студия на 150–200 м², душевые.", nowMs - 9 * DAY);
+  leased(c25, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m1", origin: "outbound", source: "manager_search", detail: "фитнес и спорт", segment: "Фитнес", propertyId: "dacia-31", next: "Позвонить и предложить просмотр", due: nowMs - 2 * DAY });
+  const c26 = client("ТЕСТ · Марина Сеть", "Сеть магазинов одежды", 26, "desk", "new", "s-m1", "Магазин одежды, 120 м², витрина.", nowMs - 21 * DAY);
+  leased(c26, { start: "prospect", ownerId: "s-m1", initiatorId: "s-admin", origin: "outbound", source: "head_search", detail: "торговые сети", segment: "Розничная торговля", propertyId: "moscova-9",
+    done: [{ at: nowMs - 19 * DAY, action: "Встреча с региональным директором", result: "Ищут вторую точку на Рышкановке.", to: "qualification" },
+      { at: nowMs - 12 * DAY, action: "Провести просмотр", result: "Подходит первый этаж; просят условия.", to: "viewing" },
+      { at: nowMs - 6 * DAY, action: "Подготовить коммерческое предложение", result: "Предложение отправлено.", to: "offer" }], next: "Обсудить коммерческое предложение", due: at(d(3), "15:00") });
+  const c27 = client("ТЕСТ · Павел Нецелевой", "Автосервис", 27, "desk", "lost", "s-m2", "Бокс с подъёмником.", nowMs - 15 * DAY);
+  leased(c27, { start: "prospect", ownerId: "s-m2", initiatorId: "s-m2", origin: "outbound", source: "manager_search", detail: "услуги у дома", segment: "Автосервис", propertyId: "dacia-31",
+    done: [{ at: nowMs - 13 * DAY, action: "Позвонить и уточнить потребность", result: "Нужен бокс с подъёмником и въездом — наши объекты не подходят." }], outcome: "not_target", closedAt: nowMs - 13 * DAY, note: "Нецелевой формат." });
+  const c28 = client("ТЕСТ · Елена Подписано", "Салон красоты", 28, "desk", "won", "s-m1", "Салон на 90 м², первый этаж.", nowMs - 40 * DAY);
+  leased(c28, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m2", origin: "outbound", source: "manager_search", detail: "салоны красоты", segment: "Салон красоты", propertyId: "moscova-9",
+    done: [{ at: nowMs - 38 * DAY, action: "Позвонить владельцу салона", result: "Ищут помещение для второго салона.", to: "qualification" },
+      { at: nowMs - 30 * DAY, action: "Провести просмотр", result: "Понравилось; просили условия.", to: "offer" },
+      { at: nowMs - 20 * DAY, action: "Согласовать условия", result: "Условия согласованы.", to: "negotiation" },
+      { at: nowMs - 8 * DAY, action: "Подписать договор", result: "Договор подписан." }], outcome: "won", closedAt: nowMs - 8 * DAY });
   state.opportunities = opportunities;
   state.leasing = leasing;
 

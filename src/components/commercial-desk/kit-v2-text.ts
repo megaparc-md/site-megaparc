@@ -66,6 +66,9 @@ const RU = {
     lastResult: "Последний результат",
     origin: { outbound: "Собственный поиск", inbound: "Входящее обращение", broker: "От риелтора" } as Record<string, string>,
     scrollHint: "Прокрутите доску вбок, чтобы увидеть все этапы",
+    stages: "Этапы воронки",
+    prevStage: "Предыдущий этап",
+    nextStage: "Следующий этап",
   },
 };
 
@@ -132,6 +135,9 @@ const RO: KitV2Text = {
     lastResult: "Ultimul rezultat",
     origin: { outbound: "Căutare proprie", inbound: "Solicitare primită", broker: "De la agent imobiliar" },
     scrollHint: "Derulați tabla lateral pentru a vedea toate etapele",
+    stages: "Etapele pâlniei",
+    prevStage: "Etapa anterioară",
+    nextStage: "Etapa următoare",
   },
 };
 
@@ -196,6 +202,9 @@ const EN: KitV2Text = {
     lastResult: "Last result",
     origin: { outbound: "Own search", inbound: "Incoming enquiry", broker: "From a realtor" },
     scrollHint: "Scroll the board sideways to see every stage",
+    stages: "Funnel stages",
+    prevStage: "Previous stage",
+    nextStage: "Next stage",
   },
 };
 

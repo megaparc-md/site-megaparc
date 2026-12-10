@@ -12,9 +12,9 @@ import { useDeskLang } from "@/components/commercial-desk/i18n";
 const lower = (text: string) => text.charAt(0).toLocaleLowerCase() + text.slice(1);
 
 const RU = {
-  eyebrow: "Управление",
-  title: "Риелторы и партнёры",
-  lead: "Риелторские компании, клиенты, которых они привели, и результат сотрудничества. Комиссия здесь не начисляется: её оформляют отдельным обязательством в разделе «Маркетинг и финансы» и только после решения OWNER.",
+  eyebrow: "Коммерческое развитие",
+  title: "Партнёры",
+  lead: "Риелторские компании, клиенты, которых они привели, и результат сотрудничества. Комиссия здесь не начисляется: её оформляют отдельным обязательством в разделе «Бюджеты и расходы» и только после решения OWNER.",
   prototype: "Прототип до подключения сервера: демонстрационные записи, изменения сохраняются только в этой вкладке браузера.",
   newPartner: "Новый партнёр",
   loading: "Загружаем реестр партнёров…",
@@ -66,10 +66,10 @@ const RU = {
   },
   commission: {
     title: "Комиссия партнёра", chip: "Требует решения OWNER",
-    text: "Комиссию оформляют отдельным обязательством в разделе «Маркетинг и финансы». Пока нет решения OWNER, ничего не начисляется и обязательство не создаётся.",
+    text: "Комиссию оформляют отдельным обязательством в разделе «Бюджеты и расходы». Пока нет решения OWNER, ничего не начисляется и обязательство не создаётся.",
     status: { not_created: "Обязательство не создано" } as Record<string, string>,
-    linked: (count: string) => `Приведённых клиентов с привязкой к разделу «Маркетинг и финансы»: ${count}`,
-    open: "Открыть «Маркетинг и финансы»",
+    linked: (count: string) => `Приведённых клиентов с привязкой к разделу «Бюджеты и расходы»: ${count}`,
+    open: "Открыть «Бюджеты и расходы»",
   },
   r2: {
     funnelTitle: "Воронка клиентов от партнёров",
@@ -83,7 +83,7 @@ const RU = {
     lastContact: "Последний контакт",
     nextAction: "Следующее действие",
     noNext: "не назначено",
-    commissionLine: "Комиссия — только отдельным обязательством в разделе «Маркетинг и финансы» и только после решения OWNER.",
+    commissionLine: "Комиссия — только отдельным обязательством в разделе «Бюджеты и расходы» и только после решения OWNER.",
     partnerFilter: (name: string) => `Партнёр: ${name}`,
     reset: "Сбросить отбор",
   },
@@ -142,9 +142,9 @@ const RU = {
 export type PartnersText = typeof RU;
 
 const RO: PartnersText = {
-  eyebrow: "Management",
-  title: "Agenții și parteneri",
-  lead: "Agențiile imobiliare, clienții aduși de ele și rezultatul colaborării. Comisionul nu se calculează aici: se înregistrează ca obligație separată în secțiunea «Marketing și finanțe», numai după decizia OWNER.",
+  eyebrow: "Dezvoltare comercială",
+  title: "Parteneri",
+  lead: "Agențiile imobiliare, clienții aduși de ele și rezultatul colaborării. Comisionul nu se calculează aici: se înregistrează ca obligație separată în secțiunea «Bugete și cheltuieli», numai după decizia OWNER.",
   prototype: "Prototip până la conectarea serverului: înregistrări demonstrative, modificările se păstrează doar în această filă a browserului.",
   newPartner: "Partener nou",
   loading: "Se încarcă registrul partenerilor…",
@@ -196,10 +196,10 @@ const RO: PartnersText = {
   },
   commission: {
     title: "Comisionul partenerului", chip: "Necesită decizia OWNER",
-    text: "Comisionul se înregistrează ca obligație separată în secțiunea «Marketing și finanțe». Până la decizia OWNER nu se calculează nimic și obligația nu se creează.",
+    text: "Comisionul se înregistrează ca obligație separată în secțiunea «Bugete și cheltuieli». Până la decizia OWNER nu se calculează nimic și obligația nu se creează.",
     status: { not_created: "Obligația nu este creată" },
-    linked: (count) => `Clienți aduși legați de secțiunea «Marketing și finanțe»: ${count}`,
-    open: "Deschideți «Marketing și finanțe»",
+    linked: (count) => `Clienți aduși legați de secțiunea «Bugete și cheltuieli»: ${count}`,
+    open: "Deschideți «Bugete și cheltuieli»",
   },
   r2: {
     funnelTitle: "Pâlnia clienților aduși de parteneri",
@@ -213,7 +213,7 @@ const RO: PartnersText = {
     lastContact: "Ultimul contact",
     nextAction: "Următoarea acțiune",
     noNext: "nestabilită",
-    commissionLine: "Comisionul — doar ca obligație separată în secțiunea «Marketing și finanțe» și doar după decizia OWNER.",
+    commissionLine: "Comisionul — doar ca obligație separată în secțiunea «Bugete și cheltuieli» și doar după decizia OWNER.",
     partnerFilter: (name) => `Partener: ${name}`,
     reset: "Resetați filtrul",
   },

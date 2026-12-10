@@ -2402,6 +2402,22 @@ button.cd-exec-funnel__row:focus-visible { outline: 2px solid var(--cd-ink); out
 .cd-kanban { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -.25rem; padding: 0 .25rem .75rem; }
 .cd-kanban:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; border-radius: var(--cd-radius); }
 .cd-kanban__track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16.5rem, 1fr); gap: .75rem; min-width: min-content; }
+/* the board's navigation strip (0b, R2): ‹ › one column, a stage's label to its column, the first visible column marked */
+.cd-kanban-wrap { min-width: 0; }
+.cd-kanban__nav { display: flex; align-items: center; gap: .5rem; min-width: 0; margin: 0 0 .75rem; }
+.cd-kanban__steps { display: flex; flex: 1 1 auto; gap: .35rem; min-width: 0; margin: 0; padding: .15rem .1rem; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.cd-kanban__steps > li { flex: none; }
+.cd-kanban__step { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: .3rem .65rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-white); font: inherit; font-size: .8125rem; font-weight: 600; color: var(--cd-ink-2); white-space: nowrap; cursor: pointer; transition: border-color .16s ease, color .16s ease; }
+.cd-kanban__step:hover { border-color: var(--cd-line-strong); color: var(--cd-ink); }
+.cd-kanban__step:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-kanban__step.is-current { border-color: var(--cd-ink); color: var(--cd-ink); box-shadow: inset 0 -2px 0 var(--cd-red); }
+.cd-kanban__step.is-outcome { border-style: dashed; }
+.cd-kanban__step .cd-icon { color: var(--cd-ink-3); }
+.cd-kanban__step .cd-count { margin-left: 0; }
+.cd-kanban__arrow:disabled { opacity: .35; cursor: default; }
+@media (max-width: 767px) { .cd-kanban__arrow { display: none; } }
+@media (pointer: coarse) { .cd-kanban__step { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .cd-kanban__step { transition: none; } }
 .cd-kcol { display: flex; flex-direction: column; min-width: 0; padding: .7rem; border-radius: var(--cd-radius-lg); background: var(--cd-warm-2); }
 .cd-kcol__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .65rem; padding: 0 .2rem .55rem; border-bottom: 2px solid var(--cd-silver); }
 .cd-kcol__title { margin: 0; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--cd-ink); }

@@ -142,7 +142,8 @@ export function opportunityOf(state: DeskState, id: string): Opportunity | null 
 /* ------------------------------------------------------------------ */
 /* the filters (object · employee · source · stage), kept in the address */
 /* ------------------------------------------------------------------ */
-export type FunnelFilters = { object: string; owner: string; source: string; stage: string; origin: string };
+/** origin is optional: a caller that does not filter by it (22's «Договоры») passes the four others */
+export type FunnelFilters = { object: string; owner: string; source: string; stage: string; origin?: string };
 export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source: "", stage: "", origin: "" };
 /** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored — on both sides, so a
  *  linked older value (?source=telegram) finds the rows its code stands for */

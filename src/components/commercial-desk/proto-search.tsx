@@ -1,0 +1,180 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import type { Ctx } from "@/components/commercial-desk/cards";
+import { propertyName, useFmt } from "@/components/commercial-desk/labels";
+import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
+import { Icon } from "@/components/commercial-desk/icons";
+import { PageHead, Panel } from "@/components/commercial-desk/ui";
+import { KpiCard, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { DataTable, EmptyState, PrototypeMark, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
+import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
+import { LaneChip, OpportunityDrawer, ProspectDrawer, placeOf, useDue, useSaid } from "@/components/commercial-desk/opportunities";
+import { funnelRows, type FunnelView } from "@/components/commercial-desk/funnel";
+import { useSearchText } from "@/components/commercial-desk/search-text";
+import { useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
+import { serverIdOf } from "@/components/visit-planner/actions";
+import { setAddress } from "@/components/visit-planner/use-store";
+import { sourceLabel } from "@/lib/visits/sources";
+
+/**
+ * COMMERCIAL DESK — «Активный поиск» (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026; RM mapping §2 B): a PROTOTYPE view over the funnel's
+ * own-search opportunities (origin «outbound») — no base of its own, no new record. Who found the company (initiator) apart from who leads
+ * it (owner); the target segments, the lists (the source detail given at the registration — a list tag on the card is the server's next
+ * step), the priority properties; every figure opens its records (drill-down) and the board with the same filter. The demonstration cabinet
+ * only: imported through prototypes.tsx, a stub in the production edition.
+ */
+const FILTERS = ["initiator", "owner", "segment", "object", "list"] as const;
+type FilterKey = (typeof FILTERS)[number];
+/** the lanes from the viewing on: the company was shown the space and the talk goes further */
+const REACHED: ReadonlySet<string> = new Set(["viewing", "offer", "negotiation", "contract_review", "contract_signed"]);
+const isLive = (row: FunnelView) => row.outcome === null || row.outcome === "postponed";
+const isWon = (row: FunnelView) => row.lane === "contract_signed";
+const KPIS = ["found", "live", "overdue", "reached", "won"] as const;
+type KpiKey = (typeof KPIS)[number];
+const PICK: Record<KpiKey, (row: FunnelView) => boolean> = { found: () => true, live: isLive, overdue: (row) => row.overdue, reached: (row) => REACHED.has(row.lane), won: isWon };
+/** the board behind a figure: the own search, and the stage when the figure is one */
+const BOARD: Record<KpiKey, Record<string, string>> = { found: { origin: "outbound" }, live: { origin: "outbound" }, overdue: { origin: "outbound" }, reached: { origin: "outbound" }, won: { origin: "outbound", stage: "contract_signed" } };
+
+type Group = { key: string; label: string; found: number; live: number; won: number };
+function groupsOf(rows: FunnelView[], keyOf: (row: FunnelView) => string, labelOf: (key: string) => string): Group[] {
+  const map = new Map<string, Group>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const group = map.get(key) ?? { key, label: labelOf(key), found: 0, live: 0, won: 0 };
+    group.found += 1;
+    if (isLive(row)) group.live += 1;
+    if (isWon(row)) group.won += 1;
+    map.set(key, group);
+  }
+  return [...map.values()].sort((a, b) => b.live - a.live || b.found - a.found || a.label.localeCompare(b.label));
+}
+
+export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
+  const S = useSearchText();
+  const t = useDeskText();
+  const fmt = useFmt();
+  const n = useKitNumbers();
+  const lang = useDeskLang();
+  const said = useSaid();
+  const due = useDue(ctx);
+  const { state } = ctx;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [sort, setSort] = useState<DataSort | null>({ key: "due", dir: "asc" });
+  const values = {
+    initiator: useQueryValue("initiator") ?? "", owner: useQueryValue("owner") ?? "", segment: useQueryValue("segment") ?? "",
+    object: useQueryValue("object") ?? "", list: useQueryValue("list") ?? "",
+  } satisfies Record<FilterKey, string>;
+  const setFilter = useCallback((key: FilterKey, value: string) => setAddress({ query: { [key]: value || null } }), []);
+  const resetFilters = useCallback(() => setAddress({ query: Object.fromEntries(FILTERS.map((key) => [key, null])) }), []);
+  const drills = { found: useDrill("search.found"), live: useDrill("search.live"), overdue: useDrill("search.overdue"), reached: useDrill("search.reached"), won: useDrill("search.won") };
+
+  const all = useMemo(() => funnelRows(state, ctx.now).filter((row) => row.originKind === "outbound"), [state, ctx.now]);
+  const segmentOf = (row: FunnelView) => row.segment || "";
+  const listOf = (row: FunnelView) => row.sourceDetail || "";
+  const rows = all.filter((row) => (!values.initiator || row.initiatorId === values.initiator) && (!values.owner || row.ownerId === values.owner)
+    && (!values.segment || segmentOf(row) === values.segment) && (!values.object || row.propertyId === values.object) && (!values.list || listOf(row) === values.list));
+  const filtered = FILTERS.some((key) => values[key]);
+  const staffName = (id: string | null) => (id ? fmt.staffName(state, id) : "—");
+  const uniq = (list: (string | null)[]) => [...new Set(list.filter((value): value is string => Boolean(value)))].sort();
+  const options: Record<FilterKey, { value: string; label: string }[]> = {
+    initiator: uniq(all.map((row) => row.initiatorId)).map((id) => ({ value: id, label: staffName(id) })),
+    owner: uniq(all.map((row) => row.ownerId)).map((id) => ({ value: id, label: staffName(id) })),
+    segment: uniq(all.map(segmentOf)).map((value) => ({ value, label: value })),
+    object: uniq(all.map((row) => row.propertyId)).map((id) => ({ value: id, label: propertyName(id) })),
+    list: uniq(all.map(listOf)).map((value) => ({ value, label: value })),
+  };
+  const count = (key: KpiKey) => rows.filter(PICK[key]).length;
+  const open = openId ? all.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
+  const openKpi = KPIS.find((key) => drills[key].open) ?? null;
+
+  const panel = (title: string, lead: string, filter: FilterKey, groups: Group[]) => (
+    <Panel title={title} count={groups.length}>
+      <p className="cd-muted">{lead}</p>
+      <ul className="cd-rows cd-rows--tight">
+        {groups.map((group) => {
+          const on = values[filter] === group.key && group.key !== "";
+          return (
+            <li key={group.key || "—"} className="cd-line">
+              <button type="button" className="cd-row" aria-pressed={on} title={on ? S.panels.picked : S.panels.pick} disabled={!group.key} onClick={() => setFilter(filter, on ? "" : group.key)}>
+                <span className="cd-row__body"><span className="cd-row__main">{group.label}</span><span className="cd-row__meta"><span>{S.panels.line(group.found, group.live, group.won)}</span></span></span>
+                {on ? <Icon name="check" size={16} /> : <Icon name="arrowRight" size={16} />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+
+  const columns: DataColumn<FunnelView>[] = [
+    { key: "company", label: S.table.company, primary: true, sortValue: (row) => row.company || row.person || "", render: (row) => <span><b>{row.company || row.person || "—"}</b>{row.segment ? <><br /><span className="cd-muted">{row.segment}</span></> : null}</span> },
+    { key: "object", label: S.table.object, sortValue: (row) => placeOf(row), render: (row) => placeOf(row) },
+    { key: "finder", label: S.table.finder, sortValue: (row) => staffName(row.initiatorId), render: (row) => <span>{staffName(row.initiatorId)}<br /><span className="cd-muted">{sourceLabel(row.source, lang)}{row.sourceDetail ? ` · ${row.sourceDetail}` : ""}</span></span> },
+    { key: "owner", label: S.table.owner, wideOnly: true, sortValue: (row) => staffName(row.ownerId), render: (row) => staffName(row.ownerId) },
+    { key: "stage", label: S.table.stage, sortValue: (row) => row.lane, render: (row) => <LaneChip lane={row.lane} /> },
+    { key: "last", label: S.table.last, wideOnly: true, sortValue: (row) => row.lastResult?.completedAt ?? null, render: (row) => (row.lastResult?.result ? <span className="cd-muted">{row.lastResult.completedAt ? `${fmt.stamp(state, row.lastResult.completedAt)} · ` : ""}{said(row.lastResult.result)}</span> : <span className="cd-muted">{S.table.noResult}</span>) },
+    { key: "due", label: S.table.next, sortValue: (row) => row.nextDue, render: (row) => (row.nextAction ? <span>{said(row.nextAction)}{row.nextDue ? <><br /><span className={row.overdue ? "is-late" : "cd-muted"}>{due(row.nextDue)}{row.overdue ? ` · ${S.table.overdue}` : ""}</span></> : null}</span> : <span className="cd-muted">—</span>) },
+  ];
+
+  const drillItems = (key: KpiKey): DrillItem[] => rows.filter(PICK[key]).map((row) => ({
+    id: row.id,
+    title: row.company || row.person || "—",
+    meta: <span>{placeOf(row)} · <LaneChip lane={row.lane} /> · {S.table.finder}: {staffName(row.initiatorId)}</span>,
+    owner: row.ownerId ? staffName(row.ownerId) : undefined,
+    due: row.nextAction && row.nextDue ? { text: `${said(row.nextAction)} · ${due(row.nextDue)}`, late: row.overdue } : undefined,
+    reason: row.lastResult?.result ? said(row.lastResult.result) : undefined,
+    onOpen: () => setOpenId(row.id),
+  }));
+  const boardLink = (key: KpiKey): DeskLink => ({ section: "deals", filters: { ...BOARD[key], ...(values.owner ? { owner: values.owner } : {}), ...(values.object ? { object: values.object } : {}) } });
+
+  return (
+    <>
+      <PageHead title={S.title} lead={S.lead}>
+        {ctx.may("offer.send") ? <button type="button" className="cd-btn is-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /><span>{S.add}</span></button> : null}
+      </PageHead>
+      <PrototypeMark variant="band" />
+      {all.length ? (
+        <>
+          <div className="cd-kgrid cd-exec__cards">
+            {KPIS.map((key) => (
+              <KpiCard key={key} label={S.kpi[key]} icon={key === "won" ? "checkCircle" : key === "overdue" ? "alert" : key === "reached" ? "visits" : key === "live" ? "deals" : "search"}
+                value={n.number(count(key))} raw={count(key)} status={ownStatus(count(key))} note={S.kpi[`${key}Note`]} tone={key === "overdue" && count(key) ? "attention" : undefined} onOpen={drills[key].show} />
+            ))}
+          </div>
+          <div className="cd-toolbar">
+            <div className="cd-ld-filters" role="group" aria-label={S.filters.label}>
+              {FILTERS.map((key) => (
+                <label key={key} className="cd-ld-filter"><span>{S.filters[key]}</span>
+                  <select className="cd-select cd-select--sm" value={values[key]} onChange={(event) => setFilter(key, event.target.value)}>
+                    <option value="">{S.filters.all}</option>
+                    {options[key].map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  </select>
+                </label>
+              ))}
+              {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={resetFilters}>{S.filters.reset}</button> : null}
+            </div>
+          </div>
+          {filtered ? <p className="cd-muted" role="status">{S.filters.shown(rows.length, all.length)}</p> : null}
+          <div className="cd-grid-half">
+            {panel(S.panels.segments, S.panels.segmentsLead, "segment", groupsOf(rows, segmentOf, (key) => key || S.panels.noSegment))}
+            {panel(S.panels.lists, S.panels.listsLead, "list", groupsOf(rows, listOf, (key) => key || S.panels.noList))}
+            {panel(S.panels.objects, S.panels.objectsLead, "object", groupsOf(rows, (row) => row.propertyId, propertyName))}
+            {panel(S.panels.finders, S.panels.findersLead, "initiator", groupsOf(rows, (row) => row.initiatorId ?? "", (id) => staffName(id || null)))}
+          </div>
+          <Panel title={S.table.caption} count={rows.length}>
+            <DataTable caption={S.table.caption} columns={columns} rows={rows} rowKey={(row) => row.id} sort={sort} onSort={setSort} onOpen={(row) => setOpenId(row.id)} empty={<p className="cd-muted">{S.table.empty}</p>} rowTone={(row) => (row.overdue ? "attention" : undefined)} />
+          </Panel>
+        </>
+      ) : <EmptyState icon="search" title={S.empty} text={S.emptyLead} />}
+      {openKpi ? (
+        <DrillPanel title={S.kpi[openKpi]} kicker={S.title} count={count(openKpi)} onClose={drills[openKpi].hide} full={{ link: boardLink(openKpi), section: t.nav.deals, from: S.title }}>
+          <DrillList items={drillItems(openKpi)} label={S.kpi[openKpi]} />
+        </DrillPanel>
+      ) : null}
+      {open ? <OpportunityDrawer key={open.id} ctx={ctx} view={open} onClose={() => setOpenId(null)} /> : null}
+      {adding ? <ProspectDrawer ctx={ctx} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); setOpenId(id); }} /> : null}
+    </>
+  );
+}

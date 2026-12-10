@@ -25,6 +25,8 @@ export const VIEW_KEYS: Record<string, null> = {
   // «Риелторы и партнёры» (R2): the referred clients by partner and by attribution
   partner: null, attribution: null,
   unit: null, area: null, category: null, reason: null, origin: null, deal: null,
+  // «Активный поиск» (0b): who found the company and the list it came from
+  initiator: null, list: null,
 };
 
 /** the address of a link, for an <a href> (a click with a modifier opens it in a new tab) */
