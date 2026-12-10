@@ -368,7 +368,7 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
           {m.channels ? <KpiCard label={x.marketing.channels} icon="megaphone" value={typeof m.channels.value === "number" ? n.number(m.channels.value) : null} raw={m.channels.value} status={m.channels.dataStatus} onOpen={go(m.channels.link)} /> : null}
         </div>
       ) : (
-        <KpiCard label={x.marketing.spend} icon="wallet" value={null} status={view.loading ? null : { status: "off", reason: "not_connected", asOf: null }} note={x.marketing.notYet} loading={view.loading} />
+        <KpiCard label={x.marketing.spend} icon="wallet" value={null} status={view.loading ? null : view.fallback.status === "off" ? OFF : { status: "no_data", reason: "model_pending", asOf: null }} note={x.marketing.notYet} loading={view.loading} />
       )}
       {integrations?.length ? (
         <div className="cd-exec-links">

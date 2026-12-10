@@ -7,7 +7,8 @@ import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
-import { OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { FunnelSection, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
 import { PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
 import { Executive } from "@/components/commercial-desk/executive";
@@ -487,6 +488,8 @@ export function Deals({ ctx }: { ctx: Ctx }) {
   const columns: DealStage[] = ["visit_planned", "visited", "offer_sent", "negotiation", "won", "lost"];
   const lostText = useLostText();
   // the negotiating roles and management: the board by commercial opportunities and the reactivation list (OWNER «LOST DEALS …»)
+  // Active Leasing 1.0 (OWNER 10.12.2026): the funnel of nine stages from a server that sends its fields, and always in the demonstration
+  if (negotiates(ctx) && opportunitiesReady(state) && funnelMode(state) !== "off") return <FunnelSection ctx={ctx} />;
   if (negotiates(ctx) && opportunitiesReady(state)) return (
     <>
       <PageHead eyebrow={t.nav.deals} title={t.deals.title} lead={t.deals.lead} />

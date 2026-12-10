@@ -1,6 +1,8 @@
 import { proposedSchedule } from "@/data/visit-planner";
 import { addDays, fromZoned, isHoliday, toZoned, weekdayOf, type DealStage, type LocalDate, type ScheduleConfig, type Staff, type VisitSource, type VisitStatus } from "@/lib/visits/engine";
 import type { ChatStatus, DemoClient, DemoVisit, DeskState, EventKind, Locale, StaffCard } from "@/components/visit-planner/store";
+import { derivedOpportunities, type Opportunity, type Outcome } from "@/components/commercial-desk/lost-deals";
+import type { ActionRow, LeasingRows } from "@/components/commercial-desk/funnel";
 
 /**
  * VISIT PLANNER — THE DEMONSTRATION SEED (OWNER preview only). Every person, client, visit and dialogue below is invented and marked
@@ -152,6 +154,70 @@ export function seedState(nowMs: number): DeskState {
     [1452, "manager", "Благодарим за ответ. Будем рады помочь в будущем.", "s-m1", "desk"],
   ]);
   for (const item of state.conversations) if (item.acceptedBy) log(item.acceptedAt ?? item.createdAt, item.acceptedBy, item.clientId ?? "", null, "accept", `Обращение принято · диалог ${item.code}`);
+
+  // ACTIVE LEASING 1.0 (OWNER 10.12.2026; Codex contract docs/ACTIVE_LEASING_API_CONTRACT.md) — TEST data of the funnel. The two confirmed
+  // viewings carry their action; two advanced clients carry a forecast (the offered monthly rent of Moscova 20 at the published rates — a
+  // forecast, never revenue); six TEST tenants stand in the stages an older card cannot express. The older cards are read as 0019 reads them.
+  c1.nextAction = { text: "Провести просмотр: первый этаж и терраса", dueUtc: v1.startUtc };
+  c2.nextAction = { text: "Провести просмотр: витрины и высота потолков", dueUtc: v2.startUtc };
+  const opportunities: Opportunity[] = derivedOpportunities(state.clients);
+  const leasing: LeasingRows = { v: 1, actions: [], stages: [] };
+  const forecast = (id: string, area: number, monthly: number) => { const o = opportunities.find((item) => item.id === id); if (o) { o.area = area; o.finance = { currency: "EUR", vat: "excluded", basis: "month", area, offeredMonthly: monthly }; } };
+  forecast("op-c-5", 534.66, 7687.25);
+  forecast("op-c-6", 240.96, 4016.8);
+  let row = 0;
+  /** one TEST opportunity as the contract keeps it: its stage journal, its completed actions and, while live, its one planned action */
+  const leased = (owner: DemoClient, p: {
+    start: string; ownerId: string; origin: "outbound" | "inbound"; source: string; segment: string; propertyId?: string; unit?: string; area?: number; monthly?: number; initiatorId?: string;
+    done?: { at: number; action: string; result: string; to?: string }[]; next?: string; due?: number; outcome?: Outcome; returnAt?: number; closedAt?: number; note?: string;
+  }) => {
+    const id = `op-${owner.id}`;
+    let stage = p.start, at = owner.createdAt, prev: string | null = null;
+    const closed = p.outcome !== undefined && p.outcome !== "postponed";
+    if (p.propertyId) owner.propertyId = p.propertyId;
+    const planned = (text: string, due: number, by: string, when: number): ActionRow => ({ id: `act-seed-${(row += 1)}`, opportunity_id: id, action_text: text, due_at: due, assigned_to: p.ownerId, status: "planned", created_by: by, created_at: when, completed_by: null, completed_at: null, result: null, result_code: null, previous_due_at: null, reschedule_reason: null, superseded_by: null });
+    leasing.stages.push({ id: `sh-seed-${(row += 1)}`, opportunity_id: id, from_stage: null, to_stage: stage, changed_by: p.initiatorId ?? p.ownerId, changed_at: at, reason: p.origin === "outbound" ? "outbound_prospect" : "created", action_id: null });
+    log(at, p.initiatorId ?? p.ownerId, owner.id, null, "stage", p.origin === "outbound" ? "Потенциальный арендатор найден сотрудником; первое действие назначено." : "Новая коммерческая возможность; ответственное лицо и первое действие назначены.");
+    (p.done ?? []).forEach((step, index, all) => {
+      const last = index === all.length - 1;
+      const code = step.to ? "stage" : last && p.outcome === "postponed" ? "postpone" : last && closed ? "close" : "next";
+      const action = planned(step.action, step.at, p.ownerId, at);
+      Object.assign(action, { status: "completed", completed_by: p.ownerId, completed_at: step.at, result: step.result, result_code: code });
+      leasing.actions.push(action);
+      if (step.to && step.to !== stage) { leasing.stages.push({ id: `sh-seed-${(row += 1)}`, opportunity_id: id, from_stage: stage, to_stage: step.to, changed_by: p.ownerId, changed_at: step.at, reason: step.result, action_id: action.id }); prev = stage; stage = step.to; }
+      log(step.at, p.ownerId, owner.id, null, "stage", code === "postpone" ? "Действие завершено; переговоры отложены с датой возврата." : code === "close" ? `Действие завершено; результат переговоров: ${p.outcome}.` : "Действие завершено; следующее действие назначено.");
+      at = step.at;
+    });
+    const text = p.outcome === "postponed" ? "Вернуться к отложенным переговорам." : p.next ?? null;
+    const due = p.outcome === "postponed" ? p.returnAt ?? null : p.due ?? null;
+    let currentActionId: string | null = null;
+    if (!closed && text && due) { const action = planned(text, due, p.ownerId, at); leasing.actions.push(action); currentActionId = action.id; }
+    opportunities.push({
+      id, clientId: owner.id, propertyId: p.propertyId ?? M, unit: p.unit ?? "", category: "", area: p.area ?? null, stage, outcome: p.outcome ?? null,
+      primaryReason: null, secondaryReasons: [], reasonBasis: null, note: p.note ?? "", finance: p.monthly && p.area ? { currency: "EUR", vat: "excluded", basis: "month", area: p.area, offeredMonthly: p.monthly } : null,
+      ownerId: p.ownerId, lostStage: closed ? prev ?? stage : null, closedAt: closed ? p.closedAt ?? at : null, closedBy: closed ? p.ownerId : null, reopenedAt: null, reopenCount: 0,
+      nextContactAt: p.outcome === "postponed" ? p.returnAt ?? null : null, createdAt: owner.createdAt, updatedAt: p.closedAt ?? at,
+      businessSegment: p.segment, originKind: p.origin, initialSource: p.source, sourceDetail: null, initiatorId: p.initiatorId ?? p.ownerId, brokerReferralId: null,
+      nextAction: closed ? null : text, nextDue: closed ? null : due, currentActionId, actionVersion: 1 + (p.done?.length ?? 0) + (closed ? 1 : 0), needsClarification: false, clarificationReason: null,
+    });
+    owner.ownerId = p.ownerId;
+    owner.negotiatorId = p.ownerId;
+    owner.nextAction = !closed && text && due ? { text, dueUtc: due } : null;
+  };
+  const c11 = client("ТЕСТ · Дмитрий Поиск", "Сеть кофеен «Образец»", 11, "desk", "new", "s-m1", "Кофейня у остановки, 60–90 м², первый этаж.", nowMs - 1 * DAY);
+  leased(c11, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m2", origin: "outbound", source: "outbound", segment: "Кофейня", propertyId: "moscova-9", next: "Позвонить и предложить просмотр", due: at(d(1), "12:00") });
+  const c12 = client("ТЕСТ · Наталья Проверка", "Стоматологическая клиника", 12, "phone", "qualification" as string as DealStage, "s-m2", "Клиника на 4 кабинета; вода и вентиляция в каждом кабинете.", nowMs - 4 * DAY);
+  leased(c12, { start: "initial_contact", ownerId: "s-m2", origin: "inbound", source: "phone", segment: "Медицинские услуги", done: [{ at: nowMs - 3 * DAY, action: "Перезвонить и уточнить формат", result: "Клиника, 4 кабинета; нужна вода в каждом кабинете — формат требует технической проверки.", to: "qualification" }], next: "Уточнить требования к вентиляции и санузлам", due: at(d(0), "16:00") });
+  const c13 = client("ТЕСТ · Алексей Макет", "Офис IT-компании", 13, "site", "presentation" as string as DealStage, "s-m1", "Офис на 40 рабочих мест, переговорные.", nowMs - 9 * DAY);
+  leased(c13, { start: "initial_contact", ownerId: "s-m1", origin: "inbound", source: "site", segment: "Офис", propertyId: "dacia-31", done: [{ at: nowMs - 8 * DAY, action: "Связаться и уточнить потребность", result: "40 рабочих мест, нужен отдельный вход и парковка.", to: "qualification" }, { at: nowMs - 5 * DAY, action: "Подготовить подборку площадей", result: "Подходит этаж здания; клиент просит презентацию с планами.", to: "presentation" }], next: "Отправить презентацию объекта и планы", due: at(d(-1), "17:00") });
+  const c14 = client("ТЕСТ · Ирина Договор", "Магазин оптики", 14, "telegram", "negotiation", "s-m1", "Оптика, витрина на бульвар, первый этаж.", nowMs - 24 * DAY);
+  leased(c14, { start: "viewing", ownerId: "s-m1", origin: "inbound", source: "telegram", segment: "Розничная торговля", area: 240.96, monthly: 4016.8, done: [{ at: nowMs - 20 * DAY, action: "Провести просмотр", result: "Первый этаж подходит; просили коммерческое предложение.", to: "offer" }, { at: nowMs - 14 * DAY, action: "Обсудить коммерческое предложение", result: "Условия в целом приняты; обсуждают срок договора.", to: "negotiation" }, { at: nowMs - 3 * DAY, action: "Согласовать основные условия", result: "Основные условия согласованы; клиент ждёт проект договора.", to: "contract_review" }], next: "Согласовать проект договора с юристом", due: at(d(2), "11:00") });
+  const c15 = client("ТЕСТ · Константин Позже", "Пекарня", 15, "assistant", "offer_sent", "s-m2", "Пекарня с небольшим цехом на нижнем уровне.", nowMs - 30 * DAY);
+  leased(c15, { start: "viewing", ownerId: "s-m2", origin: "inbound", source: "assistant", segment: "Общественное питание", done: [{ at: nowMs - 25 * DAY, action: "Провести просмотр", result: "Интересует нижний уровень под цех; просили предложение.", to: "offer" }, { at: nowMs - 10 * DAY, action: "Обсудить предложение", result: "Клиент откладывает решение до утверждения бюджета на следующий квартал." }], outcome: "postponed", returnAt: at(d(20), "10:00") });
+  const c16 = client("ТЕСТ · Повтор", "Аптечная сеть", 16, "phone", "lost", "s-m2", "Повторное обращение той же сети.", nowMs - 2 * DAY);
+  leased(c16, { start: "initial_contact", ownerId: "s-m2", origin: "inbound", source: "phone", segment: "Аптека", done: [{ at: nowMs - 1 * DAY, action: "Перезвонить и уточнить потребность", result: "Та же сеть уже ведётся в другой записи — дубликат." }], outcome: "duplicate", closedAt: nowMs - 1 * DAY, note: "Та же сеть уже ведётся в другой записи (ТЕСТ · Мария Демо)." });
+  state.opportunities = opportunities;
+  state.leasing = leasing;
 
   // a manual block: works in the premises on a morning next week
   state.blocks.push({ id: "b-1", propertyId: M, staffId: null, date: d(4), from: "09:00", to: "11:00", reason: "Работы в помещении (демо)" });

@@ -7,6 +7,7 @@ import { useDeskText } from "@/components/commercial-desk/i18n";
 import { usePremiumText } from "@/components/commercial-desk/premium-text";
 import type { ChatStatus, DemoVisit } from "@/components/visit-planner/store";
 import type { DealStage } from "@/lib/visits/engine";
+import { useFunnelText } from "@/components/commercial-desk/funnel-text";
 
 /**
  * COMMERCIAL DESK — the shared pieces of the workspace (OWNER «PREMIUM REAL ESTATE WORKSPACE» §12–§13): page headings, panels, key
@@ -92,8 +93,10 @@ export function StatusChip({ status }: { status: DemoVisit["status"] }) {
 
 export function StageChip({ stage }: { stage: DealStage }) {
   const t = useDeskText();
-  const [tone, icon] = stageTone[stage];
-  return <Chip tone={tone} icon={icon} label={t.stage[stage]} />;
+  const F = useFunnelText();
+  // the client card summarises the Active Leasing funnel (Codex 0019): a stage the earlier list does not know (qualification, presentation …) reads from the funnel's words
+  const [tone, icon] = stageTone[stage] ?? ["info", "deals"];
+  return <Chip tone={tone} icon={icon} label={t.stage[stage] ?? F.stage[stage] ?? String(stage)} />;
 }
 
 export function ChatStatusChip({ status }: { status: ChatStatus }) {

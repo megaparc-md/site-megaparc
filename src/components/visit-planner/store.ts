@@ -5,6 +5,7 @@ import {
 } from "@/lib/visits/engine";
 import { LOST_OUTCOMES, OPEN_STAGES, closeProblem, cleanFinance, derivedOpportunities, type CloseInput, type Finance, type Opportunity } from "@/components/commercial-desk/lost-deals";
 import { serverMode } from "@/components/visit-planner/remote";
+import type { LeasingRows } from "@/components/commercial-desk/funnel";
 
 /**
  * VISIT PLANNER — THE DEMONSTRATION STORE (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1, 2026-11-27).
@@ -169,6 +170,9 @@ export type DeskState = {
   /** the commercial opportunities (the working mode: in the scope of the negotiating roles and management; absent from an older server —
    *  then, and in an older demonstration record, every card stands for one opportunity: opportunitiesOf) */
   opportunities?: DemoOpportunity[];
+  /** the demonstration's Active Leasing journals — the same rows as the server's opportunity_actions / opportunity_stage_history
+   *  (commercial-desk/funnel.ts); the working mode never keeps them here: GET /opportunities/:id/history reads them */
+  leasing?: LeasingRows;
   /** the server's external channels that are on (the working mode; absent in the demonstration = off) — the 999.md sources need «999» */
   channels?: { "999"?: boolean };
 };

@@ -1,18 +1,27 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import type { Ctx } from "@/components/commercial-desk/cards";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { sourceName, useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { Avatar, BoardEmpty, Chip, Empty, Kpi, Panel, StageChip, type Tone } from "@/components/commercial-desk/ui";
+import { Avatar, BoardEmpty, Chip, Empty, Kpi, PageHead, Panel, StageChip, type Tone } from "@/components/commercial-desk/ui";
 import { useCodeNames, useLostText } from "@/components/commercial-desk/lost-deals-text";
 import {
-  AREA_BUCKETS, BASES, CATEGORIES, CURRENCIES, NO_FILTERS, OPEN_STAGES, REASON_GROUPS, REASONS, UNQUALIFIED, VATS, aggregatedRows, closeProblem, deviationOf,
+  AREA_BUCKETS, BASES, CATEGORIES, CURRENCIES, LOST_OUTCOMES, NO_FILTERS, OPEN_STAGES, REASON_GROUPS, REASONS, UNQUALIFIED, VATS, aggregatedRows, closeProblem, deviationOf,
   filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
 } from "@/components/commercial-desk/lost-deals";
-import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunitiesOf, reopenOpportunity, type DemoClient, type DeskState } from "@/components/visit-planner/actions";
-import { commit } from "@/components/visit-planner/use-store";
+import {
+  FUNNEL_OPEN, LANES, SIGNED, filterRows, funnelRows, isOpenStage, leadersOf, matchesOf, opportunityOf,
+  type ActionRow, type CompleteInput, type Disposition, type FunnelFilters, type FunnelHistory, type FunnelView, type StageRow,
+} from "@/components/commercial-desk/funnel";
+import { funnel, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
+import { errorWords, saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
+import { DataStatusLabel, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { FunnelDemoMark } from "@/components/commercial-desk/demo-band";
+import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunitiesOf, reopenOpportunity, serverIdOf, type DemoClient, type DeskState } from "@/components/visit-planner/actions";
+import { commit, setAddress } from "@/components/visit-planner/use-store";
 import { deskStore, serverMode } from "@/components/visit-planner/remote";
 import { addDays, fromZoned, toZoned, type DealStage, type LocalDate } from "@/lib/visits/engine";
 
@@ -655,3 +664,712 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/* ================================================================== */
+/* ACTIVE LEASING 1.0 — the funnel (OWNER 10.12.2026; Codex contract    */
+/* docs/ACTIVE_LEASING_API_CONTRACT.md). Every read and write goes      */
+/* through funnel-adapter.ts; every figure the card draws comes from    */
+/* ONE view (funnel.ts viewOf). The markup is the plain kit (cd-board,  */
+/* cd-table, cd-panel, cd-field, cd-btn); d5's KanbanColumn ·           */
+/* OpportunityCard · DataTable · Field replace it without a change of   */
+/* function.                                                            */
+/* ================================================================== */
+const VIEWS = ["board", "table"] as const;
+const FILTER_KEYS = ["object", "owner", "source", "stage"] as const;
+const LANE_TONE: Record<string, [Tone, IconName]> = { contract_signed: ["success", "checkCircle"], postponed: ["pending", "hourglass"], lost: ["neutral", "xCircle"], disqualified: ["neutral", "ban"] };
+const CLOSE_GROUPS: ["success" | "lost" | "excluded", Outcome[]][] = [["success", ["won"]], ["lost", ["client_declined", "megaparc_declined", "competitor", "no_response"]], ["excluded", ["not_target", "duplicate"]]];
+const FINISHED_SHOWN = 30;
+const QUEUE_SHOWN = 12;
+
+export function LaneChip({ lane }: { lane: string }) {
+  const F = useFunnelText();
+  const [tone, icon] = LANE_TONE[lane] ?? ["info", "deals"];
+  return <Chip tone={tone} icon={icon} label={F.stage[lane] ?? lane} />;
+}
+
+/** a source in words: the funnel's own codes (outbound, broker …), the Desk's channels otherwise */
+function useSourceLabel() {
+  const F = useFunnelText();
+  const t = useDeskText();
+  return useCallback((code: string) => F.source[code] ?? sourceName(t, code), [F, t]);
+}
+/** a sentence the server wrote, in the interface language (its Romanian wording from the funnel text; a person's own words unchanged) */
+function useSaid() {
+  const F = useFunnelText();
+  const fmt = useFmt();
+  return useCallback((text: string) => saidWords(F, text, fmt.server), [F, fmt]);
+}
+/** a due instant in the Desk's time zone: «сегодня, 16:00» · «12.12.2026, 10:00» */
+function useDue(ctx: Ctx) {
+  const fmt = useFmt();
+  const tz = ctx.state.config.timezone;
+  const today = dayOf(ctx.state, ctx.now);
+  return useCallback((ms: number) => { const z = toZoned(ms, tz); return `${fmt.dayRelative(z.date, today)}, ${z.time}`; }, [fmt, tz, today]);
+}
+/** the four filters of the funnel live in the address (V2-1 nav-state): a link can be shared, a step back returns to it */
+function useFunnelFilters(): [FunnelFilters, (key: keyof FunnelFilters, value: string) => void, () => void] {
+  const object = useQueryValue("object") ?? "", owner = useQueryValue("owner") ?? "", source = useQueryValue("source") ?? "", stage = useQueryValue("stage") ?? "";
+  const filters = useMemo(() => ({ object, owner, source, stage }), [object, owner, source, stage]);
+  const set = useCallback((key: keyof FunnelFilters, value: string) => setAddress({ query: { [key]: value || null } }), []);
+  const reset = useCallback(() => setAddress({ query: Object.fromEntries(FILTER_KEYS.map((key) => [key, null])) }), []);
+  return [filters, set, reset];
+}
+
+/** the financial potential: the offered monthly rent of one currency (a forecast) — a missing figure is said in words, never «0» */
+function Potential({ view }: { view: FunnelView }) {
+  const k = useKitNumbers();
+  return view.potential ? <span className="cd-mono">{k.money(view.potential.minor, view.potential.currency)}</span> : <DataStatusLabel status={ownStatus(null)} compact />;
+}
+
+function FunnelError({ code }: { code: string }) {
+  const F = useFunnelText();
+  return code ? <p className="cd-error" role="alert"><Icon name="alert" size={16} /><span>{errorWords(F, code)}</span></p> : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* «Переговоры»: the funnel page                                        */
+/* ------------------------------------------------------------------ */
+export function FunnelSection({ ctx }: { ctx: Ctx }) {
+  const F = useFunnelText();
+  const t = useDeskText();
+  const fmt = useFmt();
+  const source = useSourceLabel();
+  const { state } = ctx;
+  const [view, setView] = useQueryParam("view", VIEWS, "board");
+  const [filters, setFilter, resetFilters] = useFunnelFilters();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const rows = useMemo(() => funnelRows(state, ctx.now), [state, ctx.now]);
+  const shown = useMemo(() => filterRows(rows, filters), [rows, filters]);
+  const queue = shown.filter((row) => row.needsClarification);
+  const uniq = (values: (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
+  const options: Record<keyof FunnelFilters, string[]> = { object: uniq(rows.map((row) => row.propertyId)), owner: uniq(rows.map((row) => row.ownerId)), source: uniq(rows.map((row) => row.source)), stage: [...LANES] };
+  const label: Record<keyof FunnelFilters, (value: string) => string> = { object: propertyName, owner: (id) => fmt.staffName(state, id), source, stage: (lane) => F.stage[lane] ?? lane };
+  const filtered = FILTER_KEYS.some((key) => filters[key]);
+  const open = openId ? rows.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
+  return (
+    <>
+      <PageHead eyebrow={t.nav.deals} title={F.title} lead={F.lead}>
+        {ctx.may("offer.send") ? <button type="button" className="cd-btn is-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /><span>{F.add}</span></button> : null}
+      </PageHead>
+      {serverMode ? null : <FunnelDemoMark />}
+      <div className="cd-toolbar">
+        <div className="cd-ld-filters" role="group" aria-label={F.filters.label}>
+          {FILTER_KEYS.map((key) => (
+            <label key={key} className="cd-ld-filter"><span>{F.filters[key]}</span>
+              <select className="cd-select cd-select--sm" value={filters[key]} onChange={(event) => setFilter(key, event.target.value)}>
+                <option value="">{F.filters.all}</option>
+                {options[key].map((value) => <option key={value} value={value}>{label[key](value)}</option>)}
+              </select>
+            </label>
+          ))}
+          {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={resetFilters}>{F.filters.reset}</button> : null}
+        </div>
+        <div className="cd-segment" role="group" aria-label={F.title}>
+          {VIEWS.map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={view === key} onClick={() => setView(key)}>{F.views[key]}</button>)}
+        </div>
+      </div>
+      {filtered ? <p className="cd-muted" role="status">{F.filters.shown(shown.length, rows.length)}</p> : null}
+      {queue.length ? <ClarifyQueue ctx={ctx} rows={queue} onOpen={setOpenId} /> : null}
+      {view === "table" ? <FunnelTable ctx={ctx} rows={shown} onOpen={setOpenId} /> : <FunnelBoard ctx={ctx} rows={shown} onOpen={setOpenId} />}
+      <ReactivationPanel ctx={ctx} />
+      {open ? <OpportunityDrawer key={open.id} ctx={ctx} view={open} onClose={() => setOpenId(null)} /> : null}
+      {adding ? <ProspectDrawer ctx={ctx} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); setOpenId(id); }} /> : null}
+    </>
+  );
+}
+
+function ClarifyQueue({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void }) {
+  const F = useFunnelText();
+  return (
+    <Panel title={F.queue.title} count={rows.length}>
+      <p className="cd-muted">{F.queue.lead}</p>
+      <ul className="cd-rows cd-rows--tight">
+        {rows.slice(0, QUEUE_SHOWN).map((row) => (
+          <li key={row.id} className="cd-line">
+            <button type="button" className="cd-row" onClick={() => onOpen(row.id)}>
+              <span className="cd-row__body"><span className="cd-row__main">{row.company || row.person || "—"}</span><span className="cd-row__meta"><span>{propertyName(row.propertyId)}{row.unit ? ` · ${row.unit}` : ""}</span><span>{F.queue.reason[row.clarificationReason ?? ""] ?? F.queue.title}</span></span></span>
+              {ctx.may("offer.send") ? <span className="cd-chip is-attention"><Icon name="alert" size={14} /><span>{F.queue.open}</span></span> : null}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows.length > QUEUE_SHOWN ? <p className="cd-muted">{F.more(rows.length - QUEUE_SHOWN)}</p> : null}
+    </Panel>
+  );
+}
+
+const byDue = (a: FunnelView, b: FunnelView) => (a.nextDue ?? Number.MAX_SAFE_INTEGER) - (b.nextDue ?? Number.MAX_SAFE_INTEGER);
+const byClosed = (a: FunnelView, b: FunnelView) => (b.closedAt ?? 0) - (a.closedAt ?? 0);
+
+/** the Kanban: nine stages, then postponed, closed without a contract and disqualified */
+function FunnelBoard({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void }) {
+  const F = useFunnelText();
+  return (
+    <div className="cd-board cd-board--opps">
+      {LANES.map((lane) => {
+        const finished = lane === SIGNED || lane === "lost" || lane === "disqualified";
+        const items = rows.filter((row) => row.lane === lane).sort(finished ? byClosed : byDue);
+        return (
+          <section key={lane} className={`cd-board__col is-${lane}`} aria-label={F.stage[lane]}>
+            <h2 className="cd-board__title"><span>{F.stage[lane]}</span><span className="cd-count">{items.length}</span></h2>
+            {items.slice(0, finished ? FINISHED_SHOWN : undefined).map((row) => <FunnelCard key={row.id} ctx={ctx} row={row} onOpen={onOpen} />)}
+            {finished && items.length > FINISHED_SHOWN ? <p className="cd-board__empty">{F.more(items.length - FINISHED_SHOWN)}</p> : null}
+            {!items.length ? <BoardEmpty /> : null}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** one opportunity on the board: who · object · source · potential · what next and when (or why it ended) · who answers */
+function FunnelCard({ ctx, row, onOpen }: { ctx: Ctx; row: FunnelView; onOpen: (id: string) => void }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const fmt = useFmt();
+  const names = useCodeNames();
+  const source = useSourceLabel();
+  const due = useDue(ctx);
+  return (
+    <button type="button" className="cd-deal" onClick={() => onOpen(row.id)}>
+      <b>{row.company || row.person || "—"}</b>
+      {row.company && row.person ? <span>{row.person}</span> : null}
+      <span className="cd-prop"><Icon name="building" size={14} />{propertyName(row.propertyId)}{row.unit ? ` · ${row.unit}` : ""}</span>
+      <span><span className="cd-tag">{source(row.source)}</span> <Potential view={row} /></span>
+      {row.needsClarification ? <em className="is-late"><Icon name="alert" size={13} />{F.queue.reason[row.clarificationReason ?? ""] ?? F.queue.title}</em>
+        : row.nextAction && row.nextDue ? <em className={row.overdue ? "is-late" : ""}>{said(row.nextAction)} · {due(row.nextDue)}</em>
+          : row.outcome && row.outcome !== "won" ? <span className="cd-muted">{names.outcome(row.outcome)}{row.primaryReason ? ` · ${names.reason(row.primaryReason)}` : ""}</span> : null}
+      <span className="cd-deal__foot"><span className="cd-person"><Avatar name={fmt.staffName(ctx.state, row.ownerId)} size="sm" />{fmt.staffName(ctx.state, row.ownerId)}</span></span>
+    </button>
+  );
+}
+
+type SortKey = "client" | "object" | "stage" | "due" | "owner" | "potential";
+/** the table: sortable columns (aria-sort), a row opens the card, the totals keep each currency apart */
+function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const fmt = useFmt();
+  const source = useSourceLabel();
+  const due = useDue(ctx);
+  const k = useKitNumbers();
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "due", dir: 1 });
+  const value = useCallback((row: FunnelView, key: SortKey): string | number => {
+    switch (key) {
+      case "client": return (row.company || row.person).toLowerCase();
+      case "object": return propertyName(row.propertyId);
+      case "stage": return LANES.indexOf(row.lane);
+      case "due": return row.nextDue ?? Number.MAX_SAFE_INTEGER;
+      case "owner": return fmt.staffName(ctx.state, row.ownerId);
+      case "potential": return row.potential?.minor ?? -1;
+    }
+  }, [fmt, ctx.state]);
+  const sorted = useMemo(() => [...rows].sort((a, b) => { const x = value(a, sort.key), y = value(b, sort.key); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir; }), [rows, sort, value]);
+  const totals = useMemo(() => {
+    const byCurrency = new Map<string, number>();
+    for (const row of rows) if (row.potential && (row.outcome === null || row.outcome === "postponed")) byCurrency.set(row.potential.currency, (byCurrency.get(row.potential.currency) ?? 0) + row.potential.minor);
+    return [...byCurrency.entries()];
+  }, [rows]);
+  const head = (key: SortKey, label: string, numeric = false) => (
+    <th scope="col" className={numeric ? "is-num" : undefined} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+      <button type="button" className="cd-btn is-tertiary is-sm" aria-label={F.table.sortBy(label)} onClick={() => setSort(sort.key === key ? { key, dir: sort.dir === 1 ? -1 : 1 } : { key, dir: 1 })}>
+        <span>{label}</span>{sort.key === key ? <Icon name={sort.dir === 1 ? "arrowRight" : "arrowLeft"} size={12} /> : null}
+      </button>
+    </th>
+  );
+  if (!rows.length) return <Panel><Empty text={F.table.empty} icon="search" /></Panel>;
+  return (
+    <Panel className="cd-panelbox--table">
+      <div className="cd-scroll">
+        <table className="cd-table">
+          <thead>
+            <tr>{head("client", F.table.cols.client)}{head("object", F.table.cols.object)}<th scope="col">{F.table.cols.source}</th>{head("stage", F.table.cols.stage)}<th scope="col">{F.table.cols.next}</th>{head("due", F.table.cols.due)}{head("owner", F.table.cols.owner)}{head("potential", F.table.cols.potential, true)}</tr>
+          </thead>
+          <tbody>
+            {sorted.map((row) => (
+              <tr key={row.id} onClick={() => onOpen(row.id)}>
+                <th scope="row"><button type="button" className="cd-btn is-tertiary is-sm" onClick={(event) => { event.stopPropagation(); onOpen(row.id); }}>{row.company || row.person || "—"}</button></th>
+                <td>{propertyName(row.propertyId)}{row.unit ? ` · ${row.unit}` : ""}</td>
+                <td>{source(row.source)}</td>
+                <td><LaneChip lane={row.lane} /></td>
+                <td>{row.needsClarification ? <span className="is-late">{F.queue.reason[row.clarificationReason ?? ""] ?? F.queue.title}</span> : row.nextAction ? said(row.nextAction) : "—"}</td>
+                <td className={row.overdue ? "is-late" : undefined}>{row.nextDue ? due(row.nextDue) : "—"}{row.overdue ? ` · ${F.card.overdue}` : ""}</td>
+                <td>{fmt.staffName(ctx.state, row.ownerId)}</td>
+                <td className="is-num"><Potential view={row} /></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colSpan={7}>{F.table.total(rows.length)}</th>
+              <td className="is-num">{totals.length ? totals.map(([currency, minor]) => <span key={currency} className="cd-mono">{k.money(minor, currency)} </span>) : <DataStatusLabel status={ownStatus(null)} compact />}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="cd-muted cd-muted--note">{F.table.potential} — {F.card.potentialNote}</p>
+    </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the opportunity card                                                 */
+/* ------------------------------------------------------------------ */
+type CardMode = "result" | "reschedule" | "assign" | "clarify" | "reopen" | null;
+function OpportunityDrawer({ ctx, view, onClose }: { ctx: Ctx; view: FunnelView; onClose: () => void }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const fmt = useFmt();
+  const names = useCodeNames();
+  const source = useSourceLabel();
+  const due = useDue(ctx);
+  const { state } = ctx;
+  const [mode, setMode] = useState<CardMode>(null);
+  const [history, setHistory] = useState<FunnelOutcome<FunnelHistory> | null>(null);
+  const client = state.clients.find((item) => item.id === view.clientId);
+  const record = opportunityOf(state, view.id);
+  // the demonstration reads its own record; the server's history does not depend on the working set — it is read again when the opportunity changes
+  const historyState = serverMode ? null : state;
+  useEffect(() => {
+    let alive = true;
+    void funnel.history(historyState, view.id).then((answer) => { if (alive) setHistory(answer); });
+    return () => { alive = false; };
+  }, [view.id, view.updatedAt, historyState]);
+  const live = view.outcome === null || view.outcome === "postponed";
+  const active = live && !view.needsClarification && Boolean(view.nextAction && view.nextDue && view.ownerId);
+  const lastDone = history?.ok ? [...history.data.actions].filter((row) => row.status === "completed").sort((a, b) => (b.completed_at ?? 0) - (a.completed_at ?? 0))[0] ?? null : null;
+  const contact = client && !client.masked ? [client.phone, client.email].filter(Boolean).join(" · ") : null;
+  const button = (key: Exclude<CardMode, null>, text: string, kind: "is-primary" | "is-secondary" | "is-tertiary", icon: IconName) => (
+    <button type="button" className={`cd-btn ${kind} is-sm`} aria-expanded={mode === key} onClick={() => setMode(mode === key ? null : key)}><Icon name={icon} size={14} /><span>{text}</span></button>
+  );
+  const done = () => setMode(null);
+  return (
+    <Drawer title={view.company || view.person || "—"} kicker={`${propertyName(view.propertyId)}${view.unit ? ` · ${view.unit}` : ""}`} onClose={onClose} size="lg"
+      head={<div className="cd-drawer__chips"><LaneChip lane={view.lane} /><span className="cd-tag">{source(view.source)}</span>{view.overdue ? <span className="cd-chip is-attention"><Icon name="clock" size={14} /><span>{F.card.overdue}</span></span> : null}</div>}>
+      {view.needsClarification ? <p className="cd-band cd-band--warn cd-band--inline" role="status"><Icon name="alert" size={16} /><span>{F.card.clarifyLead} {view.clarificationReason ? `(${F.queue.reason[view.clarificationReason] ?? view.clarificationReason})` : ""}</span></p> : null}
+
+      <section className="cd-sec" aria-label={F.card.next}>
+        <h3 className="cd-sec__title"><Icon name="clock" size={16} /><span>{F.card.next}</span></h3>
+        {active && view.nextAction && view.nextDue ? (
+          <p><b>{said(view.nextAction)}</b> <span className={view.overdue ? "is-late" : "cd-muted"}>· {due(view.nextDue)}{view.overdue ? ` · ${F.card.overdue}` : ""}</span></p>
+        ) : !live ? (
+          <p>{view.outcome ? <span className="cd-muted">{names.outcome(view.outcome)}{view.primaryReason ? ` · ${names.reason(view.primaryReason)}` : ""}</span> : null}{view.closedAt ? <span className="cd-muted"> · {F.card.closed(fmt.dayNumeric(dayOf(state, view.closedAt)))}</span> : null}</p>
+        ) : <p className="cd-muted">{F.card.none}</p>}
+        {view.outcome === "postponed" && view.nextContactAt ? <p className="cd-muted">{F.card.returnOn(fmt.dayNumeric(dayOf(state, view.nextContactAt)))}</p> : null}
+        <div className="cd-actions">
+          {view.needsClarification && live && ctx.may("offer.send") ? button("clarify", F.actions.clarify, "is-primary", "check") : null}
+          {active && (ctx.may("offer.send") || ctx.may("deal.close")) ? button("result", F.actions.result, "is-primary", "checkCircle") : null}
+          {active && ctx.may("offer.send") ? button("reschedule", F.actions.reschedule, "is-secondary", "clock") : null}
+          {active && ctx.may("client.transfer") ? button("assign", F.actions.assign, "is-tertiary", "arrowRight") : null}
+          {!live && ctx.may("deal.close") ? button("reopen", F.actions.reopen, "is-primary", "arrowLeft") : null}
+        </div>
+        {mode === "result" && record ? <ResultForm ctx={ctx} view={view} onDone={done} /> : null}
+        {mode === "reschedule" ? <RescheduleForm ctx={ctx} view={view} onDone={done} /> : null}
+        {mode === "assign" ? <AssignForm ctx={ctx} view={view} onDone={done} /> : null}
+        {mode === "clarify" ? <ActivateForm ctx={ctx} view={view} kind="clarify" onDone={done} /> : null}
+        {mode === "reopen" && record ? <ActivateForm ctx={ctx} view={view} kind="reopen" lostStage={record.lostStage} onDone={done} /> : null}
+      </section>
+
+      <section className="cd-sec" aria-label={F.card.done}>
+        <h3 className="cd-sec__title"><Icon name="checkCircle" size={16} /><span>{F.card.done}</span></h3>
+        {history === null ? <p className="cd-muted">{F.card.loading}</p> : lastDone ? (
+          <p><b>{said(lastDone.result ?? "")}</b> <span className="cd-muted">· {said(lastDone.action_text)} · {lastDone.completed_at ? fmt.stamp(state, lastDone.completed_at) : ""} · {fmt.staffName(state, lastDone.completed_by)}</span></p>
+        ) : <p className="cd-muted">{F.card.noHistory}</p>}
+      </section>
+
+      <section className="cd-sec" aria-label={F.card.client}>
+        <dl className="cd-facts cd-facts--two">
+          <div><dt>{F.card.client}</dt><dd>{view.person || "—"}{view.company && view.person ? ` · ${view.company}` : ""}</dd></div>
+          <div><dt>{F.card.contact}</dt><dd>{view.masked ? F.card.hidden : contact || F.card.none}</dd></div>
+          <div><dt>{F.card.source}</dt><dd>{source(view.source)}{view.sourceDetail ? ` · ${view.sourceDetail}` : ""}</dd></div>
+          <div><dt>{F.card.origin}</dt><dd>{view.originKind ? F.origin[view.originKind] ?? view.originKind : F.card.none}</dd></div>
+          <div><dt>{F.card.initiator}</dt><dd>{view.initiatorId ? fmt.staffName(state, view.initiatorId) : F.card.none}</dd></div>
+          <div><dt>{F.card.owner}</dt><dd>{view.ownerId ? <span className="cd-person"><Avatar name={fmt.staffName(state, view.ownerId)} size="sm" />{fmt.staffName(state, view.ownerId)}</span> : F.card.none}</dd></div>
+          <div><dt>{F.card.object}</dt><dd>{propertyName(view.propertyId)}{view.unit ? ` · ${view.unit}` : ""}{view.area ? ` · ${view.area} m²` : ""}</dd></div>
+          <div><dt>{F.card.segment}</dt><dd>{view.segment || (view.category ? names.category(view.category) : F.card.none)}</dd></div>
+          <div><dt>{F.card.stage}</dt><dd><LaneChip lane={view.lane} /></dd></div>
+          <div><dt>{F.card.potential}</dt><dd><Potential view={view} />{view.potential ? <span className="cd-muted"> · {F.card.potentialNote}</span> : null}</dd></div>
+        </dl>
+      </section>
+
+      <section className="cd-sec" aria-label={F.card.history}>
+        <h3 className="cd-sec__title"><Icon name="clock" size={16} /><span>{F.card.history}</span></h3>
+        {history === null ? <p className="cd-muted">{F.card.loading}</p> : history.ok ? <HistoryList ctx={ctx} history={history.data} /> : <FunnelError code={history.error === "not_found" ? "not_found" : history.error} />}
+      </section>
+
+      <div className="cd-actions">
+        <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => { onClose(); ctx.open({ client: view.clientId }); }}><Icon name="arrowRight" size={14} /><span>{F.card.openClient}</span></button>
+      </div>
+    </Drawer>
+  );
+}
+
+/** the journals as one line of events, newest first — an action's result, a moved due date, a transfer, a change of stage */
+function HistoryList({ ctx, history }: { ctx: Ctx; history: FunnelHistory }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const fmt = useFmt();
+  const due = useDue(ctx);
+  const { state } = ctx;
+  const stageName = (code: string) => F.stage[code] ?? code;
+  const byId = new Map(history.actions.map((row) => [row.id, row]));
+  const actionLine = (row: ActionRow): { at: number; who: string | null; head: string; body: ReactNode } => {
+    const next = row.superseded_by ? byId.get(row.superseded_by) : undefined;
+    if (row.status === "rescheduled") return { at: row.completed_at ?? row.created_at, who: row.completed_by, head: F.history.status.rescheduled, body: <>{said(row.action_text)} · {F.history.moved(due(row.due_at), next ? due(next.due_at) : "—")}{row.result ? <><br /><span className="cd-muted">{F.history.reasonLabel}: </span>{row.result}</> : null}</> };
+    if (row.status === "transferred") return { at: row.completed_at ?? row.created_at, who: row.completed_by, head: F.history.status.transferred, body: <>{F.history.handed(fmt.staffName(state, row.assigned_to), next ? fmt.staffName(state, next.assigned_to) : "—")}{row.result ? <><br /><span className="cd-muted">{F.history.reasonLabel}: </span>{row.result}</> : null}</> };
+    if (row.status === "completed") return { at: row.completed_at ?? row.created_at, who: row.completed_by, head: `${F.history.status.completed} · ${F.history.code[row.result_code ?? ""] ?? row.result_code ?? ""}`, body: <>{said(row.action_text)}{row.result ? <><br /><span className="cd-muted">{F.history.result}: </span>{said(row.result)}</> : null}</> };
+    if (row.status === "cancelled") return { at: row.completed_at ?? row.created_at, who: row.completed_by, head: `${F.history.status.cancelled}${row.result_code ? ` · ${F.history.code[row.result_code] ?? row.result_code}` : ""}`, body: <>{said(row.action_text)}{row.result ? <><br /><span className="cd-muted">{F.history.reasonLabel}: </span>{row.result}</> : null}</> };
+    return { at: row.created_at, who: row.created_by, head: F.history.status.planned, body: <>{said(row.action_text)} · {F.history.due(due(row.due_at))}</> }; // a replacement row repeats the reason the superseded row already shows
+  };
+  const stageLine = (row: StageRow) => ({
+    at: row.changed_at, who: row.changed_by, head: row.from_stage ? F.history.stage(stageName(row.from_stage), stageName(row.to_stage)) : F.history.opened(stageName(row.to_stage)),
+    body: row.reason ? <span className="cd-muted">{F.history.reason[row.reason] ?? said(row.reason)}</span> : null,
+  });
+  const lines = [
+    ...history.actions.map((row) => ({ key: `a-${row.id}`, ...actionLine(row) })),
+    ...history.stages.map((row) => ({ key: `s-${row.id}`, ...stageLine(row) })),
+  ].sort((a, b) => b.at - a.at);
+  if (!lines.length) return <p className="cd-muted">{F.card.noHistory}</p>;
+  return (
+    <ol className="cd-timeline">
+      {lines.map((line) => (
+        <li key={line.key}>
+          <p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, line.at)}</span>{line.who ? ` · ${fmt.staffName(state, line.who)}` : ""} · {line.head}</p>
+          {line.body ? <p className="cd-timeline__text">{line.body}</p> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** a date and a time in the Desk's time zone (d5's DateField replaces it) */
+function DueFields({ label, date, time, onDate, onTime, min, withTime = true }: { label: string; date: LocalDate; time: string; onDate: (value: LocalDate) => void; onTime: (value: string) => void; min: LocalDate; withTime?: boolean }) {
+  const F = useFunnelText();
+  return (
+    <div className="cd-grid2">
+      <label className="cd-field"><span className="cd-field__label">{label}</span><input type="date" value={date} min={min} max={addDays(min, 730)} onChange={(event) => onDate(event.target.value)} /></label>
+      {withTime ? <label className="cd-field"><span className="cd-field__label">{F.result.time}</span><input type="time" value={time} step={900} onChange={(event) => onTime(event.target.value)} /></label> : null}
+    </div>
+  );
+}
+/** the actions of one form: the server answers, the form shows its words; nothing is marked done before the answer */
+function useSubmit(onDone: () => void) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = useCallback(async (operation: () => Promise<FunnelOutcome<unknown>>) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    const answer = await operation();
+    setBusy(false);
+    if (answer.ok) onDone();
+    else if (!answer.waiting) setError(answer.error);
+  }, [busy, onDone]);
+  return { busy, error, setError, run };
+}
+function FormButtons({ busy, label, onCancel }: { busy: boolean; label: string; onCancel: () => void }) {
+  const F = useFunnelText();
+  return (
+    <div className="cd-actions">
+      <button type="submit" className="cd-btn is-primary" disabled={busy} aria-busy={busy}>{busy ? <span className="cd-spinner" aria-hidden="true" /> : <Icon name="check" size={16} />}<span>{label}</span></button>
+      <button type="button" className="cd-btn is-tertiary" onClick={onCancel} disabled={busy}>{F.actions.cancel}</button>
+    </div>
+  );
+}
+
+/** the dialogue «result + A / B / C / D»: what was done, then exactly one of: next action · another stage · postpone · close */
+function ResultForm({ ctx, view, onDone }: { ctx: Ctx; view: FunnelView; onDone: () => void }) {
+  const F = useFunnelText();
+  const said = useSaid();
+  const L = useLostText();
+  const names = useCodeNames();
+  const due = useDue(ctx);
+  const tz = ctx.state.config.timezone;
+  const today = dayOf(ctx.state, ctx.now);
+  const choices: Disposition[] = ctx.may("deal.close") ? ["next", "stage", "postpone", "close"] : ["next", "stage", "postpone"];
+  const [result, setResult] = useState("");
+  const [choice, setChoice] = useState<Disposition>("next");
+  const [nextAction, setNextAction] = useState("");
+  const [date, setDate] = useState<LocalDate>(addDays(today, 1));
+  const [time, setTime] = useState("10:00");
+  const [nextStage, setNextStage] = useState<string>(FUNNEL_OPEN[Math.min(FUNNEL_OPEN.indexOf(view.stage as (typeof FUNNEL_OPEN)[number]) + 1, FUNNEL_OPEN.length - 1)] ?? "initial_contact");
+  const [stageReason, setStageReason] = useState("");
+  const [reason, setReason] = useState("");
+  const [returnDate, setReturnDate] = useState<LocalDate>(addDays(today, 30));
+  const [outcome, setOutcome] = useState<string>("");
+  const [primary, setPrimary] = useState("");
+  const [basis, setBasis] = useState<"client" | "manager" | "">("");
+  const { busy, error, setError, run } = useSubmit(onDone);
+  const lost = (LOST_OUTCOMES as readonly string[]).includes(outcome);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const nextDue = fromZoned(date, time, tz);
+    const input: CompleteInput = choice === "next" ? { disposition: "next", actionResult: result, nextAction, nextDue }
+      : choice === "stage" ? { disposition: "stage", actionResult: result, nextStage, stageReason: stageReason.trim() || undefined, nextAction, nextDue }
+        : choice === "postpone" ? { disposition: "postpone", actionResult: result, reason, returnAt: fromZoned(returnDate, "10:00", tz), nextAction: nextAction.trim() || undefined }
+          : { disposition: "close", actionResult: result, outcome, primaryReason: lost ? primary || null : null, reasonBasis: lost && primary && primary !== "unknown" ? basis || null : null, reason: reason.trim() || undefined, note: reason.trim() || undefined };
+    void run(() => funnel.complete(ctx.state, ctx.actor, view.id, input));
+  };
+  const pick = (code: Disposition) => { setChoice(code); setError(""); };
+  return (
+    <form className="cd-panel" onSubmit={submit} aria-label={F.result.title} noValidate>
+      <p className="cd-panel__title"><Icon name="checkCircle" size={16} />{F.result.title}</p>
+      {view.nextAction && view.nextDue ? <p className="cd-muted">{F.result.current}: <b>{said(view.nextAction)}</b> · {due(view.nextDue)}</p> : null}
+      <label className="cd-field"><span className="cd-field__label">{F.result.label}</span><textarea rows={3} maxLength={1600} value={result} onChange={(event) => setResult(event.target.value)} aria-describedby={`result-help-${view.id}`} /><span className="cd-muted cd-field__help" id={`result-help-${view.id}`}>{F.result.help}</span></label>
+      <fieldset className="cd-outcomes">
+        <legend className="cd-outcomes__label">{F.result.next}</legend>
+        <div className="cd-outcomes__list">
+          {choices.map((code) => (
+            <label key={code} className={`cd-outcome is-neutral${choice === code ? " is-on" : ""}`}>
+              <input type="radio" name={`disposition-${view.id}`} value={code} checked={choice === code} onChange={() => pick(code)} />
+              <span className="cd-outcome__name">{F.result.choice[code][0]}</span>
+              <span className="cd-outcome__hint">{F.result.choice[code][1]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {choice === "stage" ? (
+        <div className="cd-grid2">
+          <label className="cd-field"><span className="cd-field__label">{F.result.nextStage}</span><select className="cd-select" value={nextStage} onChange={(event) => setNextStage(event.target.value)}>{FUNNEL_OPEN.filter((code) => code !== view.stage).map((code) => <option key={code} value={code}>{F.stage[code]}</option>)}</select></label>
+          <label className="cd-field"><span className="cd-field__label">{F.result.stageReason} <em>· {F.result.optional}</em></span><input type="text" maxLength={600} value={stageReason} onChange={(event) => setStageReason(event.target.value)} /></label>
+        </div>
+      ) : null}
+      {choice === "next" || choice === "stage" ? (
+        <>
+          <label className="cd-field"><span className="cd-field__label">{F.result.nextAction}</span><input type="text" maxLength={300} value={nextAction} onChange={(event) => setNextAction(event.target.value)} /></label>
+          <DueFields label={F.card.due} date={date} time={time} onDate={setDate} onTime={setTime} min={today} />
+        </>
+      ) : null}
+      {choice === "postpone" ? (
+        <>
+          <label className="cd-field"><span className="cd-field__label">{F.result.postponeReason}</span><input type="text" maxLength={600} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+          <DueFields label={F.result.returnAt} date={returnDate} time="10:00" onDate={setReturnDate} onTime={() => undefined} min={today} withTime={false} />
+          <label className="cd-field"><span className="cd-field__label">{F.result.returnAction} <em>· {F.result.optional}</em></span><input type="text" maxLength={300} value={nextAction} onChange={(event) => setNextAction(event.target.value)} /></label>
+        </>
+      ) : null}
+      {choice === "close" ? (
+        <>
+          <fieldset className="cd-outcomes">
+            <legend className="cd-visually-hidden">{F.result.outcome}</legend>
+            {CLOSE_GROUPS.map(([group, codes]) => (
+              <div key={group} className="cd-outcomes__group">
+                <p className="cd-outcomes__label">{F.result.groups[group]}</p>
+                <div className="cd-outcomes__list">
+                  {codes.map((code) => { const [tone, icon] = OUTCOME_TONE[code]; return (
+                    <label key={code} className={`cd-outcome is-${tone}${outcome === code ? " is-on" : ""}`}>
+                      <input type="radio" name={`close-${view.id}`} value={code} checked={outcome === code} onChange={() => { setOutcome(code); setError(""); }} />
+                      <span className="cd-outcome__name"><Icon name={icon} size={15} />{names.outcome(code)}</span>
+                      <span className="cd-outcome__hint">{L.hint[code]}</span>
+                    </label>
+                  ); })}
+                </div>
+              </div>
+            ))}
+          </fieldset>
+          {lost ? (
+            <div className="cd-grid2">
+              <label className="cd-field"><span className="cd-field__label">{L.primary}</span>
+                <select className="cd-select" value={primary} onChange={(event) => { setPrimary(event.target.value); setError(""); }}>
+                  <option value="" disabled>{L.primaryPick}</option>
+                  {REASON_GROUPS.map((group) => <optgroup key={group} label={names.group(group)}>{REASONS[group].map((code) => <option key={code} value={code}>{names.reason(code)}</option>)}</optgroup>)}
+                </select>
+              </label>
+              {primary && primary !== "unknown" ? (
+                <div className="cd-field" role="group" aria-label={L.basis}>
+                  <span className="cd-field__label">{L.basis}</span>
+                  <div className="cd-segment">
+                    <button type="button" className="cd-segment__item" aria-pressed={basis === "client"} onClick={() => setBasis("client")}>{L.basisClient}</button>
+                    <button type="button" className="cd-segment__item" aria-pressed={basis === "manager"} onClick={() => setBasis("manager")}>{L.basisManager}</button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <label className="cd-field"><span className="cd-field__label">{F.result.closeReason}</span><textarea rows={2} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} aria-describedby={`close-help-${view.id}`} /><span className="cd-muted cd-field__help" id={`close-help-${view.id}`}>{F.result.closeReasonHelp}</span></label>
+        </>
+      ) : null}
+      <FunnelError code={error} />
+      <FormButtons busy={busy} label={F.result.submit} onCancel={onDone} />
+    </form>
+  );
+}
+
+/** the deadline move: a new date and its reason; the earlier date stays in the history */
+function RescheduleForm({ ctx, view, onDone }: { ctx: Ctx; view: FunnelView; onDone: () => void }) {
+  const F = useFunnelText();
+  const due = useDue(ctx);
+  const tz = ctx.state.config.timezone;
+  const today = dayOf(ctx.state, ctx.now);
+  const current = view.nextDue ? toZoned(view.nextDue, tz) : null;
+  const [date, setDate] = useState<LocalDate>(current && current.date >= today ? addDays(current.date, 1) : addDays(today, 1));
+  const [time, setTime] = useState(current?.time ?? "10:00");
+  const [reason, setReason] = useState("");
+  const { busy, error, run } = useSubmit(onDone);
+  const submit = (event: FormEvent) => { event.preventDefault(); void run(() => funnel.reschedule(ctx.state, ctx.actor, view.id, { dueAt: fromZoned(date, time, tz), reason })); };
+  return (
+    <form className="cd-panel" onSubmit={submit} aria-label={F.reschedule.title} noValidate>
+      <p className="cd-panel__title"><Icon name="clock" size={16} />{F.reschedule.title}{view.nextDue ? <span className="cd-muted"> — {F.reschedule.current(due(view.nextDue))}</span> : null}</p>
+      <DueFields label={F.reschedule.newDue} date={date} time={time} onDate={setDate} onTime={setTime} min={today} />
+      <label className="cd-field"><span className="cd-field__label">{F.reschedule.reason}</span><input type="text" maxLength={600} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+      <FunnelError code={error} />
+      <FormButtons busy={busy} label={F.reschedule.submit} onCancel={onDone} />
+    </form>
+  );
+}
+
+/** the transfer of responsibility: another administrator or manager, with the reason */
+function AssignForm({ ctx, view, onDone }: { ctx: Ctx; view: FunnelView; onDone: () => void }) {
+  const F = useFunnelText();
+  const leaders = leadersOf(ctx.state).filter((person) => person.id !== view.ownerId);
+  const [owner, setOwner] = useState(leaders[0]?.id ?? "");
+  const [reason, setReason] = useState("");
+  const { busy, error, run } = useSubmit(onDone);
+  const submit = (event: FormEvent) => { event.preventDefault(); void run(() => funnel.assign(ctx.state, ctx.actor, view.id, { ownerId: owner, reason })); };
+  return (
+    <form className="cd-panel" onSubmit={submit} aria-label={F.assign.title} noValidate>
+      <p className="cd-panel__title"><Icon name="arrowRight" size={16} />{F.assign.title}</p>
+      <div className="cd-grid2">
+        <label className="cd-field"><span className="cd-field__label">{F.assign.to}</span><select className="cd-select" value={owner} onChange={(event) => setOwner(event.target.value)}><option value="" disabled>{F.prospect.pick}</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+        <label className="cd-field"><span className="cd-field__label">{F.assign.reason}</span><input type="text" maxLength={600} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+      </div>
+      <FunnelError code={error} />
+      <FormButtons busy={busy} label={F.assign.submit} onCancel={onDone} />
+    </form>
+  );
+}
+
+/** the whole active state at once: a quarantined record (clarify) or a finished opportunity opened again (reopen) */
+function ActivateForm({ ctx, view, kind, lostStage, onDone }: { ctx: Ctx; view: FunnelView; kind: "clarify" | "reopen"; lostStage?: string | null; onDone: () => void }) {
+  const F = useFunnelText();
+  const tz = ctx.state.config.timezone;
+  const today = dayOf(ctx.state, ctx.now);
+  const leaders = leadersOf(ctx.state);
+  const words = kind === "clarify" ? F.clarify : F.reopen;
+  const [owner, setOwner] = useState(view.ownerId && leaders.some((person) => person.id === view.ownerId) ? view.ownerId : leaders.some((person) => person.id === ctx.actor.id) ? ctx.actor.id : "");
+  const [stage, setStage] = useState<string>(isOpenStage(view.stage) ? view.stage : isOpenStage(lostStage) ? String(lostStage) : "initial_contact");
+  const [nextAction, setNextAction] = useState(view.nextAction ?? "");
+  const [date, setDate] = useState<LocalDate>(addDays(today, 1));
+  const [time, setTime] = useState("10:00");
+  const [reason, setReason] = useState("");
+  const { busy, error, run } = useSubmit(onDone);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const input = { ownerId: owner, stage, nextAction, nextDue: fromZoned(date, time, tz), reason: reason.trim() || undefined };
+    void run(() => (kind === "clarify" ? funnel.clarify(ctx.state, ctx.actor, view.id, input) : funnel.reopen(ctx.state, ctx.actor, view.id, input)));
+  };
+  return (
+    <form className="cd-panel" onSubmit={submit} aria-label={words.title} noValidate>
+      <p className="cd-panel__title"><Icon name={kind === "clarify" ? "check" : "arrowLeft"} size={16} />{words.title}</p>
+      {kind === "clarify" ? <p className="cd-muted">{F.clarify.lead}</p> : null}
+      <div className="cd-grid2">
+        <label className="cd-field"><span className="cd-field__label">{F.card.owner}</span><select className="cd-select" value={owner} onChange={(event) => setOwner(event.target.value)}><option value="" disabled>{F.prospect.pick}</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+        <label className="cd-field"><span className="cd-field__label">{F.card.stage}</span><select className="cd-select" value={stage} onChange={(event) => setStage(event.target.value)}>{FUNNEL_OPEN.map((code) => <option key={code} value={code}>{F.stage[code]}</option>)}</select></label>
+      </div>
+      <label className="cd-field"><span className="cd-field__label">{F.result.nextAction}</span><input type="text" maxLength={300} value={nextAction} onChange={(event) => setNextAction(event.target.value)} /></label>
+      <DueFields label={F.card.due} date={date} time={time} onDate={setDate} onTime={setTime} min={today} />
+      <label className="cd-field"><span className="cd-field__label">{words.reason}{kind === "clarify" ? <em> · {F.result.optional}</em> : null}</span><input type="text" maxLength={600} value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+      <FunnelError code={error} />
+      <FormButtons busy={busy} label={words.submit} onCancel={onDone} />
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the registration of a prospective tenant                             */
+/* ------------------------------------------------------------------ */
+function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => void; onCreated: (opportunityId: string) => void }) {
+  const F = useFunnelText();
+  const source = useSourceLabel();
+  const { state } = ctx;
+  const tz = state.config.timezone;
+  const today = dayOf(state, ctx.now);
+  const leaders = leadersOf(state);
+  const people = state.staff.filter((person) => person.active && person.roles.length);
+  const [company, setCompany] = useState("");
+  const [segment, setSegment] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [property, setProperty] = useState("moscova-20");
+  const [needs, setNeeds] = useState("");
+  const [sourceCode, setSourceCode] = useState<string>(F.prospect.sources[0]);
+  const [sourceDetail, setSourceDetail] = useState("");
+  const [initiator, setInitiator] = useState(ctx.actor.id);
+  const [owner, setOwner] = useState(leaders.some((person) => person.id === ctx.actor.id) ? ctx.actor.id : "");
+  const [firstAction, setFirstAction] = useState("");
+  const [date, setDate] = useState<LocalDate>(addDays(today, 1));
+  const [time, setTime] = useState("10:00");
+  const [apartReason, setApartReason] = useState("");
+  const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const matches = useMemo(() => matchesOf(state, { phone, email, company }), [state, phone, email, company]);
+  const send = async (apart: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    const answer = await funnel.prospect(state, ctx.actor, {
+      company, businessSegment: segment, contactName, phone, email, propertyId: property, needs, source: sourceCode, sourceDetail: sourceDetail.trim() || undefined,
+      initiatorId: initiator, ownerId: owner, firstAction, firstActionDue: fromZoned(date, time, tz), ...(apart ? { duplicateDecision: "apart" as const, duplicateReason: apartReason } : {}),
+    });
+    setBusy(false);
+    if (answer.ok) { onCreated(answer.data.opportunityId); return; }
+    if (answer.waiting) return;
+    if (answer.error === "duplicate_review") setReview(true);
+    setError(answer.error);
+  };
+  const submit = (event: FormEvent) => { event.preventDefault(); void send(false); };
+  const field = (label: string, value: string, set: (value: string) => void, extra: { type?: string; max?: number; help?: string; id?: string } = {}) => (
+    <label className="cd-field"><span className="cd-field__label">{label}</span><input type={extra.type ?? "text"} maxLength={extra.max ?? 160} value={value} onChange={(event) => set(event.target.value)} aria-describedby={extra.help && extra.id ? extra.id : undefined} />{extra.help ? <span className="cd-muted cd-field__help" id={extra.id}>{extra.help}</span> : null}</label>
+  );
+  return (
+    <Drawer title={F.prospect.title} kicker={F.title} onClose={onClose} size="lg">
+      <form onSubmit={submit} aria-label={F.prospect.title} noValidate>
+        <p className="cd-muted">{F.prospect.lead}</p>
+        <div className="cd-grid2">
+          {field(F.prospect.company, company, setCompany)}
+          {field(F.prospect.segment, segment, setSegment, { max: 100 })}
+          {field(F.prospect.contactName, contactName, setContactName, { max: 120 })}
+          {field(F.prospect.phone, phone, setPhone, { type: "tel", max: 40, help: F.prospect.contactHelp, id: "prospect-contact-help" })}
+          {field(F.prospect.email, email, setEmail, { type: "email" })}
+          <label className="cd-field"><span className="cd-field__label">{F.prospect.object}</span><select className="cd-select" value={property} onChange={(event) => setProperty(event.target.value)}>{Object.keys(propertyLabel).map((id) => <option key={id} value={id}>{propertyName(id)}</option>)}</select></label>
+        </div>
+        <label className="cd-field"><span className="cd-field__label">{F.prospect.needs}</span><textarea rows={2} maxLength={1200} value={needs} onChange={(event) => setNeeds(event.target.value)} aria-describedby="prospect-needs-help" /><span className="cd-muted cd-field__help" id="prospect-needs-help">{F.prospect.needsHelp}</span></label>
+        <div className="cd-grid2">
+          <label className="cd-field"><span className="cd-field__label">{F.prospect.source}</span><select className="cd-select" value={sourceCode} onChange={(event) => setSourceCode(event.target.value)}>{F.prospect.sources.map((code) => <option key={code} value={code}>{source(code)}</option>)}</select></label>
+          {field(F.prospect.sourceDetail, sourceDetail, setSourceDetail, { max: 300 })}
+          <label className="cd-field"><span className="cd-field__label">{F.prospect.initiator}</span><select className="cd-select" value={initiator} onChange={(event) => setInitiator(event.target.value)}>{people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+          <label className="cd-field"><span className="cd-field__label">{F.prospect.owner}</span><select className="cd-select" value={owner} onChange={(event) => setOwner(event.target.value)}><option value="" disabled>{F.prospect.pick}</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+        </div>
+        {field(F.prospect.firstAction, firstAction, setFirstAction, { max: 300 })}
+        <DueFields label={F.prospect.firstDue} date={date} time={time} onDate={setDate} onTime={setTime} min={today} />
+
+        {matches.length ? (
+          <div className="cd-panel" role="status">
+            <p className="cd-panel__title"><Icon name="alert" size={16} />{F.prospect.matches}</p>
+            <ul className="cd-rows cd-rows--tight">
+              {matches.slice(0, 6).map((match) => (
+                <li key={match.client.id} className="cd-line">
+                  <button type="button" className="cd-row" onClick={() => { onClose(); ctx.open({ client: match.client.id }); }}>
+                    <span className="cd-row__body"><span className="cd-row__main">{clientTitle(match.client)}</span><span className="cd-row__meta"><span>{match.kinds.map((kind) => F.prospect.matchKinds[kind]).join(" · ")}</span><span>{propertyName(match.client.propertyId)}</span></span></span>
+                    <span className="cd-muted">{F.prospect.openClient}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {review ? (
+          <div className="cd-panel">
+            <p className="cd-muted">{F.prospect.review}</p>
+            {field(F.prospect.apartReason, apartReason, setApartReason, { max: 600 })}
+            <div className="cd-actions"><button type="button" className="cd-btn is-secondary" disabled={busy} onClick={() => void send(true)}><span>{F.prospect.apartSubmit}</span></button></div>
+          </div>
+        ) : null}
+        <FunnelError code={error} />
+        <FormButtons busy={busy} label={F.prospect.submit} onCancel={onClose} />
+      </form>
+    </Drawer>
+  );
+}

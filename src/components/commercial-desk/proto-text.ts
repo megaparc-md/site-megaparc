@@ -40,6 +40,7 @@ const RU = {
     film: "Видео",
     r2: "Хранилище видео",
     noPreview: "Без превью",
+    openCard: "Открыть карточку",
     card: {
       kicker: "Файл медиатеки",
       status: "Статус и ограничения",
@@ -150,6 +151,7 @@ const RO: ProtoText = {
     film: "Video",
     r2: "Depozitul video",
     noPreview: "Fără previzualizare",
+    openCard: "Deschideți fișa",
     card: {
       kicker: "Fișier din mediatecă",
       status: "Stare și restricții",

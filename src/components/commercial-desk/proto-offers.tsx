@@ -105,7 +105,7 @@ export function OfferPrototype({ ctx, properties }: { ctx: Ctx; properties: Desk
   return (
     <>
       <Panel title={p.drafts} count={drafts.length}
-        action={<span className="cd-actions"><span className="cd-chip">{x.mark}</span><button type="button" className="cd-btn is-primary" disabled={!objects.length} onClick={() => setEditing(fresh())}><Icon name="plus" size={16} />{p.new}</button></span>}>
+        action={<><span className="cd-chip">{x.mark}</span><button type="button" className="cd-btn is-primary" disabled={!objects.length} onClick={() => setEditing(fresh())}><Icon name="plus" size={16} />{p.new}</button></>}>
         {!objects.length ? <Empty text={p.none} icon="offer" />
           : !drafts.length ? <Empty text={p.draftsEmpty} icon="offer" />
           : (

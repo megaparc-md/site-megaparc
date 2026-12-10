@@ -150,7 +150,7 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
         <span className="cd-segment" role="group" aria-label={m.filters.object}>
           {(["all", ...OBJECTS] as const).map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={object === key} onClick={() => setObject(key)}>{key === "all" ? m.filters.allObjects : NAMES[key]}</button>)}
         </span>
-        <label className="cd-field">
+        <label>
           <span className="cd-visually-hidden">{m.filters.kind}</span>
           <select className="cd-select cd-select--auto" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
             <option value="all">{m.filters.allKinds}</option>
@@ -170,14 +170,16 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
             <ul className="cd-photogrid__list">
               {shown.map((item) => (
                 <li key={item.id} className="cd-photogrid__item">
-                  <button type="button" className="cd-photogrid__add" onClick={() => openItem(item.id)} aria-label={`${item.title} · ${NAMES[item.object]} · ${m.status[item.status]}`}>
-                    <span className="cd-photogrid__image">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own sized derivatives */}
-                      {item.thumb ? <img src={item.added ? item.thumb : publicAsset(item.thumb)} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name={KIND_ICON[item.kind]} size={28} /><span>{m.noPreview}</span></span>}
-                    </span>
-                  </button>
+                  <span className="cd-photogrid__image">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own sized derivatives */}
+                    {item.thumb ? <img src={item.added ? item.thumb : publicAsset(item.thumb)} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name={KIND_ICON[item.kind]} size={28} /><span>{m.noPreview}</span></span>}
+                  </span>
                   <p className="cd-photogrid__caption"><b>{item.title}</b> · {NAMES[item.object]}</p>
-                  <div className="cd-drawer__chips"><StatusChip status={item.status} m={m} /></div>
+                  <div className="cd-photogrid__actions">
+                    <StatusChip status={item.status} m={m} />
+                    <span aria-hidden="true" />
+                    <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => openItem(item.id)} aria-label={`${m.openCard}: ${item.title} · ${NAMES[item.object]}`}><Icon name="eye" size={15} />{m.openCard}</button>
+                  </div>
                 </li>
               ))}
             </ul>

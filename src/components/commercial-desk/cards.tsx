@@ -6,6 +6,7 @@ import { sourceName, useDeskText, type DeskText } from "@/components/commercial-
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
 import { OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
   addNote, assignDuties, assignVisit, clock, type Duty, cancelVisit, eraseClient, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, revealContacts, sendOffer, offerChannelLabel, setNextAction, setStage, snapshotOf, verifyLink,
@@ -453,7 +454,8 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
           </Section>
 
           <Section title={k.stage} icon="deals">
-            {edit && !closed ? (
+            {/* Active Leasing (Codex 0019): the stage changes only through an action's result in the opportunity card — the card shows it */}
+            {funnelMode(state) !== "off" ? <StageChip stage={client.stage} /> : edit && !closed ? (
               <select className="cd-select" value={client.stage} onChange={(event) => commit(setStage(state, client.id, event.target.value as DealStage, "", actor.id, at()))} aria-label={k.stage}>
                 {(["new", "visit_planned", "visited", "offer_sent", "negotiation"] as DealStage[]).map((stage) => <option key={stage} value={stage}>{t.stage[stage]}</option>)}
               </select>

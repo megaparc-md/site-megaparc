@@ -51,6 +51,15 @@ export type Opportunity = {
   primaryReason: string | null; secondaryReasons: string[]; reasonBasis: "client" | "manager" | null; note: string; finance: Finance | null;
   ownerId: string | null; lostStage: string | null; closedAt: number | null; closedBy: string | null; reopenedAt: number | null; reopenCount: number;
   nextContactAt: number | null; createdAt: number; updatedAt: number;
+} & LeasingFields;
+/**
+ * the Active Leasing fields of the server's opportunityView (Codex contract docs/ACTIVE_LEASING_API_CONTRACT.md, 10.12.2026): optional —
+ * an older server and an older demonstration record have none (commercial-desk/funnel.ts then reads them as migration 0019 does)
+ */
+export type LeasingFields = {
+  businessSegment?: string | null; originKind?: string | null; initialSource?: string | null; sourceDetail?: string | null; initiatorId?: string | null;
+  brokerReferralId?: string | null; nextAction?: string | null; nextDue?: number | null; currentActionId?: string | null; actionVersion?: number;
+  needsClarification?: boolean; clarificationReason?: string | null;
 };
 export type CloseInput = { outcome: string; primaryReason?: string | null; secondaryReasons?: string[]; reasonBasis?: "client" | "manager" | null; note?: string; finance?: Finance | null; nextContactAt?: number | null; closedAt?: number };
 

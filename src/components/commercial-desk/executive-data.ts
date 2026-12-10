@@ -21,8 +21,10 @@ export type ExecKpi = { value: number | null; dataStatus: DataStatusView; link: 
 export type ExecPeriodKpi = ExecKpi & { previous: number | null };
 export type ExecSourceKpi = ExecKpi & { source: string };
 export type ExecMoney = { currency: string; amountMinor: number };
+/** a currency row of the forecast rent (Codex byCurrency in minor units, with the count of its opportunities; currencies are never added) */
+export type ExecRentRow = ExecMoney & { opportunities?: number };
 /** potential rent — a FORECAST of the active opportunities' offered monthly rent, never actual revenue (Codex contract §6) */
-export type ExecRent = { value: { kind: "forecast"; actualRevenue: false; byCurrency: ExecMoney[] } | null; dataStatus: DataStatusView; link: DeskLink };
+export type ExecRent = { value: { kind: "forecast"; actualRevenue: false; byCurrency: ExecRentRow[] } | null; dataStatus: DataStatusView; link: DeskLink };
 /** «Маркетинг и финансы» (86): the approved budgets' plan-fact in one currency each, the spend by currency, the channels in work */
 export type ExecBudgets = { value: { currency: string; plan: number; fact: number | null; committed: number | null; executionPct: number | null }[] | null; dataStatus: DataStatusView; link: DeskLink };
 export type ExecSpend = { value: { byCurrency: ExecMoney[] } | null; dataStatus: DataStatusView; link: DeskLink };
