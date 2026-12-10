@@ -12,13 +12,14 @@ import {
   filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
 } from "@/components/commercial-desk/lost-deals";
 import {
-  FUNNEL_OPEN, LANES, SIGNED, filterRows, funnelRows, isOpenStage, leadersOf, matchesOf, opportunityOf,
+  FUNNEL_OPEN, LANES, SIGNED, filterRows, funnelRows, sourceKey, isOpenStage, leadersOf, matchesOf, opportunityOf,
   type ActionRow, type CompleteInput, type Disposition, type FunnelFilters, type FunnelHistory, type FunnelView, type StageRow,
 } from "@/components/commercial-desk/funnel";
 import { funnel, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
 import { errorWords, saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { DataStatusLabel, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { SOURCES, sourceLabel } from "@/lib/visits/sources";
 import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, PrototypeMark, useUnsavedGuard, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
 import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunitiesOf, reopenOpportunity, serverIdOf, type DemoClient, type DeskState } from "@/components/visit-planner/actions";
 import { commit, setAddress } from "@/components/visit-planner/use-store";
@@ -683,6 +684,8 @@ const TERMINAL: [string, KanbanOutcome][] = [[SIGNED, "won"], ["postponed", "pos
 const CLOSE_GROUPS: ["success" | "lost" | "excluded", Outcome[]][] = [["success", ["won"]], ["lost", ["client_declined", "megaparc_declined", "competitor", "no_response"]], ["excluded", ["not_target", "duplicate"]]];
 const FINISHED_SHOWN = 30;
 const QUEUE_SHOWN = 12;
+/** a prospect found by an employee: the dictionary's own-search codes (86, 10.12) — who found the client is the initiator, apart from the code */
+const OWN_SEARCH = SOURCES.filter((entry) => entry.origin === "outbound").map((entry) => entry.code);
 
 export function LaneChip({ lane }: { lane: string }) {
   const F = useFunnelText();
@@ -690,11 +693,10 @@ export function LaneChip({ lane }: { lane: string }) {
   return <Chip tone={tone} icon={icon} label={F.stage[lane] ?? lane} />;
 }
 
-/** a source in words: the funnel's own codes (outbound, referral …), the Desk's channels otherwise */
+/** a source in words — the ONE dictionary (src/lib/visits/sources.ts) reads a code and every value stored before it, RO / RU */
 function useSourceLabel() {
-  const F = useFunnelText();
-  const t = useDeskText();
-  return useCallback((code: string) => F.source[code] ?? sourceName(t, code), [F, t]);
+  const lang = useDeskLang();
+  return useCallback((raw: string) => sourceLabel(raw, lang), [lang]);
 }
 /** a sentence the server wrote, in the interface language (its Romanian wording from the funnel text; a person's own words unchanged) */
 function useSaid() {
@@ -795,7 +797,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   const shown = useMemo(() => filterRows(rows, filters), [rows, filters]);
   const queue = shown.filter((row) => row.needsClarification);
   const uniq = (values: (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
-  const options: Record<keyof FunnelFilters, string[]> = { object: uniq(rows.map((row) => row.propertyId)), owner: uniq(rows.map((row) => row.ownerId)), source: uniq(rows.map((row) => row.source)), stage: [...LANES] };
+  const options: Record<keyof FunnelFilters, string[]> = { object: uniq(rows.map((row) => row.propertyId)), owner: uniq(rows.map((row) => row.ownerId)), source: uniq(rows.map((row) => sourceKey(row.source))), stage: [...LANES] };
   const label: Record<keyof FunnelFilters, (value: string) => string> = { object: propertyName, owner: (id) => fmt.staffName(state, id), source, stage: (lane) => F.stage[lane] ?? lane };
   const filtered = FILTER_KEYS.some((key) => filters[key]);
   const canAdd = ctx.may("offer.send");
@@ -1281,7 +1283,7 @@ function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => 
   const [email, setEmail] = useState("");
   const [property, setProperty] = useState("moscova-20");
   const [needs, setNeeds] = useState("");
-  const [sourceCode, setSourceCode] = useState<string>(F.prospect.sources[0]);
+  const [sourceCode, setSourceCode] = useState<string>("manager_search");
   const [sourceDetail, setSourceDetail] = useState("");
   const [initiator, setInitiator] = useState(ctx.actor.id);
   const [owner, setOwner] = useState(leaders.some((person) => person.id === ctx.actor.id) ? ctx.actor.id : "");
@@ -1316,7 +1318,7 @@ function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => 
       </div>
       <TextField label={F.prospect.needs} hint={F.prospect.needsHelp} value={needs} onChange={setNeeds} rows={2} max={1200} error={submit.at("needs")} />
       <div className="cd-grid2">
-        <SelectField label={F.prospect.source} value={sourceCode} onChange={setSourceCode} error={submit.at("source")}>{F.prospect.sources.map((code) => <option key={code} value={code}>{source(code)}</option>)}</SelectField>
+        <SelectField label={F.prospect.source} value={sourceCode} onChange={setSourceCode} error={submit.at("source")}>{OWN_SEARCH.map((code) => <option key={code} value={code}>{source(code)}</option>)}</SelectField>
         <TextField label={F.prospect.sourceDetail} value={sourceDetail} onChange={setSourceDetail} max={300} optional />
         <SelectField label={F.prospect.initiator} value={initiator} onChange={setInitiator} error={submit.at("initiator")}>{people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</SelectField>
         <SelectField label={F.prospect.owner} value={owner} onChange={setOwner} error={submit.at("owner")}><option value="" disabled>{F.prospect.pick}</option>{leaders.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</SelectField>

@@ -17,7 +17,6 @@ const ru = {
     postponed: "Отложено", lost: "Закрыто без договора", disqualified: "Дисквалифицировано",
   } as Record<string, string>,
   origin: { inbound: "Входящее обращение", outbound: "Найден сотрудником", broker: "Внешний партнёр", legacy: "Исторические данные" } as Record<string, string>,
-  source: { outbound: "Собственный поиск", broker: "Внешний партнёр", legacy: "Не указан", desk: "Внесено в Desk", referral: "Рекомендация", event: "Мероприятие", signage: "Вывеска / объявление" } as Record<string, string>,
   views: { label: "Вид воронки", board: "Канбан", table: "Таблица" },
   filters: { label: "Фильтры воронки", object: "Объект", owner: "Сотрудник", source: "Источник", stage: "Этап", all: "Все", reset: "Сбросить", shown: (n: number, of: number) => `Показано ${n} из ${of}` },
   add: "Новый потенциальный арендатор",
@@ -70,7 +69,6 @@ const ru = {
     matches: "Похожие записи в вашей базе", matchKinds: { phone: "телефон", email: "e-mail", company: "компания" } as Record<string, string>,
     review: "Найдена компания с таким же названием. Если это другой клиент — объясните почему и зарегистрируйте отдельно.",
     apartReason: "Почему это другой клиент", apartSubmit: "Это другая компания — зарегистрировать",
-    sources: ["outbound", "referral", "event", "signage", "phone", "site", "telegram"],
   },
   history: {
     status: { planned: "запланировано", completed: "выполнено", rescheduled: "срок перенесён", transferred: "передано", cancelled: "отменено" } as Record<string, string>,
@@ -111,7 +109,6 @@ const ro: FunnelText = {
     postponed: "Amânat", lost: "Închis fără contract", disqualified: "Descalificat",
   },
   origin: { inbound: "Solicitare primită", outbound: "Găsit de un angajat", broker: "Partener extern", legacy: "Date istorice" },
-  source: { outbound: "Căutare proprie", broker: "Partener extern", legacy: "Neindicat", desk: "Introdus în Desk", referral: "Recomandare", event: "Eveniment", signage: "Panou / anunț" },
   views: { label: "Vizualizarea pâlniei", board: "Kanban", table: "Tabel" },
   filters: { label: "Filtrele pâlniei", object: "Obiect", owner: "Angajat", source: "Sursa", stage: "Etapa", all: "Toate", reset: "Resetați", shown: (n, of) => `Afișate ${n} din ${of}` },
   add: "Potențial chiriaș nou",
@@ -164,7 +161,6 @@ const ro: FunnelText = {
     matches: "Înregistrări asemănătoare în baza dumneavoastră", matchKinds: { phone: "telefon", email: "e-mail", company: "companie" },
     review: "A fost găsită o companie cu aceeași denumire. Dacă este alt client — explicați de ce și înregistrați-l separat.",
     apartReason: "De ce este alt client", apartSubmit: "Este altă companie — înregistrați",
-    sources: ["outbound", "referral", "event", "signage", "phone", "site", "telegram"],
   },
   history: {
     status: { planned: "planificat", completed: "realizat", rescheduled: "termen mutat", transferred: "transmis", cancelled: "anulat" },

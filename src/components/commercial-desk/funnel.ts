@@ -1,4 +1,5 @@
 import { opportunitiesOf, type DemoClient, type DeskState } from "@/components/visit-planner/store";
+import { normalizeSource } from "@/lib/visits/sources";
 import { UNQUALIFIED, cleanFinance, closeProblem, type Finance, type Opportunity, type Outcome } from "@/components/commercial-desk/lost-deals";
 import { can, type DealStage, type StaffRole, type VisitSource } from "@/lib/visits/engine";
 
@@ -130,8 +131,10 @@ export function opportunityOf(state: DeskState, id: string): Opportunity | null 
 /* ------------------------------------------------------------------ */
 export type FunnelFilters = { object: string; owner: string; source: string; stage: string };
 export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source: "", stage: "" };
+/** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored */
+export const sourceKey = (raw: string) => normalizeSource(raw) ?? raw;
 export const filterRows = (rows: FunnelView[], f: FunnelFilters) => rows.filter((row) =>
-  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || row.source === f.source) && (!f.stage || row.lane === f.stage));
+  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === f.source) && (!f.stage || row.lane === f.stage));
 /** the employees who may answer for an opportunity: active, administrator or manager (the server's staff(…, true)) */
 export const leadersOf = (state: DeskState) => state.staff.filter((person) => person.active && person.roles.some((role) => role === "administrator" || role === "manager"));
 

@@ -205,7 +205,7 @@ export function seedState(nowMs: number): DeskState {
     owner.nextAction = !closed && text && due ? { text, dueUtc: due } : null;
   };
   const c11 = client("ТЕСТ · Дмитрий Поиск", "Сеть кофеен «Образец»", 11, "desk", "new", "s-m1", "Кофейня у остановки, 60–90 м², первый этаж.", nowMs - 1 * DAY);
-  leased(c11, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m2", origin: "outbound", source: "outbound", segment: "Кофейня", propertyId: "moscova-9", next: "Позвонить и предложить просмотр", due: at(d(1), "12:00") });
+  leased(c11, { start: "prospect", ownerId: "s-m1", initiatorId: "s-m2", origin: "outbound", source: "manager_search", segment: "Кофейня", propertyId: "moscova-9", next: "Позвонить и предложить просмотр", due: at(d(1), "12:00") });
   const c12 = client("ТЕСТ · Наталья Проверка", "Стоматологическая клиника", 12, "phone", "qualification" as string as DealStage, "s-m2", "Клиника на 4 кабинета; вода и вентиляция в каждом кабинете.", nowMs - 4 * DAY);
   leased(c12, { start: "initial_contact", ownerId: "s-m2", origin: "inbound", source: "phone", segment: "Медицинские услуги", done: [{ at: nowMs - 3 * DAY, action: "Перезвонить и уточнить формат", result: "Клиника, 4 кабинета; нужна вода в каждом кабинете — формат требует технической проверки.", to: "qualification" }], next: "Уточнить требования к вентиляции и санузлам", due: at(d(0), "16:00") });
   const c13 = client("ТЕСТ · Алексей Макет", "Офис IT-компании", 13, "site", "presentation" as string as DealStage, "s-m1", "Офис на 40 рабочих мест, переговорные.", nowMs - 9 * DAY);
