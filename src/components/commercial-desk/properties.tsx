@@ -152,7 +152,7 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
                     <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
                   </dl>
                   <div className="cd-prop-card__actions">
-                    <button type="button" className="cd-btn is-primary is-sm" onClick={() => openCard(item.slug)}><Icon name="building" size={16} /><span>{x.open}</span></button>
+                    <button type="button" className="cd-btn is-secondary is-sm" onClick={() => openCard(item.slug)}><Icon name="building" size={16} /><span>{x.open}</span></button>
                     <Link className="cd-btn is-secondary is-sm" href={item.pageHref[lang]} target="_blank" rel="noopener"><Icon name="external" size={16} /><span>{p.page}</span></Link>
                     {next.action?.hash === "calendar" ? null : <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "calendar" })}><Icon name="calendar" size={16} /><span>{p.calendar}</span></button>}
                     {item.plannerHref ? <Link className="cd-btn is-tertiary is-sm" href={item.plannerHref[lang]} target="_blank" rel="noopener"><Icon name="eye" size={16} /><span>{p.planner}</span></Link> : null}

@@ -32,6 +32,8 @@ const productionStubs = {
   "@/components/visit-planner/seed": "./src/editions/production/visit-seed.ts",
   "@/components/commercial-desk/demo-band": "./src/editions/production/desk-demo-band.tsx",
   "@/components/commercial-desk/ads-demo": "./src/editions/production/desk-ads-demo.ts",
+  // OWNER «FINAL DESIGN & CORE FUNCTIONALITY» (10.12.2026): the media library and the commercial-offer builder are prototypes of the demonstration cabinet
+  "@/components/commercial-desk/prototypes": "./src/editions/production/desk-prototypes.tsx",
   ...(m9Approved ? {} : { "@/components/moscova-9/m9-page": "./src/editions/production/moscova-9-page.tsx" }),
   ...(visitsLive ? {} : { "@/components/visit-planner/planner": "./src/editions/production/visit-planner.tsx", "@/components/commercial-desk/desk": "./src/editions/production/commercial-desk.tsx" }),
 };

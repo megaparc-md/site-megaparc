@@ -16,6 +16,7 @@ import { Settings, readinessLines, type Readiness } from "@/components/commercia
 import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
+import { MediaLibraryPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
 import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
@@ -65,6 +66,9 @@ const NAV: NavItem[] = [
   // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
   // shown only while the server has the module for this session (state.modules.cms: CMS_ENABLED "true", or "owner" and the OWNER signed in)
   { key: "site", icon: "globe", group: "content", needs: "cms.read" },
+  // «Медиатека» (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026): a PROTOTYPE on the real catalogue of the objects' files —
+  // the demonstration cabinet only (PROTOTYPES_ON; a stub in the production edition)
+  { key: "media", icon: "image", group: "content", needs: "cms.read" },
   // АДМИНИСТРИРОВАНИЕ
   { key: "staff", icon: "team", group: "admin", needs: "staff.read" },
   { key: "schedule", icon: "clock", group: "admin" },
@@ -113,7 +117,7 @@ function LangSwitch({ className }: { className?: string }) {
 }
 
 /** the address keys that name a record over a section — cleared when the employee moves to a section from the navigation */
-const RECORD_KEYS: Record<string, null> = { visit: null, client: null, create: null, chat: null, property: null, ptab: null, deadlines: null };
+const RECORD_KEYS: Record<string, null> = { visit: null, client: null, create: null, chat: null, property: null, ptab: null, deadlines: null, media: null };
 
 export function CommercialDesk({ plannerHref, siteHref, properties = [], signInImage = null, cms = {}, cmsPreviewHref = "" }: { plannerHref: string; siteHref: string; properties?: DeskProperty[]; signInImage?: string | null; cms?: CmsEditorData; cmsPreviewHref?: string }) {
   const state = useDeskState();
@@ -161,7 +165,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const marketingOn = serverMode && Boolean((remote.state as { modules?: { marketing?: boolean } } | null)?.modules?.marketing);
   // the demonstration keeps «Сайт» (its editor works on the tab's own copy); the working mode asks the server, per session
   const cmsOn = !serverMode || Boolean((remote.state as { modules?: { cms?: boolean } } | null)?.modules?.cms);
-  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (!item.needs || (actor && can(actor.roles, item.needs))));
+  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (item.key !== "media" || PROTOTYPES_ON) && (!item.needs || (actor && can(actor.roles, item.needs))));
   const section = (nav.find((item) => `#${item.key}` === hash)?.key ?? "today") as SectionKey;
   const ctx: Ctx | null = state && now && actor ? { state, now, actor, may: (permission) => can(actor.roles, permission), open } : null;
   // (P3, 10.12.2026) a card or a visit opened right after it was made carries the store's local id; once the server answers, the same card
@@ -318,6 +322,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
               : section === "analytics" ? <CommercialAnalytics ctx={ctx} properties={properties} />
               : section === "ads" ? <Ads ctx={ctx} properties={properties} />
               : section === "site" ? <SiteContent ctx={ctx} data={cms} previewHref={cmsPreviewHref} />
+              : section === "media" ? <MediaLibraryPrototype ctx={ctx} />
               : section === "marketing" ? <Marketing ctx={ctx} />
               : section === "staff" ? <StaffSection ctx={ctx} />
               : section === "settings" ? <Settings ctx={ctx} readiness={readiness} />

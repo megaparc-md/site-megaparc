@@ -301,7 +301,9 @@ html.cd-locked { overflow: hidden; }
 .cd-warn { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; font-weight: 600; color: var(--cd-warn); }
 .cd-grid-main, .cd-grid-half { display: grid; gap: 1.25rem; align-items: start; }
 .cd-stack { display: grid; gap: 1.25rem; min-width: 0; }
-.cd-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* position: the scroller is the containing block of what is absolutely positioned inside (the screen-reader words of a cell): otherwise they
+   escape the scroll and push the whole page sideways (10.12: «Команда» +52 px at 1440) */
+.cd-scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 /* a table wider than its panel shows a soft edge where it continues (premium UI pass, 09.12.2026) */
 .cd-scroll { background: linear-gradient(to right, var(--cd-white) 40%, rgba(255, 255, 255, 0)) left center / 1.5rem 100% no-repeat local, linear-gradient(to left, var(--cd-white) 40%, rgba(255, 255, 255, 0)) right center / 1.5rem 100% no-repeat local, linear-gradient(to right, rgba(34, 34, 34, .12), rgba(34, 34, 34, 0)) left center / .6rem 100% no-repeat scroll, linear-gradient(to left, rgba(34, 34, 34, .12), rgba(34, 34, 34, 0)) right center / .6rem 100% no-repeat scroll; }
 

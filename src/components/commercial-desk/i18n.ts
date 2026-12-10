@@ -66,7 +66,7 @@ const ru = {
   groups: { work: "Управление", market: "Маркетинг и финансы", content: "Контент", admin: "Администрирование" },
   nav: {
     today: "Главная", tasks: "Задачи", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь показов", visits: "Визиты", properties: "Объекты",
-    clients: "Клиенты", offers: "Предложения", analytics: "Аналитика", ads: "Объявления", marketing: "Маркетинг и финансы", site: "Сайт", history: "Журнал", staff: "Команда", schedule: "Расписание", settings: "Настройки",
+    clients: "Клиенты", offers: "Предложения", analytics: "Аналитика", ads: "Объявления", marketing: "Маркетинг и финансы", site: "Сайт", media: "Медиатека", history: "Журнал", staff: "Команда", schedule: "Расписание", settings: "Настройки",
   },
   navTab: { today: "Главная", chat: "Обращения", calendar: "Календарь", clients: "Клиенты" } as Record<string, string>,
   shell: {
@@ -359,7 +359,7 @@ const ro: DeskText = {
   groups: { work: "Management", market: "Marketing și finanțe", content: "Conținut", admin: "Administrare" },
   nav: {
     today: "Acasă", tasks: "Sarcini", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendarul vizionărilor", visits: "Vizite", properties: "Obiecte",
-    clients: "Clienți", offers: "Oferte comerciale", analytics: "Analiză", ads: "Anunțuri și promovare", marketing: "Marketing și finanțe", site: "Site", history: "Jurnal", staff: "Echipa", schedule: "Program", settings: "Setări",
+    clients: "Clienți", offers: "Oferte comerciale", analytics: "Analiză", ads: "Anunțuri și promovare", marketing: "Marketing și finanțe", site: "Site", media: "Mediatecă", history: "Jurnal", staff: "Echipa", schedule: "Program", settings: "Setări",
   },
   navTab: { today: "Acasă", chat: "Solicitări", calendar: "Calendar", clients: "Clienți" },
   shell: {
@@ -650,7 +650,7 @@ const en: DeskText = {
   groups: { work: "Management", market: "Marketing & finance", content: "Content", admin: "Administration" },
   nav: {
     today: "Home", tasks: "Tasks", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Viewing calendar", visits: "Visits", properties: "Properties",
-    clients: "Clients", offers: "Commercial offers", analytics: "Analytics", ads: "Adverts & promotion", marketing: "Marketing & finance", site: "Website", history: "Log", staff: "Team", schedule: "Schedule", settings: "Settings",
+    clients: "Clients", offers: "Commercial offers", analytics: "Analytics", ads: "Adverts & promotion", marketing: "Marketing & finance", site: "Website", media: "Media library", history: "Log", staff: "Team", schedule: "Schedule", settings: "Settings",
   },
   navTab: { today: "Home", chat: "Inbox", calendar: "Calendar", clients: "Clients" },
   shell: {

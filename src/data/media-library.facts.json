@@ -1,0 +1,796 @@
+{
+  "schema": "megaparc-media-facts/1",
+  "files": {
+    "/assets/leasing/moscova-20/film/m20-film-poster-sm.webp": {
+      "sha256": "bf2bf764a6abc33d1f8f6ee4e6b67227e5b4c5799d6e5f830fea1c388f43ec6e",
+      "bytes": 42874,
+      "width": 640,
+      "height": 360,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/m20-film-poster.webp": {
+      "sha256": "38ec5020f03eae53ee7f6547a8a81d69444b82c7b974365889bf88047666bb61",
+      "bytes": 122230,
+      "width": 1280,
+      "height": 720,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/m20-promo-poster-ro-v2-sm.webp": {
+      "sha256": "309f02ad4289ac0216ac9365ed4df124abc1b2978fe9ffb6236f4f78857b79fc",
+      "bytes": 46416,
+      "width": 640,
+      "height": 360,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/m20-promo-poster-ro-v2.webp": {
+      "sha256": "9ddb40d5b34dd4e91cee0ec4c37cfcbabae25a71c9c9a732505f2704fa586751",
+      "bytes": 145238,
+      "width": 1280,
+      "height": 720,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/m20-promo-poster-ru-sm.webp": {
+      "sha256": "446c96de43e43eb1eaacd049c33ce8b1be173e25fe3e96eb9743807cb289d0d8",
+      "bytes": 46780,
+      "width": 640,
+      "height": 360,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/m20-promo-poster-ru.webp": {
+      "sha256": "d8f85b1bedd00ba2361a7b01bd44eb3f20a27bdf635054f71038be71378a1b16",
+      "bytes": 154688,
+      "width": 1280,
+      "height": 720,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/film/moscova-20-film-720p.mp4": {
+      "sha256": "d5fa96b2621dca6e229c3ab4d0a55eb26b44e0c4ad8f4960d535aad54e80a7e8",
+      "bytes": 16316632,
+      "width": null,
+      "height": null,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-approach-sm.webp": {
+      "sha256": "580555480cd675e77a2ed053f6583aaf3b75f23e4eba7b807e3da9789da71f14",
+      "bytes": 124386,
+      "width": 820,
+      "height": 615,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-approach.webp": {
+      "sha256": "3784622f72b25f98ec97eabff5f31a0e84094ff6e40b5e22c60d51ddd6dbdaac",
+      "bytes": 254596,
+      "width": 1278,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-context-sm.webp": {
+      "sha256": "dee7ad1558f87a327f9ae1b50eb405ea11568846e7792ca29e9ac8b571eb877e",
+      "bytes": 119812,
+      "width": 820,
+      "height": 615,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-context.webp": {
+      "sha256": "bc1b7f01030297db48cec4b42eb72924e353ac7e568cdfbdd4513578bf625815",
+      "bytes": 237120,
+      "width": 1278,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-engineering-sm.webp": {
+      "sha256": "c980566408276436cefc726da48ff2386e33dd5eddd3c92c84cff61378793fe7",
+      "bytes": 14670,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-engineering.webp": {
+      "sha256": "e3e5269de20a565e3e7e125306ae25a417afad2aebb7b5f48563ca0b1279623f",
+      "bytes": 38930,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-entrance-processed-sm.webp": {
+      "sha256": "f2c7621ef828e9899615d3bf463ce9e079bbc343c578ef14d4ff43d16494a67d",
+      "bytes": 80500,
+      "width": 820,
+      "height": 461,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-entrance-processed.webp": {
+      "sha256": "654a261d26644e0246245fba0d0a0854e15aeea5fc92ce92893f6076e25ff746",
+      "bytes": 224716,
+      "width": 1600,
+      "height": 900,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-entrance-sm.webp": {
+      "sha256": "336ce2c9f815364a4736538da5c0c132efd97b2bbca4c39072f388c6aac8d47c",
+      "bytes": 52688,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-entrance.webp": {
+      "sha256": "4ee03f3204bd0d91f274b2c9cf75cd11b296c7353b028e2ce07dda7ac8742106",
+      "bytes": 137616,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade-phone-sm.webp": {
+      "sha256": "09a64cfdfa3de280e0e5f36cbc4d7871ee7f339b0d51ee87f7ab809528effd6c",
+      "bytes": 62316,
+      "width": 640,
+      "height": 480,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade-phone.webp": {
+      "sha256": "ee51ac9a92fcf89b3f85396964fdbdff98f44c2a3ea25d0da8ca5651c44fc187",
+      "bytes": 149956,
+      "width": 945,
+      "height": 709,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade-sm.webp": {
+      "sha256": "b4f4c428ac8a14a68694c13a291b91f6a81a665b8abb226f25a717c10d5e9e8b",
+      "bytes": 120132,
+      "width": 820,
+      "height": 615,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade-wide-sm.webp": {
+      "sha256": "d6ecc1ac75edfdfba5f5d4d2f4f11f7bc53dc36886ae5caff6bfbe129b927cdf",
+      "bytes": 74984,
+      "width": 820,
+      "height": 455,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade-wide.webp": {
+      "sha256": "5d6ed2ec0bd4c7372a3656a8bfb2e8313e6e186d7ead12e6a833968fe2caa46d",
+      "bytes": 189554,
+      "width": 1278,
+      "height": 709,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-facade.webp": {
+      "sha256": "43f473a6e61d4985dcf7535908ad4c111dbe8f1197cfc1e0fce8b02718eadde0",
+      "bytes": 242470,
+      "width": 1278,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-frontage-mobile.webp": {
+      "sha256": "6016a734a453b43d3c64a96e95081399387a82c810b939e1cbc639705eaafc34",
+      "bytes": 99028,
+      "width": 665,
+      "height": 831,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-frontage-sm.webp": {
+      "sha256": "7a89e690f77e9302db2aa0b2eb17d2481f1c87f8bf5d50da405b139c026389ef",
+      "bytes": 132356,
+      "width": 820,
+      "height": 615,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-frontage.webp": {
+      "sha256": "c78cb009bf285b00fa6a5a3722359bb75d581de018fee009ea4d203b6e53ee5d",
+      "bytes": 268126,
+      "width": 1278,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-ground-glazing-sm.webp": {
+      "sha256": "bb387a53b2cebf2a7c5b4841aa079e21773cb6e9ea3bb3702697728d2cbb5426",
+      "bytes": 29952,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-ground-glazing.webp": {
+      "sha256": "9881e248546be59ed838783590b3a40760a56ba1ed5b102ede88edd79a2e8949",
+      "bytes": 80220,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-ground-hall-sm.webp": {
+      "sha256": "dff30ec4c5770b1700e05061bb9473d33b2fab3eac8139044cf9091eb3e3f85e",
+      "bytes": 25304,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-ground-hall.webp": {
+      "sha256": "a1c3d81060b424ab4306ca20c3b47d2ab7b28de450fe718e2727d2686db41724",
+      "bytes": 65884,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-ground-glazing-sm.webp": {
+      "sha256": "466a41cd3025be398e161cf4c4886cfe2071d2a35fdfd4b204ec6ab9f469921d",
+      "bytes": 53386,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-ground-glazing.webp": {
+      "sha256": "1d6f8981cf4682240b4a47177b651d567c28e582eddde793f2714175537298ac",
+      "bytes": 177224,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-ground-hall-sm.webp": {
+      "sha256": "799f465abad9d4fc9604c0d21f1ee6b05b4e7bbcda7c62a44629f7919e543a6b",
+      "bytes": 30654,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-ground-hall.webp": {
+      "sha256": "ad656295f8773055fb3731de4559c3011e6b6e5f14af8748929bb39fd6c6205a",
+      "bytes": 103898,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-columns-sm.webp": {
+      "sha256": "7b45c3ca979f48b76e19c81ec6ab59256ee275f69509405bfd1893a64c6f72eb",
+      "bytes": 22734,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-columns.webp": {
+      "sha256": "7e18d8bceb7ff0d7ec070351129d2bee2bfd96fba42f30b9186b946f83cc534b",
+      "bytes": 95844,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-depth-sm.webp": {
+      "sha256": "f5cc50820ec2beffa41f10451e0fc6d88bc3ba95c8a416451d6a1834218261e6",
+      "bytes": 20182,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-depth.webp": {
+      "sha256": "cc218ac33cd0bfc75aa4c72b344b25e5cba11daedb1758ad5c027d44e7654398",
+      "bytes": 73690,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-exit-sm.webp": {
+      "sha256": "31bc7692e49c513b964fb76f511430a6baaaaceb3c85747f847f0eb37457f325",
+      "bytes": 20772,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-exit.webp": {
+      "sha256": "00968793552dd1e57b62fd947aae37edb5de43f1656bc66e3813af17744b6298",
+      "bytes": 74914,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-stair-hall-sm.webp": {
+      "sha256": "4998e3265b90e090d77e30ce308df8f8a528fdfee4158fcb87f06246bd71889e",
+      "bytes": 22678,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-stair-hall.webp": {
+      "sha256": "d018ee05684f30b89fa4215d2a5b9d1e0432b0eb054dbd43be77bc19787da4db",
+      "bytes": 84074,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-wide-sm.webp": {
+      "sha256": "1cc86234b13e0ed83d2bc9e5b834ffde47db595b2e173a39cd1a6c1ec42d4477",
+      "bytes": 22576,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-lower-wide.webp": {
+      "sha256": "8e954aa48511798b85d3b3e8fdd46496716728a8098b098c3c868aa2851b35c0",
+      "bytes": 93798,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-stair-detail-sm.webp": {
+      "sha256": "952c01329374317249f8aa00220d723bd62464defd99fec1a1a51542a80359ec",
+      "bytes": 22380,
+      "width": 820,
+      "height": 547,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-int-stair-detail.webp": {
+      "sha256": "220e196be303952ea132a930ed80cb3c3fc7724a6e40cd28ab0501036e450768",
+      "bytes": 85048,
+      "width": 1536,
+      "height": 1024,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-finish-sm.webp": {
+      "sha256": "48c390f562dddc61d77b088fd8ad2e546381a7dd6d810dde5012fbcd7f8b449e",
+      "bytes": 16386,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-finish.webp": {
+      "sha256": "2fe5ed02df215d18024d22156f9862f59d2fe66550d7f70776495bdcf0626c34",
+      "bytes": 44168,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-hall-sm.webp": {
+      "sha256": "03e4713bb9ba4f79eceae2232bc49a05cb78a04e1d04d6735d3f4e1369e5b7ae",
+      "bytes": 13724,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-hall.webp": {
+      "sha256": "f62072953786dc6fd5dad03dc0fb0a19c85daffae0b4d6a80f2cd448055e0cc2",
+      "bytes": 38338,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-service-sm.webp": {
+      "sha256": "a0400b194cc47ae51aa7c910daa52e29713a4954386fbce6f6218b041f75839c",
+      "bytes": 14122,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-service.webp": {
+      "sha256": "7ad513f3b6a476cce984c37633374cc6d59471ad1c1bf04a4ef1fb6f0b65aba1",
+      "bytes": 38894,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-stairs-sm.webp": {
+      "sha256": "89c9743e7a4969cd03c924d668bdf661482852356e2757458cbe88b2b20c45de",
+      "bytes": 18802,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-lower-stairs.webp": {
+      "sha256": "4df5b41de6248d28e1f75fa42c3ead970c2d62f231136956ec91b71272b5246f",
+      "bytes": 50500,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-plan-ground-sm.webp": {
+      "sha256": "32f0f6dba7d49f86fe70b5fb4cdc3210b17f7e46ec6a195fffeee02427ad5e72",
+      "bytes": 236648,
+      "width": 1400,
+      "height": 1315,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-plan-ground.webp": {
+      "sha256": "46f72b86ef36a1868a200c855069c8482fb7f9b4d1b99ec8130540147864ac13",
+      "bytes": 978690,
+      "width": 3199,
+      "height": 3005,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-plan-lower-sm.webp": {
+      "sha256": "4489213048f1db916235fd7f97c1728f5fb9a000a241dcf740e84f0efb82ec64",
+      "bytes": 195306,
+      "width": 1400,
+      "height": 918,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-plan-lower.webp": {
+      "sha256": "8ac9dbf7aec15583eb646079e871e7a18e0b972e8b80f388f086febed231e4de",
+      "bytes": 578762,
+      "width": 2647,
+      "height": 1735,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-stairs-sm.webp": {
+      "sha256": "1fe9278b6e9c29324d9430b85025c5176736e16b526400066dc6b870bd6f6e54",
+      "bytes": 16736,
+      "width": 820,
+      "height": 546,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/m20-stairs.webp": {
+      "sha256": "3aae0a5424a4952f8145c8e01acc78dabfeaa087832b799ff5d55c09ce91b330",
+      "bytes": 44108,
+      "width": 1600,
+      "height": 1066,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/share/moscova-20-share-en.jpg": {
+      "sha256": "8a59c23638dc1fa8de50cb91e9bf77b7185bc1c36376aca1b73ef353ed5d4659",
+      "bytes": 159451,
+      "width": 1200,
+      "height": 630,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/share/moscova-20-share-ro.jpg": {
+      "sha256": "381fb1fa8fecbb166ca5798834fac493a397d0076fcd32c2a0dbbb915867a3b8",
+      "bytes": 158931,
+      "width": 1200,
+      "height": 630,
+      "meta": false
+    },
+    "/assets/leasing/moscova-20/share/moscova-20-share-ru.jpg": {
+      "sha256": "4bc5839ca7fc023215b6b9f86dfcd1f8cd1adc6773093140f65b23919ff9652e",
+      "bytes": 159658,
+      "width": 1200,
+      "height": 630,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-01-floor-print.jpg": {
+      "sha256": "67abe286e521e1c2e78109e9ee92b2bfb04bff06dc16ea8b721d21484d10b32a",
+      "bytes": 57493,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-01-floor.webp": {
+      "sha256": "b28206ba8b9369aa2a59126608a83fd250624fc965afc10aacef576256e7abd6",
+      "bytes": 46430,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-02-split-print.jpg": {
+      "sha256": "29b99b7961198be5b69a9f922229baa7b2c41187e31dc7d93378afed78141059",
+      "bytes": 57944,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-02-split.webp": {
+      "sha256": "bdd3dfe1c55e7904ef89d3e25d0a02935457708d44f2a52a12e7c017262bb7e9",
+      "bytes": 46778,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-03-a-neutral-print.jpg": {
+      "sha256": "b6c3a3e840015c668809c03fbb744a1335ccb79c3c20e6fa8ae944429a2f20fb",
+      "bytes": 61297,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-03-a-neutral.webp": {
+      "sha256": "de03c437f59318c29935a28fb934d77b5b1ed365707673c45a214117f05f20e7",
+      "bytes": 47050,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-04-b-neutral-print.jpg": {
+      "sha256": "6e7b9de1f6738ccf5be928db4654b2f9e1cebf30f7b21cb0c6ca97d5c02c7723",
+      "bytes": 58023,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-04-b-neutral.webp": {
+      "sha256": "c57d979e2ba36c9556e2aaf981ce4f6fa2efa1092cae395c8971e913576936c4",
+      "bytes": 45236,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-05-a-medical-print.jpg": {
+      "sha256": "7311c1cf9a28888af3ad7820873e9c588bac3b50f38a094f396a657df6dfbc51",
+      "bytes": 71540,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-05-a-medical.webp": {
+      "sha256": "3830038f4c127db93a21d948c4a973da89d6ab53b2afb946caca469271caee7e",
+      "bytes": 56418,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-06-a-retail-print.jpg": {
+      "sha256": "74a84592b2ebd786e80f27353dec7e4d94242513d594c7270cc1ae3068c08f6b",
+      "bytes": 77939,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-06-a-retail.webp": {
+      "sha256": "7200fda9313d114cf4763775d654675882af21dcc108517bc204d205a1cc9873",
+      "bytes": 64832,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-07-b-retail-print.jpg": {
+      "sha256": "99aabb5af940b4ec9fbcd8cad9e8b9412e36771d4a7566690acc4d64d17aa962",
+      "bytes": 73756,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-07-b-retail.webp": {
+      "sha256": "0073790055ca486c25dd850d64a7bcffe5f11b2b1095ccd818a0fbb07cc18472",
+      "bytes": 60864,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-08-b-showroom-print.jpg": {
+      "sha256": "a8600e1249993a368a2c9f5a0d221528e9a0e3dab09b2e888a4deb447fac0fbb",
+      "bytes": 65675,
+      "width": 1400,
+      "height": 875,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/3d/m9-3d-08-b-showroom.webp": {
+      "sha256": "c128c37e0d0dd4ad2f3440b099c9091fbd8edc79e8688b0374c7de8c17122ad1",
+      "bytes": 51780,
+      "width": 1600,
+      "height": 1000,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/maps/m9-area-print.jpg": {
+      "sha256": "5120ea5633b174fdf565b97be81d16d8479c52d9cea9b404bee1fd0b0aa261e7",
+      "bytes": 211871,
+      "width": 2400,
+      "height": 1500,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/maps/m9-area.svg": {
+      "sha256": "081a8e88da90b660a411c12b054fb88e189044f190f733fd519400f86a948643",
+      "bytes": 601321,
+      "width": null,
+      "height": null,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-angle-neutral-s.webp": {
+      "sha256": "a1c71536089bde006a4f637eb4e1398499b5be9afbbccbae9fb5a65eea3c6f40",
+      "bytes": 61480,
+      "width": 820,
+      "height": 365,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-angle-neutral.webp": {
+      "sha256": "ae42fa10337e8ad6ca17780c43ab335ecdc1509e0d20d4c1ed1df391a4dca91a",
+      "bytes": 193578,
+      "width": 1600,
+      "height": 711,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-angle-s.webp": {
+      "sha256": "134ac49794794149167c17f3b8093f25fde0e23425a6e8c98e02fe19c0c6fc47",
+      "bytes": 67476,
+      "width": 820,
+      "height": 365,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-angle.webp": {
+      "sha256": "1915b210ad88c5485e5ee5f431a2450126efa77456da42a6f35eeab797c4bdf7",
+      "bytes": 209292,
+      "width": 1600,
+      "height": 711,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard-neutral-print.jpg": {
+      "sha256": "59d0ca86e8fb7b1b82755c4b7a4c1e28fd6f0cf98ab218608886796d82d500e2",
+      "bytes": 141720,
+      "width": 1400,
+      "height": 525,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard-neutral-s.webp": {
+      "sha256": "aded5c7cab3236ee5e4c74285010b2b6b28a2325aa5dd098e0be111f569709f0",
+      "bytes": 58802,
+      "width": 820,
+      "height": 308,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard-neutral.webp": {
+      "sha256": "ca474af33dcaefd66d1f1c8451fccb779085e68fdf68b07cb02c8a71fee37833",
+      "bytes": 178292,
+      "width": 1600,
+      "height": 600,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard-print.jpg": {
+      "sha256": "a8f7ed9e75f7e738f29cb2d9aae63c2be16f8bbd6b9776baa1a7d408e99c43f8",
+      "bytes": 188146,
+      "width": 1600,
+      "height": 600,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard-s.webp": {
+      "sha256": "a44a0afe7a34315e1f1973d0af37b264e4be1edf63e1623d778e89a594505b51",
+      "bytes": 60696,
+      "width": 820,
+      "height": 308,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-boulevard.webp": {
+      "sha256": "52d4a445eb823caf48eb3d7a92c28c8d089614e6f8471a9a5da1438fe04241aa",
+      "bytes": 184356,
+      "width": 1600,
+      "height": 600,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-neutral-print.jpg": {
+      "sha256": "01ecb7214e24f3f62d27575c29263a5879d3d0d5e77c430ee2e4b87aa63e5748",
+      "bytes": 183492,
+      "width": 1400,
+      "height": 787,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-neutral-s.webp": {
+      "sha256": "bee4bab9289a3efec7243e7136eebb39f6064b7e599102d2b24df63b2697053c",
+      "bytes": 75418,
+      "width": 820,
+      "height": 461,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-neutral.webp": {
+      "sha256": "69550f4cbb5b2ffdf0f3e835132b56c5726d6e8d73e6edbb619c5c40436775b0",
+      "bytes": 239940,
+      "width": 1600,
+      "height": 899,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-phone-neutral-s.webp": {
+      "sha256": "94f67f65eaa2e5d066410e6798b3cfef4bb698eb9b2d78ac98b22d03058e50d8",
+      "bytes": 117432,
+      "width": 820,
+      "height": 820,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-phone-neutral.webp": {
+      "sha256": "9145407551a2632bd420669326ce2a2bcfe5e57074fe6d40653bbf40fc437b2e",
+      "bytes": 188402,
+      "width": 1080,
+      "height": 1080,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-phone-s.webp": {
+      "sha256": "494769a8de92993eceea87abedb39ebbd4406c267498181032890f7e4b9f8f62",
+      "bytes": 128294,
+      "width": 820,
+      "height": 820,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-phone.webp": {
+      "sha256": "2114ac74ab042c2099f6f415cb583e1089d933230feea5e9ac556198b42601f9",
+      "bytes": 166956,
+      "width": 1080,
+      "height": 1079,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-print.jpg": {
+      "sha256": "597a78ecea9e7e51ec9786006ce9dcff2763d225e3c23826d87c5c6187a21922",
+      "bytes": 258622,
+      "width": 1600,
+      "height": 899,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front-s.webp": {
+      "sha256": "446356d3c4c5f045f671d25157bf59cda50d1364e2eb8fef5b612fbb564f7aab",
+      "bytes": 82540,
+      "width": 820,
+      "height": 461,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/photos/m9-front.webp": {
+      "sha256": "2f8a3ef9426e41e589cde571fc1333705043c51ecfdb6ff409436998bfdd0d2e",
+      "bytes": 261718,
+      "width": 1600,
+      "height": 899,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/plans/m9-ground-floor-print.jpg": {
+      "sha256": "8eb5ce3f9609876c0b31aa04f8a64ec938bf5b2c34c95d292af94fa75c4a1c50",
+      "bytes": 350020,
+      "width": 3200,
+      "height": 1864,
+      "meta": false
+    },
+    "/assets/leasing/moscova-9/plans/m9-ground-floor.svg": {
+      "sha256": "d39a2e389bf261d23c5d73f46c135f3bf547f0a30e9aa50ff79210d0d1dc5cef",
+      "bytes": 388134,
+      "width": null,
+      "height": null,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-card.webp": {
+      "sha256": "33cd7112df27d138e93889ea0ba3a4d5ebd1171fba6993d9bbd89ddb9023224a",
+      "bytes": 133138,
+      "width": 1125,
+      "height": 844,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-mobile.webp": {
+      "sha256": "86af44c5cd61ff863029ef4245b810f5bca04b4ed38fb64ab0e342cd14ae6c26",
+      "bytes": 92116,
+      "width": 729,
+      "height": 911,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-neutral-card.webp": {
+      "sha256": "92c6f387b587b4e47688c31971293ca9ddef14ec8961c9a1e53c594f9c3d7ebb",
+      "bytes": 121752,
+      "width": 1125,
+      "height": 844,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-neutral-mobile.webp": {
+      "sha256": "8354983b4b558244e4fb29dc39cdd32a58ca38bc29c622b1eac5b93486f76612",
+      "bytes": 83824,
+      "width": 729,
+      "height": 911,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-neutral-portrait.webp": {
+      "sha256": "56d4c9f04cb09f3b30f39d4bb42f0f0d6c82af4acd1c66d9739df3accafb0764",
+      "bytes": 86710,
+      "width": 719,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-neutral-wide.webp": {
+      "sha256": "22d3256b52bebacd43ac41fa5a8af22ebd58c3db1769fd0e557b731b930f5cd4",
+      "bytes": 103638,
+      "width": 1342,
+      "height": 575,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-neutral.webp": {
+      "sha256": "bc523579617cd9bac01fbfe9073aad96e7182dfefc2039202a728f15422e8f0a",
+      "bytes": 236196,
+      "width": 1439,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-portrait.webp": {
+      "sha256": "bae1758ebc20e9954a5655b04d68ce8c9ac58df939c03b2ee8eaa84dad3fefa8",
+      "bytes": 95676,
+      "width": 719,
+      "height": 959,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9-wide.webp": {
+      "sha256": "b86a8b679372605df5872fc75c490e4062fe02a69d2f081ccbb0c2fc1dd71fb5",
+      "bytes": 112700,
+      "width": 1342,
+      "height": 575,
+      "meta": false
+    },
+    "/assets/portfolio/moscova-9.webp": {
+      "sha256": "6950510d2bc555623c6db5c349cd2da64f540ed90baaa98969268eec1567092f",
+      "bytes": 245982,
+      "width": 1439,
+      "height": 959,
+      "meta": false
+    }
+  }
+}

@@ -208,7 +208,21 @@ const openEditor = (object: CmsObject) => setAddress({ query: { cms: object }, h
 /** the state of a list item's open draft (the list carries only whether it was returned) */
 const draftStateOf = (item: CmsListItem) => cmsApprovalState(item.object, item.live, item.draft ? { status: item.draft.status, route: item.draft.route, returned: item.draft.returned ? { by: "", at: 0, reason: "" } : null } : null);
 
-function ObjectRow({ ctx, item, c, fmt, canEdit, isOwner }: { ctx: Ctx; item: CmsListItem; c: CmsText; fmt: Fmt; canEdit: boolean; isOwner: boolean }) {
+/**
+ * whether a row waits for THIS person — the OWNER's decision, an approval this person may give, a draft returned to an editor. The first
+ * such row carries the screen's one primary action (d5's V2-0: one red action a screen); every other row opens with a secondary button.
+ */
+function waitsFor(item: CmsListItem, list: CmsListAnswer, actorId: string): boolean {
+  const state = draftStateOf(item);
+  if (state === "owner_decision") return list.isOwner;
+  if (state === "review") return list.canApprove;
+  // category B needs a second person: the one who saved the draft is never asked (the editor enforces the rule itself)
+  if (state === "second_review") return list.canApprove && item.draft?.by !== actorId;
+  if (state === "returned") return list.canEdit;
+  return false;
+}
+
+function ObjectRow({ ctx, item, c, fmt, canEdit, isOwner, primary }: { ctx: Ctx; item: CmsListItem; c: CmsText; fmt: Fmt; canEdit: boolean; isOwner: boolean; primary: boolean }) {
   const when = (ms: number) => fmt.stamp(ctx.state, ms);
   const state = draftStateOf(item);
   const liveState = item.live ? cmsApprovalState(item.object, item.live, null) : null;
@@ -230,7 +244,7 @@ function ObjectRow({ ctx, item, c, fmt, canEdit, isOwner }: { ctx: Ctx; item: Cm
             </span>
           ) : <span className="cd-row__meta">{c.noDraft}</span>}
         </div>
-        <a className={`cd-btn ${canEdit ? "is-primary" : "is-secondary"}`} href={editorHref(item.object)} onClick={(event) => { event.preventDefault(); openEditor(item.object); }}>
+        <a className={`cd-btn ${primary ? "is-primary" : "is-secondary"}`} href={editorHref(item.object)} onClick={(event) => { event.preventDefault(); openEditor(item.object); }}>
           <Icon name={canEdit ? "note" : "eye"} size={16} />{canEdit ? c.open : c.view}
         </a>
       </div>
@@ -262,6 +276,7 @@ export function SiteContent({ ctx, data, previewHref }: { ctx: Ctx; data: CmsEdi
   const items = list ? CMS_OBJECTS.map((object) => list.objects.find((item) => item.object === object)).filter((item): item is CmsListItem => Boolean(item)) : [];
   const wanted = useMemo(() => new URLSearchParams(query).get("cms"), [query]);
   const open = isCmsObject(wanted) && items.some((item) => item.object === wanted) ? wanted : null;
+  const mine = list ? items.find((item) => waitsFor(item, list, actorId))?.object ?? null : null;
   return (
     <>
       <PageHead eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
@@ -279,7 +294,7 @@ export function SiteContent({ ctx, data, previewHref }: { ctx: Ctx; data: CmsEdi
             : !items.length ? <Empty text={c.noObjects} icon="building" />
             : (
               <ul className="cd-rows">
-                {items.map((item) => <ObjectRow key={item.object} ctx={ctx} item={item} c={c} fmt={fmt} canEdit={list.canEdit} isOwner={list.isOwner} />)}
+                {items.map((item) => <ObjectRow key={item.object} ctx={ctx} item={item} c={c} fmt={fmt} canEdit={list.canEdit} isOwner={list.isOwner} primary={item.object === mine} />)}
               </ul>
             )}
         </Panel>
