@@ -77,6 +77,14 @@ const RU = {
       cancel: "Отмена",
     },
   },
+  property: {
+    tab: "Медиа",
+    title: "Медиа объекта",
+    lead: "Одобренные файлы объекта из\u00a0медиатеки: что можно ставить на\u00a0сайт и\u00a0в\u00a0документы.",
+    open: "Открыть в медиатеке",
+    count: (label: string, n: number) => `${label} · ${n}`,
+    none: "Одобренных файлов нет.",
+  },
   offers: {
     new: "Подготовить предложение",
     title: "Коммерческое предложение",
@@ -178,6 +186,14 @@ const RO: ProtoText = {
       needCaption: "Completați legenda în toate cele trei limbi.",
       cancel: "Anulați",
     },
+  },
+  property: {
+    tab: "Media",
+    title: "Media obiectului",
+    lead: "Fișierele aprobate ale obiectului din mediatecă: ce se poate folosi pe site și în documente.",
+    open: "Deschideți în mediatecă",
+    count: (label: string, n: number) => `${label} · ${n}`,
+    none: "Nu există fișiere aprobate.",
   },
   offers: {
     new: "Pregătiți o ofertă",

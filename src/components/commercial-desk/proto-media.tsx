@@ -6,7 +6,7 @@ import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { EditorCard, LangTabs, StickyActions } from "@/components/commercial-desk/editor-kit";
 import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { useProtoText, type ProtoText } from "@/components/commercial-desk/proto-text";
 import { Chip, Empty, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { setAddress } from "@/components/visit-planner/use-store";
@@ -65,6 +65,19 @@ function restrictionOf(entry: MediaEntry, m: ProtoText["media"]): string | null 
   if (text.startsWith("the explication")) return m.restriction.explication;
   return m.restriction.other;
 }
+/**
+ * the catalogue with the Desk's names of its entries — «{kind} {n}», numbered per object and kind in the catalogue's order (never a raw
+ * id); one numbering for the library and the property card, so a file is called the same in both
+ */
+function titledCatalogue(m: ProtoText["media"]): { entry: MediaEntry; title: string; thumb: string | null }[] {
+  const counter = new Map<string, number>();
+  return mediaLibrary.map((entry) => {
+    const key = `${entry.object}:${entry.kind}`;
+    const next = (counter.get(key) ?? 0) + 1;
+    counter.set(key, next);
+    return { entry, title: `${m.kind[entry.kind]} ${next}`, thumb: entry.kind === "film" ? posterOf(entry) : thumbOf(entry) };
+  });
+}
 const dateOf = (iso: string) => { const [y, mo, d] = iso.split("-"); return d && mo && y ? `${d}.${mo}.${y}` : iso; };
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
@@ -105,11 +118,8 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
   useEffect(() => { const list = urls.current; return () => list.forEach((url) => URL.revokeObjectURL(url)); }, []);
 
   const items: Item[] = useMemo(() => {
-    const counter = new Map<string, number>();
-    const titleOf = (obj: MediaObject, k: MediaKind) => { const key = `${obj}:${k}`; const next = (counter.get(key) ?? 0) + 1; counter.set(key, next); return `${m.kind[k]} ${next}`; };
-    const fromCatalogue = mediaLibrary.map((entry): Item => ({
-      id: entry.id, entry, added: null, object: entry.object, kind: entry.kind, status: statusOf[entry.id] ?? entry.status, placements: entry.placements,
-      thumb: entry.kind === "film" ? posterOf(entry) : thumbOf(entry), title: titleOf(entry.object, entry.kind),
+    const fromCatalogue = titledCatalogue(m).map(({ entry, title, thumb }): Item => ({
+      id: entry.id, entry, added: null, object: entry.object, kind: entry.kind, status: statusOf[entry.id] ?? entry.status, placements: entry.placements, thumb, title,
     }));
     const fromTab = added.map((item): Item => ({ id: item.id, entry: null, added: item, object: item.object, kind: item.kind, status: "pending", placements: item.placements, thumb: item.src, title: item.caption.ru || item.name }));
     return [...fromTab, ...fromCatalogue];
@@ -353,5 +363,51 @@ function UploadDrawer({ ctx, x, onClose, onAdd }: { ctx: Ctx; x: ProtoText; onCl
         <button type="button" className="cd-btn is-tertiary" onClick={onClose}>{u.cancel}</button>
       </StickyActions>
     </Drawer>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the «Медиа» tab of the property card                                */
+/* ------------------------------------------------------------------ */
+/** the property card shows the tab only for an object the catalogue holds */
+export const hasPropertyMedia = (slug: string) => mediaLibrary.some((entry) => entry.object === slug);
+/** the tab's name in the card's tab bar */
+export function usePropertyMediaLabel(): string {
+  return useProtoText().property.tab;
+}
+
+/** the approved files of one object: how many of each kind, the first frames, and the way into the library filtered to the object */
+export function PropertyMediaTab({ slug }: { slug: string }) {
+  const x = useProtoText();
+  const m = x.media;
+  const p = x.property;
+  const approved = titledCatalogue(m).filter(({ entry }) => entry.object === slug && entry.status === "approved");
+  const kinds = KINDS.map((kind) => ({ kind, count: approved.filter(({ entry }) => entry.kind === kind).length })).filter((row) => row.count);
+  const frames = approved.filter(({ entry, thumb }) => thumb && (entry.kind === "photo" || entry.kind === "render")).slice(0, 6);
+  return (
+    <section className="cd-pcard__block" aria-label={p.title}>
+      <header className="cd-pcard__blockhead"><h3 className="cd-pcard__subhead">{p.title}</h3><p className="cd-muted">{p.lead}</p></header>
+      <div className="cd-drawer__chips">
+        <span className="cd-chip">{x.mark}</span>
+        {kinds.map((row) => <span key={row.kind} className="cd-chip">{p.count(m.kinds[row.kind], row.count)}</span>)}
+      </div>
+      {frames.length ? (
+        // MediaFrame (d5) replaces the tile markup below when the kit's next slice lands
+        <ul className="cd-photogrid__list">
+          {frames.map(({ entry, title, thumb }) => (
+            <li key={entry.id} className="cd-photogrid__item">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the catalogue's own sized derivatives */}
+              <span className="cd-photogrid__image"><img src={publicAsset(thumb as string)} alt="" loading="lazy" decoding="async" /></span>
+              <p className="cd-photogrid__caption">{title}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty text={p.none} icon="image" />}
+      <div className="cd-pcard__links">
+        <button type="button" className="cd-btn is-secondary is-sm" onClick={() => openLink({ section: "media", filters: { object: slug } }, { property: null, ptab: null })}>
+          <Icon name="image" size={16} /><span>{p.open}</span>
+        </button>
+      </div>
+    </section>
   );
 }

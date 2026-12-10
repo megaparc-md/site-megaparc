@@ -6,3 +6,12 @@ export function MediaLibraryPrototype(): null {
 export function OfferPrototype(): null {
   return null;
 }
+export function PropertyMediaTab(): null {
+  return null;
+}
+export function hasPropertyMedia(): boolean {
+  return false;
+}
+export function usePropertyMediaLabel(): string {
+  return "";
+}

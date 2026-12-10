@@ -13,6 +13,7 @@ import { usePropertyText, type PropertyText } from "@/components/commercial-desk
 import type { DeskArea, DeskConfiguration, DeskProperty, DeskTermsDetail } from "@/components/commercial-desk/properties";
 import { TermsLine } from "@/components/commercial-desk/terms";
 import { Chip, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { PROTOTYPES_ON, PropertyMediaTab, hasPropertyMedia, usePropertyMediaLabel } from "@/components/commercial-desk/prototypes";
 import { setAddress } from "@/components/visit-planner/use-store";
 import type { AreaKind } from "@/data/commercial-register";
 import { toZoned, type DealStage } from "@/lib/visits/engine";
@@ -27,8 +28,10 @@ import { toZoned, type DealStage } from "@/lib/visits/engine";
  * website editor the employee may read (useCmsSummary); media and history join when session 22 provides them. Read only: nothing here
  * changes a record — «Сайт» opens the editor, which keeps its own rules.
  */
-export type PropertyTab = "overview" | "spaces" | "terms" | "site" | "clients";
-const TABS: PropertyTab[] = ["overview", "spaces", "terms", "site", "clients"];
+// «Медиа» (session 22, 10.12.2026): the object's approved files from the media library — a PROTOTYPE like the library itself, so only in
+// the demonstration cabinet (PROTOTYPES_ON) and only for an object the catalogue holds; a stub in the production edition
+export type PropertyTab = "overview" | "spaces" | "terms" | "site" | "media" | "clients";
+const TABS: PropertyTab[] = ["overview", "spaces", "terms", "site", "media", "clients"];
 export const isPropertyTab = (value: string | null): value is PropertyTab => TABS.includes(value as PropertyTab);
 
 const ACTIVE: DealStage[] = ["visit_planned", "visited", "offer_sent", "negotiation"];
@@ -434,7 +437,8 @@ export function PropertyCard({ ctx, item, tab }: { ctx: Ctx; item: DeskProperty;
   const bar = useRef<HTMLDivElement>(null);
   // «Сайт» only for an object of the website editor the employee may read; while its state loads the tab stays only if it was asked for
   const summary = useCmsSummary(ctx, item.slug);
-  const tabs = TABS.filter((key) => (key === "site" ? Boolean(summary?.canOpen) || (summary === null && tab === "site") : key !== "clients" || ctx.may("client.read")));
+  const mediaLabel = usePropertyMediaLabel();
+  const tabs = TABS.filter((key) => (key === "site" ? Boolean(summary?.canOpen) || (summary === null && tab === "site") : key === "media" ? PROTOTYPES_ON && hasPropertyMedia(item.slug) : key !== "clients" || ctx.may("client.read")));
   const current = tabs.includes(tab) ? tab : "overview";
   const onClose = useCallback(() => setAddress({ query: { property: null, ptab: null } }), []);
   const choose = (key: PropertyTab) => setAddress({ query: { ptab: key === "overview" ? null : key } });
@@ -463,7 +467,7 @@ export function PropertyCard({ ctx, item, tab }: { ctx: Ctx; item: DeskProperty;
       <div className="cd-pcard">
         <div ref={bar} className="cd-tabs cd-tabs--scroll cd-pcard__tabs" role="tablist" aria-label={x.tabGroup} onKeyDown={onKey}>
           {tabs.map((key) => (
-            <button key={key} id={`${id}-${key}`} type="button" role="tab" aria-selected={key === current} aria-controls={`${id}-panel`} tabIndex={key === current ? 0 : -1} onClick={() => choose(key)}>{x.tabs[key]}</button>
+            <button key={key} id={`${id}-${key}`} type="button" role="tab" aria-selected={key === current} aria-controls={`${id}-panel`} tabIndex={key === current ? 0 : -1} onClick={() => choose(key)}>{key === "media" ? mediaLabel : x.tabs[key]}</button>
           ))}
         </div>
         <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${current}`} className="cd-pcard__panel">
@@ -471,6 +475,7 @@ export function PropertyCard({ ctx, item, tab }: { ctx: Ctx; item: DeskProperty;
             : current === "spaces" ? <Spaces item={item} x={x} />
             : current === "terms" ? <Terms item={item} x={x} />
             : current === "site" ? <Site ctx={ctx} summary={summary} x={x} />
+            : current === "media" ? <PropertyMediaTab slug={item.slug} />
             : <Clients ctx={ctx} item={item} x={x} />}
         </div>
       </div>
