@@ -79,7 +79,7 @@ const RO: KitV2Text = {
     sortAsc: "crescător",
     sortDesc: "descrescător",
     sortBy: (label: string) => `Sortare: ${label}`,
-    open: "Deschide",
+    open: "Deschideți",
     rows: (shown: number, total: number) => (shown === total ? `${total} înregistrări` : `${shown} din ${total}`),
     more: "Arată mai multe",
   },
@@ -109,7 +109,7 @@ const RO: KitV2Text = {
     missing: "Încă nu există fotografie",
     processing: "Fișierul se procesează",
     failed: "Fișierul nu s-a deschis",
-    zoom: "Deschide mărit",
+    zoom: "Deschideți mărit",
   },
   page: {
     of: (page: number, total: number) => `Pagina ${page} din ${total}`,

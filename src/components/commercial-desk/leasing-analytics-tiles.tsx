@@ -33,7 +33,7 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
   const fmt = useFmt();
   const allowed = ctx.may("analytics.read");
   const remote = useLeasingAnalytics(days, ALL, allowed, Math.floor(ctx.now / 300_000));
-  const demo = useMemo(() => (serverMode || !allowed ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, ALL)), [ctx.state, ctx.now, days, allowed]);
+  const demo = useMemo(() => (serverMode || !allowed ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, ALL, { money: false })), [ctx.state, ctx.now, days, allowed]);
   if (!allowed || (serverMode && remote.state === "off")) return null;
   const data: LeasingAnalytics | null = remote.data ?? demo;
   const from = t.nav.today;

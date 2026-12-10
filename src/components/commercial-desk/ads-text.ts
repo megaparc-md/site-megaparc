@@ -134,7 +134,7 @@ const ro: AdsText = {
     archive: "Anunțurile expirate, ascunse și blocate, marcate de administrator ca arhivate și cele care nu aparțin MEGAPARC. Pe 999.md ele nu se șterg și nu se modifică.",
     confirm: "Anunțuri pe care nimeni nu le-a confirmat încă drept anunțuri MEGAPARC și cele legate doar prin configurarea serverului. Selectați mai multe și clasificați-le printr-o singură acțiune — cu confirmarea administratorului.",
   },
-  attention: (n: number) => `Necesită confirmare: ${n} ${roAdverts(n)}. Nu ocupă ecranul principal.`, attentionOpen: "Deschide",
+  attention: (n: number) => `Necesită confirmare: ${n} ${roAdverts(n)}. Nu ocupă ecranul principal.`, attentionOpen: "Deschideți",
   filters: {
     search: "Titlul sau numărul anunțului", searchLabel: "Căutare anunțuri", object: "Proprietate", allObjects: "Toate proprietățile", noObject: "Fără legătură",
     category: "Categorie", allCategories: "Toate categoriile", status: "Status", allStatuses: "Toate statusurile",
@@ -157,7 +157,7 @@ const ro: AdsText = {
   ownership: { ours: "MEGAPARC · confirmat", config: "Din configurare · neconfirmat", not_ours: "Nu e MEGAPARC", unconfirmed: "Neconfirmat" },
   ownershipBy: (who: string, when: string) => `Confirmat de: ${who}, ${when}`,
   classBy: (who: string, when: string) => `Clasificat de: ${who}, ${when}`,
-  notInAccount: "Nu este în contul platformei", untitled: "Fără titlu", number: (id: string) => `Nr. ${id}`, open: "Deschide pe 999.md",
+  notInAccount: "Nu este în contul platformei", untitled: "Fără titlu", number: (id: string) => `Nr. ${id}`, open: "Deschideți pe 999.md",
   mappedTo: (name: string) => `Proprietate: ${name}`, notMapped: "Nelegat de o proprietate", campaign: (code: string) => `campania ${code}`, unit: (code: string) => `spațiul ${code}`,
   intakeOn: "Primește solicitări", intakeOff: "Primire solicitări oprită", waiting: "Nu primește solicitări: apartenența nu este confirmată",
   configLead: "Legat prin configurarea serverului. Solicitările vor fi primite după confirmarea administratorului.",

@@ -2,12 +2,15 @@ import type { DataStatusView } from "@/components/commercial-desk/cards-v2";
 import type { CommercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import type { DeskLink } from "@/components/commercial-desk/nav-state";
 import type { ExecKpi, ExecReport, ExecTasks } from "@/components/commercial-desk/executive-data";
+import { marketingDemo } from "@/components/commercial-desk/marketing-demo";
 
 /**
  * THE DEMONSTRATION'S EXECUTIVE ANSWER (OWNER preview without a server, RM 10.12.2026) — the SAME shape as GET /v1/desk/executive, so the
  * screen the OWNER reviews is the screen the working cabinet draws. What the demonstration's own record holds is counted from it
- * (enquiries, viewings, offers, leases, tasks); what it does not hold yet (the Active Leasing funnel, brokers, potential rent, budgets)
- * is a fixed TEST figure. The answer carries `demo: true` and the screen marks every figure as test data.
+ * (enquiries, viewings, offers, leases, tasks); the marketing keys are the demonstration's own «Маркетинг и финансы» answer
+ * (marketing-demo.ts, 86) reduced as the server's marketingKpis reduces the section's summary — the same test figures on «Главная» and in
+ * the section, the same rights (no mkt.read → no key; no fin.read → the channels only); what it does not hold yet (the Active Leasing
+ * funnel, brokers, potential rent) is a fixed TEST figure. The answer carries `demo: true` and the screen marks every figure as test data.
  *
  * next.config.ts replaces this file in the production edition (src/editions/production/desk-executive-demo.ts → null): no invented
  * figure ever ships.
@@ -17,11 +20,43 @@ export type ExecDemoInput = {
   now: number; days: number; all: boolean;
   current: CommercialAnalytics["current"]; previous: CommercialAnalytics["previous"]; bySource: CommercialAnalytics["bySource"];
   mine: Counts; team: Counts;
+  /** the viewer's marketing rights: null without mkt.read (no marketing key), money = fin.read (budgets and spend) */
+  marketing: { money: boolean } | null;
 };
 
 const at = (now: number): DataStatusView => ({ status: "confirmed", reason: null, asOf: now });
 const kpi = (value: number, now: number, link: DeskLink): ExecKpi => ({ value, dataStatus: value === 0 ? { status: "zero", reason: null, asOf: now } : at(now), link });
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+type MarketingKeys = Pick<ExecReport["metrics"], "budgets" | "spend" | "channels">;
+/**
+ * The marketing keys as 86's marketingKpis builds them from marketingState ?summary=1, here from marketing-demo.ts: the channels in work
+ * (mode ≠ off); with fin.read the budgets' plan-fact one currency a row (currencies never added) and the spend totals with their status.
+ * No mkt.read, or no demonstration answer (the production edition) → no key at all; no fin.read → the money keys absent.
+ */
+function marketingKeys(now: number, d: string, rights: ExecDemoInput["marketing"]): MarketingKeys {
+  const state = rights ? marketingDemo(now) : null;
+  if (!rights || !state) return {};
+  const link = (tab: string): DeskLink => ({ section: "marketing", filters: { tab, days: d } });
+  const working = state.channels.filter((c) => c.mode !== "off").length;
+  const keys: MarketingKeys = { channels: { value: working, dataStatus: working === 0 ? { status: "zero", reason: null, asOf: now } : at(now), link: link("funnel") } };
+  const finance = rights.money ? state.finance : undefined;
+  if (!finance) return keys;
+  const rows = finance.planFactByCurrency ?? [];
+  const live = rows.map((r) => r.dataStatus).filter((s) => s.status !== "no_data");
+  const latest = live.reduce<number | null>((max, s) => (s.asOf !== null && (max === null || s.asOf > max) ? s.asOf : max), null);
+  keys.budgets = {
+    value: rows.length ? rows.map((r) => ({ currency: r.currency, plan: r.plan, fact: r.fact, committed: r.committed, executionPct: r.executionPct })) : null,
+    dataStatus: !rows.length ? { status: "no_data", reason: "no_budgets", asOf: null } : live.length ? { status: "confirmed", reason: null, asOf: latest } : rows[0].dataStatus,
+    link: link("budgets"),
+  };
+  keys.spend = {
+    value: finance.totals.spend ? { byCurrency: finance.totals.spend.byCurrency } : null,
+    dataStatus: finance.totals.dataStatus ?? (finance.totals.spend ? at(now) : { status: "no_data", reason: "no_spend", asOf: null }),
+    link: link("ledger"),
+  };
+  return keys;
+}
 
 export function executiveDemo(input: ExecDemoInput): ExecReport | null {
   const { now, days, all, current, previous } = input;
@@ -48,9 +83,7 @@ export function executiveDemo(input: ExecDemoInput): ExecReport | null {
       contracts: period(current.leases, previous.leases),
       sources: input.bySource.filter((row) => row.enquiries > 0).map((row) => ({ source: row.id, ...kpi(row.enquiries, now, analytics({ source: row.id })) })),
       deadlines: kpi(2, now, { section: "tasks", filters: { scope: all ? "team" : "me", kind: "deadline" } }),
-      budgets: { value: [{ currency: "MDL", plan: 6_000_000, fact: 3_870_000, committed: 950_000, executionPct: 64.5 }, { currency: "EUR", plan: 150_000, fact: 42_000, committed: 0, executionPct: 28 }], dataStatus: at(now), link: { section: "marketing", filters: { tab: "budgets", days: d } } },
-      spend: { value: { byCurrency: [{ currency: "MDL", amountMinor: 3_870_000 }, { currency: "EUR", amountMinor: 42_000 }] }, dataStatus: at(now), link: { section: "marketing", filters: { tab: "ledger", days: d } } },
-      channels: { value: 4, dataStatus: at(now), link: { section: "marketing", filters: { tab: "funnel", days: d } } },
+      ...marketingKeys(now, d, input.marketing),
     },
     funnel: {
       contract: "active-leasing-metrics-v1",

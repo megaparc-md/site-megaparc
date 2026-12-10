@@ -518,11 +518,12 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 /* Analytics                                                             */
 /* ================================================================== */
 .cd-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
-.cd-funnel li { display: grid; grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr) 3rem; align-items: center; gap: .75rem; font-size: .875rem; }
+/* the earlier list funnel only — never the kit's FunnelChart stages (li.cd-funnel__stage), whose row is its own grid (OWNER pass 10.12) */
+.cd-funnel > li:not(.cd-funnel__stage) { display: grid; grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr) 3rem; align-items: center; gap: .75rem; font-size: .875rem; }
 .cd-funnel__track { display: block; height: .7rem; border-radius: 999px; background: var(--cd-warm-2); overflow: hidden; }
 .cd-funnel__track i { display: block; height: 100%; min-width: .7rem; border-radius: 999px; background: var(--cd-graphite); }
 .cd-funnel__track i.is-last { background: var(--cd-green); }
-.cd-funnel b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.cd-funnel > li:not(.cd-funnel__stage) b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ================================================================== */
 /* Properties                                                            */
@@ -2702,6 +2703,10 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
 .cd-objcard__field > span { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; color: #fff; }
 .cd-objcard__status { position: absolute; left: .75rem; top: .75rem; display: inline-flex; max-width: calc(100% - 1.5rem); }
 .cd-objcard__status > * { box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+/* a card of something that has no photograph by nature (a channel, a source): a quiet icon tile and the status, no graphite field */
+.cd-objcard__lead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: 1rem 1.05rem 0; }
+.cd-objcard__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: var(--cd-radius); background: var(--cd-warm-2); color: var(--cd-ink); }
+.cd-objcard__state { display: inline-flex; min-width: 0; }
 .cd-objcard__body { display: grid; gap: .6rem; padding: .95rem 1.05rem 1.05rem; }
 .cd-objcard__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
 .cd-objcard__name { font-size: 1.125rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -2771,3 +2776,14 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
 .cd-shell__link:hover .cd-icon { color: var(--cd-ink); transform: translateX(2px); }
 .cd-shell__link:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .cd-shell__link .cd-icon { transition: none; } .cd-shell__link:hover .cd-icon { transform: none; } }
+
+/* OWNER pass 10.12 — the sidebar on a short screen (≤ 1 080 px high, five groups): the whole column scrolls, so no group goes under the
+   pinned links at the foot; a shade at the top / bottom edge and a visible thumb say there is more; items a little tighter */
+@media (min-width: 768px) and (max-height: 1080px) {
+  .cd-side__inner { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .36) transparent;
+    background: linear-gradient(var(--cd-graphite) 30%, rgba(34, 34, 34, 0)) top / 100% 2.5rem no-repeat local, linear-gradient(rgba(34, 34, 34, 0), var(--cd-graphite) 70%) bottom / 100% 2.5rem no-repeat local, linear-gradient(rgba(0, 0, 0, .6), rgba(0, 0, 0, 0)) top / 100% 1.5rem no-repeat scroll, linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .6)) bottom / 100% 1.5rem no-repeat scroll; background-color: var(--cd-graphite); }
+  .cd-side .cd-nav { flex: none; overflow: visible; background: none; }
+  .cd-side__foot { flex-shrink: 0; margin-top: auto; }
+  .cd:not(.is-compact) .cd-side .cd-nav__item { min-height: 2rem; }
+  .cd:not(.is-compact) .cd-side .cd-nav__group + .cd-nav__group { margin-top: .75rem; }
+}

@@ -5,7 +5,7 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { commercialAnalytics, type Kind, type Row, type Slice } from "@/components/commercial-desk/commercial-analytics";
 import { useAnalyticsText } from "@/components/commercial-desk/commercial-analytics-text";
 import { fromServer, useCommercialReport, type CommercialReport } from "@/components/commercial-desk/commercial-report";
-import { linkTo, ReturnLink } from "@/components/commercial-desk/drill";
+import { linkTo } from "@/components/commercial-desk/drill";
 import { LeasingAnalyticsSection } from "@/components/commercial-desk/leasing-analytics-view";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { sourceName, useDeskText } from "@/components/commercial-desk/i18n";
@@ -170,7 +170,6 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
 
   return (
     <>
-      <ReturnLink />
       <PageHead eyebrow={t.nav.analytics} title={a.title} lead={a.lead}>
         <div className="cd-toolbar">
           <div className="cd-segment" role="group" aria-label={a.period}>

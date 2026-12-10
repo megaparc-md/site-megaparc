@@ -1,5 +1,6 @@
 import type { DataStatusView, PlanFactView } from "@/components/commercial-desk/cards-v2";
 import type { MktAttrChannel, MktCampaignStatus, MktChannel, MktLedgerKind, MktMeasure, MktMode } from "@/components/commercial-desk/marketing-text";
+import type { SourceAcquisition } from "@/lib/visits/sources";
 
 /**
  * COMMERCIAL DESK — the shape of GET /v1/desk/marketing (server/assistant/src/visits/marketing.ts), ONE place for the section, its
@@ -45,8 +46,14 @@ export type Entry = {
   goOn?: string | null; goBasis?: string | null;
 };
 export type DealFigure = { amountMinor: number; currency: Currency; asOf: string; fxRateE4: number | null; fxOn: string | null; basis: string; at: number } | null;
+/**
+ * One won deal of the period's cohort — the deal register (the contract sum is the deal's fact, RM 10.12.2026). A client of active search,
+ * a partner or a recommendation (B / C / D) has no marketing attribution: channel, campaign and basis null, its acquisition group named;
+ * such a deal is in no channel's and no totals' result or ROMI (the server's rule).
+ */
 export type Deal = {
-  opportunityId: string; clientId: string; property: string; unit: string | null; closedAt: number | null; channel: MktAttrChannel; campaignId: string | null; basis: Basis;
+  opportunityId: string; clientId: string; property: string; unit: string | null; closedAt: number | null; channel: MktAttrChannel | null; campaignId: string | null; basis: Basis | null;
+  acquisition?: SourceAcquisition;
   figures: Record<MktMeasure, DealFigure>; corrections: number;
 };
 export type ChannelMoney = {

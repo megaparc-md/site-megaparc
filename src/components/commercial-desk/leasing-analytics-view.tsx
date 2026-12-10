@@ -5,6 +5,7 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers, type DataStatusView, type KpiDelta } from "@/components/commercial-desk/cards-v2";
 import { BarList, FunnelChart, TimeSeriesChart, type BarRow, type TimeSeries } from "@/components/commercial-desk/charts";
 import { DrillList, DrillPanel, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
+import { laneOf } from "@/components/commercial-desk/funnel";
 import { useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
@@ -64,8 +65,10 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
   const fmt = useFmt();
   const query = useQuery();
   const allowed = ctx.may("analytics.read");
+  // the demonstration reads finance's records only with the server's rights (mkt.read and fin.read)
+  const financeRead = ctx.may("mkt.read") && ctx.may("fin.read");
   const remote = useLeasingAnalytics(days, slice, allowed, Math.floor(ctx.now / 300_000));
-  const demo = useMemo(() => (serverMode ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, slice)), [ctx.state, ctx.now, days, slice]);
+  const demo = useMemo(() => (serverMode ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, slice, { money: financeRead })), [ctx.state, ctx.now, days, slice, financeRead]);
   const data: LeasingAnalytics | null = remote.data ?? demo;
 
   const active = useMemo(() => {
@@ -133,9 +136,10 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
         const due = o.nextDue ?? o.nextContactAt ?? null;
         return [{
           id, title: client ? client.company || client.name : x.drill.unknown,
-          meta: `${propertyName(o.propertyId)}${o.unit ? ` · ${o.unit}` : ""} · ${o.outcome ? F.stage[o.outcome === "won" ? "contract_signed" : o.outcome === "postponed" ? "postponed" : "lost"] ?? o.outcome : stage(o.stage)}`,
+          meta: `${propertyName(o.propertyId)}${o.unit ? ` · ${o.unit}` : ""} · ${stage(laneOf(o))}`,
           owner: o.ownerId ? staff(o.ownerId) : undefined,
-          reason: o.primaryReason ? names.reason(o.primaryReason) : undefined,
+          // the panel labels the line «Причина» itself: «unknown» reads «неизвестна», never «Причина Причина неизвестна»
+          reason: o.primaryReason ? (o.primaryReason === "unknown" ? x.drill.reasonUnknown : names.reason(o.primaryReason)) : undefined,
           due: due !== null && !o.outcome ? { text: fmt.stamp(ctx.state, due), late: due < ctx.now } : undefined,
           // the opportunity card of the deals board (0b, ?deal=<id>)
           onOpen: () => go({ section: "deals", filters: { deal: id } }),

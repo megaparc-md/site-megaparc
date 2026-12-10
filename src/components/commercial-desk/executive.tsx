@@ -111,7 +111,7 @@ function demoReport(ctx: Ctx, days: number): ExecReport | null {
     const next = list.filter((task) => task.kind === "next");
     return { next: next.length, overdue: next.filter((task) => task.overdue).length, result: list.filter((task) => task.kind === "result").length, reply: list.filter((task) => task.kind === "reply").length };
   };
-  return executiveDemo({ now: ctx.now, days, all: ctx.may("audit.read"), current: report.current, previous: report.previous, bySource: report.bySource, mine: counts("me"), team: counts("team") });
+  return executiveDemo({ now: ctx.now, days, all: ctx.may("audit.read"), current: report.current, previous: report.previous, bySource: report.bySource, mine: counts("me"), team: counts("team"), marketing: ctx.may("mkt.read") ? { money: ctx.may("fin.read") } : null });
 }
 
 /* ------------------------------------------------------------------ helpers */
@@ -525,6 +525,9 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
   const has = Boolean(m && (m.budgets || m.spend || m.channels));
   const integrations = data?.integrations ?? null;
   if (!data && !view.loading) return null;
+  // «Маркетинг и финансы» exports its figures (86 marketingKpis): a key the server leaves out means no right (mkt.read; fin.read for
+  // budgets and spend) or the module off — nothing is drawn for it, never «пока не ведётся»; a panel with nothing to show is not drawn
+  if (data && !has && !integrations?.length) return null;
   return (
     <section className="cd-exec-panel cd-exec-mkt" aria-label={x.marketing.title}>
       <Head title={x.marketing.title} mark={mark} />
@@ -547,9 +550,7 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
           ) : null}
           {m.channels ? <KpiCard label={x.marketing.channels} icon="megaphone" value={typeof m.channels.value === "number" ? n.number(m.channels.value) : null} raw={m.channels.value} status={m.channels.dataStatus} onOpen={go(m.channels.link)} /> : null}
         </div>
-      ) : (
-        <KpiCard label={x.marketing.spend} icon="wallet" value={null} status={view.loading ? null : view.fallback.status === "off" ? OFF : { status: "no_data", reason: "model_pending", asOf: null }} note={x.marketing.notYet} loading={view.loading} />
-      )}
+      ) : view.loading ? <KpiCard label={x.marketing.spend} icon="wallet" value={null} loading /> : null}
       {integrations?.length ? (
         <div className="cd-exec-links">
           <h3 className="cd-exec-sources__title">{x.marketing.integrations}</h3>

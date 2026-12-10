@@ -99,7 +99,7 @@ const RO: PremiumText = {
     noOffer: "Nu există spații libere",
     next: "Pasul următor",
     waiting: (n: number) => (n === 1 ? "1 cerere așteaptă confirmarea" : `${n} cereri așteaptă confirmarea`),
-    openRequests: "Deschide cererile",
+    openRequests: "Deschideți cererile",
     nextVisit: (when: string) => `Următoarea vizionare — ${when}`,
     inWork: (n: number) => `Clienți în lucru: ${n}`,
     openClients: "Clienți",

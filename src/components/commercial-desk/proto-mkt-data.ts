@@ -17,7 +17,8 @@ import { addDays, type LocalDate } from "@/lib/visits/engine";
  */
 export type ChanKey = "999" | "linkedin" | "google" | "facebook" | "instagram" | "outdoor";
 export const CHAN_KEYS: ChanKey[] = ["999", "linkedin", "google", "facebook", "instagram", "outdoor"];
-export type ChanConn = "api" | "partial" | "manual" | "manualOnly";
+/** «none» = a manual-only channel with no record at all (no campaign, publication, enquiry or spend) — «не подключён», never «ручной режим» */
+export type ChanConn = "api" | "partial" | "manual" | "manualOnly" | "none";
 export type ChanOwner = "manager" | "admin" | "none";
 /** the ledger's channels each card gathers — «Google» = the site measured by GA4 + Google Ads + the organic search */
 export const LEDGER_OF: Record<ChanKey, MktChannel[]> = {
@@ -116,7 +117,7 @@ export function protoMkt(now: number, lang: StarterLang): ProtoMkt | null {
       for (const p of STARTER) if (p.object === "brand") brand = true; else objects.add(p.object);
       posts = plan.filter((i) => i.kind === "post").map((i) => ({ id: i.id, title: i.title, status: i.status, date: i.date, views: null, langs: i.langs }));
     }
-    const conn: ChanConn = key === "999" ? "api" : key === "google" ? "partial" : key === "linkedin" ? "manual" : "manualOnly";
+    const baseConn: ChanConn = key === "999" ? "api" : key === "google" ? "partial" : key === "linkedin" ? "manual" : "manualOnly";
     const owner: ChanOwner = key === "999" || key === "outdoor" ? "manager" : key === "linkedin" || key === "google" ? "admin" : "none";
     const balanceRow = money.find((m) => m.balance)?.balance ?? null;
     const campaignMoney = finance?.campaigns.filter((cm) => campaigns.some((c) => c.id === cm.campaignId)) ?? [];
@@ -125,19 +126,22 @@ export function protoMkt(now: number, lang: StarterLang): ProtoMkt | null {
       return values.length ? values.reduce((a, v) => a + v, 0) : null;
     };
     const views = key === "999" ? ours.reduce<number | null>((n, a) => (a.views === null ? n : (n ?? 0) + a.views), null) : null;
-    const deals = (finance?.deals ?? []).filter((d) => ledger.includes(d.channel)).map((d) => ({
+    const funnel = funnelOf(mkt.attribution.byChannel.filter((r) => ledger.includes(r.channel))) ?? emptyFunnel();
+    const spend = sumMoney(money.map((m) => m.spend));
+    const conn: ChanConn = baseConn === "manualOnly" && !campaigns.length && !posts.length && !funnel.leads && !spend.length ? "none" : baseConn;
+    const deals = (finance?.deals ?? []).filter((d) => d.channel !== null && ledger.includes(d.channel)).map((d) => ({
       id: d.opportunityId, object: d.property, unit: d.unit, rent: d.figures.contract_rent_12m ? { currency: d.figures.contract_rent_12m.currency, amountMinor: d.figures.contract_rent_12m.amountMinor } : null,
     }));
     return {
       key, conn, owner, leadsAuto: rows.some((r) => r.leadsFrom === "auto"),
       lastData: rows.reduce<number | null>((latest, r) => (r.dataStatus?.asOf ? Math.max(latest ?? 0, r.dataStatus.asOf) : latest), null),
       objects: [...objects], brand, campaigns, posts,
-      spend: sumMoney(money.map((m) => m.spend)), commitments: sumMoney(money.map((m) => m.commitmentsOpen)), topups: sumMoney(money.map((m) => m.topups)),
+      spend, commitments: sumMoney(money.map((m) => m.commitmentsOpen)), topups: sumMoney(money.map((m) => m.topups)),
       balance: balanceRow ? { amountMinor: balanceRow.amountMinor, currency: balanceRow.currency, source: balanceRow.source } : null,
       budgets: (finance?.budgets ?? []).filter((b) => b.channel !== null && ledger.includes(b.channel)),
       deadlines: plan.filter((i) => i.channel === key && i.status !== "ended" && (i.date === null || i.date >= today) && i.date !== null && i.date <= addDays(today, 42)),
       stats: { views, impressions: key === "linkedin" ? sumOf((cm) => cm.impressions) : null, clicks: key === "linkedin" ? sumOf((cm) => cm.clicks) : null },
-      funnel: funnelOf(mkt.attribution.byChannel.filter((r) => ledger.includes(r.channel))) ?? emptyFunnel(),
+      funnel,
       deals,
     };
   });

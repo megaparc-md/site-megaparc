@@ -125,7 +125,7 @@ const RO: KitText = {
   },
   asOf: (when) => `la ${when}`,
   readAt: (when) => `actualizat ${when}`,
-  open: "Deschide",
+  open: "Deschideți",
   how: "Cum se calculează",
   finance: {
     plan: "Plan",
@@ -148,7 +148,7 @@ const RO: KitText = {
   campaign: {
     period: "Perioadă",
     spend: "Cheltuieli",
-    open: "Deschide campania",
+    open: "Deschideți campania",
   },
 };
 

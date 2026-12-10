@@ -1,7 +1,8 @@
 import type { DataStatusView } from "@/components/commercial-desk/cards-v2";
-import { FUNNEL_OPEN, SIGNED } from "@/components/commercial-desk/funnel";
+import { FUNNEL_OPEN, laneOf, SIGNED } from "@/components/commercial-desk/funnel";
 import type { LaDrill, LaFunnel, LaPoint, LaSlice, LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
 import { LOST_OUTCOMES, reasonGroup, UNQUALIFIED, type Opportunity } from "@/components/commercial-desk/lost-deals";
+import { marketingDemo } from "@/components/commercial-desk/marketing-demo";
 import type { DeskState } from "@/components/visit-planner/store";
 import { ACQUISITION_LETTER, ACQUISITIONS, normalizeSource, sourceAcquisition, sourceLabel } from "@/lib/visits/sources";
 import { addDays, toZoned } from "@/lib/visits/engine";
@@ -10,7 +11,9 @@ import { addDays, toZoned } from "@/lib/visits/engine";
  * TEST DATA — «Аналитика» R2 in the demonstration: the answer of GET /v1/desk/leasing/analytics in the SAME contract shape, counted from
  * the demonstration's own records (so a drill-down lists the demonstration's own opportunities). Marked «Тестовые данные» on the page.
  * The production edition aliases this file to an empty stub (next.config.ts) — no test figure ever ships; the working cabinet reads
- * the server. The demonstration's money: the forecast from the offered rents; the contract and the actual are «не вносилось».
+ * the server. The demonstration's money: the forecast from the offered rents; the contract and the actual from finance's records of the
+ * deals in the demonstration's «Маркетинг и финансы» answer (86 marketing-demo.ts — the figures the section shows), read only with
+ * mkt.read and fin.read, as on the server.
  */
 const DAY = 86_400_000;
 const STAGES = [...FUNNEL_OPEN, SIGNED] as const;
@@ -45,10 +48,13 @@ function funnelOf(list: Opportunity[], link: (stage: string) => { section: strin
   };
 }
 
-export function leasingAnalyticsDemo(state: DeskState, now: number, days: number, slice: LaSlice): LeasingAnalytics | null {
+export function leasingAnalyticsDemo(state: DeskState, now: number, days: number, slice: LaSlice, rights: { money: boolean }): LeasingAnalytics | null {
   const to = toZoned(now).date, from = addDays(to, -(days - 1));
   const start = now - days * DAY;
-  const all = (state.opportunities ?? []).filter((o) => (!slice.property || o.propertyId === slice.property) && (!slice.source || normalizeSource(o.initialSource ?? null) === slice.source));
+  // the demonstration's older records still carry the stage codes before 0019 (new · visit_planned · visited · offer_sent): read in the
+  // nine-stage funnel by the migration's own mapping (funnel.ts laneOf), as the server holds them — never a raw code, never left out
+  const stageOf = (code: string) => laneOf({ outcome: null, stage: code });
+  const all = (state.opportunities ?? []).map((o) => ({ ...o, stage: stageOf(o.stage), lostStage: o.lostStage === null ? null : stageOf(o.lostStage) })).filter((o) => (!slice.property || o.propertyId === slice.property) && (!slice.source || normalizeSource(o.initialSource ?? null) === slice.source));
   const mine = (o: Opportunity) => !slice.staff || o.ownerId === slice.staff;
   const deals = (filters: Record<string, string>) => ({ section: "deals", filters: Object.fromEntries(Object.entries({ object: slice.property ?? "", owner: slice.staff ?? "", source: slice.source ?? "", ...filters }).filter(([, v]) => v !== "")) });
   const keep = Object.fromEntries(Object.entries({ days: String(days), object: slice.property ?? "", source: slice.source ?? "" }).filter(([, v]) => v !== ""));
@@ -177,6 +183,27 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
   const forecast = [...rentBy.entries()].map(([currency, byPair]) => ({ currency, amountMinor: Math.round([...byPair.values()].reduce((a, b) => a + b, 0) * 100), pairs: byPair.size })).sort((a, b) => a.currency.localeCompare(b.currency));
   const funnel = funnelOf(cohort.filter(mine), (stage) => deals({ stage }));
   const wonPairs = uniq(closedIn.filter(isWon).map(pair));
+  // contract and actual money — finance's latest record of a won deal (the server's rule: a client's alternatives of one space once, the
+  // larger; the currencies apart; never added to the forecast); null without the right (the server's «no_right»)
+  const dealFigures = rights.money ? marketingDemo(now)?.finance?.deals ?? [] : null;
+  const recordedBy = (list: Opportunity[], measure: "contract_rent_12m" | "actual_revenue", inPeriod: (asOf: string) => boolean) => {
+    const best = new Map<string, { currency: string; amountMinor: number; asOf: string; id: string }>();
+    for (const o of list) {
+      const f = dealFigures?.find((d) => d.opportunityId === o.id)?.figures[measure] ?? null;
+      if (!f || !inPeriod(f.asOf)) continue;
+      const key = `${pair(o)}|${f.currency}`;
+      if ((best.get(key)?.amountMinor ?? -1) < f.amountMinor) best.set(key, { currency: f.currency, amountMinor: f.amountMinor, asOf: f.asOf, id: o.id });
+    }
+    const rows = [...best.values()];
+    const byCurrency = [...new Set(rows.map((r) => r.currency))].sort().map((currency) => {
+      const of = rows.filter((r) => r.currency === currency);
+      return { currency, amountMinor: of.reduce((total, r) => total + r.amountMinor, 0), pairs: of.length };
+    });
+    return { byCurrency, recorded: rows.length, ids: rows.map((r) => r.id), lastAsOf: rows.reduce<string | null>((last, r) => (!last || r.asOf > last ? r.asOf : last), null) };
+  };
+  const contractMoney = recordedBy(closedIn.filter(isWon), "contract_rent_12m", () => true);
+  const actualMoney = recordedBy(all.filter((o) => isWon(o) && mine(o)), "actual_revenue", (asOf) => asOf >= from && asOf <= to);
+  const financeLink = { section: "marketing", filters: Object.fromEntries(Object.entries({ object: slice.property ?? "" }).filter(([, v]) => v !== "")) };
 
   return {
     contract: "leasing-analytics-v1", generatedAt: now, asOf: now, period: { from, to, days }, filters: slice, scope: "all",
@@ -212,8 +239,19 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     money: {
       asOf: now, neverSummed: true,
       forecast: { kind: "potential_rent_monthly", byCurrency: forecast, dataStatus: ok(forecast.length, now), link: deals({}) },
-      contract: { kind: "contract_rent_12m", byCurrency: [], recorded: 0, won: wonPairs, drill: { opportunities: [], more: 0 }, dataStatus: wonPairs ? none("not_recorded", now) : ok(0, now), link: null },
-      actual: { kind: "actual_revenue", byCurrency: [], recorded: 0, lastAsOf: null, drill: { opportunities: [], more: 0 }, dataStatus: none("not_recorded", now), link: null },
+      contract: dealFigures === null
+        ? { kind: "contract_rent_12m", byCurrency: null, recorded: null, won: null, drill: null, dataStatus: none("no_right"), link: null }
+        : {
+          kind: "contract_rent_12m", byCurrency: contractMoney.byCurrency, recorded: contractMoney.recorded, won: wonPairs, drill: { opportunities: contractMoney.ids, more: 0 },
+          dataStatus: contractMoney.recorded > 0 ? { status: "confirmed", reason: contractMoney.recorded < wonPairs ? "partial" : null, asOf: now } : wonPairs ? none("not_recorded", now) : ok(0, now),
+          link: financeLink,
+        },
+      actual: dealFigures === null
+        ? { kind: "actual_revenue", byCurrency: null, recorded: null, lastAsOf: null, drill: null, dataStatus: none("no_right"), link: null }
+        : {
+          kind: "actual_revenue", byCurrency: actualMoney.byCurrency, recorded: actualMoney.recorded, lastAsOf: actualMoney.lastAsOf, drill: { opportunities: actualMoney.ids, more: 0 },
+          dataStatus: actualMoney.recorded > 0 ? ok(actualMoney.recorded, now) : none("not_recorded", now), link: financeLink,
+        },
     },
   };
 }

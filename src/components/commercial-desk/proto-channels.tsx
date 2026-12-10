@@ -6,7 +6,7 @@ import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { BarList, FunnelChart, type BarRow, type FunnelStage } from "@/components/commercial-desk/charts";
 import { DrillList, linkHref, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
-import { Icon } from "@/components/commercial-desk/icons";
+import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, PrototypeMark, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { useFmt } from "@/components/commercial-desk/labels";
@@ -20,6 +20,9 @@ import { useProtoMktText } from "@/components/commercial-desk/proto-mkt-text";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { setAddress } from "@/components/visit-planner/use-store";
 
+/** a generic sign a channel on its card (OWNER pass 10.12) — never a third party's logo */
+const CHANNEL_ICON: Record<ChanKey, IconName> = { "999": "classified", linkedin: "users", google: "globe", facebook: "megaphone", instagram: "image", outdoor: "flag" };
+
 /**
  * COMMERCIAL DESK — «Каналы привлечения · Все каналы», 86's PROTOTYPE (RM «FINAL BUSINESS ARCHITECTURE», 10.12.2026; the place d5 made in the
  * navigation of five groups). One card a channel — 999.md, LinkedIn, Google, Facebook, Instagram, outdoor advertising — with what the OWNER
@@ -31,7 +34,7 @@ import { setAddress } from "@/components/visit-planner/use-store";
  * d5's kit only (KpiCard · ObjectCard · BarList · FunnelChart · DataTable · DrillList · Drawer lg); imported only through prototypes.tsx.
  */
 const CONN_TONE: Record<ChanConn, [Tone, "checkCircle" | "pulse" | "hourglass" | "note"]> = {
-  api: ["success", "checkCircle"], partial: ["info", "pulse"], manual: ["pending", "hourglass"], manualOnly: ["neutral", "note"],
+  api: ["success", "checkCircle"], partial: ["info", "pulse"], manual: ["pending", "hourglass"], manualOnly: ["neutral", "note"], none: ["neutral", "note"],
 };
 const FUNNEL_KEYS: (keyof Funnel)[] = ["leads", "qualified", "viewingsScheduled", "viewingsHeld", "negotiations", "won"];
 type Filter = "api" | "manual" | "none";
@@ -48,7 +51,7 @@ function useView(ctx: Ctx, properties: DeskProperty[]) {
   const n = useKitNumbers();
   const fmt = useFmt();
   const model = useMemo(() => protoMkt(ctx.now, lang), [ctx.now, lang]);
-  const name = useCallback((key: ChanKey) => (key === "google" ? "Google" : x.channel[key]), [x]);
+  const name = useCallback((key: ChanKey) => (key === "google" ? p.googleCard : x.channel[key]), [x, p]);
   const objectName = useCallback((slug: string | null) => (slug ? properties.find((pr) => pr.slug === slug)?.name ?? slug : plan.noObject), [properties, plan]);
   const photoOf = useCallback((slug: string) => { const pr = properties.find((item) => item.slug === slug); return pr?.image ? { src: pr.image, alt: pr.name } : null; }, [properties]);
   const amounts = useCallback((rows: CurAmount[]) => (rows.length ? rows.map((r) => n.money(r.amountMinor, r.currency)).join(" · ") : null), [n]);
@@ -117,7 +120,7 @@ export function ChannelsPrototype({ ctx, properties, title }: { ctx: Ctx; proper
 
   return (
     <>
-      <PageHead eyebrow={p.eyebrow} title={title} lead={p.lead}><PrototypeMark /></PageHead>
+      <PageHead eyebrow={p.eyebrow} title={title} lead={p.lead} />
       <PrototypeMark variant="band" />
       <div className="cd-kgrid">
         <KpiCard icon="megaphone" label={p.kpi.working} value={n.number(working.length)} raw={working.length}
@@ -142,7 +145,7 @@ export function ChannelsPrototype({ ctx, properties, title }: { ctx: Ctx; proper
           {shown.map((c) => {
             const [tone, icon] = CONN_TONE[c.conn];
             return (
-              <ObjectCard key={c.key} name={name(c.key)} openLabel={p.open} onOpen={() => show(c.key)}
+              <ObjectCard key={c.key} name={name(c.key)} icon={CHANNEL_ICON[c.key]} openLabel={p.open} onOpen={() => show(c.key)}
                 status={<Chip tone={tone} icon={icon} label={p.conn[c.conn]} />}
                 meta={p.owner[c.owner]}
                 facts={[

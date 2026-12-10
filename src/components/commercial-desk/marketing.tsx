@@ -15,6 +15,8 @@ import { useMktText, type MktAttrChannel, type MktCampaignStatus, type MktChanne
 import { Chip, Empty, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { useQueryParam, useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { deskRequest, serverMode, type DeskAnswer } from "@/components/visit-planner/remote";
+import { useDeskLang } from "@/components/commercial-desk/i18n";
+import { ACQUISITION_LABEL } from "@/lib/visits/sources";
 import { setAddress } from "@/components/visit-planner/use-store";
 
 /** the tabs of the section — the tab lives in the address (?tab=budgets#marketing, Desk v2 · V2-1); a hidden tab falls back to the overview */
@@ -910,6 +912,7 @@ function Ledger({ v, finance }: { v: View; finance: Finance }) {
 /* ---------------- deal results ---------------- */
 function ResultsTab({ v, finance }: { v: View; finance: Finance }) {
   const { x, fmt, n, data, ctx, setOpen, show } = v;
+  const lang = useDeskLang() === "ru" ? "ru" : "ro";
   const channels = finance.channels.filter((c) => c.spend || (data.attribution.byChannel.find((row) => row.channel === c.channel)?.leads ?? 0) > 0);
   const dealName = (d: Deal) => {
     const client = ctx.state.clients.find((c) => c.id === d.clientId);
@@ -927,8 +930,11 @@ function ResultsTab({ v, finance }: { v: View; finance: Finance }) {
   const dealColumns: DataColumn<Deal>[] = [
     { key: "deal", label: x.results.deal, primary: true, render: dealName, sortValue: (d) => propertyName(d.property) },
     { key: "closed", label: x.results.closed, render: (d) => <span className="cd-mkt__num">{d.closedAt ? fmt.stamp(ctx.state, d.closedAt) : "—"}</span>, sortValue: (d) => d.closedAt },
-    { key: "channel", label: x.col.channel, render: (d) => <span className="cd-mkt__lines"><span>{x.channel[d.channel]}</span>{d.campaignId ? <span className="cd-mkt__sub">{v.campaignName(d.campaignId)}</span> : null}</span> },
-    { key: "basis", label: x.results.basis, wideOnly: true, render: (d) => <span className="cd-mkt__lines"><span>{x.results.attr[d.basis]}</span>{d.corrections ? <span className="cd-mkt__sub">{x.results.corrections(d.corrections)}</span> : null}</span> },
+    // a B / C / D deal (no marketing attribution): its acquisition group from the ONE dictionary, never a channel
+    { key: "channel", label: x.col.channel, render: (d) => (d.channel
+      ? <span className="cd-mkt__lines"><span>{x.channel[d.channel]}</span>{d.campaignId ? <span className="cd-mkt__sub">{v.campaignName(d.campaignId)}</span> : null}</span>
+      : <span className="cd-mkt__lines"><span>{d.acquisition ? ACQUISITION_LABEL[d.acquisition][lang] : "—"}</span><span className="cd-mkt__sub">{x.results.outside}</span></span>) },
+    { key: "basis", label: x.results.basis, wideOnly: true, render: (d) => <span className="cd-mkt__lines"><span>{d.basis ? x.results.attr[d.basis] : "—"}</span>{d.corrections ? <span className="cd-mkt__sub">{x.results.corrections(d.corrections)}</span> : null}</span> },
     ...MEASURES.map((m): DataColumn<Deal> => ({ key: m, label: x.results.measure[m], num: true, render: (d) => figureCell(d.figures[m]), sortValue: (d) => d.figures[m]?.amountMinor ?? null })),
     ...(data.can.record ? [{ key: "add", label: x.results.add, render: (d: Deal) => <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setOpen({ kind: "figure", deal: d })}>{x.results.add}</button> }] : []),
   ];

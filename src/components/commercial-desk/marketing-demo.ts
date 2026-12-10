@@ -258,12 +258,13 @@ export function marketingDemo(now: number): MktState | null {
       },
       deals: [
         // 22's seed: op-c-7 · Moscova 20 · Нижний уровень · 293,7 m² × 12,50 €/m² = 3 671,25 EUR / month → 44 055,00 EUR for 12 months (source «site», A)
-        { opportunityId: "op-c-7", clientId: "c-7", property: "moscova-20", unit: "Нижний уровень", closedAt: at(12), channel: "site", campaignId: null, basis: "auto", corrections: 0,
+        { opportunityId: "op-c-7", clientId: "c-7", property: "moscova-20", unit: "Нижний уровень", closedAt: at(12), channel: "site", campaignId: null, basis: "auto", acquisition: "marketing", corrections: 0,
           figures: { contract_rent_12m: { amountMinor: 4_405_500, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(12) }, forecast_margin: { amountMinor: 3_524_400, currency: "EUR", asOf: on(12), fxRateE4: null, fxOn: null, basis: "DEMO · расчёт (тест)", at: at(12) }, actual_revenue: null, actual_margin: null } },
-        // op-c-17 (22's seed: Dacia 31 · 360 000 MDL for 12 months) is NOT here: its client came through active search (B). RM 10.12.2026 —
-        // mkt_attribution is marketing's first touch; a client of active search, a partner or a recommendation has no marketing attribution
-        // (no row, never «other»), so its contract never enters the channels' funnel, results or ROMI. It is seen in «Договоры» and in the
-        // analytics by acquisition group A–D.
+        // op-c-17 · 22's seed · Dacia 31 · Офис · 30 000 MDL / month → 360 000 MDL for 12 months; its client came through active search (B).
+        // RM 10.12.2026: the contract sum is the deal's fact — the register keeps it (the analytics and «Договоры» read the same record);
+        // it has no marketing attribution (channel, campaign, basis null), so it is in no channel's and no totals' result or ROMI.
+        { opportunityId: "op-c-17", clientId: "c-17", property: "dacia-31", unit: "Офис", closedAt: at(4), channel: null, campaignId: null, basis: null, acquisition: "active_search", corrections: 0,
+          figures: { contract_rent_12m: { amountMinor: 36_000_000, currency: "MDL", asOf: on(4), fxRateE4: null, fxOn: null, basis: "DEMO · договор (тест)", at: at(4) }, forecast_margin: null, actual_revenue: null, actual_margin: null } },
       ],
       budgets,
       ledger,

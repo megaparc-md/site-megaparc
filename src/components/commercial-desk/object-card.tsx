@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Icon } from "@/components/commercial-desk/icons";
+import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 
@@ -17,8 +17,10 @@ import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
  */
 export type ObjectFact = { label: string; value: ReactNode };
 
-export function ObjectCard({ name, photo, facts = [], status, occupancy, meta, size = "md", selected, onOpen, action, openLabel }: {
+export function ObjectCard({ name, photo, icon, facts = [], status, occupancy, meta, size = "md", selected, onOpen, action, openLabel }: {
   name: string;
+  /** a thing without a photograph by nature (a channel, a source): an icon tile and the status, no media block — a property never uses it */
+  icon?: IconName;
   photo?: { src: string; alt?: string } | null;
   facts?: ObjectFact[];
   status?: ReactNode;
@@ -39,7 +41,12 @@ export function ObjectCard({ name, photo, facts = [], status, occupancy, meta, s
   const choice = selected !== undefined;
   const pct = occupancy && occupancy.pct !== null ? Math.max(0, Math.min(100, occupancy.pct)) : null;
 
-  const visual = (
+  const visual = icon && !photo ? (
+    <span className="cd-objcard__lead">
+      <span className="cd-objcard__icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      {status ? <span className="cd-objcard__state">{status}</span> : null}
+    </span>
+  ) : (
     <span className="cd-objcard__photo">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- the Desk shows the approved frames of the media library as stored
@@ -74,7 +81,7 @@ export function ObjectCard({ name, photo, facts = [], status, occupancy, meta, s
       </span>
     </>
   );
-  const className = `cd-objcard is-${size}${choice ? " is-choice" : ""}${selected ? " is-selected" : ""}${onOpen ? " is-open" : ""}`;
+  const className = `cd-objcard is-${size}${icon && !photo ? " is-plain" : ""}${choice ? " is-choice" : ""}${selected ? " is-selected" : ""}${onOpen ? " is-open" : ""}`;
   if (choice) {
     return <button type="button" role="radio" aria-checked={selected} className={className} onClick={onOpen}>{body}</button>;
   }

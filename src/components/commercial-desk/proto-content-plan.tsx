@@ -57,7 +57,7 @@ export function ContentPlanPrototype({ ctx, properties, title }: { ctx: Ctx; pro
   const rawChannel = useQueryValue("channel");
   const rawObject = useQueryValue("object");
 
-  const name = useCallback((key: ChanKey) => (key === "google" ? "Google" : x.channel[key]), [x]);
+  const name = useCallback((key: ChanKey) => (key === "google" ? pc.googleCard : x.channel[key]), [x, pc]);
   const propertyName = useCallback((slug: string) => properties.find((pr) => pr.slug === slug)?.name ?? slug, [properties]);
   const photoOf = useCallback((slug: string) => { const pr = properties.find((item) => item.slug === slug); return pr?.image ? { src: pr.image, alt: pr.name } : null; }, [properties]);
   const objectLabel = useCallback((item: PlanItem) => (item.object ? propertyName(item.object) : item.kind === "post" ? p.brand : p.noObject), [propertyName, p]);
@@ -125,7 +125,7 @@ export function ContentPlanPrototype({ ctx, properties, title }: { ctx: Ctx; pro
 
   return (
     <>
-      <PageHead eyebrow={p.eyebrow} title={title} lead={p.lead}><PrototypeMark /></PageHead>
+      <PageHead eyebrow={p.eyebrow} title={title} lead={p.lead} />
       <PrototypeMark variant="band" />
       <div className="cd-kgrid">
         <KpiCard icon="calendar" label={p.kpi.next30} value={n.number(kpiItems.next30.length)} raw={kpiItems.next30.length} note={p.kpi.next30Note}
