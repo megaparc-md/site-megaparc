@@ -440,7 +440,9 @@ export const setStage = (current: DeskState, clientId: string, stage: DealStage,
  * says which opportunities exist — nothing is derived next to its answer.
  */
 const withMissing = (state: DeskState, list: DemoOpportunity[]): DemoOpportunity[] => {
-  if (serverMode) return list;
+  // migration 0021 (OWNER «INQUIRY TO ACTIVE LEASING», 10.12.2026): a new card opens no opportunity by itself — an employee moves the
+  // inquiry into the funnel. A record that already carries the Active Leasing journals derives none; an older one is read as 0019 did
+  if (serverMode || state.leasing) return list;
   const have = new Set(list.map((item) => item.clientId));
   const missing = state.clients.filter((client) => !have.has(client.id));
   return missing.length ? [...list, ...derivedOpportunities(missing)] : list;

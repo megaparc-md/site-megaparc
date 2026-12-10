@@ -7,7 +7,7 @@ import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StatusChip } from "@/components/commercial-desk/ui";
-import { FunnelSection, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { FunnelSection, InquiryFunnelAction, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
 import { PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
@@ -33,7 +33,8 @@ const ACTIVE_STAGES: DealStage[] = ["visit_planned", "visited", "offer_sent", "n
 /** may this employee confirm this request — the same rule as the visit card and the server (Codex re-audit 02.12.2026) */
 const confirmable = (ctx: Ctx, visit: DemoVisit) => visit.status === "requested" && ctx.may("visit.confirm") && (confirmsAnyVisit(ctx.actor.roles) || visit.staffId === ctx.actor.id);
 
-function VisitRow({ ctx, visit, quick = false }: { ctx: Ctx; visit: DemoVisit; quick?: boolean }) {
+/** funnel: the request's «В коммерческую воронку» (a viewing request is not a held viewing — the form says so) */
+function VisitRow({ ctx, visit, quick = false, funnel = false }: { ctx: Ctx; visit: DemoVisit; quick?: boolean; funnel?: boolean }) {
   const { state } = ctx;
   const t = useDeskText();
   const fmt = useFmt();
@@ -50,6 +51,7 @@ function VisitRow({ ctx, visit, quick = false }: { ctx: Ctx; visit: DemoVisit; q
         <StatusChip status={visit.status} />
       </button>
       {quick && confirmable(ctx, visit) ? <button type="button" className="cd-btn is-secondary is-sm is-confirm cd-line__quick" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.requests.confirm}</span></button> : null}
+      {funnel ? <InquiryFunnelAction ctx={ctx} kind="visit" refId={visit.id} size="sm" extra="cd-line__quick" /> : null}
     </li>
   );
 }
@@ -349,7 +351,7 @@ export function Requests({ ctx }: { ctx: Ctx }) {
     <>
       <PageHead eyebrow={t.nav.requests} title={t.requests.title} lead={t.requests.lead} />
       <Panel title={t.requests.visits} count={requests.length}>
-        {requests.length ? <ul className="cd-rows">{requests.map((visit) => <VisitRow key={visit.id} ctx={ctx} visit={visit} quick />)}</ul> : <Empty text={t.requests.visitsEmpty} />}
+        {requests.length ? <ul className="cd-rows">{requests.map((visit) => <VisitRow key={visit.id} ctx={ctx} visit={visit} quick funnel />)}</ul> : <Empty text={t.requests.visitsEmpty} />}
       </Panel>
       <Panel title={t.requests.talks} count={waiting.length}>
         {waiting.length ? (
@@ -380,6 +382,7 @@ export function Requests({ ctx }: { ctx: Ctx }) {
                     <span className="cd-row__meta"><SourceTag source={item.channel} label={sourceName(t, item.channel)} /><span>{fmt.stamp(state, item.at)}</span><span className="cd-row__quote">{item.excerpt}</span></span>
                   </span>
                 </div>
+                {item.clientId ? <InquiryFunnelAction ctx={ctx} kind="client" refId={item.clientId} size="sm" extra="cd-line__quick" /> : null}
                 {ctx.may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm cd-line__quick" onClick={() => ctx.open({ create: item.id })}><span>{t.requests.createVisit}</span></button> : null}
               </li>
             ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ENTRY_POINT_WORDS, entryPointLabel } from "@/lib/visits/sources";
 
 /**
  * COMMERCIAL DESK — THE INTERFACE LANGUAGE (OWNER «COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE» §16, 04.12.2026). Every word of the
@@ -71,10 +72,11 @@ const ru = {
     stepUpLead: (label: string) => `Действие «${label}» требует подтверждения. Бот MEGAPARC пришлёт шестизначный код в ваш личный чат в Telegram: код действует 5 минут, подтверждение — 10 минут.`,
     getCode: "Получить код в Telegram", code: "Код из Telegram", confirm: "Подтвердить", resend: "Отправить код ещё раз",
   },
-  groups: { work: "Управление", market: "Маркетинг и финансы", content: "Контент", admin: "Администрирование" },
+  groups: { work: "Управление", commerce: "Коммерческое развитие", market: "Маркетинг и финансы", content: "Управление контентом", admin: "Администрирование" },
   nav: {
-    today: "Главная", tasks: "Задачи", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь просмотров", visits: "Просмотры", properties: "Объекты",
-    clients: "Клиенты", offers: "Предложения", analytics: "Аналитика", ads: "Объявления", marketing: "Маркетинг и финансы", partners: "Риелторы и партнёры", site: "Сайт", media: "Медиатека", history: "Журнал", staff: "Команда", schedule: "Расписание", settings: "Настройки",
+    today: "Главная", tasks: "Задачи", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь", visits: "Просмотры", properties: "Объекты",
+    clients: "Клиенты", offers: "Предложения", analytics: "Аналитика", ads: "Объявления", marketing: "Бюджеты и расходы", partners: "Партнёры", site: "Сайт", media: "Медиатека", history: "Журнал", staff: "Команда", schedule: "Расписание", settings: "Настройки",
+    search: "Активный поиск", contracts: "Договоры", channels: "Каналы привлечения", contentPlan: "Контент-план", vacancies: "Вакансии",
   },
   navTab: { today: "Главная", chat: "Обращения", calendar: "Календарь", clients: "Клиенты" } as Record<string, string>,
   shell: {
@@ -115,7 +117,7 @@ const ru = {
   visitStatus: { requested: "Ждёт подтверждения", confirmed: "Подтверждён", completed: "Состоялся", no_show: "Неявка", cancelled: "Отменён", declined: "Отклонён" },
   stage: { new: "Новое обращение", visit_planned: "Просмотр назначен", visited: "Просмотр состоялся", offer_sent: "Предложение отправлено", negotiation: "Переговоры", won: "Договор аренды", lost: "Без договора" },
   chatStatus: { new: "Новое", progress: "В работе", viewing: "Просмотр", negotiation: "Переговоры", closed: "Закрыто" },
-  source: { site: "Сайт · запись на просмотр", tour: "Тур 360°", assistant: "Чат на сайте", telegram: "Telegram", phone: "Звонок", terms: "Коммерческие условия", desk: "Создано сотрудником", "999": "999.md · чат", "999-call": "999.md · звонок" } as Record<string, string>,
+  source: { ...ENTRY_POINT_WORDS.ru } as Record<string, string>, // the words of the ONE source dictionary (src/lib/visits/sources.ts)
   channel: { site: "Чат на сайте", telegram: "Telegram клиента", "999": "Чат 999.md", desk: "Commercial Desk" } as Record<string, string>,
   channelShort: { site: "Сайт", telegram: "Telegram", "999": "999.md", desk: "Desk" } as Record<string, string>,
   role: { administrator: "Администратор", manager: "Коммерческий менеджер", operator: "Оператор чата", specialist: "Специалист по объекту", management: "Руководство · только чтение" },
@@ -364,10 +366,11 @@ const ro: DeskText = {
     stepUpLead: (label) => `Acțiunea „${label}” necesită confirmare. Botul MEGAPARC vă trimite un cod din șase cifre în chatul privat din Telegram: codul este valabil 5 minute, confirmarea — 10 minute.`,
     getCode: "Primiți codul în Telegram", code: "Codul din Telegram", confirm: "Confirmă", resend: "Trimite codul din nou",
   },
-  groups: { work: "Management", market: "Marketing și finanțe", content: "Conținut", admin: "Administrare" },
+  groups: { work: "Management", commerce: "Dezvoltare comercială", market: "Marketing și finanțe", content: "Gestionarea conținutului", admin: "Administrare" },
   nav: {
-    today: "Acasă", tasks: "Sarcini", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendarul vizionărilor", visits: "Vizionări", properties: "Proprietăți",
-    clients: "Clienți", offers: "Oferte comerciale", analytics: "Analiză", ads: "Anunțuri și promovare", marketing: "Marketing și finanțe", partners: "Agenții și parteneri", site: "Site", media: "Mediatecă", history: "Jurnal", staff: "Echipa", schedule: "Program", settings: "Setări",
+    today: "Acasă", tasks: "Sarcini", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendar", visits: "Vizionări", properties: "Proprietăți",
+    clients: "Clienți", offers: "Oferte comerciale", analytics: "Analiză", ads: "Anunțuri și promovare", marketing: "Bugete și cheltuieli", partners: "Parteneri", site: "Site", media: "Mediatecă", history: "Jurnal", staff: "Echipa", schedule: "Program", settings: "Setări",
+    search: "Căutare activă", contracts: "Contracte", channels: "Canale de atragere", contentPlan: "Plan de conținut", vacancies: "Posturi vacante",
   },
   navTab: { today: "Acasă", chat: "Solicitări", calendar: "Calendar", clients: "Clienți" },
   shell: {
@@ -408,7 +411,7 @@ const ro: DeskText = {
   visitStatus: { requested: "Așteaptă confirmare", confirmed: "Confirmată", completed: "Efectuată", no_show: "Neprezentare", cancelled: "Anulată", declined: "Refuzată" },
   stage: { new: "Solicitare nouă", visit_planned: "Vizionare programată", visited: "Vizionare efectuată", offer_sent: "Ofertă trimisă", negotiation: "Negocieri", won: "Contract de închiriere", lost: "Fără contract" },
   chatStatus: { new: "Nou", progress: "În lucru", viewing: "Vizionare", negotiation: "Negocieri", closed: "Închis" },
-  source: { site: "Site · programare vizionare", tour: "Tur 360°", assistant: "Chat pe site", telegram: "Telegram", phone: "Apel", terms: "Condiții comerciale", desk: "Creat de angajat", "999": "999.md · chat", "999-call": "999.md · apel" },
+  source: { ...ENTRY_POINT_WORDS.ro },
   channel: { site: "Chat pe site", telegram: "Telegramul clientului", "999": "Chat 999.md", desk: "Commercial Desk" },
   channelShort: { site: "Site", telegram: "Telegram", "999": "999.md", desk: "Desk" },
   role: { administrator: "Administrator", manager: "Manager comercial", operator: "Operator chat", specialist: "Specialist proprietăți", management: "Conducere · doar citire" },
@@ -655,10 +658,11 @@ const en: DeskText = {
     stepUpLead: (label) => `The action “${label}” needs a confirmation. The MEGAPARC bot sends a six-digit code to your private Telegram chat: the code is valid for 5 minutes, the confirmation for 10 minutes.`,
     getCode: "Get the code in Telegram", code: "Code from Telegram", confirm: "Confirm", resend: "Send the code again",
   },
-  groups: { work: "Management", market: "Marketing & finance", content: "Content", admin: "Administration" },
+  groups: { work: "Management", commerce: "Commercial development", market: "Marketing & finance", content: "Content management", admin: "Administration" },
   nav: {
-    today: "Home", tasks: "Tasks", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Viewing calendar", visits: "Visits", properties: "Properties",
-    clients: "Clients", offers: "Commercial offers", analytics: "Analytics", ads: "Adverts & promotion", marketing: "Marketing & finance", partners: "Brokers & partners", site: "Website", media: "Media library", history: "Log", staff: "Team", schedule: "Schedule", settings: "Settings",
+    today: "Home", tasks: "Tasks", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Calendar", visits: "Visits", properties: "Properties",
+    clients: "Clients", offers: "Commercial offers", analytics: "Analytics", ads: "Adverts & promotion", marketing: "Budgets & spend", partners: "Partners", site: "Website", media: "Media library", history: "Log", staff: "Team", schedule: "Schedule", settings: "Settings",
+    search: "Active search", contracts: "Contracts", channels: "Acquisition channels", contentPlan: "Content plan", vacancies: "Vacancies",
   },
   navTab: { today: "Home", chat: "Inbox", calendar: "Calendar", clients: "Clients" },
   shell: {
@@ -931,5 +935,5 @@ export function useDeskText(): DeskText {
 }
 
 /** a source / channel name with a fallback to its code (a source the server adds before the cabinet knows it never shows empty) */
-export const sourceName = (t: DeskText, source: string) => t.source[source] ?? source;
+export const sourceName = (t: DeskText, source: string) => t.source[source] ?? entryPointLabel(source, t.intl.slice(0, 2));
 export const channelName = (t: DeskText, channel: string) => t.channel[channel] ?? channel;

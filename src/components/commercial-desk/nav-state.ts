@@ -15,11 +15,16 @@ export type DeskLink = { section: string; filters?: Record<string, string> };
 
 /** the query keys of views and filters — cleared when the employee moves to another section from the navigation */
 export const VIEW_KEYS: Record<string, null> = {
+  // the part of a merged section (Обращения · Календарь · Команда · Каналы привлечения) and the keys of «Вакансии» (22)
+  part: null, vstatus: null, approval: null, vacancy: null,
   tab: null, view: null, promo: null, days: null, scope: null, kind: null, overdue: null, status: null, age: null, stage: null, segment: null,
   owner: null, stalled: null, date: null, staff: null, object: null, channel: null, source: null, actor: null, action: null,
   sort: null,
   // «Маркетинг и финансы» (R2): the ledger's and the budgets' filters — a budget, a campaign, a currency
   currency: null, budget: null, campaign: null,
+  // «Риелторы и партнёры» (R2): the referred clients by partner and by attribution
+  partner: null, attribution: null,
+  unit: null, area: null, category: null, reason: null, origin: null, deal: null,
 };
 
 /** the address of a link, for an <a href> (a click with a modifier opens it in a new tab) */

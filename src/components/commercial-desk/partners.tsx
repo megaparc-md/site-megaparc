@@ -3,16 +3,19 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { BarList, FunnelChart, type BarRow, type FunnelStage } from "@/components/commercial-desk/charts";
+import { DrillList, linkHref, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
-import { DueField, Field, FormActions, useUnsavedGuard } from "@/components/commercial-desk/kit-v2";
+import { DataTable, DueField, EmptyState, Field, FormActions, useUnsavedGuard, type DataColumn } from "@/components/commercial-desk/kit-v2";
+import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { useMktText } from "@/components/commercial-desk/marketing-text";
-import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
+import { openLink, useQueryParam, useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { reasonWords, usePartnersText, type PartnersText } from "@/components/commercial-desk/partners-text";
 import {
   COOP_STATUSES, INTERACTION_KINDS, analyticsOf, leadersOf, partnersWrite, sourceKey, usePartners,
-  type Attribution, type CoopStatus, type Figure, type Partner, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
+  type Attribution, type CoopStatus, type Figure, type Partner, type PartnerAnalytics, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
 } from "@/components/commercial-desk/partners-adapter";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { serverMode } from "@/components/visit-planner/remote";
@@ -21,24 +24,34 @@ import { addDays, fromZoned, toZoned } from "@/lib/visits/engine";
 import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceGroup, sourceLabel, type SourceLang } from "@/lib/visits/sources";
 
 /**
- * COMMERCIAL DESK — «Риелторы и партнёры» (RM 10.12.2026, in the group «Маркетинг и финансы»; components and styles of d5's kit only):
+ * COMMERCIAL DESK — «Риелторы и партнёры» (RM 10.12.2026, in the group «Управление» beside the clients and the negotiations — a source
+ * of clients and deals; components and styles of d5's kit only):
  *   · the register of brokerage companies — list and card: company, representative, contacts, the MEGAPARC owner, terms, the clients
  *     referred, properties, stages, results, history;
  *   · a client registered from a partner: the SERVER checks the matches (phone · e-mail · company); a match is never assigned — the
  *     referral waits «на согласовании» and a person decides, with a reason that goes to the attribution history;
  *   · the partner's analytics: referred · qualified · viewings · offers · negotiations · contracts · financial result, each figure with its
  *     data status (a figure the server does not send is said in words);
- *   · the commission ONLY as a linked obligation in «Маркетинг и финансы» marked «требует OWNER GO» — no amount, no accrual, no action;
+ *   · the commission ONLY as a linked obligation in «Маркетинг и финансы» marked «требует решения OWNER» — no amount, no accrual, no action;
  *   · the source dictionary: the choice in the registration, the filter of the referred clients, the dictionary itself.
- * Every read and change goes through ONE adapter (partners-adapter.ts); until Codex's handoff the demonstration runs on the seed.
+ * R2 (OWNER via RM, 10.12.2026) — the drill-down standard: every figure and row opens; the quick look of a partner is a side panel
+ * addressed in the query (`drill=partner:<id>` — «Назад» closes it), the full work is the tab with its filters in the address
+ * (`?tab=referrals&partner=<id>&attribution=review`). Every read and change goes through ONE adapter (partners-adapter.ts); until
+ * Codex's handoff the demonstration runs on the seed.
  */
 const TABS = ["partners", "referrals", "sources"] as const;
 type TabKey = (typeof TABS)[number];
-type AttributionFilter = "all" | "review" | "accepted" | "rejected";
+/** the referred clients by attribution (in the address: ?attribution=review); «contracts» = a confirmed attribution and a signed contract */
+const ATTR_FILTERS = ["all", "review", "accepted", "rejected", "contracts"] as const;
+type AttributionFilter = (typeof ATTR_FILTERS)[number];
+/** the filters of the tabs (and the open quick look): cleared when the tab changes, so a filter never travels to a tab that does not know it */
+const TAB_FILTERS: Record<string, null> = { attribution: null, source: null, partner: null, status: null, owner: null, drill: null };
 
 const COOP_TONE: Record<CoopStatus, [Tone, IconName]> = { prospect: ["info", "dot"], active: ["success", "checkCircle"], paused: ["pending", "hourglass"], closed: ["neutral", "ban"] };
 const ATTR_TONE: Record<Attribution, [Tone, IconName]> = { pending: ["attention", "hourglass"], disputed: ["attention", "alert"], accepted: ["success", "check"], rejected: ["neutral", "xCircle"] };
 const FIGURES: [keyof ReturnType<typeof analyticsOf>, IconName][] = [["brought", "users"], ["qualified", "checklist"], ["viewings", "eye"], ["offers", "offer"], ["negotiations", "deals"], ["contracts", "checkCircle"]];
+/** the steps of the partner funnel — «приведено» counts every registration, the rest only the confirmed attributions (analyticsOf) */
+const FUNNEL_STEPS: (keyof PartnersText["figures"] & keyof PartnerAnalytics)[] = ["brought", "qualified", "viewings", "offers", "negotiations", "contracts"];
 
 function CoopChip({ status }: { status: CoopStatus }) {
   const p = usePartnersText();
@@ -55,6 +68,8 @@ function AttributionChip({ status }: { status: Attribution }) {
 const useSourceLang = (): SourceLang => (useDeskLang() === "ru" ? "ru" : "ro");
 const signed = (referral: Referral) => referral.outcome === "won" || referral.stage === "contract_signed";
 const awaiting = (referral: Referral) => referral.attribution === "pending" || referral.attribution === "disputed";
+const matchesFilter = (referral: Referral, filter: AttributionFilter) =>
+  filter === "all" || (filter === "review" ? awaiting(referral) : filter === "contracts" ? referral.attribution === "accepted" && signed(referral) : referral.attribution === filter);
 function stageLabel(p: PartnersText, referral: Referral, supplied: boolean): string {
   if (referral.outcome === "won") return p.outcome.won;
   if (referral.outcome === "postponed") return p.outcome.postponed;
@@ -67,14 +82,36 @@ const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 /** the default term of a first action / a next step: tomorrow 10:00 in the Desk's time zone */
 const tomorrow = (ctx: Ctx) => addDays(toZoned(ctx.now, ctx.state.config.timezone).date, 1);
 const dueOf = (ctx: Ctx, date: string, time: string) => (date && time ? fromZoned(date, time, ctx.state.config.timezone) : null);
+const lastContactOf = (data: PartnersData, id: string) => data.interactions.filter((item) => item.partnerId === id).reduce((max, item) => Math.max(max, item.at), 0);
+const partnersLink = (filters: Record<string, string>): DeskLink => ({ section: "partners", filters });
+
+/** the open-section link of a quick look: an <a> (a click with a modifier opens a new tab), the click itself goes through linkTo with «Назад» */
+function SectionLink({ link, section, from }: { link: DeskLink; section: string; from: string }) {
+  const w = useKitR2Text().drill;
+  return (
+    <a className="cd-btn is-secondary" href={linkHref(link)}
+      onClick={(event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        linkTo(link, { from });
+      }}>
+      <span>{w.openSection(section)}</span><Icon name="arrowRight" size={16} />
+    </a>
+  );
+}
+
+/** the funnel of a set of referrals as the kit draws it: a stage the server does not send is «нет данных», never a zero */
+function funnelStages(p: PartnersText, a: PartnerAnalytics): FunnelStage[] {
+  return FUNNEL_STEPS.map((key) => ({ id: key, label: p.figures[key], value: (a[key] as Figure).value }));
+}
 
 export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
   const p = usePartnersText();
   const n = useKitNumbers();
   const { state, reload, api } = usePartners(ctx);
   const write = partnersWrite(ctx.may);
-  const [tab, setTab] = useQueryParam<TabKey>("tab", TABS, "partners");
-  const [filter, setFilter] = useState<AttributionFilter>("all");
+  const [tab] = useQueryParam<TabKey>("tab", TABS, "partners");
+  const drill = useQueryValue("drill");
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -106,11 +143,22 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
   const all = analyticsOf(data, data.referrals, data.partners);
   const active = data.partners.filter((partner) => partner.status === "active").length;
   const figure = (value: Figure) => (value.value === null ? null : n.number(value.value));
+  const quickId = drill?.startsWith("partner:") ? drill.slice("partner:".length) : null;
+  const quick = quickId ? data.partners.find((item) => item.id === quickId) ?? null : null;
   const partner = openId ? data.partners.find((item) => item.id === openId) ?? null : null;
   const edited = editing ? data.partners.find((item) => item.id === editing) ?? null : null;
   const referFor = registerFor ? data.partners.find((item) => item.id === registerFor) ?? null : null;
   const resolve = resolving ? data.referrals.find((item) => item.id === resolving) ?? null : null;
   const done = (text: string) => { setNotice(text); };
+  // a tab with its filters: a step of the history when a figure opens it (so «Назад» returns to the figure), in place for the tab bar
+  const goTab = (next: TabKey, filters: Record<string, string | null> = {}, push = false) => {
+    setNotice(null);
+    setAddress({ query: { ...TAB_FILTERS, tab: next === "partners" ? null : next, ...filters }, push });
+  };
+  // the quick look lives in the address; the full card and the forms replace it (never two drawers over the page)
+  const showPartner = (id: string) => setAddress({ query: { drill: `partner:${id}` }, push: true });
+  const hidePartner = () => setAddress({ query: { drill: null } });
+  const fromQuick = (act: () => void) => { hidePartner(); act(); };
 
   return (
     <>
@@ -120,23 +168,39 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
         <p className="cd-band cd-band--ok cd-band--inline" role="status"><Icon name="checkCircle" size={16} /><span>{notice}</span></p>
       ) : null}
       <div className="cd-kgrid">
-        <KpiCard icon="briefcase" label={p.kpi.active} value={n.number(active)} raw={active} note={p.kpi.activeNote(n.number(data.partners.length))} onOpen={() => setTab("partners")} />
-        <KpiCard icon="users" label={p.kpi.brought} value={figure(all.brought)} status={all.brought.status} note={p.kpi.broughtNote} onOpen={() => { setFilter("all"); setTab("referrals"); }} />
-        <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => { setFilter("review"); setTab("referrals"); }} />
-        <KpiCard icon="checkCircle" label={p.kpi.contracts} value={figure(all.contracts)} status={all.contracts.status} note={p.kpi.contractsNote} />
+        <KpiCard icon="briefcase" label={p.kpi.active} value={n.number(active)} raw={active} note={p.kpi.activeNote(n.number(data.partners.length))} onOpen={() => goTab("partners", { status: "active" }, true)} />
+        <KpiCard icon="users" label={p.kpi.brought} value={figure(all.brought)} status={all.brought.status} note={p.kpi.broughtNote} onOpen={() => goTab("referrals", {}, true)} />
+        <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => goTab("referrals", { attribution: "review" }, true)} />
+        <KpiCard icon="checkCircle" label={p.kpi.contracts} value={figure(all.contracts)} status={all.contracts.status} note={p.kpi.contractsNote} onOpen={() => goTab("referrals", { attribution: "contracts" }, true)} />
       </div>
       <div className="cd-tabs" role="tablist" aria-label={p.title}>
         {TABS.map((key) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setNotice(null); setTab(key); }}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => goTab(key)}>
             {p.tabs[key]}
             {key === "referrals" && all.review.value ? <span className="cd-count" title={p.reviewBadge(n.number(all.review.value))}><span aria-hidden="true">{n.number(all.review.value)}</span><span className="cd-visually-hidden">{p.reviewBadge(n.number(all.review.value))}</span></span> : null}
           </button>
         ))}
       </div>
-      {tab === "partners" ? <PartnersTable ctx={ctx} data={data} onOpen={(id) => setOpenId(id)} />
-        : tab === "referrals" ? <ReferralsTab ctx={ctx} data={data} write={write} filter={filter} setFilter={setFilter} onResolve={setResolving} onPartner={setOpenId} />
-        : <SourcesTab data={data} onSource={(code) => { setFilter("all"); setAddress({ query: { source: code } }); setTab("referrals"); }} />}
+      {tab === "partners" ? (
+        <div className="cd-stack">
+          {data.partners.length ? (
+            <>
+              <FunnelChart title={p.r2.funnelTitle} subtitle={p.r2.funnelSub} stages={funnelStages(p, all)} format={(value) => n.number(value)} status={all.qualified.status}
+                onOpen={(stage) => goTab("referrals", { attribution: stage.id === "brought" ? null : stage.id === "contracts" ? "contracts" : "accepted" }, true)} />
+              <BarList title={p.r2.byPartner} subtitle={p.r2.byPartnerSub} kind="count" format={(value) => n.number(value)}
+                rows={data.partners.map((item): BarRow => ({ id: item.id, label: item.company, sublabel: p.coop[item.status], value: data.referrals.filter((referral) => referral.partnerId === item.id).length }))}
+                onOpen={(row) => showPartner(row.id)} />
+            </>
+          ) : null}
+          <PartnersTable ctx={ctx} data={data} onOpen={showPartner} />
+        </div>
+      ) : tab === "referrals" ? <ReferralsTab ctx={ctx} data={data} write={write} onResolve={setResolving} onPartner={showPartner} />
+        : <SourcesTab data={data} onSource={(code) => goTab("referrals", { source: code }, true)} />}
 
+      {quick ? (
+        <PartnerQuick ctx={ctx} data={data} partner={quick} write={write} marketing={marketing} onClose={hidePartner}
+          onCard={() => fromQuick(() => setOpenId(quick.id))} onRegister={() => fromQuick(() => setRegisterFor(quick.id))} onResolve={(id) => fromQuick(() => setResolving(id))} />
+      ) : null}
       {partner ? (
         <PartnerCard
           ctx={ctx} data={data} partner={partner} api={api} write={write} marketing={marketing}
@@ -158,90 +222,140 @@ function PartnersTable({ ctx, data, onOpen }: { ctx: Ctx; data: PartnersData; on
   const p = usePartnersText();
   const fmt = useFmt();
   const n = useKitNumbers();
-  const [status, setStatus] = useState<"all" | CoopStatus>("all");
-  const [owner, setOwner] = useState("all");
+  const statusRaw = useQueryValue("status");
+  const status = COOP_STATUSES.find((value) => value === statusRaw) ?? null;
+  const owner = useQueryValue("owner");
   const [search, setSearch] = useState("");
   const owners = useMemo(() => [...new Set(data.partners.map((partner) => partner.ownerId))], [data.partners]);
   const query = search.trim().toLowerCase();
-  const rows = data.partners.filter((partner) => (status === "all" || partner.status === status) && (owner === "all" || partner.ownerId === owner) && (!query || partner.company.toLowerCase().includes(query) || (partner.representative ?? "").toLowerCase().includes(query)));
+  const rows = data.partners.filter((partner) => (!status || partner.status === status) && (!owner || partner.ownerId === owner) && (!query || partner.company.toLowerCase().includes(query) || (partner.representative ?? "").toLowerCase().includes(query)));
+  const own = (partner: Partner) => data.referrals.filter((referral) => referral.partnerId === partner.id);
+  const review = (partner: Partner) => (data.supplied.clients && partner.clients ? partner.clients.pending + partner.clients.disputed : null);
+  const contracts = (partner: Partner) => (data.supplied.stage ? own(partner).filter((referral) => referral.attribution === "accepted" && signed(referral)).length : null);
+  const filtered = Boolean(status || owner || query);
+  const columns: DataColumn<Partner>[] = [
+    { key: "company", label: p.cols.company, primary: true, sortValue: (partner) => partner.company,
+      render: (partner) => <span className="cd-mkt__lines"><b>{partner.company}</b>{partner.representative ? <span className="cd-mkt__sub">{partner.representative}</span> : null}</span> },
+    { key: "status", label: p.cols.status, render: (partner) => <CoopChip status={partner.status} />, sortValue: (partner) => COOP_STATUSES.indexOf(partner.status) },
+    { key: "owner", label: p.cols.owner, render: (partner) => fmt.staffName(ctx.state, partner.ownerId), sortValue: (partner) => fmt.staffName(ctx.state, partner.ownerId) },
+    { key: "properties", label: p.cols.properties, wideOnly: true, render: (partner) => (partner.properties.length ? partner.properties.map(propertyName).join(", ") : <span className="cd-muted">{p.noProperties}</span>) },
+    { key: "brought", label: p.cols.brought, num: true, render: (partner) => n.number(own(partner).length), sortValue: (partner) => own(partner).length },
+    { key: "review", label: p.cols.review, num: true, render: (partner) => { const value = review(partner); return value === null ? <span className="cd-muted">{p.countNone}</span> : n.number(value); }, sortValue: review },
+    { key: "contracts", label: p.cols.contracts, num: true, render: (partner) => { const value = contracts(partner); return value === null ? <span className="cd-muted">{p.stageNone}</span> : n.number(value); }, sortValue: contracts },
+    { key: "last", label: p.cols.lastContact, render: (partner) => { const last = lastContactOf(data, partner.id); return last ? fmt.stamp(ctx.state, last) : <span className="cd-muted">{p.never}</span>; }, sortValue: (partner) => lastContactOf(data, partner.id) || null },
+  ];
   return (
     <Panel title={p.tabs.partners} count={rows.length} className="cd-panelbox--table">
       <div className="cd-toolbar">
-        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.status} value={status} onChange={(event) => setStatus(event.target.value as "all" | CoopStatus)}>
-          <option value="all">{p.filters.status}: {p.filters.all}</option>
+        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.status} value={status ?? ""} onChange={(event) => setAddress({ query: { status: event.target.value || null } })}>
+          <option value="">{p.filters.status}: {p.filters.all}</option>
           {COOP_STATUSES.map((value) => <option key={value} value={value}>{p.coop[value]}</option>)}
         </select>
-        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.owner} value={owner} onChange={(event) => setOwner(event.target.value)}>
-          <option value="all">{p.filters.owner}: {p.filters.all}</option>
+        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.owner} value={owner ?? ""} onChange={(event) => setAddress({ query: { owner: event.target.value || null } })}>
+          <option value="">{p.filters.owner}: {p.filters.all}</option>
           {owners.map((id) => <option key={id} value={id}>{fmt.staffName(ctx.state, id)}</option>)}
         </select>
         <label className="cd-search"><Icon name="search" size={16} /><input type="search" value={search} placeholder={p.filters.search} aria-label={p.filters.search} onChange={(event) => setSearch(event.target.value)} /></label>
+        {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => { setSearch(""); setAddress({ query: { status: null, owner: null } }); }}>{p.r2.reset}</button> : null}
       </div>
-      {!rows.length ? <p className="cd-muted">{data.partners.length ? p.empty.partners : p.empty.register}</p> : (
-        <div className="cd-scroll">
-          <table className="cd-table">
-            <thead>
-              <tr>
-                <th scope="col">{p.cols.company}</th><th scope="col">{p.cols.status}</th><th scope="col">{p.cols.owner}</th><th scope="col">{p.cols.properties}</th>
-                <th scope="col" className="is-num">{p.cols.brought}</th><th scope="col" className="is-num">{p.cols.review}</th><th scope="col" className="is-num">{p.cols.contracts}</th><th scope="col">{p.cols.lastContact}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((partner) => {
-                const own = data.referrals.filter((referral) => referral.partnerId === partner.id);
-                const last = data.interactions.filter((item) => item.partnerId === partner.id).reduce((max, item) => Math.max(max, item.at), 0);
-                return (
-                  <tr key={partner.id}>
-                    <th scope="row">
-                      <button type="button" className="cd-link" onClick={() => onOpen(partner.id)}>{partner.company}</button>
-                      {partner.representative ? <span className="cd-people__meta"><span>{partner.representative}</span></span> : null}
-                    </th>
-                    <td><CoopChip status={partner.status} /></td>
-                    <td>{fmt.staffName(ctx.state, partner.ownerId)}</td>
-                    <td>{partner.properties.length ? partner.properties.map(propertyName).join(", ") : <span className="cd-muted">{p.noProperties}</span>}</td>
-                    <td className="is-num">{n.number(own.length)}</td>
-                    <td className="is-num">{data.supplied.clients && partner.clients ? n.number(partner.clients.pending + partner.clients.disputed) : <span className="cd-muted">{p.countNone}</span>}</td>
-                    <td className="is-num">{data.supplied.stage ? n.number(own.filter((referral) => referral.attribution === "accepted" && signed(referral)).length) : <span className="cd-muted">{p.stageNone}</span>}</td>
-                    <td>{last ? fmt.stamp(ctx.state, last) : <span className="cd-muted">{p.never}</span>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <DataTable caption={p.tabs.partners} columns={columns} rows={rows} rowKey={(partner) => partner.id} onOpen={(partner) => onOpen(partner.id)} defaultSort={{ key: "brought", dir: "desc" }}
+        empty={<EmptyState icon={data.partners.length ? "search" : "briefcase"} title={data.partners.length ? p.empty.partners : p.empty.register} />} />
     </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the quick look of a partner                                         */
+/* ------------------------------------------------------------------ */
+function PartnerQuick({ ctx, data, partner, write, marketing, onClose, onCard, onRegister, onResolve }: {
+  ctx: Ctx; data: PartnersData; partner: Partner; write: boolean; marketing: boolean;
+  onClose: () => void; onCard: () => void; onRegister: () => void; onResolve: (id: string) => void;
+}) {
+  const p = usePartnersText();
+  const fmt = useFmt();
+  const n = useKitNumbers();
+  const lang = useSourceLang();
+  const referrals = data.referrals.filter((referral) => referral.partnerId === partner.id).sort((x, y) => y.createdAt - x.createdAt);
+  const a = analyticsOf(data, referrals, [partner]);
+  const interactions = data.interactions.filter((item) => item.partnerId === partner.id).sort((x, y) => y.at - x.at);
+  const last = interactions[0] ?? null;
+  const next = interactions.find((item) => item.nextAction) ?? null;
+  const notSet = <span className="cd-muted">{p.card.notSet}</span>;
+  const shown = referrals.slice(0, 6);
+  const items: DrillItem[] = shown.map((referral) => {
+    const client = referral.clientId ? ctx.state.clients.find((item) => item.id === referral.clientId) ?? null : null;
+    return {
+      id: referral.id,
+      title: referral.company ?? referral.contactName,
+      meta: [referral.propertyId ? propertyName(referral.propertyId) : null, data.supplied.source ? sourceLabel(referral.source, lang) : null, stageLabel(p, referral, data.supplied.stage), fmt.stamp(ctx.state, referral.createdAt)].filter(Boolean).join(" · "),
+      status: <AttributionChip status={referral.attribution} />,
+      onOpen: client ? () => ctx.open({ client: client.id }) : undefined,
+      action: write && awaiting(referral) ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => onResolve(referral.id)}>{p.resolve.action}</button> : undefined,
+    };
+  });
+  return (
+    <Drawer title={partner.company} kicker={p.r2.quick} onClose={onClose} size="lg" head={<CoopChip status={partner.status} />}>
+      <div className="cd-stack">
+        <dl className="cd-facts">
+          <Fact label={p.card.owner}>{fmt.staffName(ctx.state, partner.ownerId)}</Fact>
+          <Fact label={p.card.representative}>{partner.representative ?? notSet}</Fact>
+          <Fact label={p.card.phone}>{partner.phone ? <a className="cd-link" href={telHref(partner.phone)}>{partner.phone}</a> : notSet}</Fact>
+          <Fact label={p.card.properties}>{partner.properties.length ? partner.properties.map(propertyName).join(", ") : notSet}</Fact>
+          <Fact label={p.card.terms}>{data.supplied.terms ? partner.terms ?? notSet : <span className="cd-muted">{p.card.termsMissing}</span>}</Fact>
+          <Fact label={p.r2.lastContact}>{last ? `${fmt.stamp(ctx.state, last.at)} · ${p.kinds[last.kind] ?? last.kind}` : <span className="cd-muted">{p.never}</span>}</Fact>
+          <Fact label={p.r2.nextAction}>{next?.nextAction ? `${next.nextAction}${next.nextDue ? ` · ${fmt.stamp(ctx.state, next.nextDue)}` : ""}` : <span className="cd-muted">{p.r2.noNext}</span>}</Fact>
+        </dl>
+        <FunnelChart title={p.card.analytics} subtitle={p.card.analyticsNote} stages={funnelStages(p, a)} format={(value) => n.number(value)} status={a.qualified.status} />
+        <section>
+          <h3 className="cd-chart__title">{p.r2.recent}</h3>
+          {items.length ? <DrillList items={items} label={p.r2.recent} /> : <p className="cd-muted">{p.empty.referrals}</p>}
+          {referrals.length > shown.length ? <p className="cd-drill__note">{p.r2.shown(n.number(shown.length), n.number(referrals.length))}</p> : null}
+        </section>
+        <p className="cd-drill__note"><Icon name="lock" size={14} /> {p.r2.commissionLine}</p>
+        <div className="cd-drill__foot">
+          <button type="button" className="cd-btn is-primary is-sm" onClick={onCard}>{p.r2.openCard}</button>
+          {write ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={onRegister}><Icon name="plus" size={16} />{p.card.register}</button> : null}
+          {marketing ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => openLink({ section: "marketing" })}>{p.commission.open}</button> : null}
+          <SectionLink link={partnersLink({ tab: "referrals", partner: partner.id })} section={p.tabs.referrals} from={`${p.title} · ${p.tabs.partners}`} />
+        </div>
+      </div>
+    </Drawer>
   );
 }
 
 /* ------------------------------------------------------------------ */
 /* the referred clients                                                */
 /* ------------------------------------------------------------------ */
-function ReferralsTab({ ctx, data, write, filter, setFilter, onResolve, onPartner }: {
-  ctx: Ctx; data: PartnersData; write: boolean; filter: AttributionFilter; setFilter: (next: AttributionFilter) => void; onResolve: (id: string) => void; onPartner: (id: string) => void;
+function ReferralsTab({ ctx, data, write, onResolve, onPartner }: {
+  ctx: Ctx; data: PartnersData; write: boolean; onResolve: (id: string) => void; onPartner: (id: string) => void;
 }) {
   const p = usePartnersText();
   const source = useQueryValue("source");
-  const [partnerId, setPartnerId] = useState("all");
-  const rows = data.referrals.filter((referral) =>
-    (filter === "all" || (filter === "review" ? awaiting(referral) : referral.attribution === filter))
+  const [filter] = useQueryParam<AttributionFilter>("attribution", ATTR_FILTERS, "all");
+  const partnerId = useQueryValue("partner");
+  const chosen = partnerId ? data.partners.find((partner) => partner.id === partnerId) ?? null : null;
+  const rows = data.referrals.filter((referral) => matchesFilter(referral, filter)
     && (!source || (source === "none" ? !referral.source : sourceKey(referral.source) === source))
-    && (partnerId === "all" || referral.partnerId === partnerId));
-  const segments: [AttributionFilter, string][] = [["all", p.filters.all], ["review", p.filters.review], ["accepted", p.attribution.accepted], ["rejected", p.attribution.rejected]];
+    && (!partnerId || referral.partnerId === partnerId));
+  const segments: [AttributionFilter, string][] = [["all", p.filters.all], ["review", p.filters.review], ["accepted", p.attribution.accepted], ["rejected", p.attribution.rejected], ["contracts", p.filters.contracts]];
+  const filtered = filter !== "all" || Boolean(source || partnerId);
   return (
     <Panel title={p.tabs.referrals} count={rows.length} className="cd-panelbox--table">
       <div className="cd-toolbar">
         <div className="cd-segment" role="group" aria-label={p.filters.attribution}>
-          {segments.map(([key, label]) => <button key={key} type="button" className="cd-segment__item" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
+          {segments.map(([key, label]) => <button key={key} type="button" className="cd-segment__item" aria-pressed={filter === key} onClick={() => setAddress({ query: { attribution: key === "all" ? null : key } })}>{label}</button>)}
         </div>
         <SourceSelect value={source ?? ""} onChange={(code) => setAddress({ query: { source: code || null } })} withAll withNone disabled={!data.supplied.source} />
-        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.partner} value={partnerId} onChange={(event) => setPartnerId(event.target.value)}>
-          <option value="all">{p.filters.partner}: {p.filters.all}</option>
+        <select className="cd-select cd-select--auto cd-select--sm" aria-label={p.filters.partner} value={partnerId ?? ""} onChange={(event) => setAddress({ query: { partner: event.target.value || null } })}>
+          <option value="">{p.filters.partner}: {p.filters.all}</option>
           {data.partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.company}</option>)}
+          {partnerId && !chosen ? <option value={partnerId}>{partnerId}</option> : null}
         </select>
+        {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ query: { attribution: null, source: null, partner: null } })}>{p.r2.reset}</button> : null}
       </div>
+      {chosen ? <p className="cd-muted"><button type="button" className="cd-link" onClick={() => onPartner(chosen.id)}>{p.r2.partnerFilter(chosen.company)}</button></p> : null}
       {!data.supplied.source ? <p className="cd-muted">{p.sources.noSource}</p> : null}
-      {!rows.length ? <p className="cd-muted">{p.empty.referrals}</p> : <ReferralTable ctx={ctx} data={data} rows={rows} write={write} showPartner onResolve={onResolve} onPartner={onPartner} />}
+      <ReferralTable ctx={ctx} data={data} rows={rows} write={write} showPartner={!partnerId} onResolve={onResolve} onPartner={onPartner} />
     </Panel>
   );
 }
@@ -264,6 +378,7 @@ function SourceSelect({ value, onChange, withAll, withNone, disabled, id, requir
   );
 }
 
+/** the referred clients as a table of the kit: the client opens its card, the partner its quick look, «Рассмотреть» the decision */
 function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartner }: {
   ctx: Ctx; data: PartnersData; rows: Referral[]; write: boolean; showPartner?: boolean; onResolve: (id: string) => void; onPartner?: (id: string) => void;
 }) {
@@ -271,39 +386,35 @@ function ReferralTable({ ctx, data, rows, write, showPartner, onResolve, onPartn
   const fmt = useFmt();
   const lang = useSourceLang();
   const partners = new Map(data.partners.map((partner) => [partner.id, partner]));
+  const clientOf = (referral: Referral) => (referral.clientId ? ctx.state.clients.find((item) => item.id === referral.clientId) ?? null : null);
+  const columns: DataColumn<Referral>[] = [
+    { key: "client", label: p.cols.client, primary: true, sortValue: (referral) => referral.company ?? referral.contactName,
+      render: (referral) => {
+        const client = clientOf(referral);
+        const name = referral.company ?? referral.contactName;
+        return (
+          <span className="cd-mkt__lines">
+            {client ? <button type="button" className="cd-link" onClick={() => ctx.open({ client: client.id })}>{name}</button> : <b>{name}</b>}
+            {referral.company && referral.contactName ? <span className="cd-mkt__sub">{referral.contactName}</span> : null}
+          </span>
+        );
+      } },
+    ...(showPartner ? [{ key: "partner", label: p.cols.partner, sortValue: (referral: Referral) => partners.get(referral.partnerId)?.company ?? referral.partnerId,
+      render: (referral: Referral) => { const partner = partners.get(referral.partnerId); return partner ? (onPartner ? <button type="button" className="cd-link" onClick={() => onPartner(partner.id)}>{partner.company}</button> : partner.company) : referral.partnerId; } }] : []),
+    { key: "property", label: p.cols.property, render: (referral) => (referral.propertyId ? propertyName(referral.propertyId) : <span className="cd-muted">{p.card.notSet}</span>), sortValue: (referral) => (referral.propertyId ? propertyName(referral.propertyId) : null) },
+    { key: "source", label: p.cols.source, wideOnly: true, render: (referral) => (data.supplied.source ? sourceLabel(referral.source, lang) : <span className="cd-muted">{p.sourceUnknown}</span>) },
+    { key: "attribution", label: p.cols.attribution, sortValue: (referral) => referral.attribution,
+      render: (referral) => {
+        const reason = referral.attributionReason ? p.attributionReason[referral.attributionReason] ?? referral.attributionReason : null;
+        return <span className="cd-mkt__lines"><AttributionChip status={referral.attribution} />{reason ? <span className="cd-mkt__sub">{reason}</span> : null}</span>;
+      } },
+    { key: "stage", label: p.cols.stage, render: (referral) => stageLabel(p, referral, data.supplied.stage) },
+    { key: "date", label: p.cols.date, render: (referral) => fmt.stamp(ctx.state, referral.createdAt), sortValue: (referral) => referral.createdAt },
+    ...(write ? [{ key: "actions", label: p.cols.actions, render: (referral: Referral) => (awaiting(referral) ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => onResolve(referral.id)}>{p.resolve.action}</button> : null) }] : []),
+  ];
   return (
-    <div className="cd-scroll">
-      <table className="cd-table">
-        <thead>
-          <tr>
-            <th scope="col">{p.cols.client}</th>{showPartner ? <th scope="col">{p.cols.partner}</th> : null}<th scope="col">{p.cols.property}</th><th scope="col">{p.cols.source}</th>
-            <th scope="col">{p.cols.attribution}</th><th scope="col">{p.cols.stage}</th><th scope="col">{p.cols.date}</th>{write ? <th scope="col"><span className="cd-visually-hidden">{p.cols.actions}</span></th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((referral) => {
-            const client = referral.clientId ? ctx.state.clients.find((item) => item.id === referral.clientId) ?? null : null;
-            const partner = partners.get(referral.partnerId);
-            const reason = referral.attributionReason ? p.attributionReason[referral.attributionReason] ?? referral.attributionReason : null;
-            return (
-              <tr key={referral.id}>
-                <th scope="row">
-                  {client ? <button type="button" className="cd-link" onClick={() => ctx.open({ client: client.id })}>{referral.company ?? referral.contactName}</button> : <b>{referral.company ?? referral.contactName}</b>}
-                  {referral.company && referral.contactName ? <span className="cd-people__meta"><span>{referral.contactName}</span></span> : null}
-                </th>
-                {showPartner ? <td>{partner ? (onPartner ? <button type="button" className="cd-link" onClick={() => onPartner(partner.id)}>{partner.company}</button> : partner.company) : referral.partnerId}</td> : null}
-                <td>{referral.propertyId ? propertyName(referral.propertyId) : <span className="cd-muted">{p.card.notSet}</span>}</td>
-                <td>{data.supplied.source ? sourceLabel(referral.source, lang) : <span className="cd-muted">{p.sourceUnknown}</span>}</td>
-                <td><AttributionChip status={referral.attribution} />{reason ? <span className="cd-people__meta"><span>{reason}</span></span> : null}</td>
-                <td>{stageLabel(p, referral, data.supplied.stage)}</td>
-                <td>{fmt.stamp(ctx.state, referral.createdAt)}</td>
-                {write ? <td>{awaiting(referral) ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => onResolve(referral.id)}>{p.resolve.action}</button> : null}</td> : null}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataTable caption={p.tabs.referrals} columns={columns} rows={rows} rowKey={(referral) => referral.id} defaultSort={{ key: "date", dir: "desc" }} limit={50}
+      empty={<EmptyState icon="users" title={p.empty.referrals} />} />
   );
 }
 

@@ -14,6 +14,8 @@
  *  · Analytics read the opportunities the server sent in the employee's scope; nothing personal (names, contacts, messages, notes) leaves
  *    the cabinet through an export — aggregated counts only.
  */
+import { normalizeSource } from "@/lib/visits/sources";
+import type { DeskLink } from "@/components/commercial-desk/nav-state";
 export const OUTCOMES = ["won", "client_declined", "megaparc_declined", "competitor", "postponed", "no_response", "not_target", "duplicate"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export const LOST_OUTCOMES: readonly Outcome[] = ["client_declined", "megaparc_declined", "competitor", "no_response"];
@@ -60,6 +62,10 @@ export type LeasingFields = {
   businessSegment?: string | null; originKind?: string | null; initialSource?: string | null; sourceDetail?: string | null; initiatorId?: string | null;
   brokerReferralId?: string | null; nextAction?: string | null; nextDue?: number | null; currentActionId?: string | null; actionVersion?: number;
   needsClarification?: boolean; clarificationReason?: string | null;
+  /** the last completed action with its result (server 3c65a280; the result is empty where the role does not see notes) */
+  lastResult?: { actionId: string; action: string; result: string; disposition: string | null; completedAt: number | null; completedBy: string | null } | null;
+  /** the inquiries moved into or linked to this opportunity (server 34be8d75, opportunity_inquiries) */
+  inquiries?: { kind: "conversation" | "visit" | "client"; refId: string; channel: string; mode: "created" | "linked"; linkedAt: number }[];
 };
 export type CloseInput = { outcome: string; primaryReason?: string | null; secondaryReasons?: string[]; reasonBasis?: "client" | "manager" | null; note?: string; finance?: Finance | null; nextContactAt?: number | null; closedAt?: number };
 
@@ -155,6 +161,21 @@ export const AREA_BUCKETS = ["lt100", "100-300", "300-600", "gt600"] as const;
 const areaOf = (o: Opportunity) => o.area ?? o.finance?.area ?? null;
 export const areaBucket = (area: number | null) => (area === null ? "" : area < 100 ? "lt100" : area < 300 ? "100-300" : area < 600 ? "300-600" : "gt600");
 
+const sourceCode = (raw: string) => normalizeSource(raw) ?? raw;
+/** the periods of the section; 7 days arrives from «Главная» / «Аналитика» (their period) */
+export const LOST_DAYS = [7, 30, 90, 180, 365, 0] as const;
+/** the address keys of the filters (R2 drill-down) — the property is «object», as everywhere in the Desk's addresses */
+export const LOST_KEYS: Record<keyof LostFilters, string> = { property: "object", unit: "unit", area: "area", category: "category", days: "days", staff: "staff", source: "source", stage: "stage", reason: "reason" };
+/**
+ * (OWNER R2 drill-down, RM 10.12.2026) the address of «Потерянные сделки» with its filters: the block of «Аналитика» (#analytics, view=lost
+ * brings it into view). «Аналитика» (6f) and «Главная» (d5) open it with openLink / deskHref; a filter left out is «all», days 90 by default.
+ * @example openLink(lostDealsLink({ reason: "fin_rate_high", days: 30, object: "moscova-20" }))
+ */
+export function lostDealsLink(filters: Partial<Record<"object" | "unit" | "area" | "category" | "staff" | "source" | "stage" | "reason", string>> & { days?: number } = {}): DeskLink {
+  const { days, ...rest } = filters;
+  return { section: "analytics", filters: { view: "lost", ...rest, ...(days !== undefined && days !== NO_FILTERS.days ? { days: String(days) } : {}) } };
+}
+
 /** the opportunities of the filters: closed ones by the day they closed (within the period), open ones always (the current pipeline) */
 export function filterOpportunities(list: Opportunity[], clients: ClientLite[], filters: LostFilters, now: number): Opportunity[] {
   const byId = new Map(clients.map((client) => [client.id, client]));
@@ -167,7 +188,8 @@ export function filterOpportunities(list: Opportunity[], clients: ClientLite[], 
     if (filters.area && areaBucket(areaOf(o)) !== filters.area) return false;
     if (filters.category && o.category !== filters.category) return false;
     if (filters.staff && (o.ownerId ?? client?.ownerId ?? "") !== filters.staff) return false;
-    if (filters.source && client?.source !== filters.source) return false;
+    // a source by its code in the ONE dictionary: a link of «Аналитика» sends the code, an older record keeps its raw word (tour → site)
+    if (filters.source && sourceCode(client?.source ?? "") !== sourceCode(filters.source)) return false;
     if (filters.stage && (o.outcome === null ? o.stage : o.lostStage ?? o.stage) !== filters.stage) return false;
     if (filters.reason && o.primaryReason !== filters.reason && !o.secondaryReasons.includes(filters.reason)) return false;
     return true;

@@ -160,7 +160,8 @@ export function seedState(nowMs: number): DeskState {
   // forecast, never revenue); six TEST tenants stand in the stages an older card cannot express. The older cards are read as 0019 reads them.
   c1.nextAction = { text: "Провести просмотр: первый этаж и терраса", dueUtc: v1.startUtc };
   c2.nextAction = { text: "Провести просмотр: витрины и высота потолков", dueUtc: v2.startUtc };
-  const opportunities: Opportunity[] = derivedOpportunities(state.clients);
+  // the call card c10 is an inquiry without an opportunity (0021): it waits for «В коммерческую воронку», as the two new dialogues do
+  const opportunities: Opportunity[] = derivedOpportunities(state.clients.filter((item) => item.id !== c10.id));
   const leasing: LeasingRows = { v: 1, actions: [], stages: [] };
   const forecast = (id: string, area: number, monthly: number) => { const o = opportunities.find((item) => item.id === id); if (o) { o.area = area; o.finance = { currency: "EUR", vat: "excluded", basis: "month", area, offeredMonthly: monthly }; } };
   forecast("op-c-5", 534.66, 7687.25);

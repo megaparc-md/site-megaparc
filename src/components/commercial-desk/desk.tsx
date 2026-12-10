@@ -20,7 +20,10 @@ import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DRILL_KEYS, ReturnLink } from "@/components/commercial-desk/drill";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
-import { MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
+import { MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
+import { GoogleSection } from "@/components/commercial-desk/google-analytics";
+import { SectionShell } from "@/components/commercial-desk/section-shell";
+import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
 import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
@@ -39,51 +42,70 @@ const LOGO = { "--cd-logo-url": `url("${publicAsset("/brand/megaparc-logo-compac
 /**
  * COMMERCIAL DESK — the workspace of the MEGAPARC commercial department (OWNER «COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE»,
  * 04.12.2026, on top of «VISIT PLANNER & COMMERCIAL DESK» V1 / V2 and «FINALIZATION FOR PRODUCTION»). A persistent graphite sidebar
- * groups the sections in four (Desk v2 · V2-1, 10.12.2026): Управление · Маркетинг и финансы · Контент · Администрирование; phones get
- * their own bottom bar and a «more» sheet. A tab, a view or a filter inside a section lives in the query (nav-state.ts). Every
+ * groups the sections in five (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026): Управление · Коммерческое развитие · Маркетинг и финансы ·
+ * Управление контентом · Администрирование; phones get their own bottom bar and a «more» sheet. The former duplicates are parts of one
+ * section — «Заявки и звонки» of «Обращения», «Просмотры» of «Календарь», «Расписание» of «Команда», «Объявления» and the site · Google of
+ * «Каналы привлечения» — and their old addresses open the new place (ALIASES). A tab, a view or a filter inside a section lives in the query (nav-state.ts). Every
  * section shows only what the signed-in employee's roles allow — the server enforces the same table on every request; nothing here
  * widens a right. In the OWNER preview (no endpoint) the same cabinet runs on the browser's own demonstration record.
  */
-type Group = "work" | "market" | "content" | "admin";
-type NavItem = { key: SectionKey; icon: IconName; group: Group; needs?: Permission };
+type Group = "work" | "commerce" | "market" | "content" | "admin";
+/** a place of the navigation: a section of the record (sections.tsx) or a new section of the five-group structure */
+type NavKey = SectionKey | "search" | "contracts" | "channels" | "contentPlan" | "vacancies";
+type NavItem = { key: NavKey; icon: IconName; group: Group; needs?: Permission };
 const NAV: NavItem[] = [
-  // УПРАВЛЕНИЕ — the commercial work of every day
+  // УПРАВЛЕНИЕ — the day of the department
   { key: "today", icon: "home", group: "work" },
   // «Задачи» — a view of the record (the Release Manager's decision 10.12.2026), no server of its own
   { key: "tasks", icon: "checklist", group: "work" },
-  { key: "chat", icon: "inbox", group: "work", needs: "chat.read" },
-  { key: "requests", icon: "requests", group: "work" },
-  { key: "clients", icon: "users", group: "work", needs: "client.read" },
-  { key: "deals", icon: "deals", group: "work" },
-  // «Риелторы и партнёры» (RM 10.12.2026; R2: in «Управление» beside «Клиенты» and «Переговоры» — a source of clients and deals; the
-  // commission stays a link to «Маркетинг и финансы»): offer.send | analytics.read; the demonstration always, the working mode while the
-  // server has the module (state.modules.brokers — partners-adapter.ts)
-  { key: "partners", icon: "briefcase", group: "work" },
-  { key: "offers", icon: "offer", group: "work", needs: "client.read" },
+  // «Календарь» — the week and, as a part, the list of viewings (the former «Просмотры»)
   { key: "calendar", icon: "calendar", group: "work" },
-  { key: "visits", icon: "visits", group: "work" },
   { key: "properties", icon: "building", group: "work" },
+  // КОММЕРЧЕСКОЕ РАЗВИТИЕ — from the enquiry to the lease
+  // «Обращения» — the dialogues (chat.read) and, as a part, the requests and calls (the former «Заявки и звонки», everyone)
+  { key: "chat", icon: "inbox", group: "commerce" },
+  { key: "clients", icon: "users", group: "commerce", needs: "client.read" },
+  // «Активный поиск» (0b) — a prototype place until its view arrives (demonstration only)
+  { key: "search", icon: "search", group: "commerce", needs: "client.read" },
+  { key: "deals", icon: "deals", group: "commerce" },
+  // «Партнёры» (RM 10.12.2026): offer.send | analytics.read; the demonstration always, the working mode while the server has the module
+  // (state.modules.brokers — partners-adapter.ts)
+  { key: "partners", icon: "briefcase", group: "commerce" },
+  { key: "offers", icon: "offer", group: "commerce", needs: "client.read" },
+  // «Договоры» (0b) — a prototype place until its view arrives (demonstration only)
+  { key: "contracts", icon: "note", group: "commerce", needs: "client.read" },
   // МАРКЕТИНГ И ФИНАНСЫ
-  // «Объявления и продвижение» (OWNER «ADVERTISING MANAGEMENT», 07.12.2026): ads.read — the administrator, the manager, management
-  { key: "ads", icon: "megaphone", group: "market", needs: "ads.read" },
-  // «Маркетинг и финансы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
+  // «Каналы привлечения» (86): all channels (prototype), the adverts 999 · LinkedIn (the former «Объявления», ads.read), the site · Google
+  // (formerly at the end of «Аналитика», analytics.read) — shown to whoever may read one of its parts
+  { key: "channels", icon: "megaphone", group: "market" },
+  // «Контент-план» (86) — a prototype place (demonstration only)
+  { key: "contentPlan", icon: "clock", group: "market", needs: "mkt.read" },
+  // «Бюджеты и расходы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
   // while the server has the module on (state.modules.marketing) — with it off the server's routes answer 404
   { key: "marketing", icon: "wallet", group: "market", needs: "mkt.read" },
   { key: "analytics", icon: "chart", group: "market", needs: "analytics.read" },
-  // КОНТЕНТ
+  // УПРАВЛЕНИЕ КОНТЕНТОМ
   // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
   // shown only while the server has the module for this session (state.modules.cms: CMS_ENABLED "true", or "owner" and the OWNER signed in)
   { key: "site", icon: "globe", group: "content", needs: "cms.read" },
-  // «Медиатека» (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026): a PROTOTYPE on the real catalogue of the objects' files —
-  // the demonstration cabinet only (PROTOTYPES_ON; a stub in the production edition)
+  // «Медиатека» (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026) and «Вакансии» (22, the CMS object «careers»): PROTOTYPES —
+  // the demonstration cabinet only (PROTOTYPES_ON; stubs in the production edition)
   { key: "media", icon: "image", group: "content", needs: "cms.read" },
+  { key: "vacancies", icon: "user", group: "content", needs: "cms.read" },
   // АДМИНИСТРИРОВАНИЕ
-  { key: "staff", icon: "team", group: "admin", needs: "staff.read" },
-  { key: "schedule", icon: "clock", group: "admin" },
+  // «Команда» — the employees (staff.read) and, as a part, the schedule (the former «Расписание», everyone)
+  { key: "staff", icon: "team", group: "admin" },
   { key: "settings", icon: "settings", group: "admin" },
   { key: "history", icon: "log", group: "admin" },
 ];
-const GROUPS: Group[] = ["work", "market", "content", "admin"];
+/** the former sections — their addresses keep working (links already sent, Telegram notices, the QA tools): each opens its new place */
+const ALIASES: Record<string, { section: NavKey; part: string }> = {
+  requests: { section: "chat", part: "requests" },
+  visits: { section: "calendar", part: "list" },
+  schedule: { section: "staff", part: "schedule" },
+  ads: { section: "channels", part: "ads" },
+};
+const GROUPS: Group[] = ["work", "commerce", "market", "content", "admin"];
 /** the transport's notice when a refresh failed (remote.ts) — cleared by the next refresh that succeeds */
 const SERVER_LOST = "Сервер не ответил — данные на экране могут быть неактуальны.";
 /** the phone's bottom bar: the four places of daily work, then «more» */
@@ -134,6 +156,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const query = useQuery();
   const lang = useDeskLang();
   const t = useDeskText();
+  const w = useKitR2Text().nav;
   const fmt = useFmt();
   const compact = useCompact();
   const [actorId, setActorId] = useState("s-m1");
@@ -175,8 +198,41 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   // the demonstration keeps «Сайт» (its editor works on the tab's own copy); the working mode asks the server, per session
   const cmsOn = !serverMode || Boolean((remote.state as { modules?: { cms?: boolean } } | null)?.modules?.cms);
   const partnersOn = partnersModuleOn(remote.state);
-  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (item.key !== "media" || PROTOTYPES_ON) && (item.key !== "partners" || (partnersOn && actor && partnersRead((permission) => can(actor.roles, permission)))) && (!item.needs || (actor && can(actor.roles, item.needs))));
-  const section = (nav.find((item) => `#${item.key}` === hash)?.key ?? "today") as SectionKey;
+  const may = (permission: Permission) => Boolean(actor && can(actor.roles, permission));
+  const shown = (item: NavItem): boolean => {
+    if (item.needs && !may(item.needs)) return false;
+    switch (item.key) {
+      case "marketing": return marketingOn;
+      case "site": return cmsOn;
+      case "media": case "vacancies": case "search": case "contracts": case "contentPlan": return PROTOTYPES_ON;
+      case "partners": return Boolean(partnersOn && actor && partnersRead((permission) => can(actor.roles, permission)));
+      case "channels": return may("ads.read") || may("analytics.read") || (PROTOTYPES_ON && may("mkt.read"));
+      default: return true;
+    }
+  };
+  const nav = NAV.filter(shown);
+  const legacy = hash.replace(/^#/, "");
+  const alias = ALIASES[legacy] ?? null;
+  const section: NavKey = nav.find((item) => item.key === (alias?.section ?? legacy))?.key ?? "today";
+  // the parts of a merged section, each under the right its former section had
+  const partsOf = (key: NavKey): { key: string; label: string }[] => {
+    if (key === "chat") return [...(may("chat.read") ? [{ key: "dialogues", label: w.parts.dialogues }] : []), { key: "requests", label: w.parts.requests }];
+    if (key === "calendar") return [{ key: "week", label: w.parts.week }, { key: "list", label: w.parts.list }];
+    if (key === "staff") return [...(may("staff.read") ? [{ key: "people", label: w.parts.people }] : []), { key: "schedule", label: w.parts.schedule }];
+    if (key === "channels") return [...(PROTOTYPES_ON && may("mkt.read") ? [{ key: "all", label: w.parts.all }] : []), ...(may("ads.read") ? [{ key: "ads", label: w.parts.ads }] : []), ...(may("analytics.read") ? [{ key: "google", label: w.parts.google }] : [])];
+    return [];
+  };
+  const parts = partsOf(section);
+  const asked = params.get("part") ?? alias?.part ?? null;
+  const part = parts.find((item) => item.key === asked)?.key ?? parts[0]?.key ?? null;
+  // the class of the page keeps the former section's name for its part (its styles: .cd-main.is-ads, .is-visits …)
+  const pageKey = section === "chat" && part === "requests" ? "requests" : section === "calendar" && part === "list" ? "visits" : section === "staff" && part === "schedule" ? "schedule" : section === "channels" ? (part === "ads" ? "ads" : part === "google" ? "google" : "channels") : section;
+  // a former address becomes the new one in place (no new history entry) once the cabinet is open — the sign-in keeps the address it was given
+  const ready = !serverMode || remote.phase === "ready";
+  useEffect(() => {
+    const to = ALIASES[legacy];
+    if (to && ready) setAddress({ hash: to.section, query: { part: to.part } });
+  }, [legacy, ready]);
   const ctx: Ctx | null = state && now && actor ? { state, now, actor, may: (permission) => can(actor.roles, permission), open } : null;
   // (P3, 10.12.2026) a card or a visit opened right after it was made carries the store's local id; once the server answers, the same card
   // stays open on the server's record (serverIdOf) — never a drawer that vanishes in silence
@@ -217,7 +273,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   if (serverMode && remote.phase !== "ready") {
     return (
       <div className="cd cd--signin" lang={lang} style={LOGO}>
-        <SignIn reason={remote.reason} loading={remote.phase === "loading"} payload={deskPayload(params, hash, NAV.map((item) => item.key))} siteHref={siteHref} image={signInImage} />
+        <SignIn reason={remote.reason} loading={remote.phase === "loading"} payload={deskPayload(params, hash, [...NAV.map((item) => item.key), ...Object.keys(ALIASES)])} siteHref={siteHref} image={signInImage} />
       </div>
     );
   }
@@ -231,8 +287,10 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
     event.preventDefault();
     setAddress({ hash: key, query: { ...RECORD_KEYS, ...VIEW_KEYS, ...DRILL_KEYS }, push: true });
   };
+  // «Обращения» counts the dialogues waiting (for whoever reads them) and the requests and calls to handle
+  const navCount = (key: NavKey) => (!state ? 0 : key === "chat" ? (may("chat.read") ? sectionCount(state, "chat") : 0) + sectionCount(state, "requests") : sectionCount(state, key as SectionKey));
   const link = (item: NavItem, onClick?: () => void) => {
-    const count = state ? sectionCount(state, item.key) : 0;
+    const count = navCount(item.key);
     return (
       <a key={item.key} href={`#${item.key}`} className="cd-nav__item" aria-current={item.key === section ? "page" : undefined} title={compact ? t.nav[item.key] : undefined} onClick={toSection(item.key, onClick)}>
         <Icon name={item.icon} />
@@ -243,7 +301,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   };
 
   return (
-    <div className={`cd${compact ? " is-compact" : ""}${section === "chat" && params.get("chat") ? " in-talk" : ""}`} lang={lang} style={LOGO}>
+    <div className={`cd${compact ? " is-compact" : ""}${section === "chat" && part === "dialogues" && params.get("chat") ? " in-talk" : ""}`} lang={lang} style={LOGO}>
       {serverMode ? null : <DemoBand />}
       <div className="cd-app">
         {/* ---------- the sidebar (≥ 768 px) ---------- */}
@@ -314,29 +372,38 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           {serverMode && section !== "settings" ? <ReadinessBand readiness={readiness} t={t} onOpen={goSettings} /> : null}
           {serverMode ? <LimitsBand limits={(remote.state?.limits ?? null) as Limits | null} t={t} /> : null}
 
-          <main className={`cd-main is-${section}`} id="cd-main">
+          <main className={`cd-main is-${pageKey}`} id="cd-main">
             <ReturnLink />
+            {ctx && parts.length > 1 ? <PartsBar parts={parts} part={part} label={t.nav[section]} /> : null}
             {!ctx ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{t.common.loading}</p>
               : section === "today" ? <Today ctx={ctx} properties={properties} />
               : section === "tasks" ? <Tasks ctx={ctx} />
-              : section === "chat" ? <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />
-              : section === "calendar" ? <WeekCalendar ctx={ctx} />
-              : section === "requests" ? <Requests ctx={ctx} />
-              : section === "visits" ? <Visits ctx={ctx} />
+              : section === "chat" ? (part === "requests" ? <Requests ctx={ctx} /> : <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />)
+              : section === "calendar" ? (part === "list" ? <Visits ctx={ctx} /> : <WeekCalendar ctx={ctx} />)
               : section === "properties" ? <Properties ctx={ctx} properties={properties} />
               : section === "clients" ? <Clients ctx={ctx} />
+              : section === "search" ? <SectionShell kind="search" title={t.nav.search} related={[{ label: t.nav.clients, link: { section: "clients" } }, { label: t.nav.deals, link: { section: "deals" } }]} />
               : section === "deals" ? <Deals ctx={ctx} />
+              : section === "partners" ? <Partners ctx={ctx} marketing={marketingOn && ctx.may("mkt.read")} />
               : section === "offers" ? <Offers ctx={ctx} extra={PROTOTYPES_ON ? <OfferPrototype ctx={ctx} properties={properties} /> : null} />
-              : section === "history" ? <History ctx={ctx} />
+              : section === "contracts" ? <SectionShell kind="contracts" title={t.nav.contracts} related={[{ label: t.nav.deals, link: { section: "deals" } }, { label: t.nav.offers, link: { section: "offers" } }]} />
+              : section === "channels" ? (part === "ads" ? <Ads ctx={ctx} properties={properties} /> : part === "google" ? <GoogleSection ctx={ctx} />
+                : <SectionShell kind="channels" title={t.nav.channels} related={[
+                  ...(may("ads.read") ? [{ label: w.parts.ads, link: { section: "channels", filters: { part: "ads" } } }] : []),
+                  ...(may("analytics.read") ? [{ label: w.parts.google, link: { section: "channels", filters: { part: "google" } } }, { label: t.nav.analytics, link: { section: "analytics" } }] : []),
+                ]} />)
+              : section === "contentPlan" ? <SectionShell kind="contentPlan" title={t.nav.contentPlan} related={[
+                  ...(may("ads.read") ? [{ label: w.parts.ads, link: { section: "channels", filters: { part: "ads" } } }] : []),
+                  ...(cmsOn && may("cms.read") ? [{ label: t.nav.site, link: { section: "site" } }] : []),
+                ]} />
+              : section === "marketing" ? <Marketing ctx={ctx} />
               : section === "analytics" ? <CommercialAnalytics ctx={ctx} properties={properties} />
-              : section === "ads" ? <Ads ctx={ctx} properties={properties} />
               : section === "site" ? <SiteContent ctx={ctx} data={cms} previewHref={cmsPreviewHref} />
               : section === "media" ? <MediaLibraryPrototype ctx={ctx} />
-              : section === "marketing" ? <Marketing ctx={ctx} />
-              : section === "partners" ? <Partners ctx={ctx} marketing={marketingOn && ctx.may("mkt.read")} />
-              : section === "staff" ? <StaffSection ctx={ctx} />
+              : section === "vacancies" ? <VacanciesPrototype ctx={ctx} />
+              : section === "staff" ? (part === "schedule" ? <Schedule ctx={ctx} /> : <StaffSection ctx={ctx} />)
               : section === "settings" ? <Settings ctx={ctx} readiness={readiness} />
-              : <Schedule ctx={ctx} />}
+              : <History ctx={ctx} />}
           </main>
         </div>
       </div>
@@ -344,7 +411,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
       {/* ---------- phones: the bottom bar ---------- */}
       <nav className="cd-tabs-bar" aria-label={t.shell.sections}>
         {TABS.map((key) => nav.find((item) => item.key === key)).filter((item): item is NavItem => Boolean(item)).map((item) => {
-          const count = state ? sectionCount(state, item.key) : 0;
+          const count = navCount(item.key);
           return <a key={item.key} href={`#${item.key}`} className="cd-tabs-bar__item" aria-current={item.key === section ? "page" : undefined} onClick={toSection(item.key)}><span className="cd-tabs-bar__icon"><Icon name={item.icon} />{count ? <b>{count}</b> : null}</span><span>{t.navTab[item.key] ?? t.nav[item.key]}</span></a>;
         })}
         <button type="button" className="cd-tabs-bar__item" onClick={() => setSheet(true)} aria-expanded={sheet}><span className="cd-tabs-bar__icon"><Icon name="more" /></span><span>{t.shell.more}</span></button>
@@ -354,6 +421,19 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
       {serverMode ? <StepUpDialog /> : null}
 
       {ctx && create ? <NewVisit key={`n-${create}-${createId && (ctx.state.conversations.some((item) => item.id === createId) || ctx.state.enquiries.some((item) => item.id === createId) || ctx.state.clients.some((item) => item.id === createId)) ? "known" : "open"}`} ctx={ctx} preset={create} /> : ctx && visit ? <VisitCard key={visit.id} ctx={ctx} visit={visit} /> : ctx && client ? <ClientCard key={client.id} ctx={ctx} client={client} /> : null}
+    </div>
+  );
+}
+
+/** the parts of a merged section (Обращения · Календарь · Команда · Каналы привлечения): the part lives in the address (?part=…); the record
+ * open over the page stays, the views and filters of the former part are cleared */
+function PartsBar({ parts, part, label }: { parts: { key: string; label: string }[]; part: string | null; label: string }) {
+  return (
+    <div className="cd-tabs cd-parts" role="tablist" aria-label={label}>
+      {parts.map((item) => (
+        <button key={item.key} type="button" role="tab" aria-selected={item.key === part}
+          onClick={() => setAddress({ query: { ...VIEW_KEYS, ...DRILL_KEYS, part: item.key }, push: true })}>{item.label}</button>
+      ))}
     </div>
   );
 }

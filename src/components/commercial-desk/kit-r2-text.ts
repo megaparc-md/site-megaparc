@@ -79,6 +79,19 @@ const RU = {
   stepper: {
     of: (current: number, total: number) => `Этап ${current} из ${total}`,
   },
+  nav: {
+    parts: { dialogues: "Диалоги", requests: "Заявки и звонки", week: "Неделя", list: "Список просмотров", people: "Сотрудники", schedule: "Расписание", all: "Все каналы", ads: "Объявления 999 · LinkedIn", google: "Сайт · Google" },
+    shell: {
+      badge: "Прототип · раздел в работе",
+      empty: "Данных здесь пока нет: раздел подключат после утверждения структуры OWNER. Ничего не сохраняется.",
+      plan: "Что будет в разделе",
+      related: "Уже работает",
+      search: { lead: "Собственный поиск арендаторов: сегменты, списки компаний, приоритетные объекты и следующий шаг по каждому контакту.", points: ["Сегменты и списки компаний под каждый объект", "Найденные командой клиенты — в той же базе, что входящие обращения", "У каждого контакта — ответственный, следующее действие и срок", "Результат поиска — в воронке и в аналитике по способу привлечения"] },
+      contracts: { lead: "Договоры аренды от проекта до подписания: объект, площадь, срок, условия, ответственный.", points: ["Договор открывается из переговоров на этапе «Договор»", "Сумма договора — отдельно от прогноза и от фактической аренды", "Начало, окончание, индексация и продление — со сроками в «Задачах»", "Документы — из медиатеки объекта"] },
+      channels: { lead: "Каждый канал привлечения — одна карточка: статус, ответственный, объекты, кампании, бюджет, факт, обязательства, сроки, обращения и результаты.", points: ["Объявления 999 и LinkedIn, сайт и Google, ручные каналы — в одном списке", "Бюджет, факт и обязательства — из «Бюджетов и расходов»", "Обращения и результаты канала — из той же базы, что «Аналитика»"] },
+      contentPlan: { lead: "План публикаций по объектам и каналам: что, где, когда и кто готовит.", points: ["Публикации по объектам и каналам — на календаре", "Статус: черновик → согласование → опубликовано", "Сроки публикаций — в «Задачах» и на «Главной»", "Затраты — в «Бюджетах и расходах»"] },
+    },
+  },
 };
 
 export type KitR2Text = typeof RU;
@@ -137,6 +150,19 @@ const RO: KitR2Text = {
   stepper: {
     of: (current, total) => `Etapa ${current} din ${total}`,
   },
+  nav: {
+    parts: { dialogues: "Dialoguri", requests: "Cereri și apeluri", week: "Săptămâna", list: "Lista vizionărilor", people: "Angajați", schedule: "Program", all: "Toate canalele", ads: "Anunțuri 999 · LinkedIn", google: "Site · Google" },
+    shell: {
+      badge: "Prototip · secțiune în lucru",
+      empty: "Încă nu sunt date aici: secțiunea va fi conectată după aprobarea structurii de către OWNER. Nimic nu se salvează.",
+      plan: "Ce va conține secțiunea",
+      related: "Funcționează deja",
+      search: { lead: "Căutarea proprie a chiriașilor: segmente, liste de companii, proprietăți prioritare și pasul următor pentru fiecare contact.", points: ["Segmente și liste de companii pentru fiecare proprietate", "Clienții găsiți de echipă — în aceeași bază cu solicitările primite", "Fiecare contact are un responsabil, o acțiune următoare și un termen", "Rezultatul căutării — în pâlnie și în analiză după modul de atragere"] },
+      contracts: { lead: "Contractele de închiriere de la proiect la semnare: proprietate, suprafață, termen, condiții, responsabil.", points: ["Contractul se deschide din negocieri la etapa „Contract”", "Suma contractului — separat de prognoză și de chiria efectivă", "Început, sfârșit, indexare și prelungire — cu termene în „Sarcini”", "Documentele — din mediateca proprietății"] },
+      channels: { lead: "Fiecare canal de atragere — o singură fișă: stare, responsabil, proprietăți, campanii, buget, cheltuieli efective, angajamente, termene, solicitări și rezultate.", points: ["Anunțurile 999 și LinkedIn, site-ul și Google, canalele manuale — într-o singură listă", "Bugetul, cheltuielile efective și angajamentele — din „Bugete și cheltuieli”", "Solicitările și rezultatele canalului — din aceeași bază ca „Analiză”"] },
+      contentPlan: { lead: "Planul publicațiilor pe proprietăți și canale: ce, unde, când și cine pregătește.", points: ["Publicațiile pe proprietăți și canale — în calendar", "Stare: ciornă → aprobare → publicat", "Termenele publicațiilor — în „Sarcini” și pe „Acasă”", "Costurile — în „Bugete și cheltuieli”"] },
+    },
+  },
 };
 
 const EN: KitR2Text = {
@@ -192,6 +218,19 @@ const EN: KitR2Text = {
   },
   stepper: {
     of: (current, total) => `Stage ${current} of ${total}`,
+  },
+  nav: {
+    parts: { dialogues: "Dialogues", requests: "Requests & calls", week: "Week", list: "List of viewings", people: "Employees", schedule: "Schedule", all: "All channels", ads: "Adverts 999 · LinkedIn", google: "Website · Google" },
+    shell: {
+      badge: "Prototype · section in progress",
+      empty: "No data here yet: the section is connected once the OWNER approves the structure. Nothing is saved.",
+      plan: "What the section will hold",
+      related: "Already working",
+      search: { lead: "The team's own tenant search: segments, company lists, priority properties and the next step for every contact.", points: ["Segments and company lists for each property", "Clients found by the team — in the same base as incoming enquiries", "Every contact has an owner, a next action and a due date", "The result of the search — in the funnel and in the analytics by acquisition route"] },
+      contracts: { lead: "Lease contracts from draft to signature: property, area, term, conditions, owner.", points: ["A contract opens from the negotiations at the «Contract» stage", "The contract amount — apart from the forecast and the actual rent", "Start, end, indexation and renewal — with due dates in «Tasks»", "Documents — from the property's media library"] },
+      channels: { lead: "Every acquisition channel — one card: status, owner, properties, campaigns, budget, actual, commitments, deadlines, enquiries and results.", points: ["Adverts on 999 and LinkedIn, the website and Google, manual channels — in one list", "Budget, actual and commitments — from «Budgets & spend»", "The channel's enquiries and results — from the same base as «Analytics»"] },
+      contentPlan: { lead: "The publication plan by property and channel: what, where, when and who prepares it.", points: ["Publications by property and channel — on a calendar", "Status: draft → approval → published", "Publication deadlines — in «Tasks» and on «Home»", "Costs — in «Budgets & spend»"] },
+    },
   },
 };
 

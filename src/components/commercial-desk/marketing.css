@@ -12,8 +12,9 @@
 /* figures: tabular, never wrapped; a money cell may carry several currencies one under another */
 .cd-mkt__num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cd-mkt__lines { display: inline-grid; gap: .15rem; justify-items: start; }
-td.cd-mkt__num, .cd-table td:has(> .cd-mkt__lines) { text-align: right; }
-.cd-table td:has(> .cd-mkt__lines) .cd-mkt__lines { justify-items: end; }
+/* only a numeric column (DataTable `num` → .is-num) aligns right; a two-line text cell stays left */
+td.cd-mkt__num { text-align: right; }
+.cd-table .is-num > .cd-mkt__lines { justify-items: end; }
 .cd-mkt__sub { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.4; color: var(--cd-ink-3); white-space: normal; }
 .cd-mkt__amount { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
 .cd-mkt__hint { display: block; margin: .25rem 0 0; font-size: .8125rem; line-height: 1.45; color: var(--cd-ink-2); }

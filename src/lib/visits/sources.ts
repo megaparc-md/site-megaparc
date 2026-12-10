@@ -132,6 +132,23 @@ export function sourceLabel(raw: string | null | undefined, lang: string): strin
   return LEGACY_SOURCES[value]?.label?.[l] ?? value;
 }
 
+/**
+ * The entry points of an enquiry (visit_requests / clients `source` as the cabinet's own writers store it): the finer words of the place
+ * on the website or the platform where the enquiry started. The dictionary code of each stays the one LEGACY_SOURCES gives (marketing
+ * and the A–D groups count by the code); these words only name the entry point in the Desk's lists, cards and analytics filter. A value
+ * that is not an entry point is worded by the dictionary (`entryPointLabel`).
+ */
+export const ENTRY_POINT_WORDS: Readonly<Record<SourceLang, Readonly<Record<string, string>>>> = {
+  ru: { site: "Сайт · запись на просмотр", tour: "Тур 360°", assistant: "Чат на сайте", telegram: "Telegram", phone: "Звонок", terms: "Сайт · коммерческие условия", desk: "Создано сотрудником", "999": "999.md · чат", "999-call": "999.md · звонок" },
+  ro: { site: "Site · programare vizionare", tour: "Tur 360°", assistant: "Chat pe site", telegram: "Telegram", phone: "Apel", terms: "Site · condiții comerciale", desk: "Creat de angajat", "999": "999.md · chat", "999-call": "999.md · apel" },
+};
+/** the words of a stored value in the Desk: its entry point's own, otherwise the dictionary's (sourceLabel) */
+export function entryPointLabel(raw: string | null | undefined, lang: string): string {
+  const l: SourceLang = lang === "ru" ? "ru" : "ro"; // RO by default (LANGUAGE POLICY)
+  const value = (raw ?? "").trim().toLowerCase();
+  return ENTRY_POINT_WORDS[l][value] ?? sourceLabel(value, l);
+}
+
 /** a stored value → the marketing channel whose spend it carries (null: no marketing spend of its own) */
 export const channelOfSource = (raw: string | null | undefined): MktChannel | null => {
   const code = normalizeSource(raw);

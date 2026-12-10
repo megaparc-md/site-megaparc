@@ -50,7 +50,7 @@ const ru = {
   },
   a: {
     title: "Анализ потерянных сделок", lead: "Почему переговоры не заканчиваются договором — по записанным итогам и причинам. Только агрегированные показатели, без персональных данных.",
-    filters: "Фильтры", reset: "Сбросить", all: "Все", period: "Период", periods: { 30: "30 дней", 90: "90 дней", 180: "180 дней", 365: "Год", 0: "Всё время" } as Record<number, string>,
+    filters: "Фильтры", reset: "Сбросить", all: "Все", period: "Период", periods: { 7: "7 дней", 30: "30 дней", 90: "90 дней", 180: "180 дней", 365: "Год", 0: "Всё время" } as Record<number, string>,
     property: "Объект", unit: "Блок", area: "Площадь", category: "Категория", staff: "Сотрудник", source: "Источник", stage: "Этап", reason: "Причина",
     areas: { lt100: "до 100 м²", "100-300": "100–300 м²", "300-600": "300–600 м²", gt600: "от 600 м²" } as Record<string, string>,
     kpi: { qualified: "Целевые возможности", won: "Договоры", lost: "Не состоялись", postponed: "Отложены", winRate: "Доля договоров", winRateNote: "от закрытых целевых", competitor: "Ушли к конкуренту", open: "В работе" },
@@ -83,11 +83,11 @@ export type LostText = typeof ru;
 
 const ro: LostText = {
   section: "Oportunități comerciale",
-  sectionLead: "Interesul clientului pentru un obiect și un bloc anume. Refuzul unui obiect nu închide clientul.",
+  sectionLead: "Interesul clientului pentru o proprietate și un bloc anume. Refuzul unei proprietăți nu închide clientul.",
   empty: "Încă nu există oportunități.",
   older: "Serverul încă nu ține oportunitățile separat — rezultatul negocierilor se înregistrează în fișă.",
-  add: "Interes pentru alt obiect", addTitle: "Oportunitate comercială nouă", addSubmit: "Adăugați oportunitatea",
-  property: "Obiect", unit: "Bloc / spațiu", unitPlaceholder: "De exemplu, A sau etajul 1", category: "Categoria afacerii", area: "Suprafața, m²", pick: "Neindicat",
+  add: "Interes pentru altă proprietate", addTitle: "Oportunitate comercială nouă", addSubmit: "Adăugați oportunitatea",
+  property: "Proprietate", unit: "Bloc / spațiu", unitPlaceholder: "De exemplu, A sau etajul 1", category: "Categoria afacerii", area: "Suprafața, m²", pick: "Neindicat",
   stage: "Etapa", open: "În lucru", closedOn: (day) => `Rezultat din ${day}`, nextContact: (day) => `Contact repetat: ${day}`,
   reopenCount: (n) => `Reluări: ${n}`, by: (name) => `A înregistrat: ${name}`, owner: "Responsabil",
   record: "Înregistrați rezultatul", change: "Modificați rezultatul", reopen: "Reluați", reopenNote: "De ce reluăm (opțional)", edit: "Modificați", save: "Salvați", cancel: "Anulare",
@@ -95,7 +95,7 @@ const ro: LostText = {
   formTitle: "Rezultatul negocierilor", outcome: "Rezultat",
   groups: { success: "Succes", lost: "Tranzacția nu a avut loc", pause: "Pauză", excluded: "Nu intră în conversie" },
   hint: {
-    won: "Contractul de închiriere este convenit.", client_declined: "Clientul a renunțat la obiect.", megaparc_declined: "MEGAPARC sau proprietarul a refuzat clientul.", competitor: "Clientul a ales alt spațiu.",
+    won: "Contractul de închiriere este convenit.", client_declined: "Clientul a renunțat la proprietate.", megaparc_declined: "MEGAPARC sau proprietarul a refuzat clientul.", competitor: "Clientul a ales alt spațiu.",
     postponed: "Nu este o pierdere: clientul revine mai târziu.", no_response: "Clientul nu mai răspunde.", not_target: "Solicitarea nu privește închirierea unui spațiu comercial.", duplicate: "Acest interes este deja urmărit în altă înregistrare.",
   },
   primary: "Motivul principal", primaryPick: "Alegeți motivul", primaryHelp: "Clientul nu a spus motivul — alegeți „Motiv necunoscut”. Motivul nu trebuie inventat.",
@@ -112,7 +112,7 @@ const ro: LostText = {
   errors: {
     outcome: "Alegeți rezultatul.", reason_required: "Indicați motivul principal — se poate „Motiv necunoscut”.", basis_required: "Indicați cine a numit motivul.", note_required: "Explicați motivul „Altele”.",
     next_contact: "Indicați data următorului contact (în cel mult doi ani).", finance: "Verificați câmpurile financiare: doar numere nenegative.", reason: "Motivul nu este din listă.", exists: "Această oportunitate este deja deschisă.",
-    property: "Alegeți obiectul.", closed_at: "Data rezultatului nu poate fi anterioară apariției oportunității.", area: "Verificați suprafața.", state: "Starea s-a schimbat deja.", not_found: "Înregistrarea nu a fost găsită.", stage: "Etapă nepermisă.", client: "Clientul nu a fost găsit.",
+    property: "Alegeți proprietatea.", closed_at: "Data rezultatului nu poate fi anterioară apariției oportunității.", area: "Verificați suprafața.", state: "Starea s-a schimbat deja.", not_found: "Înregistrarea nu a fost găsită.", stage: "Etapă nepermisă.", client: "Clientul nu a fost găsit.",
   },
   board: { postponed: "Amânate", won: "Contract", lost: "Nu au avut loc", excluded: (n) => `Nu intră în conversie (nețintă și duplicate): ${n}`, older: "Serverul încă nu ține oportunitățile separat — tabla arată fișele clienților." },
   reactivation: {
@@ -123,8 +123,8 @@ const ro: LostText = {
   },
   a: {
     title: "Analiza tranzacțiilor pierdute", lead: "De ce negocierile nu se încheie cu un contract — după rezultatele și motivele înregistrate. Doar indicatori agregați, fără date personale.",
-    filters: "Filtre", reset: "Resetați", all: "Toate", period: "Perioada", periods: { 30: "30 de zile", 90: "90 de zile", 180: "180 de zile", 365: "Un an", 0: "Tot timpul" },
-    property: "Obiect", unit: "Bloc", area: "Suprafața", category: "Categoria", staff: "Angajat", source: "Sursa", stage: "Etapa", reason: "Motiv",
+    filters: "Filtre", reset: "Resetați", all: "Toate", period: "Perioada", periods: { 7: "7 zile", 30: "30 de zile", 90: "90 de zile", 180: "180 de zile", 365: "Un an", 0: "Tot timpul" },
+    property: "Proprietate", unit: "Bloc", area: "Suprafața", category: "Categoria", staff: "Angajat", source: "Sursa", stage: "Etapa", reason: "Motiv",
     areas: { lt100: "până la 100 m²", "100-300": "100–300 m²", "300-600": "300–600 m²", gt600: "de la 600 m²" },
     kpi: { qualified: "Oportunități țintă", won: "Contracte", lost: "Nu au avut loc", postponed: "Amânate", winRate: "Ponderea contractelor", winRateNote: "din cele țintă închise", competitor: "Au plecat la concurent", open: "În lucru" },
     outcomes: "Rezultate", reasons: "Motive principale", reasonsNote: (n) => `din ${n} negocieri nereușite`, secondary: "Însoțitoare", basis: "Cine a numit motivul",
@@ -132,7 +132,7 @@ const ro: LostText = {
     gapLine: (pct, amount, n) => `Mediana: bugetul clientului ${pct} față de ofertă (${amount}), din ${n} comparabile`, gapBasis: (currency, vat, basis) => `${currency} · ${vat} · ${basis}`,
     gapExcluded: (n) => `Necomparabile ca valută, TVA sau bază: ${n}`, gapNone: "Condițiile financiare nu au fost înregistrate la închidere.",
     days: "Timp până la rezultat (mediana)", daysWin: "până la contract", daysLose: "până la refuz", daysValue: (n) => `${n} zile`,
-    compare: "Moscova 9 și Moscova 20", cols: { property: "Obiect", qualified: "Țintă", open: "În lucru", postponed: "Amânate", won: "Contracte", lost: "Nu au avut loc", winRate: "Ponderea contractelor", top: "Motivul principal", gap: "Mediana diferenței" },
+    compare: "Moscova 9 și Moscova 20", cols: { property: "Proprietate", qualified: "Țintă", open: "În lucru", postponed: "Amânate", won: "Contracte", lost: "Nu au avut loc", winRate: "Ponderea contractelor", top: "Motivul principal", gap: "Mediana diferenței" },
     insights: "Concluzii pentru conducere", noRateAdvice: "Sistemul arată fapte și nu recomandă schimbarea tarifului — decizia rămâne la conducere.",
     capped: (n) => `Nu toate oportunitățile sunt incluse: serverul a transmis ultimele ${n.toLocaleString("ro-MD")}. Indicatorii sunt incompleți.`,
     export: "Export CSV (agregate)", empty: "În selecția aleasă nu există oportunități.",
@@ -148,7 +148,7 @@ const ro: LostText = {
     gapFew: (n, need) => `Date financiare comparabile: ${n} — pentru evaluarea diferenței sunt necesare cel puțin ${need}.`,
     competitor: (n, of) => `Concurentul este menționat în ${n} din ${of} negocieri nereușite.`,
     compare: (a, aw, b, bw) => `Ponderea contractelor: ${a} — ${aw}, ${b} — ${bw}.`,
-    compareFew: (a, b, need) => `Pentru compararea ${a} și ${b} sunt necesare cel puțin ${need} oportunități țintă închise la fiecare obiect.`,
+    compareFew: (a, b, need) => `Pentru compararea ${a} și ${b} sunt necesare cel puțin ${need} oportunități țintă închise la fiecare proprietate.`,
   },
   csv: { title: "MEGAPARC · Analiza tranzacțiilor pierdute · indicatori agregați", titleDemo: "MEGAPARC · Analiza tranzacțiilor pierdute · DEMO", made: "Generat", filters: "Filtre", period: "Perioada, zile" },
 };
@@ -195,7 +195,7 @@ const en: LostText = {
   },
   a: {
     title: "Lost Deals Intelligence", lead: "Why negotiations do not end in a lease — from the recorded outcomes and reasons. Aggregated figures only, no personal data.",
-    filters: "Filters", reset: "Reset", all: "All", period: "Period", periods: { 30: "30 days", 90: "90 days", 180: "180 days", 365: "Year", 0: "All time" },
+    filters: "Filters", reset: "Reset", all: "All", period: "Period", periods: { 7: "7 days", 30: "30 days", 90: "90 days", 180: "180 days", 365: "Year", 0: "All time" },
     property: "Property", unit: "Block", area: "Area", category: "Category", staff: "Employee", source: "Source", stage: "Stage", reason: "Reason",
     areas: { lt100: "up to 100 m²", "100-300": "100–300 m²", "300-600": "300–600 m²", gt600: "600 m² and more" },
     kpi: { qualified: "Target opportunities", won: "Leases", lost: "No deal", postponed: "Postponed", winRate: "Lease rate", winRateNote: "of closed target ones", competitor: "Went to a competitor", open: "In progress" },

@@ -12,7 +12,7 @@ import { useDeskLang } from "@/components/commercial-desk/i18n";
 const lower = (text: string) => text.charAt(0).toLocaleLowerCase() + text.slice(1);
 
 const RU = {
-  eyebrow: "Маркетинг и финансы",
+  eyebrow: "Управление",
   title: "Риелторы и партнёры",
   lead: "Риелторские компании, клиенты, которых они привели, и результат сотрудничества. Комиссия здесь не начисляется: её оформляют отдельным обязательством в разделе «Маркетинг и финансы» и только после решения OWNER.",
   prototype: "Прототип до подключения сервера: демонстрационные записи, изменения сохраняются только в этой вкладке браузера.",
@@ -44,7 +44,7 @@ const RU = {
   stageNoOpportunity: "Без возможности · ждёт решения",
   kinds: { call: "Звонок", meeting: "Встреча", email: "Письмо", message: "Сообщение", viewing: "Просмотр", other: "Другое" } as Record<string, string>,
   match: { phone: "телефон", email: "e-mail", company: "компания" } as Record<string, string>,
-  filters: { status: "Статус сотрудничества", owner: "Ответственный", all: "Все", search: "Поиск по компании", attribution: "Закрепление", review: "На проверке", source: "Источник", partner: "Партнёр" },
+  filters: { status: "Статус сотрудничества", owner: "Ответственный", all: "Все", search: "Поиск по компании", attribution: "Закрепление", review: "На проверке", source: "Источник", partner: "Партнёр", contracts: "Договоры" },
   cols: {
     company: "Компания", status: "Статус", owner: "Ответственный MEGAPARC", properties: "Объекты", brought: "Приведено", review: "На проверке", contracts: "Договоры",
     lastContact: "Последний контакт", client: "Клиент", partner: "Партнёр", property: "Объект", source: "Источник", attribution: "Закрепление", stage: "Этап",
@@ -70,6 +70,22 @@ const RU = {
     status: { not_created: "Обязательство не создано" } as Record<string, string>,
     linked: (count: string) => `Приведённых клиентов с привязкой к разделу «Маркетинг и финансы»: ${count}`,
     open: "Открыть «Маркетинг и финансы»",
+  },
+  r2: {
+    funnelTitle: "Воронка клиентов от партнёров",
+    funnelSub: "Приведено — все регистрации; дальше — только клиенты с подтверждённым закреплением",
+    byPartner: "Приведено клиентов по партнёрам",
+    byPartnerSub: "за всё время · нажмите на партнёра, чтобы открыть быстрый просмотр",
+    quick: "Партнёр · быстрый просмотр",
+    openCard: "Открыть карточку",
+    recent: "Последние приведённые клиенты",
+    shown: (shown: string, total: string) => `Показаны ${shown} из ${total}`,
+    lastContact: "Последний контакт",
+    nextAction: "Следующее действие",
+    noNext: "не назначено",
+    commissionLine: "Комиссия — только отдельным обязательством в разделе «Маркетинг и финансы» и только после решения OWNER.",
+    partnerFilter: (name: string) => `Партнёр: ${name}`,
+    reset: "Сбросить отбор",
   },
   form: {
     titleNew: "Новый партнёр", titleEdit: "Карточка партнёра", company: "Название компании", representative: "Представитель", phone: "Телефон", email: "E-mail",
@@ -126,7 +142,7 @@ const RU = {
 export type PartnersText = typeof RU;
 
 const RO: PartnersText = {
-  eyebrow: "Marketing și finanțe",
+  eyebrow: "Management",
   title: "Agenții și parteneri",
   lead: "Agențiile imobiliare, clienții aduși de ele și rezultatul colaborării. Comisionul nu se calculează aici: se înregistrează ca obligație separată în secțiunea «Marketing și finanțe», numai după decizia OWNER.",
   prototype: "Prototip până la conectarea serverului: înregistrări demonstrative, modificările se păstrează doar în această filă a browserului.",
@@ -158,7 +174,7 @@ const RO: PartnersText = {
   stageNoOpportunity: "Fără oportunitate · așteaptă decizia",
   kinds: { call: "Apel", meeting: "Întâlnire", email: "E-mail", message: "Mesaj", viewing: "Vizionare", other: "Altceva" },
   match: { phone: "telefon", email: "e-mail", company: "companie" },
-  filters: { status: "Statutul colaborării", owner: "Responsabil", all: "Toate", search: "Căutare după companie", attribution: "Atribuire", review: "În verificare", source: "Sursă", partner: "Partener" },
+  filters: { status: "Statutul colaborării", owner: "Responsabil", all: "Toate", search: "Căutare după companie", attribution: "Atribuire", review: "În verificare", source: "Sursă", partner: "Partener", contracts: "Contracte" },
   cols: {
     company: "Companie", status: "Statut", owner: "Responsabil MEGAPARC", properties: "Proprietăți", brought: "Aduși", review: "În verificare", contracts: "Contracte",
     lastContact: "Ultimul contact", client: "Client", partner: "Partener", property: "Proprietate", source: "Sursă", attribution: "Atribuire", stage: "Etapă",
@@ -184,6 +200,22 @@ const RO: PartnersText = {
     status: { not_created: "Obligația nu este creată" },
     linked: (count) => `Clienți aduși legați de secțiunea «Marketing și finanțe»: ${count}`,
     open: "Deschideți «Marketing și finanțe»",
+  },
+  r2: {
+    funnelTitle: "Pâlnia clienților aduși de parteneri",
+    funnelSub: "Aduși — toate înregistrările; mai departe — doar clienții cu atribuire confirmată",
+    byPartner: "Clienți aduși, pe parteneri",
+    byPartnerSub: "de la început · apăsați pe partener pentru vizualizarea rapidă",
+    quick: "Partener · vizualizare rapidă",
+    openCard: "Deschideți fișa",
+    recent: "Ultimii clienți aduși",
+    shown: (shown, total) => `Afișate ${shown} din ${total}`,
+    lastContact: "Ultimul contact",
+    nextAction: "Următoarea acțiune",
+    noNext: "nestabilită",
+    commissionLine: "Comisionul — doar ca obligație separată în secțiunea «Marketing și finanțe» și doar după decizia OWNER.",
+    partnerFilter: (name) => `Partener: ${name}`,
+    reset: "Resetați filtrul",
   },
   form: {
     titleNew: "Partener nou", titleEdit: "Fișa partenerului", company: "Denumirea companiei", representative: "Reprezentant", phone: "Telefon", email: "E-mail",

@@ -6,6 +6,7 @@ import { clientTitle, propertyName, useFmt } from "@/components/commercial-desk/
 import { useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, ChatStatusChip, Empty, SourceTag, StageChip } from "@/components/commercial-desk/ui";
+import { InquiryFunnelAction } from "@/components/commercial-desk/opportunities";
 import {
   acceptConversation, assignConversation, clock, eraseConversation, newRequestId, noteConversation, replyConversation, revealContacts, sendNote, sendReply, setConversationStatus,
   waitingConversations, type ChatStatus, type DemoConversation, type DeskState,
@@ -246,7 +247,8 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
         </div>
           <div className="cd-conv__actions">
             {canReply && !talk.assigneeId ? <button type="button" className="cd-btn is-primary is-sm" onClick={() => commit(acceptConversation(state, talk.id, actor.id, clock()))}><Icon name="check" size={16} /><span>{ch.accept}</span></button> : null}
-            {may("visit.create") ? <button type="button" className={`cd-btn is-sm ${talk.assigneeId ? "is-primary" : "is-secondary"}`} onClick={() => ctx.open({ create: talk.id })}><Icon name="calendar" size={16} /><span>{ch.planVisit}</span></button> : null}
+            {talk.assigneeId ? <InquiryFunnelAction ctx={ctx} kind="conversation" refId={talk.id} size="sm" /> : null}
+            {may("visit.create") ? <button type="button" className={`cd-btn is-sm ${talk.assigneeId && !may("offer.send") ? "is-primary" : "is-secondary"}`} onClick={() => ctx.open({ create: talk.id })}><Icon name="calendar" size={16} /><span>{ch.planVisit}</span></button> : null}
             {client ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ client: client.id })}><Icon name="user" size={16} /><span>{ch.clientCard}</span></button> : may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: `${talk.id}:client` })}><Icon name="plus" size={16} /><span>{ch.createCard}</span></button> : null}
           </div>
 

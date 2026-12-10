@@ -5,7 +5,6 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { commercialAnalytics, type Kind, type Row, type Slice } from "@/components/commercial-desk/commercial-analytics";
 import { useAnalyticsText } from "@/components/commercial-desk/commercial-analytics-text";
 import { fromServer, useCommercialReport, type CommercialReport } from "@/components/commercial-desk/commercial-report";
-import { GoogleSection } from "@/components/commercial-desk/google-analytics";
 import { sourceName, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
@@ -256,7 +255,7 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
       )}
       {remote.data && !counting ? <NowPanel report={remote.data} /> : null}
 
-      <GoogleSection ctx={ctx} />
+      {/* the site · Google lives in «Каналы привлечения» (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026 — desk.tsx) */}
       {opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null}
     </>
   );

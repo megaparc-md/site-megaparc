@@ -27,8 +27,9 @@ export const DESK_ENDPOINT = (process.env.NEXT_PUBLIC_DESK_ENDPOINT ?? "").repla
 export const cookieMode = DESK_ENDPOINT.length > 0;
 
 export class VisitsError extends Error {
-  /** detail = the platform's own explanation of a refused change (999.md's error block, already stripped of values on the server) */
-  constructor(public status: number, public code: string, public detail?: string) { super(code); }
+  /** detail = the platform's own explanation of a refused change (999.md's error block, already stripped of values on the server);
+   *  body = the refusal's own fields (e.g. 409 in_funnel names the negotiation already under way) — the server's answer, never rewritten */
+  constructor(public status: number, public code: string, public detail?: string, public body?: Record<string, unknown> | null) { super(code); }
 }
 const detailOf = (data: { platformMessage?: unknown } | null) => (typeof data?.platformMessage === "string" && data.platformMessage.trim() ? data.platformMessage.trim().slice(0, 300) : undefined);
 
@@ -45,7 +46,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
     throw new VisitsError(0, "offline");
   }
   const data = (await response.json().catch(() => null)) as (T & { error?: string; platformMessage?: unknown }) | null;
-  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data));
+  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data), data as Record<string, unknown> | null);
   return data as T;
 }
 
@@ -67,7 +68,7 @@ async function deskCall<T>(path: string, init: { method?: string; body?: unknown
     throw new VisitsError(0, "offline");
   }
   const data = (await response.json().catch(() => null)) as (T & { error?: string; platformMessage?: unknown }) | null;
-  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data));
+  if (!response.ok) throw new VisitsError(response.status, data?.error ?? "server", detailOf(data), data as Record<string, unknown> | null);
   return data as T;
 }
 
@@ -877,7 +878,7 @@ export async function refuseDesk(label: string, code: string): Promise<DeskOutco
 /* ------------------------------------------------------------------ */
 
 /** a request of the LinkedIn workspace: the answer, or the refusal's code for the caller to word (step-up: the code is asked and the request runs again, `after` gets its answer) */
-export type DeskAnswer<T> = { data: T } | { error: string; status: number; waiting?: boolean };
+export type DeskAnswer<T> = { data: T } | { error: string; status: number; waiting?: boolean; body?: Record<string, unknown> | null };
 export async function deskRequest<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, label = "LinkedIn", after?: (answer: DeskAnswer<T>) => void): Promise<DeskAnswer<T>> {
   const token = deskStore.token();
   if (!token) return { error: "session", status: 401 };
@@ -888,6 +889,6 @@ export async function deskRequest<T>(method: "GET" | "POST" | "PATCH" | "DELETE"
       askStepUp(label, async () => { const again = await deskRequest<T>(method, path, body, label, after); after?.(again); });
       return { error: "step_up", status: 403, waiting: true };
     }
-    return error instanceof VisitsError ? { error: error.code, status: error.status } : { error: "server", status: 0 };
+    return error instanceof VisitsError ? { error: error.code, status: error.status, body: error.body ?? null } : { error: "server", status: 0 };
   }
 }

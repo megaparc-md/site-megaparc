@@ -2727,3 +2727,26 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
 .cd-chart__swatch.is-mark { width: 3px; height: .9rem; border-radius: 2px; }
 .cd-exec-chart { display: grid; min-width: 0; }
 .cd-exec-chart > * { min-width: 0; }
+
+/* the five-group navigation (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12) — the parts of a merged section and the honest place of a section in work */
+.cd-parts { margin: 0 0 1.25rem; }
+.cd-main.is-chat > .cd-parts { margin: 0; padding: 0 1rem; background: var(--cd-white); }
+.cd.in-talk .cd-parts { display: none; }
+@media (min-width: 900px) {
+  .cd-main.is-chat > .cd-parts { padding: 0 1.5rem; }
+  .cd-main.is-chat > .cd-parts + .cd-inbox { height: calc(100dvh - var(--cd-bar) - 2.8125rem); }
+}
+.cd-shell { display: grid; gap: 1.25rem; align-items: start; }
+@media (min-width: 1024px) { .cd-shell { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
+.cd-shell__points { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.cd-shell__points li { display: flex; align-items: flex-start; gap: .6rem; font-size: var(--cd-fs-body); line-height: 1.45; color: var(--cd-ink); }
+.cd-shell__points .cd-icon { flex: none; margin-top: .2rem; color: var(--cd-ink-3); }
+.cd-shell__empty { display: flex; align-items: flex-start; gap: .5rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--cd-line); font-size: .875rem; line-height: 1.45; color: var(--cd-ink-2); }
+.cd-shell__empty .cd-icon { flex: none; margin-top: .15rem; }
+.cd-shell__links { display: grid; margin: 0; padding: 0; list-style: none; }
+.cd-shell__link { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .5rem .25rem; border-bottom: 1px solid var(--cd-line); font-weight: 600; color: var(--cd-ink); text-decoration: none; }
+.cd-shell__links li:last-child .cd-shell__link { border-bottom: 0; }
+.cd-shell__link .cd-icon { flex: none; color: var(--cd-ink-3); transition: transform .14s ease, color .14s ease; }
+.cd-shell__link:hover .cd-icon { color: var(--cd-ink); transform: translateX(2px); }
+.cd-shell__link:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cd-shell__link .cd-icon { transition: none; } .cd-shell__link:hover .cd-icon { transform: none; } }

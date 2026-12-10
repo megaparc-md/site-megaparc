@@ -4,7 +4,8 @@ import { commit } from "@/components/visit-planner/use-store";
 import type { DeskState } from "@/components/visit-planner/store";
 import type { StaffRole } from "@/lib/visits/engine";
 import {
-  demoAdd, demoAssign, demoClarify, demoComplete, demoEdit, demoHistory, demoProspect, demoReopen, demoReschedule,
+  demoAdd, demoAssign, demoClarify, demoComplete, demoEdit, demoHistory, demoInquiry, demoProspect, demoReopen, demoReschedule,
+  type InquiryAnswer, type InquiryInput, type InquiryKind,
   type ActivateInput, type AddAnswer, type AddInput, type AssignInput, type CompleteAnswer, type CompleteInput, type DemoAnswer, type EditInput, type FunnelHistory, type ProspectAnswer, type ProspectInput, type RescheduleInput,
 } from "@/components/commercial-desk/funnel";
 
@@ -25,7 +26,7 @@ export function funnelMode(state: DeskState | null | undefined): FunnelMode {
   return (state?.opportunities ?? []).some((item) => item.actionVersion !== undefined || item.needsClarification !== undefined) ? "server" : "off";
 }
 
-export type FunnelOutcome<T> = { ok: true; data: T } | { ok: false; error: string; waiting?: boolean };
+export type FunnelOutcome<T> = { ok: true; data: T } | { ok: false; error: string; waiting?: boolean; details?: Record<string, unknown> };
 /** who acts: the demonstration checks the role the way the server's matrix does */
 export type FunnelActor = { id: string; roles: readonly StaffRole[] };
 
@@ -36,15 +37,21 @@ async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body: unk
     if (method !== "GET") await deskStore.refresh();
     return { ok: true, data: answer.data };
   }
-  return { ok: false, error: answer.error, waiting: answer.waiting };
+  return { ok: false, error: answer.error, waiting: answer.waiting, ...(answer.body ? { details: answer.body } : {}) };
 }
 function local<T>(answer: DemoAnswer<T>): FunnelOutcome<T> {
-  if (!answer.ok) return { ok: false, error: answer.error };
+  if (!answer.ok) return { ok: false, error: answer.error, ...(answer.details ? { details: answer.details } : {}) };
   commit(answer.state);
   return { ok: true, data: answer.data };
 }
 
+const INQUIRY_ROUTE: Record<InquiryKind, string> = { conversation: "conversations", visit: "visits", client: "clients" };
+
 export const funnel = {
+  /** POST /v1/desk/{conversations|visits|clients}/:id/funnel — the inquiry moved into the funnel, or linked to the negotiation under way
+   *  (mode «link»); 409 in_funnel names that negotiation in `details` (OWNER «INQUIRY TO ACTIVE LEASING», server 34be8d75) */
+  inquiry: (state: DeskState, actor: FunnelActor, kind: InquiryKind, refId: string, input: InquiryInput): Promise<FunnelOutcome<InquiryAnswer>> =>
+    serverMode ? call("POST", `/v1/desk/${INQUIRY_ROUTE[kind]}/${id(refId)}/funnel`, input, "перевод в коммерческую воронку") : Promise.resolve(local(demoInquiry(state, kind, refId, input, actor, clock()))),
   /** POST /opportunities/:id/complete — result + one disposition (A next · B stage · C postpone · D close) */
   complete: (state: DeskState, actor: FunnelActor, opportunityId: string, input: CompleteInput): Promise<FunnelOutcome<CompleteAnswer>> =>
     serverMode ? call("POST", `/v1/desk/opportunities/${id(opportunityId)}/complete`, input, "результат действия") : Promise.resolve(local(demoComplete(state, opportunityId, input, actor, clock()))),

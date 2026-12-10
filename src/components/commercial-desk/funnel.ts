@@ -1,4 +1,4 @@
-import { opportunitiesOf, type DemoClient, type DeskState } from "@/components/visit-planner/store";
+import { linkConversation, opportunitiesOf, registerClient, type DemoClient, type DeskState } from "@/components/visit-planner/store";
 import { normalizeSource, sourceEntry } from "@/lib/visits/sources";
 import { BASES, CATEGORIES, CURRENCIES, FINANCE_NUMBERS, UNQUALIFIED, VATS, cleanFinance, closeProblem, type Finance, type Opportunity, type Outcome } from "@/components/commercial-desk/lost-deals";
 import { can, type DealStage, type StaffRole, type VisitSource } from "@/lib/visits/engine";
@@ -90,7 +90,12 @@ export type FunnelView = {
   nextAction: string | null; nextDue: number | null; overdue: boolean;
   needsClarification: boolean; clarificationReason: string | null;
   closedAt: number | null; nextContactAt: number | null; createdAt: number; updatedAt: number;
+  /** the last completed action and its result — the server's lastResult, the demonstration's journal otherwise */
+  lastResult: LastResult | null;
+  /** the inquiries this opportunity carries (moved in or linked) */
+  inquiries: NonNullable<Opportunity["inquiries"]>;
 };
+export type LastResult = NonNullable<Opportunity["lastResult"]>;
 
 export function laneOf(o: Pick<Opportunity, "outcome" | "stage">): Lane {
   if (o.outcome === null) return isFunnelStage(o.stage) ? o.stage : LEGACY_STAGE[o.stage] ?? "prospect";
@@ -101,7 +106,7 @@ export function laneOf(o: Pick<Opportunity, "outcome" | "stage">): Lane {
 
 const potentialOf = (finance: Finance | null) => (finance?.offeredMonthly !== undefined && finance.offeredMonthly > 0 && finance.currency ? { minor: Math.round(finance.offeredMonthly * 100), currency: finance.currency } : null);
 
-export function viewOf(o: Opportunity, client: DemoClient | undefined, now: number): FunnelView {
+export function viewOf(o: Opportunity, client: DemoClient | undefined, now: number, last: LastResult | null = null): FunnelView {
   const open = live(o) && !o.needsClarification;
   return {
     id: o.id, clientId: o.clientId, person: client?.name ?? "", company: client?.company ?? "", masked: Boolean(client?.masked || client?.minimal),
@@ -112,13 +117,21 @@ export function viewOf(o: Opportunity, client: DemoClient | undefined, now: numb
     nextAction: live(o) ? o.nextAction ?? null : null, nextDue: live(o) ? o.nextDue ?? null : null, overdue: open && o.nextDue !== null && o.nextDue !== undefined && o.nextDue < now,
     needsClarification: Boolean(o.needsClarification), clarificationReason: o.clarificationReason ?? null,
     closedAt: o.closedAt, nextContactAt: o.nextContactAt, createdAt: o.createdAt, updatedAt: o.updatedAt,
+    lastResult: o.lastResult ?? last, inquiries: o.inquiries ?? [],
   };
 }
 
 /** every opportunity of the record as the funnel reads it */
 export function funnelRows(state: DeskState, now: number): FunnelView[] {
   const clients = new Map(state.clients.map((client) => [client.id, client]));
-  return opportunitiesOf(state).map((o) => { const client = clients.get(o.clientId); return viewOf(normalize(o, client), client, now); });
+  // the demonstration reads the last result from its own journal (the server sends lastResult with the opportunity)
+  const last = new Map<string, LastResult>();
+  for (const row of state.leasing?.actions ?? []) {
+    if (row.status !== "completed" || !row.opportunity_id) continue;
+    const seen = last.get(row.opportunity_id);
+    if (!seen || (row.completed_at ?? 0) >= (seen.completedAt ?? 0)) last.set(row.opportunity_id, { actionId: row.id, action: row.action_text, result: row.result ?? "", disposition: row.result_code, completedAt: row.completed_at, completedBy: row.completed_by });
+  }
+  return opportunitiesOf(state).map((o) => { const client = clients.get(o.clientId); return viewOf(normalize(o, client), client, now, last.get(o.id) ?? null); });
 }
 /** the record (normalized) behind a view — the forms read its version-free fields */
 export function opportunityOf(state: DeskState, id: string): Opportunity | null {
@@ -129,13 +142,13 @@ export function opportunityOf(state: DeskState, id: string): Opportunity | null 
 /* ------------------------------------------------------------------ */
 /* the filters (object · employee · source · stage), kept in the address */
 /* ------------------------------------------------------------------ */
-export type FunnelFilters = { object: string; owner: string; source: string; stage: string };
-export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source: "", stage: "" };
+export type FunnelFilters = { object: string; owner: string; source: string; stage: string; origin: string };
+export const NO_FUNNEL_FILTERS: FunnelFilters = { object: "", owner: "", source: "", stage: "", origin: "" };
 /** the filter's value of a source: its code in the ONE dictionary (src/lib/visits/sources.ts), a value it does not know as stored — on both sides, so a
  *  linked older value (?source=telegram) finds the rows its code stands for */
 export const sourceKey = (raw: string) => normalizeSource(raw) ?? raw;
 export const filterRows = (rows: FunnelView[], f: FunnelFilters) => rows.filter((row) =>
-  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === sourceKey(f.source)) && (!f.stage || row.lane === f.stage));
+  (!f.object || row.propertyId === f.object) && (!f.owner || row.ownerId === f.owner) && (!f.source || sourceKey(row.source) === sourceKey(f.source)) && (!f.stage || row.lane === f.stage) && (!f.origin || (row.originKind ?? "legacy") === f.origin));
 /** the employees who may answer for an opportunity: active, administrator or manager (the server's staff(…, true)) */
 export const leadersOf = (state: DeskState) => state.staff.filter((person) => person.active && person.roles.some((role) => role === "administrator" || role === "manager"));
 
@@ -205,7 +218,7 @@ export function matchesOf(state: DeskState, input: { phone: string; email: strin
 /* the demonstration: the server's operations over the browser's record */
 /* ------------------------------------------------------------------ */
 type Actor = { id: string; roles: readonly StaffRole[] };
-export type DemoAnswer<T> = { ok: true; state: DeskState; data: T } | { ok: false; error: string };
+export type DemoAnswer<T> = { ok: true; state: DeskState; data: T } | { ok: false; error: string; details?: Record<string, unknown> };
 const no = (error: string): { ok: false; error: string } => ({ ok: false, error });
 const clone = (state: DeskState): DeskState => JSON.parse(JSON.stringify(state));
 let counter = 0;
@@ -226,9 +239,10 @@ const stageRow = (opportunity: string, from: string | null, to: string, by: stri
  * row is migrated as 0019 does (a backfilled planned action for a complete open row, the clarification queue otherwise, a stage row)
  */
 export function ensureLeasing(state: DeskState): LeasingRows {
+  const list = opportunitiesOf(state); // before the journals exist: an older record still derives its cards' rows as 0019 did
   const rows = (state.leasing ??= { v: 1, actions: [], stages: [] });
   const clients = new Map(state.clients.map((client) => [client.id, client]));
-  state.opportunities = opportunitiesOf(state).map((o) => {
+  state.opportunities = list.map((o) => {
     if (carriesContract(o)) return o;
     const n = normalize(o, clients.get(o.clientId));
     if (n.currentActionId && n.nextAction && n.nextDue) rows.actions.push(planned({ id: n.currentActionId, opportunity: n.id, text: n.nextAction, due: n.nextDue, owner: n.ownerId, by: n.ownerId, at: n.updatedAt }));
@@ -555,4 +569,163 @@ export function demoHistory(current: DeskState, id: string): FunnelHistory | nul
     actions: rows.actions.filter((row) => row.opportunity_id === id).sort((a, b) => a.created_at - b.created_at).map(withoutColumn),
     stages: rows.stages.filter((row) => row.opportunity_id === id).sort((a, b) => a.changed_at - b.changed_at).map(withoutColumn),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* an inquiry → the commercial funnel                                   */
+/* ------------------------------------------------------------------ */
+/**
+ * OWNER «INQUIRY TO ACTIVE LEASING» (RM 10.12.2026; the server's inquiryToFunnel @ 34be8d75, migration 0021): not every inquiry is an
+ * opportunity — a dialogue, a viewing request or a card enters the funnel only when an employee moves it there with the inquiry's result,
+ * the stage, the responsible employee, the next action and its due date (unknown money is never required). A live opportunity of the
+ * client for the same property answers «in_funnel» and the form links the inquiry to it; another property is a new opportunity in the
+ * same card. The dialogue is never closed, a viewing request stays requested, Telegram writes nothing here.
+ */
+export const INQUIRY_STAGES = FUNNEL_OPEN.filter((stage) => stage !== "prospect");
+export type InquiryKind = "conversation" | "visit" | "client";
+export type InquiryChannel = "site" | "telegram" | "999" | "visit" | "call" | "other";
+/** the completed action that carries the inquiry's result — the server's sentence per channel (the cabinet translates it: funnel-text saidWords) */
+export const HANDLED_TEXT: Record<InquiryChannel, string> = {
+  site: "Обработка обращения с сайта.", telegram: "Обработка обращения в Telegram.", "999": "Обработка обращения с 999.md.",
+  visit: "Обработка заявки на просмотр.", call: "Обработка звонка.", other: "Обработка обращения.",
+};
+const CALL_SOURCES = new Set(["phone", "999-call", "calls"]);
+const SITE_SOURCES = new Set(["site", "assistant", "tour", "terms"]);
+/** the channel of a card's own inquiry by its source (the server's cardChannel) */
+export const cardChannel = (source: string | null | undefined): InquiryChannel =>
+  CALL_SOURCES.has(source ?? "") ? "call" : source === "999" ? "999" : SITE_SOURCES.has(source ?? "") ? "site" : source === "telegram" ? "telegram" : "other";
+
+/** what the form knows of an inquiry before it is moved: its card (when one), channel, property, source and the contacts the visitor gave */
+export type InquirySubject = {
+  kind: InquiryKind; refId: string; channel: InquiryChannel; clientId: string | null; propertyId: string; source: string;
+  contact: { name: string; phone: string; email: string } | null; locale: DemoClient["locale"];
+};
+export function inquirySubject(state: DeskState, kind: InquiryKind, refId: string): InquirySubject | null {
+  if (kind === "conversation") {
+    const talk = state.conversations.find((item) => item.id === refId);
+    if (!talk) return null;
+    const card = talk.clientId ? state.clients.find((item) => item.id === talk.clientId) : undefined;
+    return {
+      kind, refId, channel: talk.channel === "999" ? "999" : talk.channel === "telegram" ? "telegram" : "site", clientId: card?.id ?? null,
+      propertyId: talk.propertyId || "moscova-20", source: talk.channel === "999" ? "999" : talk.channel === "telegram" ? "telegram" : "site",
+      contact: talk.contact && !talk.contact.masked ? { name: talk.contact.name, phone: talk.contact.phone, email: talk.contact.email } : null, locale: talk.locale,
+    };
+  }
+  if (kind === "visit") {
+    const visit = state.visits.find((item) => item.id === refId);
+    const card = visit ? state.clients.find((item) => item.id === visit.clientId) : undefined;
+    if (!visit || !card) return null;
+    return { kind, refId, channel: "visit", clientId: card.id, propertyId: visit.propertyId || card.propertyId || "moscova-20", source: card.source || "site", contact: null, locale: card.locale };
+  }
+  const card = state.clients.find((item) => item.id === refId);
+  if (!card) return null;
+  return { kind, refId, channel: cardChannel(card.source), clientId: card.id, propertyId: card.propertyId || "moscova-20", source: card.source, contact: null, locale: card.locale };
+}
+/** the client's live negotiation for the property (any block when none is named) — the server's TWIN */
+export function twinOf(state: DeskState, clientId: string, propertyId: string, unit: string | null): Opportunity | null {
+  return opportunitiesOf(state).filter((row) => row.clientId === clientId && row.propertyId === propertyId && (!unit || (row.unit || "") === unit) && live(row))
+    .sort((a, b) => a.createdAt - b.createdAt)[0] ?? null;
+}
+/** the inquiry already moved or linked — the opportunity that carries it */
+export function carrierOf(state: DeskState, kind: InquiryKind, refId: string): Opportunity | null {
+  return opportunitiesOf(state).find((row) => (row.inquiries ?? []).some((item) => item.kind === kind && item.refId === refId)) ?? null;
+}
+
+/** POST /v1/desk/{conversations|visits|clients}/:id/funnel — the server's body */
+export type InquiryInput = {
+  mode?: "link"; opportunityId?: string;
+  propertyId?: string; unit?: string; category?: string; area?: number | null;
+  stage?: string; inquiryResult?: string; ownerId?: string; nextAction?: string; nextDue?: number | null;
+  initialSource?: string; businessSegment?: string; needs?: string; finance?: Finance | null;
+  /** a dialogue without a card: the contacts of the new card (name + telephone or e-mail) */
+  client?: { name?: string; phone?: string; email?: string; company?: string };
+};
+export type InquiryAnswer = { ok: true; mode: "created" | "linked"; opportunityId: string; clientId: string; stage: string; ownerId: string | null; nextAction: { id: string | null; text: string; dueAt: number | null } | null };
+/** 409 in_funnel — the negotiation already under way for the client and the property */
+export type InFunnel = { opportunityId: string; stage: string; ownerId: string | null; nextAction: string | null; nextDue: number | null };
+export const inFunnelOf = (details: Record<string, unknown> | undefined): InFunnel | null =>
+  details && typeof details.opportunityId === "string"
+    ? { opportunityId: details.opportunityId, stage: String(details.stage ?? ""), ownerId: typeof details.ownerId === "string" ? details.ownerId : null, nextAction: typeof details.nextAction === "string" ? details.nextAction : null, nextDue: typeof details.nextDue === "number" ? details.nextDue : null }
+    : null;
+
+/** the demonstration of POST …/funnel: desk.ts's checks (the card, its scope) then the core's, in the server's order and with its codes */
+export function demoInquiry(current: DeskState, kind: InquiryKind, refId: string, input: InquiryInput, actor: Actor, now: number): DemoAnswer<InquiryAnswer> {
+  if (!can(actor.roles, "offer.send")) return no("forbidden");
+  const subject = inquirySubject(current, kind, refId);
+  if (!subject) return no("not_found");
+  let state = clone(current);
+  let clientId = subject.clientId;
+  if (!clientId) {
+    // desk.ts findOrMakeClient: the known contact's card, or a new one — a name and a telephone (8 digits) or an e-mail
+    const given = input.client ?? {};
+    const name = clean(given.name || subject.contact?.name, 120), phone = clean(given.phone || subject.contact?.phone, 40), email = clean(given.email || subject.contact?.email, 160).toLowerCase();
+    if (name.length < 2 || (digits(phone).length < 8 && !email)) return no("client");
+    if (email && !EMAIL.test(email)) return no("email");
+    const made = registerClient(state, { name, company: clean(given.company, 160), phone, email, needs: "", source: subject.source as VisitSource, locale: subject.locale, propertyId: subject.propertyId, conversationId: refId }, actor.id, now);
+    const card = made.state.clients.find((item) => item.id === made.clientId);
+    if (made.existed && (card?.masked || card?.minimal)) return no("known_client");
+    state = linkConversation(made.state, refId, made.clientId, actor.id, now);
+    clientId = made.clientId;
+  }
+  const client = state.clients.find((item) => item.id === clientId);
+  if (!client) return no("not_found");
+  if (client.masked || client.minimal) return no("scope");
+  const rows = ensureLeasing(state);
+  const link = { kind, refId, channel: subject.channel, linkedAt: now };
+
+  if (input.mode === "link") {
+    const target = findOpportunity(state, clean(input.opportunityId, 64));
+    if (!target) return no("not_found");
+    if (target.clientId !== clientId) return no("opportunity");
+    if (!live(target)) return no("closed");
+    const result = clean(input.inquiryResult, 1600);
+    if (result && result.length < 2) return no("result_required");
+    const handled = result ? token("act") : null;
+    if (handled) rows.actions.push({ ...planned({ id: handled, opportunity: target.id, text: HANDLED_TEXT[subject.channel], due: now, owner: actor.id, by: actor.id, at: now - 1 }), status: "completed", completed_by: actor.id, completed_at: now, result, result_code: "inquiry_link" });
+    if (!(target.inquiries ?? []).some((item) => item.kind === kind && item.refId === refId)) target.inquiries = [...(target.inquiries ?? []), { ...link, mode: "linked" }];
+    journal(state, now, actor.id, clientId, "Обращение связано с текущими коммерческими переговорами.");
+    return { ok: true, state, data: { ok: true, mode: "linked", opportunityId: target.id, clientId, stage: target.stage, ownerId: target.ownerId, nextAction: target.nextAction ? { id: target.currentActionId ?? null, text: target.nextAction, dueAt: target.nextDue ?? null } : null } };
+  }
+
+  const property = clean(input.propertyId ?? subject.propertyId, 64);
+  if (!PROPERTY.test(property)) return no("property");
+  const unit = clean(input.unit, 40);
+  const category = input.category === undefined || input.category === null || input.category === "" ? "" : String(input.category);
+  if (category && !(CATEGORIES as readonly string[]).includes(category)) return no("category");
+  const area = input.area === undefined || input.area === null ? null : Number(input.area);
+  if (area !== null && (!Number.isFinite(area) || area <= 0 || area > 1e6)) return no("area");
+  const twin = twinOf(state, clientId, property, unit || null);
+  if (twin) return { ok: false, error: "in_funnel", details: { opportunityId: twin.id, stage: twin.stage, ownerId: twin.ownerId, nextAction: twin.nextAction ?? null, nextDue: twin.nextDue ?? null } };
+  const stage = String(input.stage ?? "");
+  if (!(INQUIRY_STAGES as readonly string[]).includes(stage)) return no("stage");
+  const result = clean(input.inquiryResult, 1600);
+  if (result.length < 2) return no("result_required");
+  const owner = clean(input.ownerId, 64);
+  if (owner.length < 2) return no("responsible");
+  const action = clean(input.nextAction, 300);
+  if (action.length < 2) return no("next_action_required");
+  if (!dueOk(input.nextDue, now)) return no("next_due");
+  const due = Number(input.nextDue);
+  const source = clean(input.initialSource ?? normalizeSource(subject.source) ?? subject.source ?? "desk", 64).toLowerCase();
+  if (!SOURCE.test(source) || sourceEntry(normalizeSource(source) ?? "")?.origin === "broker") return no("source");
+  const finance = financeOf(input.finance);
+  if (finance === false) return no("finance");
+  const segment = clean(input.businessSegment, 100) || null, needs = clean(input.needs, 1200);
+  if (!leads(state, owner, true)) return no("responsible");
+  const id = token("op"), actionId = token("act"), handled = token("act");
+  const o: Opportunity = {
+    id, clientId, propertyId: property, unit, category, area, stage, outcome: null, primaryReason: null, secondaryReasons: [], reasonBasis: null, note: "",
+    finance, ownerId: owner, lostStage: null, closedAt: null, closedBy: null, reopenedAt: null, reopenCount: 0, nextContactAt: null, createdAt: now, updatedAt: now,
+    businessSegment: segment, originKind: "inbound", initialSource: source, sourceDetail: null, initiatorId: actor.id, brokerReferralId: null,
+    nextAction: action, nextDue: due, currentActionId: actionId, actionVersion: 1, needsClarification: false, clarificationReason: null,
+    inquiries: [{ ...link, mode: "created" }],
+  };
+  (state.opportunities ??= []).push(o);
+  rows.actions.push(planned({ id: actionId, opportunity: id, text: action, due, owner, by: actor.id, at: now }));
+  rows.stages.push(stageRow(id, null, stage, actor.id, now, "inquiry", actionId));
+  rows.actions.push({ ...planned({ id: handled, opportunity: id, text: HANDLED_TEXT[subject.channel], due: now, owner: actor.id, by: actor.id, at: now - 1 }), status: "completed", completed_by: actor.id, completed_at: now, result, result_code: "inquiry" });
+  if (needs && !client.needs?.trim()) client.needs = needs;
+  primaryCard(state, o, owner, action, due, stage, now);
+  journal(state, now, actor.id, clientId, "Обращение переведено в коммерческую воронку; ответственное лицо и следующее действие назначены.");
+  return { ok: true, state, data: { ok: true, mode: "created", opportunityId: id, clientId, stage, ownerId: owner, nextAction: { id: actionId, text: action, dueAt: due } } };
 }
