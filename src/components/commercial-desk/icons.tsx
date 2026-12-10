@@ -53,6 +53,12 @@ const PATHS = {
   map: "M12 20.5s-6.5-5.8-6.5-10.8a6.5 6.5 0 0 1 13 0c0 5-6.5 10.8-6.5 10.8ZM12 12a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6Z",
   key: "M14.5 9.5a4.5 4.5 0 1 1-1.3-3.2M13.2 12.7 20 19.5M17 16.5l2-2M18.5 18l1.5-1.5",
   shield: "M12 3.5 19 6v6c0 4.2-3 7.4-7 8.5-4-1.1-7-4.3-7-8.5V6l7-2.5ZM9 12l2 2 4-4",
+  // Desk v2 (10.12.2026): partners and agents · tasks · the media library · money · activity
+  briefcase: "M4 8h16v11.5H4zM9 8V5.5h6V8M4 13h16M11 13v2h2v-2",
+  checklist: "M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4 6.5l1.3 1.3L7.8 5.3M4 12l1.3 1.3 2.5-2.5M4 17.5l1.3 1.3 2.5-2.5",
+  image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.5h.01",
+  wallet: "M17 4.5H5.5A1.5 1.5 0 0 0 4 6v12.5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9a1.5 1.5 0 0 0-1.5-1.5H4M16 13.5h.01",
+  pulse: "M3 12h4l2.5-6 5 12 2.5-6H21",
 } as const;
 
 export type IconName = keyof typeof PATHS;

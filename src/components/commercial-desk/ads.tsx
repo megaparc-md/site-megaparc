@@ -12,6 +12,7 @@ import { TermsDrift, TermsLine, TermsPriceNote } from "@/components/commercial-d
 import { Chip, Empty, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { initialPromoSection, Promo, PromoSwitch } from "@/components/commercial-desk/linkedin";
 import type { LiSection } from "@/components/commercial-desk/linkedin-text";
+import { useQueryParam } from "@/components/commercial-desk/nav-state";
 import { ADS_LABEL, changeAdsPromotion, confirmAdsAccount, createAdsDraft, deleteAdsDraft, deskStore, publishAdsDraft, readAds, readAdsDraft, readAdsEditor, readAdsVersions, republishAdsAdvert, setAdsVisibility, sendDesk, serverMode, updateAdsAdvert, updateAdsDraft, uploadAdsDraftImage, uploadAdsImage, type AdsActivity, type AdsAdvert, type AdsAnswer, type AdsChannel, type AdsCounts, type AdsDraft, type AdsEditor, type AdsEditorImage, type AdsField, type AdsVersion, type AdsFunnel, type AdsKind, type AdsSync } from "@/components/visit-planner/remote";
 import { fromZoned, VISIT_TZ } from "@/lib/visits/engine";
 
@@ -27,6 +28,7 @@ import { fromZoned, VISIT_TZ } from "@/lib/visits/engine";
  */
 type TabKey = "realty" | "all" | "jobs" | "other" | "archive" | "confirm";
 const TABS: TabKey[] = ["realty", "all", "jobs", "other", "archive", "confirm"];
+const PROMO_SECTIONS: readonly LiSection[] = ["overview", "999", "linkedin", "plan", "effect"];
 type SortKey = "relevance" | "posted" | "expire" | "views";
 type IconName = Parameters<typeof Icon>[0]["name"];
 const CODE = /^[A-Za-z0-9_-]{1,60}$/;
@@ -300,7 +302,8 @@ export function Ads({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] 
   const [answer, setAnswer] = useState<AdsAnswer | null>(() => (serverMode ? null : demoAds(ctx.now)));
   const [problem, setProblem] = useState<{ code: string; status: number } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<TabKey>("realty");
+  // the promotion channel and the tab live in the address (?promo=linkedin&tab=archive#ads, Desk v2 · V2-1)
+  const [tab, setTab] = useQueryParam<TabKey>("tab", TABS, "realty");
   const [query, setQuery] = useState("");
   const [object, setObject] = useState("");
   const [kind, setKind] = useState("");
@@ -313,7 +316,9 @@ export function Ads({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] 
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [draftObject, setDraftObject] = useState<string | null>(null);
-  const [promo, setPromo] = useState<LiSection>(initialPromoSection);
+  // the return from LinkedIn's consent (?linkedin=…) opens LinkedIn once — the first value is the fallback of the address
+  const [firstPromo] = useState<LiSection>(initialPromoSection);
+  const [promo, setPromo] = useQueryParam<LiSection>("promo", PROMO_SECTIONS, firstPromo);
 
   const load = useCallback((refresh = false): Promise<void> => {
     if (!serverMode) return Promise.resolve();
@@ -393,7 +398,7 @@ export function Ads({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] 
   const promoSwitch = <PromoSwitch value={promo} onChange={setPromo} />;
   if (promo !== "999") return (
     <>
-      <PageHead eyebrow={t.groups.commercial} title={a.title} />
+      <PageHead eyebrow={t.groups.market} title={a.title} />
       {promoSwitch}
       <Promo section={promo} ctx={ctx} properties={properties} onSection={setPromo} ads={answer ? { adverts: rows.length, active: rows.filter((r) => r.activity === "active").length, connected: answer.channels[0] ? answer.channels[0].connected : null } : null} />
     </>
@@ -401,7 +406,7 @@ export function Ads({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] 
 
   return (
     <>
-      <PageHead eyebrow={t.groups.commercial} title={a.title} lead={a.lead}>
+      <PageHead eyebrow={t.groups.market} title={a.title} lead={a.lead}>
         <div className="cd-toolbar">
           {manage ? <button type="button" className="cd-btn is-primary is-sm" onClick={() => { setDraftObject(null); setDraftsOpen(true); }}><Icon name="plus" size={16} /><span>{DRAFT_COPY[lang].button}</span>{answer?.drafts?.length ? <span className="cd-count">{answer.drafts.length}</span> : null}</button> : null}
           {serverMode && !answer ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => void refresh()} disabled={refreshing}><Icon name="log" size={16} /><span>{refreshing ? a.refreshing : a.refresh}</span></button> : null}

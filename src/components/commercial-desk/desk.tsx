@@ -13,6 +13,8 @@ import { SiteContent } from "@/components/commercial-desk/cms";
 import type { CmsEditorData } from "@/components/commercial-desk/cms-remote";
 import { Marketing } from "@/components/commercial-desk/marketing";
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
+import { Tasks } from "@/components/commercial-desk/tasks";
+import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
 import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
@@ -21,6 +23,7 @@ import { Avatar, setCompact, useCompact } from "@/components/commercial-desk/ui"
 import { chooseDeskLang, DESK_LANGS, useDeskLang, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { useFmt } from "@/components/commercial-desk/labels";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
+import { serverIdOf } from "@/components/visit-planner/actions";
 import { setAddress, useDeskRemote, useDeskState, useHash, useNow, useQuery } from "@/components/visit-planner/use-store";
 import { can, type Permission } from "@/lib/visits/engine";
 import { publicAsset } from "@/lib/site-data";
@@ -31,37 +34,44 @@ const LOGO = { "--cd-logo-url": `url("${publicAsset("/brand/megaparc-logo-compac
 /**
  * COMMERCIAL DESK — the workspace of the MEGAPARC commercial department (OWNER «COMMERCIAL DESK · PREMIUM REAL ESTATE WORKSPACE»,
  * 04.12.2026, on top of «VISIT PLANNER & COMMERCIAL DESK» V1 / V2 and «FINALIZATION FOR PRODUCTION»). A persistent graphite sidebar
- * groups the sections by purpose (workspace · commercial · management); phones get their own bottom bar and a «more» sheet. Every
+ * groups the sections in four (Desk v2 · V2-1, 10.12.2026): Управление · Маркетинг и финансы · Контент · Администрирование; phones get
+ * their own bottom bar and a «more» sheet. A tab, a view or a filter inside a section lives in the query (nav-state.ts). Every
  * section shows only what the signed-in employee's roles allow — the server enforces the same table on every request; nothing here
  * widens a right. In the OWNER preview (no endpoint) the same cabinet runs on the browser's own demonstration record.
  */
-type Group = "workspace" | "commercial" | "management";
+type Group = "work" | "market" | "content" | "admin";
 type NavItem = { key: SectionKey; icon: IconName; group: Group; needs?: Permission };
 const NAV: NavItem[] = [
-  { key: "today", icon: "home", group: "workspace" },
-  { key: "chat", icon: "inbox", group: "workspace", needs: "chat.read" },
-  { key: "requests", icon: "requests", group: "workspace" },
-  { key: "deals", icon: "deals", group: "workspace" },
-  { key: "calendar", icon: "calendar", group: "workspace" },
-  { key: "visits", icon: "visits", group: "workspace" },
-  { key: "properties", icon: "building", group: "workspace" },
-  { key: "clients", icon: "users", group: "commercial", needs: "client.read" },
-  { key: "offers", icon: "offer", group: "commercial", needs: "client.read" },
-  { key: "analytics", icon: "chart", group: "commercial", needs: "analytics.read" },
+  // УПРАВЛЕНИЕ — the commercial work of every day
+  { key: "today", icon: "home", group: "work" },
+  // «Задачи» — a view of the record (the Release Manager's decision 10.12.2026), no server of its own
+  { key: "tasks", icon: "checklist", group: "work" },
+  { key: "chat", icon: "inbox", group: "work", needs: "chat.read" },
+  { key: "requests", icon: "requests", group: "work" },
+  { key: "clients", icon: "users", group: "work", needs: "client.read" },
+  { key: "deals", icon: "deals", group: "work" },
+  { key: "offers", icon: "offer", group: "work", needs: "client.read" },
+  { key: "calendar", icon: "calendar", group: "work" },
+  { key: "visits", icon: "visits", group: "work" },
+  { key: "properties", icon: "building", group: "work" },
+  // МАРКЕТИНГ И ФИНАНСЫ
   // «Объявления и продвижение» (OWNER «ADVERTISING MANAGEMENT», 07.12.2026): ads.read — the administrator, the manager, management
-  { key: "ads", icon: "megaphone", group: "commercial", needs: "ads.read" },
+  { key: "ads", icon: "megaphone", group: "market", needs: "ads.read" },
   // «Маркетинг и финансы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
   // while the server has the module on (state.modules.marketing) — with it off the server's routes answer 404
-  { key: "marketing", icon: "flag", group: "commercial", needs: "mkt.read" },
-  { key: "history", icon: "log", group: "commercial" },
+  { key: "marketing", icon: "wallet", group: "market", needs: "mkt.read" },
+  { key: "analytics", icon: "chart", group: "market", needs: "analytics.read" },
+  // КОНТЕНТ
   // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
   // shown only while the server has the module for this session (state.modules.cms: CMS_ENABLED "true", or "owner" and the OWNER signed in)
-  { key: "site", icon: "globe", group: "management", needs: "cms.read" },
-  { key: "staff", icon: "team", group: "management", needs: "staff.read" },
-  { key: "schedule", icon: "clock", group: "management" },
-  { key: "settings", icon: "settings", group: "management" },
+  { key: "site", icon: "globe", group: "content", needs: "cms.read" },
+  // АДМИНИСТРИРОВАНИЕ
+  { key: "staff", icon: "team", group: "admin", needs: "staff.read" },
+  { key: "schedule", icon: "clock", group: "admin" },
+  { key: "settings", icon: "settings", group: "admin" },
+  { key: "history", icon: "log", group: "admin" },
 ];
-const GROUPS: Group[] = ["workspace", "commercial", "management"];
+const GROUPS: Group[] = ["work", "market", "content", "admin"];
 /** the transport's notice when a refresh failed (remote.ts) — cleared by the next refresh that succeeds */
 const SERVER_LOST = "Сервер не ответил — данные на экране могут быть неактуальны.";
 /** the phone's bottom bar: the four places of daily work, then «more» */
@@ -154,8 +164,11 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (!item.needs || (actor && can(actor.roles, item.needs))));
   const section = (nav.find((item) => `#${item.key}` === hash)?.key ?? "today") as SectionKey;
   const ctx: Ctx | null = state && now && actor ? { state, now, actor, may: (permission) => can(actor.roles, permission), open } : null;
-  const visit = ctx && params.get("visit") ? ctx.state.visits.find((item) => item.id === params.get("visit")) ?? null : null;
-  const client = ctx && params.get("client") ? ctx.state.clients.find((item) => item.id === params.get("client")) ?? null : null;
+  // (P3, 10.12.2026) a card or a visit opened right after it was made carries the store's local id; once the server answers, the same card
+  // stays open on the server's record (serverIdOf) — never a drawer that vanishes in silence
+  const pick = <T extends { id: string }>(rows: T[], id: string | null) => (id ? rows.find((item) => item.id === id || item.id === serverIdOf(id)) ?? null : null);
+  const visit = ctx ? pick(ctx.state.visits, params.get("visit")) : null;
+  const client = ctx ? pick(ctx.state.clients, params.get("client")) : null;
   const create = ctx?.may("visit.create") ? params.get("create") : null;
   // OWNER «Commercial Desk — Quick Access» (04.12.2026): a link from a Telegram notice names a record that may lie beyond the working set — its
   // page is read once (the server applies the employee's scope); a refusal (no right, erased) is said, never a silent empty screen
@@ -202,7 +215,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
     after?.();
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    setAddress({ hash: key, query: RECORD_KEYS, push: true });
+    setAddress({ hash: key, query: { ...RECORD_KEYS, ...VIEW_KEYS }, push: true });
   };
   const link = (item: NavItem, onClick?: () => void) => {
     const count = state ? sectionCount(state, item.key) : 0;
@@ -292,6 +305,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
           <main className={`cd-main is-${section}`} id="cd-main">
             {!ctx ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{t.common.loading}</p>
               : section === "today" ? <Today ctx={ctx} properties={properties} />
+              : section === "tasks" ? <Tasks ctx={ctx} />
               : section === "chat" ? <Chat ctx={ctx} selected={params.get("chat")} onSelect={(id) => setAddress({ query: { chat: id } })} />
               : section === "calendar" ? <WeekCalendar ctx={ctx} />
               : section === "requests" ? <Requests ctx={ctx} />

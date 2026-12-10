@@ -766,6 +766,8 @@ const reasons: Record<string, string> = {
   owner_approval_required: "операция может списать средства и заблокирована до отдельного разрешения OWNER", platform_unavailable: "999.md сейчас не отдаёт данные объявления", platform_unknown: "999.md не подтвердил результат — автоматического повтора не будет", platform_access: "999.md отклонил доступ к объявлению", platform_rejected: "999.md отклонил изменение", platform_response: "999.md вернул неполный ответ", file: "выберите JPEG, PNG или WebP до 10 МБ", images: "проверьте список фотографий", price: "проверьте цену и валюту", titleRo: "проверьте заголовок на румынском", titleRu: "проверьте заголовок на русском", descriptionRo: "проверьте описание на румынском", descriptionRu: "проверьте описание на русском",
   template: "выберите подтверждённое объявление MEGAPARC как основу", drafts_limit: "одновременно можно хранить не более 20 черновиков", drafts_size: "черновики слишком велики — уменьшите число фотографий или полей", draft_state: "черновик уже публикуется, опубликован или требует ручной проверки результата", draft_incomplete: "для публикации заполните тексты, цену и фотографии; категория шаблона должна быть полной",
   not_found: "запись не найдена", telegram: "нужен Telegram ID из цифр, не @имя — или оставьте поле пустым: сотрудник из рабочей группы нажмёт Start у бота MEGAPARC, и карточка появится сама", session: "сеанс завершён — войдите снова",
+  // (P3, 10.12.2026) an action on a record made on this screen whose creation the server refused (the band said why at the time)
+  unsaved: "запись не сохранена на сервере",
 };
 
 /**
@@ -815,31 +817,59 @@ export async function eraseConversationRemote(conversationId: string): Promise<v
   }
 }
 
+/**
+ * What the calls of one action came to, for the caller that waits for them (the chat's reply): ok with the server's answers in order, or
+ * the same worded line the error band shows («Не выполнено: <action> — <reason>.»); waiting — the step-up asked, the calls run after the code.
+ */
+export type DeskOutcome = { ok: true; answers: unknown[] } | { ok: false; error: string; waiting?: boolean };
+const refusal = (label: string, code: string) => `Не выполнено: ${label} — ${reasons[code] ?? code}.`;
+
 /** the calls of one action, in order; then the working set and the loaded pages are read again (on success and on failure) */
-export async function sendDesk(calls: DeskCall[]): Promise<void> {
+export async function sendDesk(calls: DeskCall[]): Promise<DeskOutcome> {
+  if (!calls.length) return { ok: true, answers: [] };
   const token = deskStore.token();
-  if (!token || !calls.length) return;
+  if (!token) return { ok: false, error: refusal(calls[0].label, "session") };
   emit({ busy: snapshot.busy + 1 });
+  const answers: unknown[] = [];
+  let outcome: DeskOutcome = { ok: true, answers };
   try {
     // (Codex re-audit 02.12.2026: a known contact of a colleague's card is refused by the server — 409 «known_client», shown as an error)
     for (const [index, item] of calls.entries()) {
       try {
-        await deskCall(item.path, { method: item.method, body: item.body ?? (item.method === "DELETE" ? undefined : {}), token });
+        answers.push(await deskCall(item.path, { method: item.method, body: item.body ?? (item.method === "DELETE" ? undefined : {}), token }));
       } catch (error) {
         // Stage A: a critical call waits for the step-up — after the code only the calls not yet done run again
-        if (isStepUp(error)) { askStepUp(item.label, () => sendDesk(calls.slice(index))); return; }
+        if (isStepUp(error)) {
+          askStepUp(item.label, async () => { await sendDesk(calls.slice(index)); });
+          outcome = { ok: false, error: refusal(item.label, "step_up"), waiting: true };
+          return outcome;
+        }
         throw error;
       }
     }
     emit({ error: "" });
   } catch (error) {
     const code = error instanceof VisitsError ? error.code : "server";
-    emit({ error: `Не выполнено: ${calls[0].label} — ${reasons[code] ?? code}.` });
+    outcome = { ok: false, error: refusal(calls[0].label, code) };
+    emit({ error: outcome.error });
   } finally {
     emit({ busy: Math.max(0, snapshot.busy - 1) });
     recheckNow = true;
     await deskStore.refresh();
   }
+  return outcome;
+}
+
+/**
+ * (P3, 10.12.2026) an action the cabinet cannot send — it names a record made on this screen the server has not saved — is said in the
+ * error band like a refusal of the server (never dropped in silence), and the working set is read again: the screen shows what the server holds
+ */
+export async function refuseDesk(label: string, code: string): Promise<DeskOutcome> {
+  const outcome: DeskOutcome = { ok: false, error: refusal(label, code) };
+  emit({ error: outcome.error });
+  recheckNow = true;
+  await deskStore.refresh();
+  return outcome;
 }
 
 /* ------------------------------------------------------------------ */

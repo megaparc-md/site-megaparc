@@ -7,6 +7,10 @@ import { clientTitle, propertyLabel, propertyName, useFmt, type Fmt } from "@/co
 import { useMktText, type MktAttrChannel, type MktCampaignStatus, type MktChannel, type MktLedgerKind, type MktMeasure, type MktMode, type MktTab, type MktText } from "@/components/commercial-desk/marketing-text";
 import { Chip, Empty, Kpi, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
 import { deskRequest, serverMode, type DeskAnswer } from "@/components/visit-planner/remote";
+import { useQueryParam } from "@/components/commercial-desk/nav-state";
+
+/** the tabs of the section — the tab lives in the address (?tab=budgets#marketing, Desk v2 · V2-1); a hidden tab falls back to the overview */
+const MKT_TABS: readonly MktTab[] = ["overview", "campaigns", "funnel", "budgets", "ledger", "results", "journal"];
 
 /**
  * COMMERCIAL DESK — «Маркетинг и финансы» (OWNER directive 09.12.2026 «MARKETING MANAGEMENT + FINANCIAL CONTROL», the OWNER's answers
@@ -118,7 +122,7 @@ export function Marketing({ ctx }: { ctx: Ctx }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [applied, setApplied] = useState<Range | null>(null);
   const [draft, setDraft] = useState<Range | null>(null);
-  const [tab, setTab] = useState<MktTab>("overview");
+  const [tab, setTab] = useQueryParam<MktTab>("tab", MKT_TABS, "overview");
   const [open, setOpen] = useState<Open | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);

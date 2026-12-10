@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, ChatStatusChip, Empty, SourceTag, StageChip } from "@/components/commercial-desk/ui";
 import {
-  acceptConversation, assignConversation, clock, eraseConversation, noteConversation, replyConversation, revealContacts, setConversationStatus, waitingConversations,
-  type ChatStatus, type DemoConversation, type DeskState,
+  acceptConversation, assignConversation, clock, eraseConversation, newRequestId, noteConversation, replyConversation, revealContacts, sendNote, sendReply, setConversationStatus,
+  waitingConversations, type ChatStatus, type DemoConversation, type DeskState,
 } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
@@ -22,6 +22,51 @@ import { can, toZoned } from "@/lib/visits/engine";
  * client. The statuses are the server's own; every action and its permission check is the one of the earlier chat, unchanged.
  */
 const CHAT_STATUSES: ChatStatus[] = ["new", "progress", "viewing", "negotiation", "closed"];
+
+/*
+ * (P2 / P3, 10.12.2026) The composer of each dialogue — its draft (the text and the mode), the request id of a reply the server may already
+ * hold, the refusal to show — and the messages still on their way live in this tab's memory only: personal data, never localStorage or
+ * sessionStorage. A change of dialogue keeps them; the end of the session on this tab (sign-out, a session the server ended) clears them,
+ * and so does closing the tab. A message is shown as on its way until the server's 2xx — never as sent before it.
+ */
+type Draft = { text: string; internal: boolean; requestId: string; sentText: string; problem: string };
+type Outgoing = { id: string; text: string; internal: boolean };
+const EMPTY_DRAFT: Draft = { text: "", internal: false, requestId: "", sentText: "", problem: "" };
+const drafts = new Map<string, Draft>();
+const outgoing = new Map<string, Outgoing[]>();
+/** the session's generation on this tab: an answer that arrives after the session ended brings nothing back */
+let era = 0;
+let version = 0;
+const watchers = new Set<() => void>();
+const changed = () => { version += 1; watchers.forEach((watcher) => watcher()); };
+const draftOf = (talkId: string) => drafts.get(talkId) ?? EMPTY_DRAFT;
+function putDraft(talkId: string, patch: Partial<Draft>) {
+  const next = { ...draftOf(talkId), ...patch };
+  if (!next.text && !next.internal && !next.requestId && !next.problem) drafts.delete(talkId);
+  else drafts.set(talkId, next);
+  changed();
+}
+function putOutgoing(talkId: string, list: Outgoing[]) {
+  if (list.length) outgoing.set(talkId, list);
+  else outgoing.delete(talkId);
+  changed();
+}
+let watchingSession = false;
+function watchComposer(listener: () => void) {
+  watchers.add(listener);
+  if (!watchingSession && serverMode) {
+    watchingSession = true;
+    deskStore.subscribe(() => {
+      if (deskStore.get().phase !== "signed-out" || (!drafts.size && !outgoing.size)) return;
+      drafts.clear();
+      outgoing.clear();
+      era += 1;
+      changed();
+    });
+  }
+  return () => { watchers.delete(listener); };
+}
+const composerVersion = () => version;
 const FILTERS = ["waiting", "mine", "open", "closed"] as const;
 type Filter = (typeof FILTERS)[number];
 
@@ -101,8 +146,14 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
   const t = useDeskText();
   const fmt = useFmt();
   const ch = t.chat;
-  const [text, setText] = useState("");
-  const [internal, setInternal] = useState(false);
+  // the draft of THIS dialogue from the tab's memory (above): switching dialogues never loses it
+  useSyncExternalStore(watchComposer, composerVersion, composerVersion);
+  const draft = draftOf(talk.id);
+  const { text, internal } = draft;
+  const pending = outgoing.get(talk.id) ?? [];
+  const sending = pending.length > 0;
+  const setText = (value: string) => putDraft(talk.id, { text: value });
+  const setInternal = (value: boolean) => putDraft(talk.id, { internal: value });
   const [manage, setManage] = useState(false);
   const thread = useRef<HTMLDivElement>(null);
   const client = state.clients.find((item) => item.id === talk.clientId) ?? null;
@@ -114,7 +165,7 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
   const canReply = may("chat.reply");
   // where the reply goes (Codex P3-999-10): a 999.md client gets it in the 999 chat — text only
   const replyGoesTo = talk.channel === "999" ? ch.where999 : ch.whereSite;
-  const count = feed.length;
+  const count = feed.length + pending.length;
   const name = titleOf(state, talk, t.common.visitor);
   useEffect(() => { const box = thread.current; if (box) box.scrollTop = box.scrollHeight; }, [count]);
   // the working mode: the whole dialogue (beyond the working set's latest messages), read in the employee's scope
@@ -123,9 +174,32 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
   const send = (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
-    if (!body) return;
-    commit(internal ? noteConversation(state, talk.id, body, actor.id, clock()) : replyConversation(state, talk.id, body, actor.id, clock()));
-    setText("");
+    if (!body || sending) return;
+    // the demonstration: the browser's own record, as before
+    if (!serverMode) {
+      commit(internal ? noteConversation(state, talk.id, body, actor.id, clock()) : replyConversation(state, talk.id, body, actor.id, clock()));
+      putDraft(talk.id, { text: "", problem: "" });
+      return;
+    }
+    // the working mode: «on its way» until the server's 2xx. The same reply text sent again after a refusal keeps its request id — the
+    // server takes it once (a refusal that came after the server had stored it never makes two messages to the client)
+    const talkId = talk.id;
+    const requestId = internal ? "" : draft.requestId && draft.sentText === body ? draft.requestId : newRequestId();
+    const item: Outgoing = { id: internal ? newRequestId() : requestId, text: body, internal };
+    const session = era;
+    putOutgoing(talkId, [...(outgoing.get(talkId) ?? []), item]);
+    putDraft(talkId, internal ? { text: "", problem: "" } : { text: "", problem: "", requestId, sentText: body });
+    void (internal ? sendNote(talkId, body) : sendReply(talkId, body, requestId)).catch(() => ({ ok: false as const, error: "" })).then((outcome) => {
+      if (session !== era) return;
+      putOutgoing(talkId, (outgoing.get(talkId) ?? []).filter((entry) => entry !== item));
+      if (outcome.ok) {
+        if (!internal) putDraft(talkId, { requestId: "", sentText: "" });
+        return;
+      }
+      // refused: the text goes back into the field, in its mode, with the reason (the field was locked while it was on its way)
+      const now = draftOf(talkId);
+      putDraft(talkId, { text: now.text.trim() ? `${body}\n\n${now.text}` : body, internal: item.internal, problem: outcome.error || ch.notSent });
+    });
   };
   const late = talk.lastManagerAt === null || talk.lastManagerAt < talk.lastVisitorAt;
   const dayOf = (ms: number) => toZoned(ms, state.config.timezone).date;
@@ -197,18 +271,31 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
             ) : null;
             return separator ? [separator, item] : item;
           })}
+          {/* on their way: shown as sending until the server's 2xx — never as sent before it */}
+          {pending.map((item) => item.internal ? (
+            <div key={item.id} className="cd-msg is-note" aria-busy="true">
+              <p className="cd-msg__meta"><Icon name="lock" size={12} /> {ch.note} · {fmt.staffName(state, actor.id)} · <span className="cd-spinner" aria-hidden="true" /> {ch.saving} <span className="cd-internal">{t.common.internal}</span></p>
+              <p className="cd-msg__body">{item.text}</p>
+            </div>
+          ) : (
+            <div key={item.id} className="cd-msg is-manager" aria-busy="true">
+              <p className="cd-msg__meta">{fmt.staffName(state, actor.id)} · <span className="cd-spinner" aria-hidden="true" /> {ch.sending}</p>
+              <p className="cd-msg__body">{item.text}</p>
+            </div>
+          ))}
         </div>
 
         {canReply ? (
           <form className={`cd-composer${internal ? " is-internal" : ""}`} onSubmit={send}>
             <div className="cd-segment cd-composer__mode" role="group" aria-label={ch.modeReply}>
-              <button type="button" className="cd-segment__item" aria-pressed={!internal} onClick={() => setInternal(false)}><Icon name="inbox" size={14} />{ch.modeReply}</button>
-              <button type="button" className="cd-segment__item" aria-pressed={internal} onClick={() => setInternal(true)}><Icon name="lock" size={14} />{ch.modeNote}</button>
+              <button type="button" className="cd-segment__item" aria-pressed={!internal} disabled={sending} onClick={() => setInternal(false)}><Icon name="inbox" size={14} />{ch.modeReply}</button>
+              <button type="button" className="cd-segment__item" aria-pressed={internal} disabled={sending} onClick={() => setInternal(true)}><Icon name="lock" size={14} />{ch.modeNote}</button>
             </div>
-            <textarea rows={3} value={text} onChange={(event) => setText(event.target.value)} placeholder={internal ? ch.placeholderNote : talk.status === "closed" ? ch.placeholderClosed : ch.placeholderReply} aria-label={internal ? ch.modeNote : ch.modeReply} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+            <textarea rows={3} value={text} readOnly={sending} aria-busy={sending} onChange={(event) => setText(event.target.value)} placeholder={internal ? ch.placeholderNote : talk.status === "closed" ? ch.placeholderClosed : ch.placeholderReply} aria-label={internal ? ch.modeNote : ch.modeReply} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
+            {draft.problem ? <p className="cd-error" role="alert"><Icon name="alert" size={16} /><span>{fmt.server(draft.problem)} {ch.textBack}</span></p> : null}
             <div className="cd-composer__row">
               <p className="cd-composer__hint">{internal ? ch.noteHint : serverMode ? ch.goesTo(replyGoesTo) : ch.goesToDemo(replyGoesTo)}</p>
-              <button type="submit" className={`cd-btn ${internal ? "is-dark" : "is-primary"}`} disabled={!text.trim()}><Icon name={internal ? "lock" : "arrowRight"} size={16} /><span>{internal ? ch.saveNote : ch.send}</span></button>
+              <button type="submit" className={`cd-btn ${internal ? "is-dark" : "is-primary"}`} disabled={!text.trim() || sending}>{sending ? <span className="cd-spinner" aria-hidden="true" /> : <Icon name={internal ? "lock" : "arrowRight"} size={16} />}<span>{internal ? ch.saveNote : ch.send}</span></button>
             </div>
             <p className="cd-composer__keys">{ch.sendHint}</p>
           </form>

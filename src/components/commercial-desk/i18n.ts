@@ -63,9 +63,9 @@ const ru = {
     stepUpLead: (label: string) => `Действие «${label}» требует подтверждения. Бот MEGAPARC пришлёт шестизначный код в ваш личный чат в Telegram: код действует 5 минут, подтверждение — 10 минут.`,
     getCode: "Получить код в Telegram", code: "Код из Telegram", confirm: "Подтвердить", resend: "Отправить код ещё раз",
   },
-  groups: { workspace: "Рабочее пространство", commercial: "Коммерция", management: "Управление" },
+  groups: { work: "Управление", market: "Маркетинг и финансы", content: "Контент", admin: "Администрирование" },
   nav: {
-    today: "Главная", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь показов", visits: "Визиты", properties: "Объекты",
+    today: "Главная", tasks: "Задачи", chat: "Обращения", requests: "Заявки и звонки", deals: "Переговоры", calendar: "Календарь показов", visits: "Визиты", properties: "Объекты",
     clients: "Клиенты", offers: "Предложения", analytics: "Аналитика", ads: "Объявления", marketing: "Маркетинг и финансы", site: "Сайт", history: "Журнал", staff: "Команда", schedule: "Расписание", settings: "Настройки",
   },
   navTab: { today: "Главная", chat: "Обращения", calendar: "Календарь", clients: "Клиенты" } as Record<string, string>,
@@ -284,6 +284,7 @@ const ru = {
     goesToDemo: (where: string) => `Демо: ответ никуда не отправляется. В рабочей версии клиент получает его ${where}, копия уходит в тему группы.`,
     erase999: "Удалить диалог по запросу клиента", erase999Aria: "Удаление диалога 999.md", erase999Confirm: "Удалить этот диалог 999.md по запросу клиента — переписку и тему в группе? Восстановить будет нельзя. В чате 999.md переписка остаётся у самого 999.md.", eraseYes: "Да, удалить", eraseConfirmAria: "Подтверждение удаления",
     readOnly: "Эта роль читает переписку, но не отвечает клиентам.",
+    sending: "Отправляется…", saving: "Сохраняется…", notSent: "Не отправлено.", textBack: "Текст возвращён в поле — его можно исправить и повторить.",
     side: { client: "Клиент и переговоры", owner: "Ответственный", next: "Следующее действие", notSet: "не назначено", openCard: "История переговоров и следующее действие", noCard: "Карточки клиента ещё нет: она появится при назначении визита или создаётся вручную — одна на клиента для чата, визитов и переговоров.", visits: "Визиты", noVisits: "Визитов по этому диалогу нет.", details: "Диалог", property: "Объект", page: "Страница", channel: "Канал", language: "Язык", code: "Код диалога", started: "Начат" },
   },
   staff: {
@@ -355,9 +356,9 @@ const ro: DeskText = {
     stepUpLead: (label) => `Acțiunea „${label}” necesită confirmare. Botul MEGAPARC vă trimite un cod din șase cifre în chatul privat din Telegram: codul este valabil 5 minute, confirmarea — 10 minute.`,
     getCode: "Primiți codul în Telegram", code: "Codul din Telegram", confirm: "Confirmă", resend: "Trimite codul din nou",
   },
-  groups: { workspace: "Spațiu de lucru", commercial: "Comercial", management: "Administrare" },
+  groups: { work: "Management", market: "Marketing și finanțe", content: "Conținut", admin: "Administrare" },
   nav: {
-    today: "Acasă", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendarul vizionărilor", visits: "Vizite", properties: "Obiecte",
+    today: "Acasă", tasks: "Sarcini", chat: "Solicitări", requests: "Cereri și apeluri", deals: "Negocieri", calendar: "Calendarul vizionărilor", visits: "Vizite", properties: "Obiecte",
     clients: "Clienți", offers: "Oferte comerciale", analytics: "Analiză", ads: "Anunțuri și promovare", marketing: "Marketing și finanțe", site: "Site", history: "Jurnal", staff: "Echipa", schedule: "Program", settings: "Setări",
   },
   navTab: { today: "Acasă", chat: "Solicitări", calendar: "Calendar", clients: "Clienți" },
@@ -576,6 +577,7 @@ const ro: DeskText = {
     goesToDemo: (where) => `Demo: răspunsul nu se trimite nicăieri. În versiunea de lucru clientul îl primește ${where}, o copie pleacă în tema grupului.`,
     erase999: "Ștergeți dialogul la cererea clientului", erase999Aria: "Ștergerea dialogului 999.md", erase999Confirm: "Ștergeți acest dialog 999.md la cererea clientului — corespondența și tema din grup? Restaurarea nu va fi posibilă. În chatul 999.md corespondența rămâne la 999.md.", eraseYes: "Da, ștergeți", eraseConfirmAria: "Confirmarea ștergerii",
     readOnly: "Acest rol citește corespondența, dar nu răspunde clienților.",
+    sending: "Se trimite…", saving: "Se salvează…", notSent: "Netrimis.", textBack: "Textul a revenit în câmp — îl puteți corecta și repeta.",
     side: { client: "Client și negocieri", owner: "Responsabil", next: "Următoarea acțiune", notSet: "nestabilită", openCard: "Istoricul negocierilor și următoarea acțiune", noCard: "Fișa clientului încă nu există: apare la programarea unei vizite sau se creează manual — una pentru client, pentru chat, vizite și negocieri.", visits: "Vizite", noVisits: "Nu există vizite pentru acest dialog.", details: "Dialog", property: "Obiect", page: "Pagina", channel: "Canal", language: "Limba", code: "Codul dialogului", started: "Început" },
   },
   staff: {
@@ -645,9 +647,9 @@ const en: DeskText = {
     stepUpLead: (label) => `The action “${label}” needs a confirmation. The MEGAPARC bot sends a six-digit code to your private Telegram chat: the code is valid for 5 minutes, the confirmation for 10 minutes.`,
     getCode: "Get the code in Telegram", code: "Code from Telegram", confirm: "Confirm", resend: "Send the code again",
   },
-  groups: { workspace: "Workspace", commercial: "Commercial", management: "Management" },
+  groups: { work: "Management", market: "Marketing & finance", content: "Content", admin: "Administration" },
   nav: {
-    today: "Home", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Viewing calendar", visits: "Visits", properties: "Properties",
+    today: "Home", tasks: "Tasks", chat: "Inbox", requests: "Requests & calls", deals: "Negotiations", calendar: "Viewing calendar", visits: "Visits", properties: "Properties",
     clients: "Clients", offers: "Commercial offers", analytics: "Analytics", ads: "Adverts & promotion", marketing: "Marketing & finance", site: "Website", history: "Log", staff: "Team", schedule: "Schedule", settings: "Settings",
   },
   navTab: { today: "Home", chat: "Inbox", calendar: "Calendar", clients: "Clients" },
@@ -866,6 +868,7 @@ const en: DeskText = {
     goesToDemo: (where) => `Demo: the reply goes nowhere. In the working version the client receives it ${where}, a copy goes to the group topic.`,
     erase999: "Erase the dialogue at the client’s request", erase999Aria: "Erase the 999.md dialogue", erase999Confirm: "Erase this 999.md dialogue at the client’s request — the messages and the group topic? This cannot be undone. In the 999.md chat the messages stay with 999.md itself.", eraseYes: "Yes, erase", eraseConfirmAria: "Confirm the erase",
     readOnly: "This role reads the messages but does not reply to clients.",
+    sending: "Sending…", saving: "Saving…", notSent: "Not sent.", textBack: "The text is back in the field — you can correct it and try again.",
     side: { client: "Client and negotiations", owner: "Owner", next: "Next action", notSet: "not set", openCard: "Negotiation history and next action", noCard: "No client card yet: it appears when a visit is planned or is created by hand — one per client for chat, visits and negotiations.", visits: "Visits", noVisits: "No visits from this dialogue.", details: "Dialogue", property: "Property", page: "Page", channel: "Channel", language: "Language", code: "Dialogue code", started: "Started" },
   },
   staff: {
