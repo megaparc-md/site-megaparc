@@ -23,8 +23,9 @@ import { publicAsset } from "@/lib/site-data";
  * file frame wait for d5's MediaFrame / DataTable (marked below), the prototype mark for PrototypeMark.
  */
 
-type Facts = { files: Record<string, { bytes: number; width?: number; height?: number; meta?: boolean }> };
-const FACTS = (facts as Facts).files;
+/** the shape scripts/media-library.mjs writes: pixels are null for a film (no frame is measured), meta = the file carries EXIF / XMP */
+type FileFacts = { sha256: string; bytes: number; width: number | null; height: number | null; meta: boolean };
+const FACTS: Record<string, FileFacts> = facts.files;
 const OBJECTS: MediaObject[] = ["moscova-20", "moscova-9"];
 const NAMES: Record<MediaObject, string> = { "moscova-20": "Moscova 20", "moscova-9": "Moscova 9" };
 const KINDS: MediaKind[] = ["photo", "render", "plan", "map", "film", "poster", "share-card"];

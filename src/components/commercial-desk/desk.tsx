@@ -12,6 +12,8 @@ import { Ads } from "@/components/commercial-desk/ads";
 import { SiteContent } from "@/components/commercial-desk/cms";
 import type { CmsEditorData } from "@/components/commercial-desk/cms-remote";
 import { Marketing } from "@/components/commercial-desk/marketing";
+import { Partners } from "@/components/commercial-desk/partners";
+import { partnersModuleOn, partnersRead } from "@/components/commercial-desk/partners-adapter";
 import { Settings, readinessLines, type Readiness } from "@/components/commercial-desk/settings";
 import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
@@ -61,6 +63,9 @@ const NAV: NavItem[] = [
   // «Маркетинг и финансы» (OWNER O1–O7, 09.12.2026): mkt.read — the administrator, the manager (no money: fin.read), management; shown only
   // while the server has the module on (state.modules.marketing) — with it off the server's routes answer 404
   { key: "marketing", icon: "wallet", group: "market", needs: "mkt.read" },
+  // «Риелторы и партнёры» (RM 10.12.2026, d5's place right after «Маркетинг и финансы»): offer.send | analytics.read; the demonstration
+  // always, the working mode while the server has the module (state.modules.brokers — partners-adapter.ts)
+  { key: "partners", icon: "briefcase", group: "market" },
   { key: "analytics", icon: "chart", group: "market", needs: "analytics.read" },
   // КОНТЕНТ
   // «Сайт» (CMS stage 1, RM review of CMS v1): the texts and photographs of the Moscova 20 / Moscova 9 pages — cms.read; in the working mode
@@ -165,7 +170,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const marketingOn = serverMode && Boolean((remote.state as { modules?: { marketing?: boolean } } | null)?.modules?.marketing);
   // the demonstration keeps «Сайт» (its editor works on the tab's own copy); the working mode asks the server, per session
   const cmsOn = !serverMode || Boolean((remote.state as { modules?: { cms?: boolean } } | null)?.modules?.cms);
-  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (item.key !== "media" || PROTOTYPES_ON) && (!item.needs || (actor && can(actor.roles, item.needs))));
+  const partnersOn = partnersModuleOn(remote.state);
+  const nav = NAV.filter((item) => (item.key !== "marketing" || marketingOn) && (item.key !== "site" || cmsOn) && (item.key !== "media" || PROTOTYPES_ON) && (item.key !== "partners" || (partnersOn && actor && partnersRead((permission) => can(actor.roles, permission)))) && (!item.needs || (actor && can(actor.roles, item.needs))));
   const section = (nav.find((item) => `#${item.key}` === hash)?.key ?? "today") as SectionKey;
   const ctx: Ctx | null = state && now && actor ? { state, now, actor, may: (permission) => can(actor.roles, permission), open } : null;
   // (P3, 10.12.2026) a card or a visit opened right after it was made carries the store's local id; once the server answers, the same card
@@ -324,6 +330,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
               : section === "site" ? <SiteContent ctx={ctx} data={cms} previewHref={cmsPreviewHref} />
               : section === "media" ? <MediaLibraryPrototype ctx={ctx} />
               : section === "marketing" ? <Marketing ctx={ctx} />
+              : section === "partners" ? <Partners ctx={ctx} marketing={marketingOn && ctx.may("mkt.read")} />
               : section === "staff" ? <StaffSection ctx={ctx} />
               : section === "settings" ? <Settings ctx={ctx} readiness={readiness} />
               : <Schedule ctx={ctx} />}

@@ -765,5 +765,5 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
   );
 }
 
-export type SectionKey = "today" | "tasks" | "chat" | "calendar" | "requests" | "visits" | "properties" | "clients" | "deals" | "offers" | "history" | "analytics" | "ads" | "marketing" | "site" | "media" | "schedule" | "staff" | "settings";
+export type SectionKey = "today" | "tasks" | "chat" | "calendar" | "requests" | "visits" | "properties" | "clients" | "deals" | "offers" | "history" | "analytics" | "ads" | "marketing" | "partners" | "site" | "media" | "schedule" | "staff" | "settings";
 export const sectionCount = (state: DeskState, key: SectionKey) => (key === "chat" ? waitingConversations(state).length : key === "requests" ? state.visits.filter((visit) => visit.status === "requested").length + state.enquiries.filter((item) => !item.handled).length : 0);
