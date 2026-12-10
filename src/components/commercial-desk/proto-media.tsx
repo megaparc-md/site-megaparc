@@ -220,6 +220,8 @@ function MediaCard({ item, m, onClose, onOpen, onStatus }: { item: Item; m: Prot
   const entry = item.entry;
   const restriction = entry ? restrictionOf(entry, m) : null;
   const source = entry?.derivedFrom ? mediaEntry(entry.derivedFrom) : undefined;
+  // the source is named the way the library names it («Фотография 2»), never by its kind alone — a processed copy and its original share both
+  const titles = useMemo(() => new Map(titledCatalogue(m).map(({ entry: one, title }) => [one.id, title])), [m]);
   const main = item.added ? item.added.src : entry?.store === "repository" ? publicAsset(entry.files[0]) : null;
   // the large frame: the main image of the entry (a film shows its poster), at the file's own proportion
   const image = item.kind === "film" ? item.thumb : entry?.store === "repository" ? entry.files.find((file) => IMAGE.test(file)) ?? null : null;
@@ -246,16 +248,10 @@ function MediaCard({ item, m, onClose, onOpen, onStatus }: { item: Item; m: Prot
 
         <EditorCard title={c.decision}>
           <dl className="cd-facts cd-facts--two">
-            {entry ? <div><dt>{c.decision}</dt><dd>{c.decisionOn(dateOf(entry.approval.date))}</dd></div> : null}
+            {entry ? <div><dt>{c.decisionLabel}</dt><dd>{c.decisionOn(dateOf(entry.approval.date))}</dd></div> : null}
             <div><dt>{m.upload.rights}</dt><dd>{m.rights[entry ? entry.rights.kind : item.added?.rights ?? "owner-supplied"]}</dd></div>
-            {source ? <div className="is-wide"><dt>{c.derived}</dt><dd><button type="button" className="cd-link" onClick={() => onOpen(source.id)}>{m.kind[source.kind]} · {NAMES[source.object]}</button></dd></div> : null}
+            {source ? <div className="is-wide"><dt>{c.derived}</dt><dd><button type="button" className="cd-link" onClick={() => onOpen(source.id)}>{titles.get(source.id) ?? m.kind[source.kind]} · {NAMES[source.object]}</button></dd></div> : null}
           </dl>
-          {entry ? (
-            <details className="cd-disclosure">
-              <summary>{c.decisionText}</summary>
-              <p className="cd-muted" lang="en">{entry.approval.decision}</p>
-            </details>
-          ) : null}
         </EditorCard>
 
         <EditorCard title={c.files}>
@@ -397,7 +393,8 @@ export function PropertyMediaTab({ slug }: { slug: string }) {
         {kinds.map((row) => <span key={row.kind} className="cd-chip">{p.count(m.kinds[row.kind], row.count)}</span>)}
       </div>
       {frames.length ? (
-        <ul className="cd-photogrid__list">
+        /* two columns on a phone (half the scrolling), the kit grid's 11rem tiles on a wide card */
+        <ul className="cd-photogrid__list" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(calc(50% - .375rem), 11rem), 1fr))" }}>
           {frames.map(({ entry, title, thumb }) => (
             <li key={entry.id}><MediaFrame src={thumb ? publicAsset(thumb) : null} alt={title} caption={title} /></li>
           ))}

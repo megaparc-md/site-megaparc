@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { useCmsSummary, type CmsSummary } from "@/components/commercial-desk/cms";
 import { ApprovalChip, CategoryLabel } from "@/components/commercial-desk/editor-kit";
@@ -442,6 +442,8 @@ export function PropertyCard({ ctx, item, tab }: { ctx: Ctx; item: DeskProperty;
   const current = tabs.includes(tab) ? tab : "overview";
   const onClose = useCallback(() => setAddress({ query: { property: null, ptab: null } }), []);
   const choose = (key: PropertyTab) => setAddress({ query: { ptab: key === "overview" ? null : key } });
+  // on a phone the tab bar scrolls sideways: the active tab (opened by a link, e.g. ?ptab=media, or chosen) is brought into view (d5, pass3)
+  useEffect(() => { bar.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [current]);
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
     event.preventDefault();

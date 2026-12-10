@@ -41,7 +41,7 @@ export const opportunitiesReady = (state: DeskState) => !serverMode || Array.isA
 
 const OUTCOME_TONE: Record<Outcome, [Tone, IconName]> = {
   won: ["success", "checkCircle"], client_declined: ["neutral", "xCircle"], megaparc_declined: ["neutral", "ban"], competitor: ["attention", "flag"],
-  postponed: ["pending", "hourglass"], no_response: ["neutral", "clock"], not_target: ["neutral", "dot"], duplicate: ["neutral", "dot"],
+  postponed: ["pending", "hourglass"], no_response: ["neutral", "clock"], not_target: ["neutral", "ban"], duplicate: ["neutral", "users"],
 };
 export function OutcomeChip({ outcome }: { outcome: Outcome }) {
   const names = useCodeNames();
@@ -1379,7 +1379,7 @@ function ProspectDrawer({ ctx, onClose, onCreated }: { ctx: Ctx; onClose: () => 
             {matches.slice(0, 6).map((match) => (
               <li key={match.client.id} className="cd-line">
                 <button type="button" className="cd-row" onClick={() => { if (!guard.confirmLeave()) return; onClose(); ctx.open({ client: match.client.id }); }}>
-                  <span className="cd-row__body"><span className="cd-row__main">{clientTitle(match.client)}</span><span className="cd-row__meta"><span>{match.kinds.map((kind) => F.prospect.matchKinds[kind]).join(" · ")}</span><span>{propertyName(match.client.propertyId)}</span></span></span>
+                  <span className="cd-row__body"><span className="cd-row__main">{clientTitle(match.client)}</span><span className="cd-row__meta"><span>{F.prospect.matchLine(match.kinds.map((kind) => F.prospect.matchKinds[kind] ?? kind))}</span><span>{propertyName(match.client.propertyId)}</span></span></span>
                   <span className="cd-muted">{F.prospect.openClient}</span>
                 </button>
               </li>
