@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
 import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StatusChip } from "@/components/commercial-desk/ui";
 import { FunnelSection, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
@@ -430,52 +430,9 @@ function More({ show, label, load }: { show: boolean; label: string; load: () =>
 }
 
 /* ================================================================== */
-/* Клиенты                                                               */
+/* Клиенты — R2 (RM 10.12.2026): the table, its six filters and the sort in the address — clients.tsx */
 /* ================================================================== */
-export function Clients({ ctx }: { ctx: Ctx }) {
-  const { state } = ctx;
-  const t = useDeskText();
-  const fmt = useFmt();
-  const [query, setQuery] = useState("");
-  const today = todayOf(ctx);
-  // the working mode: the search also asks the server — a card beyond the working set is found too (in the employee's scope)
-  useEffect(() => {
-    const text = query.trim();
-    if (!serverMode || text.length < 2) return;
-    const timer = window.setTimeout(() => void deskPages.searchClients(text), 400);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-  const list = state.clients.filter((client) => `${client.name} ${client.company} ${client.phone} ${client.email}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a, b) => b.createdAt - a.createdAt);
-  return (
-    <>
-      <PageHead eyebrow={t.nav.clients} title={t.clients.title} lead={t.clients.lead}>
-        {ctx.may("visit.create") ? <button type="button" className="cd-btn is-primary" onClick={() => ctx.open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.clients.newClient}</span></button> : null}
-      </PageHead>
-      <label className="cd-search">
-        <span className="cd-visually-hidden">{t.clients.search}</span>
-        <Icon name="search" size={18} />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.clients.searchPlaceholder} />
-      </label>
-      <Panel className="cd-panelbox--flush">
-        {list.length ? (
-          <div className="cd-dtable" role="table" aria-label={t.clients.title}>
-            <div className="cd-dtable__head" role="row"><span role="columnheader">{t.clients.cols.client}</span><span role="columnheader">{t.clients.cols.source}</span><span role="columnheader">{t.clients.cols.owner}</span><span role="columnheader">{t.clients.cols.next}</span><span role="columnheader">{t.clients.cols.stage}</span></div>
-            {list.map((client) => (
-              <button key={client.id} type="button" className="cd-dtable__row" role="row" onClick={() => ctx.open({ client: client.id })}>
-                <span role="cell" className="cd-dtable__lead"><Avatar name={client.company || client.name} /><span><b>{client.company || client.name}</b><span>{client.company ? client.name : client.phone || client.email}</span>{client.duplicateOf ? <em className="cd-flag">{t.clients.duplicate}</em> : null}</span></span>
-                <span role="cell"><SourceTag source={client.source} label={sourceName(t, client.source)} /></span>
-                <span role="cell" className="cd-dtable__muted">{fmt.staffName(state, client.ownerId)}</span>
-                <span role="cell" className="cd-dtable__muted">{client.nextAction ? <>{client.nextAction.text} <span className={toZoned(client.nextAction.dueUtc, state.config.timezone).date < today ? "is-late" : ""}>· {fmt.dayRelative(toZoned(client.nextAction.dueUtc, state.config.timezone).date, today)}</span></> : "—"}</span>
-                <span role="cell"><StageChip stage={client.stage} /></span>
-              </button>
-            ))}
-          </div>
-        ) : <Empty text={t.common.nothingFound} icon="search" />}
-        <More show={!query.trim() && (limitsOf()?.clients?.total ?? 0) > state.clients.length && deskPages.more("clients")} label={t.clients.more} load={deskPages.moreClients} />
-      </Panel>
-    </>
-  );
-}
+export { Clients } from "@/components/commercial-desk/clients";
 
 /* ================================================================== */
 /* Переговоры                                                            */

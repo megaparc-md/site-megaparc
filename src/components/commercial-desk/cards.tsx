@@ -6,10 +6,11 @@ import { sourceName, useDeskText, type DeskText } from "@/components/commercial-
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
 import { ClientNextAction, OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { ClientHistory } from "@/components/commercial-desk/client-history";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
-  addNote, assignDuties, assignVisit, clock, type Duty, cancelVisit, eraseClient, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, revealContacts, sendOffer, offerChannelLabel, setNextAction, setStage, snapshotOf, verifyLink,
+  addNote, assignDuties, assignVisit, clock, type Duty, cancelVisit, eraseClient, confirmVisit, declineVisit, keepApart, linkConversation, mergeClients, moveVisit, recordResult, registerClient, requestVisit, revealContacts, setNextAction, setStage, snapshotOf, verifyLink,
   type DemoClient, type DemoEnquiry, type DemoVisit, type DeskState, type Locale,
 } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
@@ -23,8 +24,6 @@ import { addDays, canDo, confirmsAnyVisit, fromZoned, takesDuty, openDays, slots
  * server enforces the same table on every request, the cabinet only mirrors it. Contacts a role may not see arrive masked from the
  * server — never hidden by styling alone. Internal comments carry the mark «только для сотрудников» and never reach the visitor.
  */
-/** an instant as the value of a datetime-local field, in the browser's own time */
-const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export type Ctx = { state: DeskState; now: number; actor: Staff; may: (permission: Permission) => boolean; open: (target: { visit?: string; client?: string; create?: string; chat?: string } | null) => void };
 
@@ -292,10 +291,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const fmt = useFmt();
   const k = t.client;
   const today = toZoned(ctx.now, state.config.timezone).date;
-  const visits = state.visits.filter((visit) => visit.clientId === client.id).sort((a, b) => b.startUtc - a.startUtc);
-  const offers = state.offers.filter((offer) => offer.clientId === client.id).sort((a, b) => b.at - a.at);
   const events = state.events.filter((event) => event.clientId === client.id).sort((a, b) => b.at - a.at);
-  const [note, setNote] = useState("");
   const [next, setNext] = useState(client.nextAction?.text ?? "");
   const [due, setDue] = useState<LocalDate>(client.nextAction ? toZoned(client.nextAction.dueUtc, state.config.timezone).date : addDays(today, 1));
   const [lost, setLost] = useState("");
@@ -304,10 +300,8 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const [target, setTarget] = useState("");
   const [reason, setReason] = useState("");
   const [duties, setDuties] = useState<Duty[]>(["owner", "negotiator", "chat"]);
-  const [offerChannel, setOfferChannel] = useState("email");
   // the working mode: the whole card — every visit, offer, journal line and dialogue of the client, beyond the working set (P2-SCALE-001)
   useEffect(() => { if (serverMode) void deskPages.card(client.id); }, [client.id]);
-  const [offerWhen, setOfferWhen] = useState(() => localInput(clock()));
   const at = clock;
   const edit = may("client.edit");
   const talks = state.conversations.filter((item) => item.clientId === client.id);
@@ -404,44 +398,8 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
             ) : <p className="cd-muted">{client.nextAction ? `${client.nextAction.text} · ${fmt.dayRelative(toZoned(client.nextAction.dueUtc, state.config.timezone).date, today)}` : k.notSet}</p>}
           </Section>
 
-          <Section title={k.visits} icon="calendar" aside={may("visit.create") && !closed ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => ctx.open({ create: client.id })}><Icon name="plus" size={14} /><span>{k.planVisit}</span></button> : null}>
-            {visits.length ? (
-              <ul className="cd-rows cd-rows--card">
-                {visits.map((visit) => { const when = whenOf(state, visit); return (
-                  <li key={visit.id} className="cd-line"><button type="button" className="cd-row" onClick={() => ctx.open({ visit: visit.id })}><span className="cd-row__time"><b>{when.time}</b><span>{fmt.dayRelative(when.date, today)}</span></span><span className="cd-row__body"><span className="cd-row__main cd-mono">{visit.ref}</span><span className="cd-row__meta"><span>{fmt.staffName(state, visit.staffId)}</span>{visit.result ? <span>{visit.result}</span> : null}</span></span><StatusChip status={visit.status} /></button></li>
-                ); })}
-              </ul>
-            ) : <p className="cd-muted">{k.noVisits}</p>}
-          </Section>
-
-          <Section title={k.offers} icon="offer">
-            {offers.length ? <ul className="cd-rows cd-rows--card">{offers.map((offer) => <li key={offer.id} className="cd-line"><div className="cd-row is-static"><span className="cd-filetile"><Icon name="offer" size={16} /></span><span className="cd-row__body"><span className="cd-row__main">{offer.title}</span><span className="cd-row__meta"><span>{k.offerMeta(fmt.stamp(state, offer.sentAt ?? offer.at), fmt.staffName(state, offer.by))}</span>{offer.channel ? <span>{t.offerChannel[offer.channel] ?? offer.channel}</span> : null}{offer.note ? <span>{offer.note}</span> : null}</span></span></div></li>)}</ul> : <p className="cd-muted">{k.noOffers}</p>}
-            {may("offer.send") && !closed ? (
-              <form className="cd-offer" onSubmit={(event: FormEvent) => { event.preventDefault(); const sent = new Date(offerWhen).getTime(); commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "", actor.id, at(), offerChannel, Number.isFinite(sent) ? sent : at())); }}>
-                <p className="cd-muted">{k.offerNote}</p>
-                <div className="cd-grid2">
-                  <label className="cd-field"><span className="cd-field__label">{k.offerChannel}</span>
-                    <select className="cd-select" value={offerChannel} onChange={(event) => setOfferChannel(event.target.value)}>
-                      {Object.keys(offerChannelLabel).map((value) => <option key={value} value={value}>{t.offerChannel[value] ?? offerChannelLabel[value]}</option>)}
-                    </select>
-                  </label>
-                  <label className="cd-field"><span className="cd-field__label">{k.offerWhen}</span><input type="datetime-local" value={offerWhen} max={localInput(at())} onChange={(event) => setOfferWhen(event.target.value)} /></label>
-                </div>
-                <button type="submit" className="cd-btn is-secondary"><Icon name="check" size={16} /><span>{k.offerSubmit}</span></button>
-              </form>
-            ) : null}
-          </Section>
-
-          <Section title={k.history} icon="log">
-            {may("note.write") ? (
-              <form className="cd-note" onSubmit={(event: FormEvent) => { event.preventDefault(); if (!note.trim()) return; commit(addNote(state, client.id, null, note.trim(), actor.id, at())); setNote(""); }}>
-                <span className="cd-note__mark"><Icon name="lock" size={14} /></span>
-                <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder={k.notePlaceholder} aria-label={t.card.noteAria} />
-                <button type="submit" className="cd-btn is-secondary is-sm"><span>{t.common.add}</span></button>
-              </form>
-            ) : null}
-            <Timeline state={state} events={events} fmt={fmt} t={t} />
-          </Section>
+          {/* the client's interaction history — dialogues, viewings, offers, the opportunities' actions and stage changes, notes; the full journal folded (RM «Клиенты» R2) */}
+          <ClientHistory ctx={ctx} client={client} closed={closed} journal={<Timeline state={state} events={events} fmt={fmt} t={t} />} />
         </div>
 
         <aside className="cd-cardgrid__side">
