@@ -20,7 +20,7 @@ import { Tasks } from "@/components/commercial-desk/tasks";
 import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 import { DRILL_KEYS, ReturnLink } from "@/components/commercial-desk/drill";
 import { DemoBand } from "@/components/commercial-desk/demo-band";
-import { ActiveSearchPrototype, ChannelsPrototype, ContentPlanPrototype, ContractsPrototype, MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
+import { ActiveSearchPrototype, ChannelsPrototype, ContentPlanPrototype, ContractsPrototype, MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, SearchIntelPrototype, useIntelPartLabels, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
 import { GoogleSection } from "@/components/commercial-desk/google-analytics";
 import { SectionShell } from "@/components/commercial-desk/section-shell";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
@@ -157,6 +157,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const lang = useDeskLang();
   const t = useDeskText();
   const w = useKitR2Text().nav;
+  const intelParts = useIntelPartLabels();
   const fmt = useFmt();
   const compact = useCompact();
   const [actorId, setActorId] = useState("s-m1");
@@ -218,6 +219,8 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const partsOf = (key: NavKey): { key: string; label: string }[] => {
     if (key === "chat") return [...(may("chat.read") ? [{ key: "dialogues", label: w.parts.dialogues }] : []), { key: "requests", label: w.parts.requests }];
     if (key === "calendar") return [{ key: "week", label: w.parts.week }, { key: "list", label: w.parts.list }];
+    // «Аналитика» (OWNER 11.12.2026): the report + the «Search & Market Intelligence» prototype — the demonstration only
+    if (key === "analytics") return PROTOTYPES_ON ? [{ key: "report", label: intelParts.report }, { key: "intel", label: intelParts.intel }] : [];
     if (key === "staff") return [...(may("staff.read") ? [{ key: "people", label: w.parts.people }] : []), { key: "schedule", label: w.parts.schedule }];
     if (key === "channels") return [...(PROTOTYPES_ON && may("mkt.read") ? [{ key: "all", label: w.parts.all }] : []), ...(may("ads.read") ? [{ key: "ads", label: w.parts.ads }] : []), ...(may("analytics.read") ? [{ key: "google", label: w.parts.google }] : [])];
     return [];
@@ -399,7 +402,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
                   ...(cmsOn && may("cms.read") ? [{ label: t.nav.site, link: { section: "site" } }] : []),
                 ]} />
               : section === "marketing" ? <Marketing ctx={ctx} />
-              : section === "analytics" ? <CommercialAnalytics ctx={ctx} properties={properties} />
+              : section === "analytics" ? (part === "intel" ? <SearchIntelPrototype ctx={ctx} /> : <CommercialAnalytics ctx={ctx} properties={properties} />)
               : section === "site" ? <SiteContent ctx={ctx} data={cms} previewHref={cmsPreviewHref} />
               : section === "media" ? <MediaLibraryPrototype ctx={ctx} />
               : section === "vacancies" ? <VacanciesPrototype ctx={ctx} />

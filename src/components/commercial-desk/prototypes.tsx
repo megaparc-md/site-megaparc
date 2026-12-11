@@ -24,3 +24,6 @@ export { RecommendationsPrototype, useRecommendationsTabLabel } from "@/componen
 export { AssignmentsPrototype } from "@/components/commercial-desk/proto-assignments";
 export { ApprovalsPrototype, DealApprovalsTab } from "@/components/commercial-desk/proto-approvals";
 export { useApprovalsTabLabels } from "@/components/commercial-desk/proto-approvals-text";
+// «Аналитика» → «Search & Market Intelligence» (OWNER 11.12.2026): the workspace and the labels of the two parts of the section
+export { SearchIntelPrototype } from "@/components/commercial-desk/proto-intel";
+export { useIntelPartLabels } from "@/components/commercial-desk/proto-intel-common";

@@ -49,3 +49,10 @@ export function DealApprovalsTab(): null {
 export function useApprovalsTabLabels(): { card: string; approvals: string } {
   return { card: "", approvals: "" };
 }
+// «Аналитика» → «Search & Market Intelligence» (11.12.2026): never in production — «Аналитика» keeps one part there
+export function SearchIntelPrototype(): null {
+  return null;
+}
+export function useIntelPartLabels(): { report: string; intel: string } {
+  return { report: "", intel: "" };
+}
