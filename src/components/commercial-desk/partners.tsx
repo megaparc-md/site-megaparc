@@ -16,7 +16,7 @@ import { openLink, useQueryParam, useQueryValue, type DeskLink } from "@/compone
 import { reasonWords, usePartnersText, type PartnersText } from "@/components/commercial-desk/partners-text";
 import {
   COOP_STATUSES, INTERACTION_KINDS, analyticsOf, leadersOf, partnersWrite, sourceKey, usePartners,
-  type Attribution, type CoopStatus, type Figure, type Partner, type PartnerAnalytics, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
+  type Attribution, type CoopStatus, type Figure, type Interaction, type Partner, type PartnerAnalytics, type PartnersApi, type PartnersData, type Referral, type ReferralAnswer, type ReferralInput,
 } from "@/components/commercial-desk/partners-adapter";
 import { PROTOTYPES_ON, RecommendationsPrototype, useRecommendationsTabLabel } from "@/components/commercial-desk/prototypes";
 import { Chip, PageHead, Panel, type Tone } from "@/components/commercial-desk/ui";
@@ -50,7 +50,12 @@ const TABS: readonly TabKey[] = PROTOTYPES_ON ? ALL_TABS : ALL_TABS.filter((key)
 const ATTR_FILTERS = ["all", "review", "accepted", "rejected", "contracts"] as const;
 type AttributionFilter = (typeof ATTR_FILTERS)[number];
 /** the filters of the tabs (and the open quick look): cleared when the tab changes, so a filter never travels to a tab that does not know it */
-const TAB_FILTERS: Record<string, null> = { attribution: null, source: null, partner: null, status: null, owner: null, drill: null };
+const TAB_FILTERS: Record<string, null> = { attribution: null, source: null, partner: null, status: null, owner: null, drill: null, view: null };
+/** the partners tab: the partners as cards (the relationship first) or the full register as a table — the same records, the same drill-downs */
+const VIEWS = ["cards", "table"] as const;
+type ViewKey = (typeof VIEWS)[number];
+/** the cards of a group shown before «Все в таблице» (no long scrolling — the table holds the rest with its filters) */
+const BOARD_LIMIT = 6;
 
 const COOP_TONE: Record<CoopStatus, [Tone, IconName]> = { prospect: ["info", "dot"], active: ["success", "checkCircle"], paused: ["pending", "hourglass"], closed: ["neutral", "ban"] };
 const ATTR_TONE: Record<Attribution, [Tone, IconName]> = { pending: ["attention", "hourglass"], disputed: ["attention", "alert"], accepted: ["success", "check"], rejected: ["neutral", "xCircle"] };
@@ -116,6 +121,7 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
   const { state, reload, api } = usePartners(ctx);
   const write = partnersWrite(ctx.may);
   const [tab] = useQueryParam<TabKey>("tab", TABS, "partners");
+  const [view, setView] = useQueryParam<ViewKey>("view", VIEWS, "cards");
   const recsLabel = useRecommendationsTabLabel();
   const drill = useQueryValue("drill");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -178,12 +184,15 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       {/* kit A1: the figures as one strip; «На проверке» (a decision is waited for) a card only above zero, at zero the quiet line */}
       {tab === "recommendations" ? null : (
         <div className={`cd-summary${all.review.value ? " has-signal" : ""}`}>
-          <KpiStrip label={p.kpi.label} items={[
+          {/* the partners tab: the results of the cooperation (brought → contracts + effectiveness) in place of the strip — the groups below count the partners */}
+          {tab === "partners" && data.partners.length ? (
+            <ResultsLine all={all} onStep={(step) => goTab("referrals", { attribution: step === "brought" ? null : step === "contracts" ? "contracts" : "accepted" }, true)} />
+          ) : <KpiStrip label={p.kpi.label} items={[
             { key: "active", label: p.kpi.active, value: n.number(active), raw: active, note: p.kpi.activeNote(n.number(data.partners.length)), onOpen: () => goTab("partners", { status: "active" }, true) },
             { key: "brought", label: p.kpi.brought, value: figure(all.brought), status: all.brought.status, note: p.kpi.broughtNote, onOpen: () => goTab("referrals", {}, true) },
             ...(all.review.value === null ? [{ key: "review", label: p.kpi.review, value: null, status: all.review.status, note: p.kpi.reviewNote, onOpen: () => goTab("referrals", { attribution: "review" }, true) }] : []),
             { key: "contracts", label: p.kpi.contracts, value: figure(all.contracts), status: all.contracts.status, note: p.kpi.contractsNote, onOpen: () => goTab("referrals", { attribution: "contracts" }, true) },
-          ]} />
+          ]} />}
           {all.review.value
             ? <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => goTab("referrals", { attribution: "review" }, true)} />
             : all.review.value === 0 ? <ZeroLine items={[{ key: "review", label: p.kpi.review, onOpen: () => goTab("referrals", { attribution: "review" }, true) }]} /> : null}
@@ -199,13 +208,16 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       </div>
       {tab === "partners" ? (
         <div className="cd-stack">
+          {/* NEXT LEVEL 11.12: the partners and the relationship first — the funnel is one compact line of results, the register a second view */}
           {data.partners.length ? (
-            <>
-              <FunnelChart title={p.r2.funnelTitle} subtitle={p.r2.funnelSub} stages={funnelStages(p, all)} format={(value) => n.number(value)} status={all.qualified.status}
-                onOpen={(stage) => goTab("referrals", { attribution: stage.id === "brought" ? null : stage.id === "contracts" ? "contracts" : "accepted" }, true)} />
-            </>
+            <div className="cd-segment cd-pb__views" role="group" aria-label={p.board.views}>
+              <button type="button" className="cd-segment__item" aria-pressed={view === "cards"} onClick={() => setView("cards")}><Icon name="briefcase" size={15} />{p.board.cards}</button>
+              <button type="button" className="cd-segment__item" aria-pressed={view === "table"} onClick={() => setView("table")}><Icon name="menu" size={15} />{p.board.table}</button>
+            </div>
           ) : null}
-          <PartnersTable ctx={ctx} data={data} onOpen={showPartner} />
+          {view === "cards" && data.partners.length
+            ? <PartnerBoard ctx={ctx} data={data} onOpen={showPartner} onAll={(status) => setAddress({ query: { view: "table", status } })} />
+            : <PartnersTable ctx={ctx} data={data} onOpen={showPartner} />}
         </div>
       ) : tab === "recommendations" ? <RecommendationsPrototype ctx={ctx} />
       : tab === "referrals" ? <ReferralsTab ctx={ctx} data={data} write={write} onResolve={setResolving} onPartner={showPartner} />
@@ -226,6 +238,136 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       {referFor ? <ReferralForm ctx={ctx} partner={referFor} api={api} onClose={() => setRegisterFor(null)} /> : null}
       {resolve ? <ResolveForm ctx={ctx} data={data} referral={resolve} api={api} onClose={() => setResolving(null)} onDone={(text) => { setResolving(null); done(text); }} /> : null}
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the results of the cooperation — one compact line (the funnel's steps) */
+/* ------------------------------------------------------------------ */
+function ResultsLine({ all, onStep }: { all: PartnerAnalytics; onStep: (step: string) => void }) {
+  const p = usePartnersText();
+  const n = useKitNumbers();
+  const brought = all.brought.value ?? 0;
+  const won = all.contracts.value;
+  return (
+    <section className="cd-pb-results" aria-label={p.board.results}>
+      <div className="cd-pb-results__head">
+        <h2 className="cd-pb-results__title">{p.board.results}</h2>
+        <p className="cd-pb-results__note">{p.board.resultsNote}</p>
+      </div>
+      <ol className="cd-pb-results__steps">
+        {FUNNEL_STEPS.map((key) => {
+          const value = (all[key] as Figure).value;
+          return (
+            <li key={key} className={`cd-pb-results__step is-${key}`}>
+              <button type="button" onClick={() => onStep(key)}>
+                <b>{value === null ? "—" : n.number(value)}</b>
+                <span>{p.figures[key]}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="cd-pb-results__effect">
+        <span>{p.board.effect}</span>
+        <b>{won === null ? "—" : brought ? `${n.number(Math.round((won / brought) * 100))} %` : "0 %"}</b>
+        <span className="cd-muted">{won === null ? p.board.effectNone : p.board.effectOf(n.number(won), n.number(brought))}</span>
+      </p>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* the partners as cards: the relationship, the next step, the result   */
+/* ------------------------------------------------------------------ */
+type PartnerLine = { partner: Partner; brought: number; opportunities: number; contracts: number | null; last: Interaction | null; next: Interaction | null };
+function PartnerBoard({ ctx, data, onOpen, onAll }: { ctx: Ctx; data: PartnersData; onOpen: (id: string) => void; onAll: (status: CoopStatus | null) => void }) {
+  const p = usePartnersText();
+  const lines: PartnerLine[] = data.partners.map((partner) => {
+    const own = data.referrals.filter((referral) => referral.partnerId === partner.id);
+    const interactions = data.interactions.filter((item) => item.partnerId === partner.id).sort((x, y) => y.at - x.at);
+    return {
+      partner,
+      brought: own.length,
+      opportunities: own.filter((referral) => referral.opportunityId !== null).length,
+      contracts: data.supplied.stage ? own.filter((referral) => referral.attribution === "accepted" && signed(referral)).length : null,
+      last: interactions[0] ?? null,
+      next: interactions.find((item) => item.nextAction) ?? null,
+    };
+  });
+  // the nearest action first (an overdue one on top), then the most brought
+  const order = (x: PartnerLine, y: PartnerLine) => (x.next?.nextDue ?? Infinity) - (y.next?.nextDue ?? Infinity) || y.brought - x.brought || x.partner.company.localeCompare(y.partner.company);
+  const groups: { key: string; status: CoopStatus | null; rows: PartnerLine[] }[] = [
+    { key: "active", status: "active", rows: lines.filter((line) => line.partner.status === "active").sort(order) },
+    { key: "prospect", status: "prospect", rows: lines.filter((line) => line.partner.status === "prospect").sort(order) },
+    { key: "rest", status: null, rows: lines.filter((line) => line.partner.status === "paused" || line.partner.status === "closed").sort(order) },
+  ];
+  const n = useKitNumbers();
+  return (
+    <div className="cd-pb">
+      {groups.filter((group) => group.rows.length).map((group) => (
+        <section key={group.key} className={`cd-pb__group is-${group.key}`} aria-label={p.board.groups[group.key]}>
+          <header className="cd-pb__ghead">
+            <h2>{p.board.groups[group.key]} <span className="cd-pb__gcount">{n.number(group.rows.length)}</span></h2>
+            {p.board.groupNote[group.key] ? <p>{p.board.groupNote[group.key]}</p> : null}
+            {group.rows.length > BOARD_LIMIT ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => onAll(group.status)}>{p.board.showAll(n.number(group.rows.length))}</button> : null}
+          </header>
+          {group.key === "rest" ? (
+            <ul className="cd-pb__rest">
+              {group.rows.slice(0, BOARD_LIMIT * 2).map((line) => (
+                <li key={line.partner.id}><button type="button" onClick={() => onOpen(line.partner.id)}><b>{line.partner.company}</b><CoopChip status={line.partner.status} /></button></li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="cd-pb__cards">
+              {group.rows.slice(0, BOARD_LIMIT).map((line) => <li key={line.partner.id}><PartnerTile ctx={ctx} line={line} onOpen={() => onOpen(line.partner.id)} /></li>)}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function PartnerTile({ ctx, line, onOpen }: { ctx: Ctx; line: PartnerLine; onOpen: () => void }) {
+  const p = usePartnersText();
+  const fmt = useFmt();
+  const n = useKitNumbers();
+  const { partner, last, next } = line;
+  const due = next?.nextDue ?? null;
+  const today = toZoned(ctx.now, ctx.state.config.timezone).date;
+  const timing = due === null ? null : due < ctx.now ? "late" : toZoned(due, ctx.state.config.timezone).date === today ? "today" : "later";
+  const effect = line.contracts === null || !line.brought ? null : Math.round((line.contracts / line.brought) * 100);
+  return (
+    <button type="button" className={`cd-pb-tile is-${partner.status}`} onClick={onOpen} aria-label={`${partner.company} · ${p.board.open}`}>
+      <span className="cd-pb-tile__head">
+        <b className="cd-pb-tile__name">{partner.company}</b>
+        <CoopChip status={partner.status} />
+      </span>
+      <span className="cd-pb-tile__who">
+        {partner.representative ? <span>{partner.representative}</span> : null}
+        <span><small>{p.cols.owner}</small> {fmt.staffName(ctx.state, partner.ownerId)}</span>
+        {partner.properties.length ? <span className="cd-pb-tile__props">{partner.properties.map(propertyName).join(", ")}</span> : null}
+      </span>
+      <span className="cd-pb-tile__figs">
+        <span><b>{n.number(line.brought)}</b><small>{p.board.brought}</small></span>
+        <span><b>{n.number(line.opportunities)}</b><small>{p.board.opportunities}</small></span>
+        <span className={line.contracts ? "is-won" : undefined}><b>{line.contracts === null ? "—" : n.number(line.contracts)}</b><small>{p.board.contracts}</small></span>
+      </span>
+      <span className="cd-pb-tile__effect" aria-label={`${p.board.effect}: ${effect === null ? p.board.effectNone : `${effect} %`}`}>
+        <span className="cd-pb-tile__bar" aria-hidden="true"><span style={{ width: `${effect ?? 0}%` }} /></span>
+        <small>{effect === null ? p.board.effectNone : `${p.board.effect} ${n.number(effect)} %`}</small>
+      </span>
+      <span className="cd-pb-tile__rel">
+        <span className="cd-pb-tile__row"><small>{p.board.last}</small>{last ? <span>{fmt.stamp(ctx.state, last.at)} · {p.kinds[last.kind] ?? last.kind}</span> : <span className="cd-muted">{p.board.noContact}</span>}</span>
+        <span className={`cd-pb-tile__row is-next${timing ? ` is-${timing}` : ""}`}>
+          <small>{p.board.next}</small>
+          {next?.nextAction
+            ? <span><span className="cd-pb-tile__act">{next.nextAction}</span>{due !== null ? <span className="cd-pb-tile__due">{timing === "late" ? `${p.board.overdue} · ` : timing === "today" ? `${p.board.today} · ` : ""}{fmt.stamp(ctx.state, due)}</span> : null}</span>
+            : <span className="cd-muted">{p.board.noNext}</span>}
+        </span>
+      </span>
+    </button>
   );
 }
 

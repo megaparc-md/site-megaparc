@@ -133,3 +133,17 @@ button.cd-pf__hit { cursor: pointer; }
 /* NEXT LEVEL (OWNER 11.12, 6f): the charts read in the functional palette — the measured series in slate, the earlier period in silver,
    never a flat grey (desk-palette.css; the fallbacks keep the earlier greys where the palette is not loaded) */
 .cd.cd { --cd-chart-main: var(--cd-series-2, #545454); --cd-chart-compare: var(--cd-fn-silver, #8c8c8c); }
+/* the structure (100 % stacked) series: the palette's categorical order — plum · slate · teal · ochre — the text on each by contrast */
+.cd .cd-struct__seg.is-s1, .cd .cd-chart__swatch.is-s1 { background: var(--cd-series-1, #4d3f46); box-shadow: none; color: var(--cd-white); }
+.cd .cd-struct__seg.is-s2, .cd .cd-chart__swatch.is-s2 { background: var(--cd-series-2, #8c8c8c); box-shadow: none; color: var(--cd-white); }
+.cd .cd-struct__seg.is-s3, .cd .cd-chart__swatch.is-s3 { background: var(--cd-series-3, #c2c7c5); box-shadow: none; color: var(--cd-white); }
+.cd .cd-struct__seg.is-s4, .cd .cd-chart__swatch.is-s4 { background: var(--cd-series-4, #d9d9d9); box-shadow: none; color: var(--cd-ink); }
+/* a funnel is a real sequence: the steps in the series slate, the result of the sequence (its last step) in the «done» teal; the step
+   numbers on plum */
+.cd .cd-funnel__stage:last-of-type .cd-funnel__bar { background: var(--cd-fn-pos, #545454); }
+.cd .cd-funnel__no { background: var(--cd-fn-plum-50, #f0f0f0); color: var(--cd-fn-plum-ink, #222); }
+/* the subject among its peers (MEGAPARC in the market): plum, the peers in silver — still never red */
+.cd .cd-bars:has(li.is-self) .cd-bars__bar { background: var(--cd-fn-silver, #8c8c8c); }
+.cd .cd-bars li.is-self .cd-bars__bar { background: var(--cd-series-1, #222); }
+/* the track behind a bar: the palette's quiet tint, not a warm grey */
+.cd .cd-funnel__track { background: var(--cd-fn-info-50, #f4f4f4); }

@@ -81,3 +81,8 @@
 /* a signal card (KpiCard tone attention, value > 0) reads as an alarm everywhere: red tint, red-ink figure */
 .cd .cd-kcard.is-attention { background: var(--cd-fn-neg-50); border-color: rgba(203, 1, 2, .3); }
 .cd .cd-kcard.is-attention .cd-kcard__value { color: var(--cd-fn-neg-ink); }
+/* the budget execution bar on the palette: fact = the main series (slate, like the plan-fact charts), commitments = slate hatch, over the plan = red */
+.cd .cd-exec__track { background: var(--cd-fn-info-50); box-shadow: inset 0 0 0 1px rgba(62, 92, 118, .18); }
+.cd .cd-exec__fact { background: var(--cd-series-2); }
+.cd .cd-exec__committed { background: repeating-linear-gradient(135deg, var(--cd-fn-info) 0 3px, var(--cd-fn-info-50) 3px 6px); }
+.cd .cd-exec.is-over .cd-exec__fact { background: var(--cd-fn-neg); }
