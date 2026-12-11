@@ -674,3 +674,56 @@ export function OpportunityCard({ view, onOpen, now }: { view: OpportunityCardVi
     ? <button type="button" className={className} onClick={() => onOpen(view.id)}>{body}</button>
     : <article className={className}>{body}</article>;
 }
+
+/* ------------------------------------------------------------------ */
+/* Tab rails — every .cd-tabs that does not fit (OWNER «PRODUCT EXCELLENCE» A4, 11.12.2026)                                            */
+/* ------------------------------------------------------------------ */
+/**
+ * useTabRails — called once by the Desk shell. On a phone every tab row (.cd-tabs) scrolls sideways in one line (CSS); this hook keeps
+ * the selected tab in view when it changes (and when a row first appears) and marks which side still has tabs (data-more="l" · "r" ·
+ * "lr") so the CSS fades that edge. It never moves the page vertically and never fights the visitor's own scrolling: a row is scrolled
+ * only when its selected tab changes.
+ */
+export function useTabRails() {
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof MutationObserver === "undefined") return;
+    const bound = new WeakSet<HTMLElement>();
+    const lastActive = new WeakMap<HTMLElement, Element | null>();
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const mark = (row: HTMLElement) => {
+      const max = row.scrollWidth - row.clientWidth;
+      if (max <= 1) { row.removeAttribute("data-more"); return; }
+      const side = (row.scrollLeft > 1 ? "l" : "") + (row.scrollLeft < max - 1 ? "r" : "");
+      if (side) row.setAttribute("data-more", side); else row.removeAttribute("data-more");
+    };
+    const reveal = (row: HTMLElement, tab: Element) => {
+      if (row.scrollWidth - row.clientWidth <= 1) return;
+      const r = row.getBoundingClientRect();
+      const a = tab.getBoundingClientRect();
+      const pad = 40; // the width of the faded edge
+      let left = row.scrollLeft;
+      if (a.left < r.left + pad) left += a.left - r.left - pad;
+      else if (a.right > r.right - pad) left += a.right - r.right + pad;
+      else return;
+      row.scrollTo({ left: Math.max(0, left), behavior: reduce?.matches ? "auto" : "smooth" });
+    };
+    const scan = () => {
+      document.querySelectorAll<HTMLElement>(".cd .cd-tabs").forEach((row) => {
+        if (!bound.has(row)) {
+          bound.add(row);
+          row.addEventListener("scroll", () => mark(row), { passive: true });
+        }
+        const active = row.querySelector('[aria-selected="true"], [aria-current="page"], [aria-current="true"]');
+        if (active && lastActive.get(row) !== active) { lastActive.set(row, active); reveal(row, active); }
+        mark(row);
+      });
+    };
+    let frame = 0;
+    const later = () => { if (!frame) frame = window.requestAnimationFrame(() => { frame = 0; scan(); }); };
+    const observer = new MutationObserver(later);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected", "aria-current"] });
+    window.addEventListener("resize", later);
+    scan();
+    return () => { observer.disconnect(); window.removeEventListener("resize", later); if (frame) window.cancelAnimationFrame(frame); };
+  }, []);
+}

@@ -14,6 +14,19 @@ const RU = {
     off: "Не подключено",
     stale: "Данные устарели",
   },
+  /** what a figure IS (OWNER «PRODUCT EXCELLENCE» §5, 11.12.2026) — said by a word and a mark, never by colour alone; «нет данных» is never 0 */
+  kind: {
+    word: { fact: "Факт", contract: "По договору", forecast: "Прогноз", plan: "План", external: "Внешняя оценка", none: "Нет данных" },
+    note: {
+      fact: "Подтверждено документом или записью Desk",
+      contract: "Значение из подписанного договора",
+      forecast: "Расчёт на будущее — может измениться",
+      plan: "Утверждённая цель, а не результат",
+      external: "Оценка внешнего источника — MEGAPARC её не проверял",
+      none: "Значения нет — это не ноль",
+    },
+    legend: "Вид значения",
+  },
   /** the reason codes of the server modules (snake_case); a qualifier marks a real but incomplete value */
   reason: {
     not_connected: "Источник не подключён",
@@ -89,6 +102,18 @@ const RO: KitText = {
     off: "Neconectat",
     stale: "Date neactualizate",
   },
+  kind: {
+    word: { fact: "Fapt", contract: "Contractual", forecast: "Prognoză", plan: "Plan", external: "Estimare externă", none: "Fără date" },
+    note: {
+      fact: "Confirmat prin document sau înregistrare în Desk",
+      contract: "Valoare din contractul semnat",
+      forecast: "Calcul pentru viitor — se poate schimba",
+      plan: "Obiectiv aprobat, nu rezultat",
+      external: "Estimarea unei surse externe — neverificată de MEGAPARC",
+      none: "Valoarea lipsește — nu este zero",
+    },
+    legend: "Tipul valorii",
+  },
   reason: {
     not_connected: "Sursa nu este conectată",
     not_available: "Platforma nu oferă acest indicator",
@@ -159,6 +184,18 @@ const EN: KitText = {
     no_data: "No data",
     off: "Not connected",
     stale: "Out of date",
+  },
+  kind: {
+    word: { fact: "Fact", contract: "Contractual", forecast: "Forecast", plan: "Plan", external: "External estimate", none: "No data" },
+    note: {
+      fact: "Confirmed by a document or a Desk record",
+      contract: "A value from the signed contract",
+      forecast: "A calculation for the future — it may change",
+      plan: "An approved target, not a result",
+      external: "An external source's estimate — not verified by MEGAPARC",
+      none: "There is no value — it is not zero",
+    },
+    legend: "Kind of value",
   },
   reason: {
     not_connected: "The source is not connected",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { useClientsText } from "@/components/commercial-desk/clients-text";
 import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
 import { FUNNEL_STAGES, LANES, funnelRows, sourceKey, type FunnelView, type Lane } from "@/components/commercial-desk/funnel";
@@ -34,7 +34,7 @@ import { toZoned, type DealStage } from "@/lib/visits/engine";
  * is the client card, one button away.
  */
 
-type Row = {
+export type ClientRow = {
   id: string;
   client: DemoClient;
   title: string;
@@ -52,15 +52,16 @@ type Row = {
   views: FunnelView[];
 };
 
+type Row = ClientRow;
 const OPEN_LANES = new Set<string>([...FUNNEL_STAGES.slice(0, -1), "postponed"]);
 const uniq = (values: (string | null | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))];
 
-/** the client rows — the card, and under Active Leasing its opportunities as the funnel reads them */
-function clientRows(state: DeskState, now: number, funnelOn: boolean): Row[] {
+/** the client rows — the card, and under Active Leasing its opportunities as the funnel reads them (exported: «Предложения» names the client's stage with this very reading, never a second one) */
+export function clientRows(state: DeskState, now: number, funnelOn: boolean): ClientRow[] {
   const views = funnelOn ? funnelRows(state, now) : [];
   const byClient = new Map<string, FunnelView[]>();
   for (const view of views) byClient.set(view.clientId, [...(byClient.get(view.clientId) ?? []), view]);
-  return state.clients.map((client): Row => {
+  return state.clients.map((client): ClientRow => {
     const own = byClient.get(client.id) ?? [];
     const live = own.filter((view) => OPEN_LANES.has(view.lane));
     // the furthest live stage; without one the latest outcome (signed, closed, disqualified)
@@ -178,7 +179,8 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       render: (row) => (row.potential.length ? <b>{row.potential.map((sum) => k.money(sum.minor, sum.currency)).join(" · ")}</b> : "—"),
     },
   ];
-  const sort: DataSort | null = sortKey === "none" ? { key: "client", dir: "asc" } : { key: sortKey.slice(0, sortKey.lastIndexOf("-")), dir: sortKey.endsWith("-asc") ? "asc" : "desc" };
+  // the working order by default: the most urgent first — overdue, then today, then by the due of the next action; without one at the end
+  const sort: DataSort | null = sortKey === "none" ? { key: "next", dir: "asc" } : { key: sortKey.slice(0, sortKey.lastIndexOf("-")), dir: sortKey.endsWith("-asc") ? "asc" : "desc" };
   // the quick view of a row (drill-down standard: the whole row → DrillPanel; the full work → the client card)
   const drill = useQueryValue("drill");
   const picked = drill?.startsWith("client-") ? rows.find((row) => `client-${row.id}` === drill) ?? null : null;
@@ -208,12 +210,26 @@ export function Clients({ ctx }: { ctx: Ctx }) {
   const limits = deskStore.get().state?.limits;
   const more = serverMode && !text && (limits?.clients?.total ?? 0) > state.clients.length && deskPages.more("clients");
   const [loading, setLoading] = useState(false);
+  // the summary over the table (OWNER «PRODUCT EXCELLENCE», 11.12): what needs attention first — every figure opens its rows (drill-down)
+  const live = rows.filter((row) => (funnelOn ? row.open > 0 : row.stage !== "won" && row.stage !== "lost")).length;
+  const late = rows.filter((row) => row.overdue).length;
+  const dueToday = rows.filter((row) => row.next && !row.overdue && toZoned(row.next.due, tz).date === today).length;
+  const potential = new Map<string, number>();
+  for (const row of rows) for (const sum of row.potential) potential.set(sum.currency, (potential.get(sum.currency) ?? 0) + sum.minor);
+  const potentialText = [...potential.entries()].map(([currency, minor]) => k.money(minor, currency)).join(" · ");
+  const sortBy = (key: (typeof SORTS)[number]) => setAddress({ query: { ...Object.fromEntries(FILTER_KEYS.map((name) => [name, null])), overdue: null, sort: key } });
 
   return (
     <>
       <PageHead eyebrow={t.nav.clients} title={t.clients.title} lead={x.lead}>
         {ctx.may("visit.create") ? <button type="button" className="cd-btn is-primary" onClick={() => ctx.open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.clients.newClient}</span></button> : null}
       </PageHead>
+      <div className="cd-kgrid cd-clients__kpis" role="group" aria-label={x.kpi.label}>
+        <KpiCard icon="users" label={x.kpi.total} value={fmt.number(rows.length)} raw={rows.length} note={x.kpi.totalNote(live)} onOpen={() => { setQuery(""); reset(); }} />
+        <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(late)} raw={late} note={x.kpi.overdueNote} tone={late ? "attention" : undefined} onOpen={() => setAddress({ query: { overdue: "yes" } })} />
+        <KpiCard icon="clock" label={x.kpi.today} value={fmt.number(dueToday)} raw={dueToday} note={x.kpi.todayNote} onOpen={() => sortBy("next-asc")} />
+        <KpiCard icon="deals" label={x.kpi.potential} value={potentialText || null} raw={potential.size ? undefined : 0} note={x.kpi.potentialNote} onOpen={() => sortBy("potential-desc")} />
+      </div>
       <div className="cd-toolbar">
         <label className="cd-search">
           <span className="cd-visually-hidden">{t.clients.search}</span>

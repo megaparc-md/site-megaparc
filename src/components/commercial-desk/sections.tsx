@@ -6,8 +6,9 @@ import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } fr
 import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
-import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StatusChip } from "@/components/commercial-desk/ui";
-import { FunnelSection, InquiryFunnelAction, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
+import { FunnelSection, InquiryFunnelAction, LaneChip, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { clientRows } from "@/components/commercial-desk/clients";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { carrierOf } from "@/components/commercial-desk/funnel";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
@@ -395,10 +396,12 @@ export function Offers({ ctx, extra }: { ctx: Ctx; extra?: ReactNode }) {
   const list = [...state.offers].sort((a, b) => (b.sentAt ?? b.at) - (a.sentAt ?? a.at));
   const last30 = list.filter((offer) => (offer.sentAt ?? offer.at) >= now - 30 * 86_400_000).length;
   const atStage = state.clients.filter((client) => client.stage === "offer_sent").length;
+  // where the client stands now — the stage «Клиенты» shows (one reading): the register answers «what happened after the offer» (OWNER «PRODUCT EXCELLENCE», 11.12)
+  const funnelOn = funnelMode(state) !== "off";
+  const stages = useMemo(() => new Map(clientRows(state, now, funnelOn).map((row) => [row.id, row])), [state, now, funnelOn]);
   return (
     <>
       <PageHead eyebrow={t.nav.offers} title={t.offers.title} lead={t.offers.lead} />
-      {extra}
       <div className="cd-kpis cd-kpis--three">
         <Kpi icon="offer" label={t.offers.total} value={list.length} />
         <Kpi icon="clock" label={t.offers.last30} value={last30} tone={last30 ? "success" : undefined} />
@@ -407,13 +410,16 @@ export function Offers({ ctx, extra }: { ctx: Ctx; extra?: ReactNode }) {
       <Panel className="cd-panelbox--flush">
         {list.length ? (
           <div className="cd-dtable cd-dtable--offers" role="table" aria-label={t.offers.title}>
-            <div className="cd-dtable__head" role="row"><span role="columnheader">{t.offers.cols.offer}</span><span role="columnheader">{t.offers.cols.client}</span><span role="columnheader">{t.offers.cols.channel}</span><span role="columnheader">{t.offers.cols.sent}</span><span role="columnheader">{t.offers.cols.by}</span></div>
-            {list.map((offer) => { const client = state.clients.find((item) => item.id === offer.clientId); return (
+            <div className="cd-dtable__head" role="row"><span role="columnheader">{t.offers.cols.client}</span><span role="columnheader">{t.offers.cols.offer}</span><span role="columnheader">{t.offers.cols.sent}</span><span role="columnheader">{t.offers.cols.by}</span></div>
+            {list.map((offer) => { const client = state.clients.find((item) => item.id === offer.clientId); const row = client ? stages.get(client.id) : undefined; return (
               <button key={offer.id} type="button" className="cd-dtable__row" role="row" onClick={() => client && ctx.open({ client: client.id })} disabled={!client}>
+                <span role="cell" className="cd-offer__client">
+                  <b>{client ? client.company || client.name : "—"}</b>
+                  {client?.company && client.name ? <span className="cd-offer__person">{client.name}</span> : null}
+                  {client ? funnelOn ? row?.lane ? <LaneChip lane={row.lane} /> : null : <StageChip stage={client.stage} /> : null}
+                </span>
                 <span role="cell" className="cd-dtable__lead"><span className="cd-filetile"><Icon name="offer" size={18} /></span><span><b>{offer.title}</b>{offer.note ? <span>{offer.note}</span> : null}</span></span>
-                <span role="cell">{client ? clientTitle(client) : "—"}</span>
-                <span role="cell" className={offer.channel ? "cd-dtable__muted" : "cd-dtable__muted is-empty"}>{offer.channel ? t.offerChannel[offer.channel] ?? offer.channel : "—"}</span>
-                <span role="cell" className="cd-dtable__muted cd-mono">{fmt.stamp(state, offer.sentAt ?? offer.at)}</span>
+                <span role="cell" className="cd-dtable__muted cd-offer__sent"><span className="cd-mono">{fmt.stamp(state, offer.sentAt ?? offer.at)}</span>{offer.channel ? <span>{t.offerChannel[offer.channel] ?? offer.channel}</span> : null}</span>
                 <span role="cell" className="cd-dtable__muted">{fmt.staffName(state, offer.by)}</span>
               </button>
             ); })}
@@ -421,6 +427,7 @@ export function Offers({ ctx, extra }: { ctx: Ctx; extra?: ReactNode }) {
         ) : <Empty text={t.offers.empty} icon="offer" />}
         <More show={Boolean(limitsOf()?.offers?.more) && deskPages.more("offers")} label={t.offers.more} load={deskPages.moreOffers} />
       </Panel>
+      {extra}
     </>
   );
 }

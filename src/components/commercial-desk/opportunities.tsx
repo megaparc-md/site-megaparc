@@ -17,7 +17,7 @@ import {
 } from "@/components/commercial-desk/funnel";
 import { funnel, funnelMode, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
 import { errorWords, saidWords, useFunnelText } from "@/components/commercial-desk/funnel-text";
-import { DataStatusLabel, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { DataStatusLabel, KpiCard, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { openLink, useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { SOURCES, SOURCE_GROUPS, SOURCE_GROUP_LABEL, isSourceCode, sourceLabel, type SourceLang } from "@/lib/visits/sources";
 import { DataTable, DueField, EmptyState, Field, FieldError, FormActions, KanbanBoard, KanbanColumn, OpportunityCard, type KanbanNavItem, PrototypeMark, useUnsavedGuard, type ControlProps, type DataColumn, type DataSort, type KanbanOutcome, type OpportunityCardView } from "@/components/commercial-desk/kit-v2";
@@ -896,12 +896,27 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
   const filtered = FILTER_KEYS.some((key) => filters[key]);
   const canAdd = ctx.may("offer.send");
   const open = openId ? rows.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
+  // the summary over the funnel (OWNER «PRODUCT EXCELLENCE», 11.12) — of the rows shown (it follows the filters); every figure opens its rows
+  const k = useKitNumbers();
+  const live = shown.filter((row) => (FUNNEL_OPEN as readonly string[]).includes(row.lane));
+  const late = live.filter((row) => row.overdue).length;
+  const signed = shown.filter((row) => row.lane === SIGNED).length;
+  const sums = new Map<string, number>();
+  for (const row of live) if (row.potential) sums.set(row.potential.currency, (sums.get(row.potential.currency) ?? 0) + row.potential.minor);
+  const potential = [...sums.entries()].map(([currency, minor]) => k.money(minor, currency)).join(" · ");
+  const tableBy = (sort: SortValue) => setAddress({ query: { view: "table", sort } });
   return (
     <>
       <PageHead eyebrow={t.nav.deals} title={F.title} lead={F.lead}>
         {canAdd ? <button type="button" className="cd-btn is-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /><span>{F.add}</span></button> : null}
       </PageHead>
       {serverMode ? null : <PrototypeMark variant="band" />}
+      <div className="cd-kgrid cd-funnel__kpis" role="group" aria-label={F.summary.label}>
+        <KpiCard icon="deals" label={F.summary.open} value={fmt.number(live.length)} raw={live.length} note={F.summary.openNote} onOpen={() => tableBy("due")} />
+        <KpiCard icon="alert" label={F.summary.overdue} value={fmt.number(late)} raw={late} note={F.summary.overdueNote} tone={late ? "attention" : undefined} onOpen={() => tableBy("due")} />
+        <KpiCard icon="offer" label={F.summary.potential} value={potential || null} raw={sums.size ? undefined : 0} note={F.summary.potentialNote} onOpen={() => tableBy("potential-desc")} />
+        <KpiCard icon="checkCircle" label={F.summary.signed} value={fmt.number(signed)} raw={signed} note={F.summary.signedNote} onOpen={() => setFilter("stage", SIGNED)} />
+      </div>
       <div className="cd-toolbar">
         <div className="cd-ld-filters" role="group" aria-label={F.filters.label}>
           {FILTER_KEYS.map((key) => (
@@ -967,7 +982,7 @@ const byClosed = (a: FunnelView, b: FunnelView) => (b.closedAt ?? b.updatedAt) -
  * R2 card (d5 kit 5b12b4d2): the source from the ONE dictionary, the last result (the latest completed action of the opportunity, its own
  * words) and the stage — the stage only where no column says it (the client card's list); the board passes none.
  */
-function useCardView(ctx: Ctx, { withStage = false }: { withStage?: boolean } = {}) {
+function useCardView(ctx: Ctx, { withStage = false, board = false }: { withStage?: boolean; board?: boolean } = {}) {
   const F = useFunnelText();
   const fmt = useFmt();
   const said = useSaid();
@@ -987,16 +1002,17 @@ function useCardView(ctx: Ctx, { withStage = false }: { withStage?: boolean } = 
     // an older record (0019 «legacy») has no known origin — the card then names none rather than guess
     origin: row.originKind === "outbound" || row.originKind === "inbound" || row.originKind === "broker" ? row.originKind : null,
     potentialRent: row.potential,
-    source: row.source && row.source !== "legacy" ? source(row.source) : null,
+    // on the board the source is said by the filter and the table — one quieter line less on every card (OWNER «PRODUCT EXCELLENCE», 11.12)
+    source: !board && row.source && row.source !== "legacy" ? source(row.source) : null,
     stage: withStage ? F.stage[row.lane] ?? row.lane : null,
     lastResult: row.lastResult?.result ? { text: said(row.lastResult.result), at: row.lastResult.completedAt } : null,
-  }), [F, fmt, said, source, ctx.state, withStage]);
+  }), [F, fmt, said, source, ctx.state, withStage, board]);
 }
 
 /** the Kanban: the eight open stages of the contract (the funnel's ramp), then signed · postponed · closed · disqualified */
 function FunnelBoard({ ctx, rows, onOpen, onAdd }: { ctx: Ctx; rows: FunnelView[]; onOpen: (id: string) => void; onAdd?: () => void }) {
   const F = useFunnelText();
-  const card = useCardView(ctx);
+  const card = useCardView(ctx, { board: true });
   // R2: the strip over the twelve columns (d5 kit f6f09209) — the stages in their order with their counts, then the terminal lanes
   const nav: KanbanNavItem[] = [
     ...FUNNEL_OPEN.map((stage) => ({ title: F.stage[stage], count: rows.filter((row) => row.lane === stage).length })),

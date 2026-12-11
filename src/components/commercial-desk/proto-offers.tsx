@@ -114,7 +114,8 @@ export function OfferPrototype({ ctx, properties }: { ctx: Ctx; properties: Desk
       <Panel title={p.drafts} count={drafts.length}
         action={<><PrototypeMark /><button type="button" className="cd-btn is-primary" disabled={!objects.length} onClick={() => setEditing(fresh())}><Icon name="plus" size={16} />{p.new}</button></>}>
         {!objects.length ? <EmptyState icon="offer" title={p.none} />
-          : !drafts.length ? <EmptyState icon="offer" title={p.draftsEmpty} />
+          // no drafts yet: one quiet line under the title, not a large empty frame above the register (OWNER «PRODUCT EXCELLENCE», 11.12)
+          : !drafts.length ? <p className="cd-offer__none">{p.draftsEmpty}</p>
           : (
             <ul className="cd-objgrid">
               {drafts.map((draft) => {

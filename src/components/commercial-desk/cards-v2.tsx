@@ -162,6 +162,61 @@ export function DataStatusLabel({ status, always, compact, stamp }: { status: Da
 }
 
 /* ------------------------------------------------------------------ */
+/* ValueKind — what a figure IS (OWNER «PRODUCT EXCELLENCE» §5)        */
+/* ------------------------------------------------------------------ */
+/**
+ * The kinds of a value, the same in every section: a confirmed fact · a contractual value · a forecast · a plan · an external estimate ·
+ * no data. Orthogonal to the data status above (which says whether a figure is there and fresh): the kind says what the figure is.
+ * Each kind has a word and a mark of its own shape (● fact · ■ contract · ◐ forecast · □ plan · ◇ external · – none) and a border
+ * (solid = real, dashed = not yet real, dotted = someone else's) — never colour alone. «Нет данных» is never drawn as 0 or «—».
+ */
+export const VALUE_KINDS = ["fact", "contract", "forecast", "plan", "external", "none"] as const;
+export type ValueKind = (typeof VALUE_KINDS)[number];
+
+/**
+ * ValueKindTag — the kind of one value: mark + word (the explanation in the title). `compact` keeps the mark only (the word stays for
+ * screen readers) — use it in dense tables, with a <ValueKindLegend> above them.
+ * @example <ValueKindTag kind="forecast" />
+ */
+export function ValueKindTag({ kind, compact }: { kind: ValueKind; compact?: boolean }) {
+  const k = useKitText();
+  return (
+    <span className={`cd-vkind is-${kind}${compact ? " is-compact" : ""}`} title={k.kind.note[kind]}>
+      <i className="cd-vkind__mark" aria-hidden="true" />
+      <span className={compact ? "cd-visually-hidden" : "cd-vkind__word"}>{k.kind.word[kind]}</span>
+    </span>
+  );
+}
+
+/**
+ * KindValue — a figure with its kind, inline (a table cell, a fact row). A missing value (null / undefined or kind "none") is said in
+ * words — «Нет данных» — never 0 or «—»; a real zero is a value: pass "0".
+ * @example <KindValue value={n.money(rent, "EUR")} kind="contract" />
+ */
+export function KindValue({ value, kind, unit, compact }: { value: ReactNode | null | undefined; kind: ValueKind; unit?: string; compact?: boolean }) {
+  const absent = value === null || value === undefined || value === "" || kind === "none";
+  if (absent) return <span className="cd-kvalue is-none"><ValueKindTag kind="none" /></span>;
+  return (
+    <span className={`cd-kvalue is-${kind}`}>
+      <b className="cd-kvalue__figure">{value}</b>
+      {unit ? <span className="cd-kvalue__unit">{unit}</span> : null}
+      <ValueKindTag kind={kind} compact={compact} />
+    </span>
+  );
+}
+
+/** ValueKindLegend — the marks a block uses, once, above a table with compact tags */
+export function ValueKindLegend({ kinds = VALUE_KINDS }: { kinds?: readonly ValueKind[] }) {
+  const k = useKitText();
+  return (
+    <p className="cd-vlegend">
+      <span className="cd-vlegend__title">{k.kind.legend}</span>
+      {kinds.map((kind) => <ValueKindTag key={kind} kind={kind} />)}
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* KpiCard                                                             */
 /* ------------------------------------------------------------------ */
 export type KpiDelta = { text: string; tone: "up" | "down" | "flat" | "attention" };
@@ -176,13 +231,14 @@ export type KpiDelta = { text: string; tone: "up" | "down" | "flat" | "attention
  *    `ownStatus(number)` is assumed from `raw`, or confirmed when a value is given and `raw` is not);
  *  · `note` — how it is counted / for which period, one short line; `delta` — a comparison line with its tone given, never guessed;
  *  · `loading` — a quiet skeleton while the source answers; `onOpen` — the whole card becomes the button to the details;
- *  · `tone` — "attention" when the figure breaks a threshold (a risk above zero): a red rule on the card, the words say why.
+ *  · `tone` — "attention" when the figure breaks a threshold (a risk above zero): a red rule on the card, the words say why;
+ *  · `kind` — what the figure is (fact · contract · forecast · plan · external), said under the figure (ValueKindTag).
  * One card a cell: four in a row at 1440, two at 390 (`.cd-kgrid`).
  * @example <KpiCard icon="inbox" label="Обращения · 30 дней" value={n.number(42)} status={m.dataStatus} note="Все каналы" onOpen={() => open(m.link)} />
  */
-export function KpiCard({ label, icon, value, unit, raw, status, note, delta, loading, onOpen, stamp, tone }: {
+export function KpiCard({ label, icon, value, unit, raw, status, note, delta, loading, onOpen, stamp, tone, kind }: {
   label: string; icon: IconName; value: ReactNode | null; unit?: string; raw?: number | null; status?: DataStatusView | null;
-  note?: ReactNode; delta?: KpiDelta | null; loading?: boolean; onOpen?: () => void; stamp?: (ms: number) => string; tone?: "attention";
+  note?: ReactNode; delta?: KpiDelta | null; loading?: boolean; onOpen?: () => void; stamp?: (ms: number) => string; tone?: "attention"; kind?: ValueKind;
 }) {
   const k = useKitText();
   const n = useKitNumbers();
@@ -209,6 +265,7 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
         <span className="cd-kcard__absent"><Icon name={w.icon} size={16} /><span>{w.word}</span></span>
       )}
       {drawn ? <DataStatusLabel status={s} stamp={stamp} /> : !loading && w.detail ? <span className="cd-kcard__note">{w.detail}</span> : null}
+      {drawn && kind && kind !== "none" ? <ValueKindTag kind={kind} /> : null}
       {note ? <span className="cd-kcard__note">{note}</span> : null}
       {delta && drawn ? <span className={`cd-kcard__delta is-${delta.tone}`}><Icon name={delta.tone === "attention" ? "alert" : delta.tone === "flat" ? "dot" : "arrowRight"} size={14} className={`cd-kcard__trend is-${delta.tone}`} /><span>{delta.text}</span></span> : null}
     </>

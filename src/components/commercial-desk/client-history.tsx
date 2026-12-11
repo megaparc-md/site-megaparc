@@ -26,6 +26,9 @@ import { toZoned } from "@/lib/visits/engine";
  * The card's full journal (every line of the record) stays below, folded.
  */
 
+/** the id of the «offer handed over» form of a client — the client card's head opens it without scrolling by hand (OWNER «PRODUCT EXCELLENCE», 11.12) */
+export const offerMarkId = (clientId: string) => `cd-offermark-${clientId}`;
+
 type Kind = "dialogue" | "viewing" | "offer" | "action" | "note";
 const KINDS: Kind[] = ["dialogue", "viewing", "offer", "action", "note"];
 const KIND_ICON: Record<Kind, IconName> = { dialogue: "inbox", viewing: "calendar", offer: "offer", action: "checklist", note: "lock" };
@@ -137,7 +140,8 @@ export function ClientHistory({ ctx, client, closed, journal }: { ctx: Ctx; clie
       ) : <EmptyState icon="log" title={kind === "all" ? t.card.noEvents : h.empty} />}
       {shown.length > limit ? <p className="cd-more"><button type="button" className="cd-btn is-secondary is-sm" onClick={() => setLimit(limit + SHOWN)}>{h.more(Math.min(SHOWN, shown.length - limit))}</button></p> : null}
       {may("offer.send") && !closed ? (
-        <details className="cd-disclosure">
+        // the card's head opens this very form and brings it into view (offerMarkId) — the mark itself is unchanged
+        <details className="cd-disclosure" id={offerMarkId(client.id)}>
           <summary>{k.offerSubmit}</summary>
           <form className="cd-offer" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const sent = new Date(offerWhen).getTime(); commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "", actor.id, clock(), offerChannel, Number.isFinite(sent) ? sent : clock())); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
             <p className="cd-muted">{k.offerNote}</p>

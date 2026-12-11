@@ -5,8 +5,9 @@ import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } fr
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
-import { ClientNextAction, OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
-import { ClientHistory } from "@/components/commercial-desk/client-history";
+import { ClientNextAction, LaneChip, OpportunitiesSection, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { ClientHistory, offerMarkId } from "@/components/commercial-desk/client-history";
+import { clientRows } from "@/components/commercial-desk/clients";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { CALENDAR_WEEKS, Calendar, SlotList, mondayOf } from "@/components/visit-planner/calendar";
 import {
@@ -309,13 +310,28 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   const closed = client.stage === "won" || client.stage === "lost";
   const openTalk = talks.find((talk) => talk.status !== "closed");
   const stageIndex = PIPELINE.indexOf(client.stage);
+  // OWNER «PRODUCT EXCELLENCE» (11.12): the stage is said once — under Active Leasing the head names the stage «Клиенты» shows (the furthest
+  // live stage of the client's opportunities, one reading: clientRows), the earlier six-step line and the side block stay for the earlier mode
+  const funnelOn = funnelMode(state) !== "off";
+  const lane = useMemo(() => (funnelOn ? clientRows(state, ctx.now, true).find((row) => row.id === client.id)?.lane ?? null : null), [funnelOn, state, ctx.now, client.id]);
+  // the main action follows the stage: before the viewing — plan it; viewing / offer — the offer handed over; later — no red button
+  const phase = funnelOn
+    ? lane === null || ["prospect", "initial_contact", "qualification", "presentation"].includes(lane) ? "early" : lane === "viewing" || lane === "offer" ? "offer" : "late"
+    : client.stage === "new" || client.stage === "visit_planned" ? "early" : client.stage === "visited" || client.stage === "offer_sent" ? "offer" : "late";
+  const markOffer = () => {
+    const box = document.getElementById(offerMarkId(client.id));
+    if (!(box instanceof HTMLDetailsElement)) return;
+    box.open = true;
+    box.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    box.querySelector("select")?.focus({ preventScroll: true });
+  };
 
   return (
     <Drawer size="lg" title={client.company || client.name} kicker={client.company ? client.name : k.kicker} onClose={() => ctx.open(null)}
-      head={<div className="cd-drawer__chips"><StageChip stage={client.stage} /><span className="cd-tag"><Icon name="building" size={12} />{propertyName(client.propertyId)}</span><SourceTag source={client.source} label={sourceName(t, client.source)} /></div>}>
+      head={<div className="cd-drawer__chips">{funnelOn ? lane ? <LaneChip lane={lane} /> : null : <StageChip stage={client.stage} />}<span className="cd-tag"><Icon name="building" size={12} />{propertyName(client.propertyId)}</span><SourceTag source={client.source} label={sourceName(t, client.source)} /></div>}>
       {/* the client's way from the enquiry to the lease — the stage the record holds, never a separate state; a stage of the leasing funnel
           that this six-step line does not know (presentation, qualification …) leaves it out rather than show an empty line — the chip names it */}
-      {stageIndex >= 0 || client.stage === "lost" ? <ol className="cd-pipeline" aria-label={k.pipeline}>
+      {!funnelOn && (stageIndex >= 0 || client.stage === "lost") ? <ol className="cd-pipeline" aria-label={k.pipeline}>
         {PIPELINE.map((stage, index) => (
           <li key={stage} className={client.stage === "lost" ? "is-off" : index < stageIndex ? "is-done" : index === stageIndex ? "is-current" : ""} aria-current={index === stageIndex ? "step" : undefined}>
             <span className="cd-pipeline__dot">{index < stageIndex && client.stage !== "lost" ? <Icon name="check" size={12} /> : null}</span>
@@ -325,7 +341,8 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
         {client.stage === "lost" ? <li className="is-lost is-current" aria-current="step"><span className="cd-pipeline__dot"><Icon name="close" size={12} /></span><span className="cd-pipeline__label">{t.stage.lost}{client.lostReason ? ` — ${client.lostReason}` : ""}</span></li> : null}
       </ol> : null}
       <div className="cd-actions cd-actions--card">
-        {may("visit.create") && !closed ? <button type="button" className="cd-btn is-primary" onClick={() => ctx.open({ create: client.id })}><Icon name="calendar" size={16} /><span>{k.planVisit}</span></button> : null}
+        {may("visit.create") && !closed ? <button type="button" className={`cd-btn ${phase === "early" ? "is-primary" : "is-secondary"}`} onClick={() => ctx.open({ create: client.id })}><Icon name="calendar" size={16} /><span>{k.planVisit}</span></button> : null}
+        {may("offer.send") && !closed ? <button type="button" className={`cd-btn ${phase === "offer" ? "is-primary" : "is-secondary"}`} onClick={markOffer}><Icon name="offer" size={16} /><span>{k.offerSubmit}</span></button> : null}
         {openTalk ? <button type="button" className="cd-btn is-secondary" onClick={() => ctx.open({ chat: openTalk.id })}><Icon name="inbox" size={16} /><span>{t.client.talks}</span></button> : null}
         {may("client.transfer") && !closed ? <button type="button" className="cd-btn is-secondary" onClick={() => { setMoving(!moving); setTarget(""); }} aria-expanded={moving}><Icon name="users" size={16} /><span>{k.assign}</span></button> : null}
       </div>
@@ -409,18 +426,19 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
               <div><dt>{k.accepted}</dt><dd>{talks[0]?.acceptedBy ? fmt.staffName(state, talks[0].acceptedBy) : "—"}</dd></div>
               <div><dt>{k.chat}</dt><dd>{openTalk?.assigneeId ? fmt.staffName(state, openTalk.assigneeId) : "—"}</dd></div>
               <div><dt>{k.owner}</dt><dd>{client.ownerId ? <span className="cd-person"><Avatar name={fmt.staffName(state, client.ownerId)} size="sm" />{fmt.staffName(state, client.ownerId)}</span> : "—"}</dd></div>
-              <div><dt>{k.negotiator}</dt><dd>{client.negotiatorId ? fmt.staffName(state, client.negotiatorId) : "—"}</dd></div>
+              {/* the same person is named once: the negotiator row only when it is someone else than the owner */}
+              {client.negotiatorId && client.negotiatorId === client.ownerId ? null : <div><dt>{k.negotiator}</dt><dd>{client.negotiatorId ? fmt.staffName(state, client.negotiatorId) : "—"}</dd></div>}
             </dl>
           </Section>
 
-          <Section title={k.stage} icon="deals">
-            {/* Active Leasing (Codex 0019): the stage changes only through an action's result in the opportunity card — the card shows it */}
-            {funnelMode(state) !== "off" ? <StageChip stage={client.stage} /> : edit && !closed ? (
+          {/* Active Leasing (Codex 0019): the stage changes only through an action's result in the opportunity card — the head names it, no second block */}
+          {funnelOn ? null : <Section title={k.stage} icon="deals">
+            {edit && !closed ? (
               <select className="cd-select" value={client.stage} onChange={(event) => commit(setStage(state, client.id, event.target.value as DealStage, "", actor.id, at()))} aria-label={k.stage}>
                 {(["new", "visit_planned", "visited", "offer_sent", "negotiation"] as DealStage[]).map((stage) => <option key={stage} value={stage}>{t.stage[stage]}</option>)}
               </select>
             ) : <p className="cd-sec__value">{t.stage[client.stage]}{client.lostReason ? ` — ${client.lostReason}` : ""}</p>}
-          </Section>
+          </Section>}
 
           {talks.length ? (
             <Section title={k.talks} icon="inbox">

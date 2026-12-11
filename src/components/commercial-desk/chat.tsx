@@ -92,6 +92,7 @@ export function Chat({ ctx, selected, onSelect }: { ctx: Ctx; selected: string |
   };
   const list = [...lists[filter]].sort((a, b) => Math.max(b.lastVisitorAt, b.lastManagerAt ?? 0) - Math.max(a.lastVisitorAt, a.lastManagerAt ?? 0));
   const talk = state.conversations.find((item) => item.id === selected) ?? null;
+  const longest = [...waiting].sort((a, b) => a.lastVisitorAt - b.lastVisitorAt)[0] ?? null;
   return (
     <div className={`cd-inbox${talk ? " has-talk" : ""}${context ? " show-context" : ""}`}>
       <aside className="cd-inbox__list" aria-label={t.chat.title}>
@@ -136,6 +137,20 @@ export function Chat({ ctx, selected, onSelect }: { ctx: Ctx; selected: string |
           <span className="cd-inbox__none-icon"><Icon name="inbox" size={28} /></span>
           <p><b>{t.chat.choose}</b></p>
           <p className="cd-muted">{t.chat.chooseNote}</p>
+          {/* the dialogue waiting longest, one press away — the empty pane names the next one to answer (OWNER «PRODUCT EXCELLENCE», 11.12) */}
+          {longest ? (
+            <div className="cd-inbox__next">
+              <p className="cd-inbox__next-label"><span className="cd-pulse" aria-hidden="true" />{t.chat.filters.waiting}<span className="cd-count">{waiting.length}</span></p>
+              <button type="button" className="cd-talk is-waiting" onClick={() => { onSelect(longest.id); setContext(false); }}>
+                <Avatar name={titleOf(state, longest, t.common.visitor)} />
+                <span className="cd-talk__body">
+                  <span className="cd-talk__top"><b>{titleOf(state, longest, t.common.visitor)}</b><SourceTag source={longest.channel} label={t.channelShort[longest.channel] ?? longest.channel} /></span>
+                  <span className="cd-talk__wait">{t.chat.waiting} · {fmt.ago(longest.lastVisitorAt, ctx.now)}</span>
+                </span>
+                <Icon name="arrowRight" size={16} />
+              </button>
+            </div>
+          ) : null}
         </section>
       )}
     </div>
@@ -214,6 +229,8 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
           <div className="cd-conv__title">
             <h2>{name}</h2>
             <p><SourceTag source={talk.channel} label={t.channel[talk.channel] ?? talk.channel} /><span>{talk.pageName}</span><span className="cd-mono">{talk.code}</span></p>
+            {/* who answers and in which status, at a glance (OWNER «PRODUCT EXCELLENCE», 11.12): changing them stays behind the gear */}
+            <p className="cd-conv__who"><ChatStatusChip status={talk.status} /><span className={talk.assigneeId ? undefined : "is-none"}>{talk.assigneeId ? fmt.staffName(state, talk.assigneeId) : ch.noOperator}</span></p>
           </div>
           <button type="button" className={`cd-iconbtn cd-conv__manage-toggle${manage ? " is-on" : ""}`} onClick={() => setManage(!manage)} aria-expanded={manage} aria-label={ch.manage} title={ch.manage}><Icon name="settings" size={18} /></button>
           <button type="button" className={`cd-btn is-secondary is-sm cd-conv__ctx${context ? " is-on" : ""}`} onClick={onContext} aria-expanded={context} aria-label={ch.context}><Icon name="user" size={16} /><span>{ch.context}</span></button>
@@ -249,7 +266,7 @@ function Conversation({ ctx, talk, today, onBack, onContext, context }: { ctx: C
             {canReply && !talk.assigneeId ? <button type="button" className="cd-btn is-primary is-sm" onClick={() => commit(acceptConversation(state, talk.id, actor.id, clock()))}><Icon name="check" size={16} /><span>{ch.accept}</span></button> : null}
             {talk.assigneeId ? <InquiryFunnelAction ctx={ctx} kind="conversation" refId={talk.id} size="sm" /> : null}
             {may("visit.create") ? <button type="button" className={`cd-btn is-sm ${talk.assigneeId && !may("offer.send") ? "is-primary" : "is-secondary"}`} onClick={() => ctx.open({ create: talk.id })}><Icon name="calendar" size={16} /><span>{ch.planVisit}</span></button> : null}
-            {client ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ client: client.id })}><Icon name="user" size={16} /><span>{ch.clientCard}</span></button> : may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: `${talk.id}:client` })}><Icon name="plus" size={16} /><span>{ch.createCard}</span></button> : null}
+            {client ? <button type="button" className="cd-btn is-secondary is-sm cd-conv__card" onClick={() => ctx.open({ client: client.id })}><Icon name="user" size={16} /><span>{ch.clientCard}</span></button> : may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: `${talk.id}:client` })}><Icon name="plus" size={16} /><span>{ch.createCard}</span></button> : null}
           </div>
 
         <div className="cd-conv__thread" ref={thread} role="log" aria-label={ch.thread}>

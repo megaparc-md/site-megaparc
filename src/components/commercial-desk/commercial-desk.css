@@ -3063,6 +3063,86 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 }
 
 /* =====================================================================================================================================
+   EXCELLENCE · A1 — the shared base of the OWNER «FINAL PREMIUM DESIGN — PRODUCT EXCELLENCE PASS» (11.12.2026, d5). The character of
+   MEGAPARC inside the brand book: a light working ground, white surfaces drawn by a hairline (no soft decorative shadows), graphite as
+   the solid accent, Megaparc Red only as a rule or the primary action (never text on dark). The page opens with a title block (red
+   rule · eyebrow · large title · lead · a hairline), figures lead their cards (value → unit → label), a value says what it is (fact ·
+   contract · forecast · plan · external · no data — a mark and a word), tab rows scroll on a phone with the selected tab in view.
+   «Главная» keeps its own figures (6f's block below): the KPI rules here skip `.cd-main.is-today`.
+   ===================================================================================================================================== */
+
+/* ---- the title block of a page ---- */
+.cd-head { margin: .25rem 0 1.75rem; padding: 0 0 1.35rem; border-bottom: 1px solid var(--cd-line-strong); }
+.cd-head:has(+ .cd-tabs) { margin-bottom: .75rem; padding-bottom: 0; border-bottom: 0; }
+.cd-head .cd-eyebrow { margin-bottom: .6rem; color: var(--cd-ink-2); letter-spacing: .14em; }
+.cd-head .cd-eyebrow::before { width: 1.5rem; height: 2px; background: var(--cd-red); }
+.cd-head .cd-title { letter-spacing: -.025em; text-wrap: balance; }
+.cd-head .cd-lead { max-width: 62ch; margin-top: .65rem; font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+@media (min-width: 1280px) { .cd-head .cd-title { font-size: 2.25rem; line-height: 1.1; } }
+
+/* ---- surfaces: a hairline, never a soft shadow ---- */
+.cd-panelbox { border: 1px solid var(--cd-line); box-shadow: none; }
+.cd-panelbox__title { letter-spacing: -.02em; }
+
+/* ---- key figures: the value leads, the unit follows on its baseline, the label is quieter (Главная keeps its own) ---- */
+.cd-kcard:where(:not(.cd-main.is-today *)), .cd-kpi:where(:not(.cd-main.is-today *)) { border: 1px solid var(--cd-line); box-shadow: none; }
+.cd-kcard.is-attention:where(:not(.cd-main.is-today *)), .cd-kpi.is-attention:where(:not(.cd-main.is-today *)) { border-color: var(--cd-line); box-shadow: inset 0 3px 0 var(--cd-red); }
+button.cd-kcard:where(:not(.cd-main.is-today *)):hover, button.cd-kpi:where(:not(.cd-main.is-today *)):hover { border-color: var(--cd-line-strong); }
+.cd-kcard__label:where(:not(.cd-main.is-today *)), .cd-kpi__label:where(:not(.cd-main.is-today *)) { font-size: .875rem; font-weight: 600; color: var(--cd-ink-2); }
+.cd-kcard__figure { align-items: baseline; gap: .35rem; }
+.cd-kcard__value:where(:not(.cd-main.is-today *)) { font-weight: 600; letter-spacing: -.03em; }
+.cd-kcard__unit { padding-top: 0; font-size: 1rem; font-weight: 600; color: var(--cd-ink-2); }
+@media (min-width: 1024px) { .cd-kcard:where(:not(.cd-main.is-today *)) { --cd-fs-kpi: 2rem; } .cd-kcard.is-lead:where(:not(.cd-main.is-today *)) { --cd-fs-kpi: 2.5rem; } }
+
+/* ---- tables: a chosen row ---- */
+.cd-table tbody tr:is([aria-selected="true"], .is-selected) > * { background: var(--cd-warm-2); }
+.cd-table tbody tr:is([aria-selected="true"], .is-selected) > :first-child { box-shadow: inset 3px 0 0 var(--cd-ink); }
+
+/* ---- the kind of a value (ValueKindTag · KindValue · ValueKindLegend, cards-v2.tsx): a mark of its own shape + a word ---- */
+.cd-vkind { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .15rem .55rem .15rem .45rem; border: 1px solid var(--cd-line-strong); border-radius: 999px; background: var(--cd-white); font-size: .75rem; font-weight: 600; line-height: 1.3; letter-spacing: .01em; color: var(--cd-ink-2); white-space: nowrap; vertical-align: middle; }
+.cd-vkind.is-forecast, .cd-vkind.is-plan { border-style: dashed; border-color: var(--cd-ink-3); }
+.cd-vkind.is-external { border-style: dotted; border-color: var(--cd-ink-3); }
+.cd-vkind.is-none { border-color: transparent; background: var(--cd-warm-2); }
+.cd-vkind.is-compact { padding: .2rem; border: 0; background: none; }
+.cd-vkind__mark { flex: none; display: inline-block; box-sizing: border-box; width: .625rem; height: .625rem; }
+.cd-vkind.is-fact .cd-vkind__mark { border-radius: 50%; background: var(--cd-ink); }
+.cd-vkind.is-contract .cd-vkind__mark { border-radius: 1px; background: var(--cd-ink); }
+.cd-vkind.is-forecast .cd-vkind__mark { border: 1.5px solid var(--cd-ink); border-radius: 50%; background: linear-gradient(90deg, var(--cd-ink) 50%, transparent 50%); }
+.cd-vkind.is-plan .cd-vkind__mark { border: 1.5px solid var(--cd-ink); border-radius: 1px; }
+.cd-vkind.is-external .cd-vkind__mark { width: .5rem; height: .5rem; margin: 0 .07rem; border: 1.5px solid var(--cd-ink); transform: rotate(45deg); }
+.cd-vkind.is-none .cd-vkind__mark { width: .7rem; height: 0; border-top: 2px solid var(--cd-ink-2); }
+.cd-kvalue { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; min-width: 0; }
+.cd-kvalue__figure { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-kvalue__unit { font-size: .875em; font-weight: 600; color: var(--cd-ink-2); }
+.cd-kvalue > .cd-vkind { align-self: center; }
+.cd-table .is-num .cd-kvalue { justify-content: flex-end; }
+.cd-kcard > .cd-vkind { align-self: flex-start; }
+.cd-vlegend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin: 0 0 .75rem; }
+.cd-vlegend__title { margin-right: .25rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cd-ink-2); }
+@media (forced-colors: active) { .cd-vkind__mark { forced-color-adjust: none; } }
+
+/* ---- the demo role in the header: the person as text, the native list over it (never cut) ---- */
+.cd-me--demo { position: relative; gap: .5rem; padding: .2rem .65rem .2rem .2rem; border: 1px solid var(--cd-line); background: var(--cd-white); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+.cd-me--demo:hover { border-color: var(--cd-line-strong); background: var(--cd-paper); }
+.cd-me--demo:has(.cd-me__select:focus-visible) { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-me--demo .cd-me__text b { max-width: 12rem; }
+.cd-me--demo .cd-me__text span { color: var(--cd-ink-2); }
+.cd-me__chev { flex: none; color: var(--cd-ink-2); }
+.cd-me__select { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
+@media (max-width: 767px) { .cd-me.cd-me--demo .cd-avatar { display: inline-flex; } .cd-me.cd-me--demo { padding-right: .45rem; } }
+
+/* ---- tab rows on a phone: one line that scrolls, the selected tab kept in view (useTabRails), the side with more tabs faded ---- */
+@media (max-width: 767px) {
+  .cd-tabs:where(:not(.cd-inbox__filters)) { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .cd-tabs:where(:not(.cd-inbox__filters))::-webkit-scrollbar { display: none; }
+  .cd-tabs:where(:not(.cd-inbox__filters)) > * { flex: none; white-space: nowrap; scroll-snap-align: start; }
+  .cd-tabs:where(:not(.cd-inbox__filters)) button[aria-selected="true"]::after { bottom: 0; }
+  .cd-tabs[data-more="r"] { -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem); mask-image: linear-gradient(to left, transparent, #000 2.5rem); }
+  .cd-tabs[data-more="l"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem); mask-image: linear-gradient(to right, transparent, #000 2.5rem); }
+  .cd-tabs[data-more="lr"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+}
+
+/* =====================================================================================================================================
    «ГЛАВНАЯ» — the OWNER final design pass (11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», 6f). The grids follow the width of the panel
    (container queries, not the window): the six figures of the band 6 / 3 / 2, the operational tiles 6 / 3 / 2, the four properties 4 / 2 / 1,
    the paired charts in equal halves; ONE operational block (tiles = filters · list · «Сегодня»); the key figures bold; no amber on every
@@ -3333,3 +3413,11 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-main.is-properties .cd-prop-card__keys > div:first-child dd { font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .cd-main.is-properties .cd-prop-card__keys > div:nth-child(2) dd { font-weight: 500; color: var(--cd-ink-2); }
 .cd-main.is-properties .cd-prop-card__stats dd { font-weight: 700; }
+/* «Задачи»: nothing waits — one calm statement (the check, the sentence, the way to the team) instead of zero cards and an empty list */
+.cd-tasks-calm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .9rem 1.1rem; margin: 0 0 1.25rem; padding: 1.35rem 1.5rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); background: var(--cd-white); box-shadow: var(--cd-shadow-1); }
+.cd-tasks-calm__icon { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--cd-warm-2); color: var(--cd-ink); }
+.cd-tasks-calm__body { display: grid; gap: .3rem; min-width: 0; }
+.cd-tasks-calm__title { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--cd-ink); }
+.cd-tasks-calm__text { margin: 0; max-width: 62ch; font-size: .9375rem; line-height: 1.5; color: var(--cd-ink-2); }
+.cd-tasks-calm > .cd-btn { grid-column: 2; justify-self: start; }
+@media (min-width: 768px) { .cd-tasks-calm { grid-template-columns: auto minmax(0, 1fr) auto; } .cd-tasks-calm > .cd-btn { grid-column: 3; } }

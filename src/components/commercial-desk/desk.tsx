@@ -23,6 +23,7 @@ import { DemoBand } from "@/components/commercial-desk/demo-band";
 import { ActiveSearchPrototype, ChannelsPrototype, ContentPlanPrototype, ContractsPrototype, MediaLibraryPrototype, OfferPrototype, PROTOTYPES_ON, SearchIntelPrototype, useIntelPartLabels, VacanciesPrototype } from "@/components/commercial-desk/prototypes";
 import { GoogleSection } from "@/components/commercial-desk/google-analytics";
 import { SectionShell } from "@/components/commercial-desk/section-shell";
+import { useTabRails } from "@/components/commercial-desk/kit-v2";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { SignIn, deskPayload } from "@/components/commercial-desk/sign-in";
 import { DevicesDrawer, StepUpDialog } from "@/components/commercial-desk/session-controls";
@@ -165,6 +166,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const [devices, setDevices] = useState(false);
   const closeDevices = useCallback(() => setDevices(false), []);
   const remote = useDeskRemote();
+  useTabRails(); // OWNER «PRODUCT EXCELLENCE» A4: on a phone a tab row scrolls in one line, the selected tab kept in view
   // the working mode: the code of the bot's link becomes a session; the working set is read again every half minute
   useEffect(() => {
     if (!serverMode) return;
@@ -359,9 +361,12 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
                 ) : null
               ) : (
                 <label className="cd-me cd-me--demo">
-                  <span className="cd-visually-hidden">{t.shell.demoAs}</span>
+                  {/* OWNER «PRODUCT EXCELLENCE» A5: the name is never cut — the person and «Роль в демонстрации» are drawn as text; the
+                      native list lies over them, transparent, and stays the control (keyboard, screen readers, the phone's picker) */}
                   <Avatar name={actor?.name ?? "·"} size="sm" />
-                  <select className="cd-select cd-select--bare" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
+                  <span className="cd-me__text" aria-hidden="true"><b>{actor ? fmt.person(actor.name) : "·"}</b><span>{t.shell.demoAs}</span></span>
+                  <Icon name="chevronDown" size={16} className="cd-me__chev" />
+                  <select className="cd-me__select" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
                     {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)} — {fmt.rolesLabel(person.roles)}</option>)}
                   </select>
                 </label>

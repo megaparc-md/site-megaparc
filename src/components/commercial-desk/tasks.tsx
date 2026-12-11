@@ -40,6 +40,8 @@ const TEXT = {
     kpi: { total: "Всего задач", overdue: "Просрочено", today: "На сегодня", reply: "Ждут ответа" },
     kpiNote: { total: "в выбранном круге", overdue: "срок прошёл", today: "срок сегодня", reply: "клиент написал последним" },
     empty: "Задач нет — всё сделано.", emptyFiltered: "По этому фильтру задач нет.",
+    calmTitle: "Задач нет — всё сделано", calmMe: "В вашем круге ничего не ждёт действия. Задачи отдела — в режиме «Команда».",
+    calmTeam: "У отдела ничего не ждёт действия: следующие шаги, итоги показов, ответы клиентам и подтверждения выполнены.", showTeam: "Показать задачи команды",
     overdue: "просрочено", today: "сегодня", noResult: "итог не записан", wrote: (ago: string) => `клиент написал ${ago}`, wants: (when: string) => `просмотр ${when}`,
     deadlines: "Сроки публикаций и продвижения", deadlinesLink: "Открыть в «Маркетинг и финансы»", deadlineTab: "Сроки публикаций",
   },
@@ -50,6 +52,8 @@ const TEXT = {
     kpi: { total: "Total sarcini", overdue: "Întârziate", today: "Pentru azi", reply: "Așteaptă răspuns" },
     kpiNote: { total: "în cercul ales", overdue: "termenul a trecut", today: "termen azi", reply: "clientul a scris ultimul" },
     empty: "Nu sunt sarcini — totul este făcut.", emptyFiltered: "Nu sunt sarcini pentru acest filtru.",
+    calmTitle: "Nu sunt sarcini — totul este făcut", calmMe: "În aria dumneavoastră nimic nu așteaptă o acțiune. Sarcinile departamentului — în modul «Echipa».",
+    calmTeam: "Nimic nu așteaptă o acțiune în departament: pașii următori, rezultatele vizionărilor, răspunsurile și confirmările sunt făcute.", showTeam: "Afișați sarcinile echipei",
     overdue: "întârziat", today: "azi", noResult: "rezultatul nu este înregistrat", wrote: (ago: string) => `clientul a scris ${ago}`, wants: (when: string) => `vizionare ${when}`,
     deadlines: "Termenele publicărilor și promovării", deadlinesLink: "Deschideți în «Marketing și finanțe»", deadlineTab: "Termenele publicărilor",
   },
@@ -60,6 +64,8 @@ const TEXT = {
     kpi: { total: "All tasks", overdue: "Overdue", today: "Due today", reply: "Awaiting reply" },
     kpiNote: { total: "in the chosen scope", overdue: "past the due date", today: "due today", reply: "the client wrote last" },
     empty: "No tasks — everything is done.", emptyFiltered: "No tasks for this filter.",
+    calmTitle: "No tasks — everything is done", calmMe: "Nothing in your scope waits for an action. The department's tasks — in «Team».",
+    calmTeam: "Nothing in the department waits for an action: next steps, viewing results, replies and confirmations are done.", showTeam: "Show the team's tasks",
     overdue: "overdue", today: "today", noResult: "no result recorded", wrote: (ago: string) => `the client wrote ${ago}`, wants: (when: string) => `viewing ${when}`,
     deadlines: "Publication and promotion deadlines", deadlinesLink: "Open in «Marketing & finance»", deadlineTab: "Publication terms",
   },
@@ -140,6 +146,9 @@ function TaskList({ ctx }: { ctx: Ctx }) {
   const all = tasksOf(ctx, scope);
   const shown = all.filter((task) => (kind === "all" || task.kind === kind) && (overdue === "0" || task.overdue));
   const count = (pick: (task: Task) => boolean) => all.filter(pick).length;
+  // nothing waits (PRODUCT EXCELLENCE, 11.12): one calm statement instead of four zero cards, zero counters and an empty list — the
+  // first thing a manager sees is that the work is done (and, in «Мои», where the department's work is)
+  const nothing = all.length === 0 && !terms;
   const meta = (task: Task) => {
     const when = task.kind === "reply" ? x.wrote(fmt.ago(task.at, ctx.now)) : task.kind === "result" ? x.noResult : fmt.stamp(ctx.state, task.at);
     return [task.meta, when].filter(Boolean).join(" · ");
@@ -151,17 +160,26 @@ function TaskList({ ctx }: { ctx: Ctx }) {
           {SCOPES.map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={scope === key} onClick={() => setScope(key)}>{x.scope[key]}</button>)}
         </div>
       </PageHead>
-      <div className="cd-kgrid">
+      {nothing ? (
+        <section className="cd-tasks-calm">
+          <span className="cd-tasks-calm__icon"><Icon name="checkCircle" size={26} /></span>
+          <div className="cd-tasks-calm__body">
+            <h2 className="cd-tasks-calm__title">{x.calmTitle}</h2>
+            <p className="cd-tasks-calm__text">{scope === "me" ? x.calmMe : x.calmTeam}</p>
+          </div>
+          {scope === "me" ? <button type="button" className="cd-btn is-secondary" onClick={() => setScope("team")}>{x.showTeam}<Icon name="arrowRight" size={16} /></button> : null}
+        </section>
+      ) : <div className="cd-kgrid">
         <KpiCard icon="checklist" label={x.kpi.total} value={fmt.number(all.length)} note={x.kpiNote.total} onOpen={() => { setKind("all"); setOverdue("0"); }} />
         <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(count((task) => task.overdue))} note={x.kpiNote.overdue} delta={count((task) => task.overdue) ? { text: x.overdue, tone: "attention" } : null} onOpen={() => setOverdue("1")} />
         <KpiCard icon="clock" label={x.kpi.today} value={fmt.number(count((task) => task.today && !task.overdue))} note={x.kpiNote.today} />
         <KpiCard icon="inbox" label={x.kpi.reply} value={fmt.number(count((task) => task.kind === "reply"))} note={x.kpiNote.reply} onOpen={() => setKind("reply")} />
-      </div>
+      </div>}
       <nav className="cd-tabs cd-tabs--scroll" aria-label={x.title}>
         {ALL.map((key) => <button key={key} type="button" aria-current={!terms && kind === key ? "page" : undefined} className={!terms && kind === key ? "is-current" : undefined} onClick={() => setKind(key)}>{key === "all" ? x.all : x.kind[key]}<span className="cd-count">{key === "all" ? all.length : count((task) => task.kind === key)}</span></button>)}
         {ctx.may("mkt.read") ? <button type="button" aria-current={terms ? "page" : undefined} className={terms ? "is-current" : undefined} onClick={() => setKind("deadline")}>{x.deadlineTab}</button> : null}
       </nav>
-      {terms ? <AttentionSlot ctx={ctx} /> : <>
+      {terms ? <AttentionSlot ctx={ctx} /> : nothing ? null : <>
       <label className="cd-check"><input type="checkbox" checked={overdue === "1"} onChange={(event) => setOverdue(event.target.checked ? "1" : "0")} /><span>{x.overdueOnly}</span></label>
       <Panel title={kind === "all" ? x.all : x.kind[kind]} count={shown.length}>
         {shown.length ? (
