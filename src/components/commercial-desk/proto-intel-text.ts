@@ -58,7 +58,7 @@ const RU = {
   competitors: {
     title: "Предложения на рынке", lead: "Конкуренты без названий — только объект и район. Ставки и условия — оценка по открытым объявлениям, в демо условные.",
     name: (c: Competitor, geo: string) => `Объект ${c.letter} · ${geo.toLowerCase()} (демо)`,
-    col: { name: "Объект", segment: "Сегмент", offers: "Предложений", area: "Площади, м²", rate: "Ставка, €/м²", terms: "Условия", visibility: "Видимость", site: "Качество сайта", positioning: "Позиционирование" },
+    col: { name: "Объект", segment: "Сегмент", offers: "Предложений", area: "Площади, м²", rate: "Ставка, €/м²", terms: "Условия", visibility: "Видимость", site: "Сайт", positioning: "Акцент" },
     terms: { short: "Короткий срок", standard: "Стандартные", long: "Долгий срок" } satisfies Record<Competitor["terms"], string>,
     positioning: { price: "Цена", location: "Локация", service: "Сервис", brand: "Бренд" } satisfies Record<Competitor["positioning"], string>,
     visibility: "Видимость в поиске", visibilitySub: "Доля показов по ядру · MEGAPARC для сравнения",
