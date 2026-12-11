@@ -10,7 +10,7 @@ import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, use
 import { useKitText } from "@/components/commercial-desk/kit-text";
 import { useQueryParam, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { DrillList, DrillPanel, linkTo, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
-import { BarList, FunnelChart, TimeSeriesChart, type BarRow, type FunnelStage, type TimePoint } from "@/components/commercial-desk/charts";
+import { BarList, FunnelChart, Sparkline, TimeSeriesChart, type BarRow, type FunnelStage, type TimePoint } from "@/components/commercial-desk/charts";
 import { ObjectCard } from "@/components/commercial-desk/object-card";
 import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { Chip, StatusChip } from "@/components/commercial-desk/ui";
@@ -84,26 +84,30 @@ export function Executive({ ctx, properties }: { ctx: Ctx; properties: DeskPrope
   const mark: ReactNode = null;
   return (
     <section className="cd-exec cd-home" aria-label={x.eyebrow}>
-      <Band properties={properties} data={data} view={view} fig={fig} mark={mark} days={days}
+      <Band ctx={ctx} properties={properties} data={data} view={view} fig={fig} mark={mark} days={days}
         period={<span className="cd-segment cd-exec__period" role="group" aria-label={x.period}>{DAYS.map((key) => (
           <button key={key} type="button" className="cd-segment__item" aria-pressed={daysKey === key} onClick={() => setDays(key)}>{x.days(Number(key))}</button>
         ))}</span>} />
       {serverMode && remote.state === "disabled" ? <p className="cd-exec__note"><Icon name="lock" size={16} />{x.unavailable}</p> : null}
       {serverMode && remote.retry ? <p className="cd-exec__note is-error"><Icon name="alert" size={16} />{x.failed}<button type="button" className="cd-btn is-tertiary is-sm" onClick={remote.retry}>{x.retry}</button></p> : null}
       {data?.demo ? <p className="cd-exec__note is-demo"><Icon name="flag" size={16} />{x.demoNote}</p> : null}
-      <Ops ctx={ctx} data={data} view={view} fig={fig} />
+      {/* NEXT LEVEL (OWNER 11.12, 6f): the first screen — the position, the risks (compact: a tile only for an exceeded threshold), the work */}
       {data?.risks || (view.loading && ctx.may("audit.read")) ? <Risks data={data} view={view} fig={fig} mark={mark} /> : null}
+      <Ops ctx={ctx} data={data} view={view} fig={fig} />
       <Objects ctx={ctx} properties={properties} />
       <div className="cd-exec__row">
         <Funnel data={data} view={view} fig={fig} mark={mark} days={days} />
         <Origins data={data} view={view} fig={fig} mark={mark} days={days} />
       </div>
-      <LeasingAnalyticsTiles ctx={ctx} days={days} />
       <div className="cd-exec__row">
         <Dynamics ctx={ctx} days={days} />
         <PeriodCompare data={data} view={view} mark={mark} days={days} />
       </div>
-      <Marketing data={data} view={view} mark={mark} />
+      {/* the channels A–D beside marketing and finance (one row instead of two full-width panels — a shorter page, nothing left out) */}
+      <div className="cd-exec__row cd-exec__row--tail">
+        <LeasingAnalyticsTiles ctx={ctx} days={days} />
+        <Marketing data={data} view={view} mark={mark} />
+      </div>
     </section>
   );
 }
@@ -147,24 +151,34 @@ function Head({ title, lead, mark, action }: { title: string; lead?: string; mar
   );
 }
 
-/* ------------------------------------------------------------------ the brand band */
-function Band({ properties, data, view, fig, mark, days, period }: Common & { properties: DeskProperty[]; days: number; period: ReactNode }) {
+/* ------------------------------------------------------------------ the commercial position */
+/**
+ * NEXT LEVEL (OWNER 11.12, 6f): the first block of «Главная» is the commercial position on a light surface — three groups of different weight
+ * instead of a dark band of equal figures: the SPACE (what is free now at the largest size, the portfolio as one bar — occupied · offered ·
+ * the rest, with its legend in m²), the MONEY (the potential rent — a forecast, «≈» and its kind — and the contracts of the period), the
+ * DEMAND (the negotiations open now; the enquiries of the period with their weeks as a sparkline — the same record and count as the chart
+ * «Обращения по неделям» below). Every figure keeps its door; nothing is left out of the earlier band.
+ */
+function Band({ ctx, properties, data, view, fig, mark, days, period }: Common & { ctx: Ctx; properties: DeskProperty[]; days: number; period: ReactNode }) {
   const x = useExecText();
   const n = useKitNumbers();
   const fmt = useFmt();
   const go = useGo();
+  const weeks = useEnquiryWeeks(ctx, days);
   const area = useMemo(() => new Intl.NumberFormat(fmt.intl, { maximumFractionDigits: 2 }), [fmt.intl]);
   const rows = properties.map((item) => ({ item, f: item.portfolio ?? null }));
   const all = rows.length > 0 && rows.every((row) => row.f);
   const total = rows.reduce((sum, row) => sum + (row.f?.buildingArea ?? 0), 0);
   const occupied = rows.reduce((sum, row) => sum + (row.f?.occupied ?? 0), 0);
   const free = rows.reduce((sum, row) => sum + (row.f && row.f.free.state === "offered" ? row.f.free.area : 0), 0);
+  const rest = Math.max(0, total - occupied - free);
   const onRequest = rows.filter((row) => row.f?.free.state === "on-request").map((row) => row.item.name);
   // the earliest space to come, with the name of its property (the line reads «Moscova 9: с 15.01.2027 — …», never under another property's name)
   const upcoming = rows.flatMap((row) => (row.f ? row.f.upcoming.map((item) => ({ ...item, name: row.item.name })) : [])).sort((a, b) => a.from.localeCompare(b.from))[0] ?? null;
   const asOf = rows.find((row) => row.f)?.f?.asOf ?? null;
   const own: DataStatusView = all ? { status: "confirmed", reason: null, asOf: null } : NONE;
-  const pct = total > 0 ? n.pct(Math.round((occupied / total) * 1000) / 10) : null;
+  const share = (part: number) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
+  const pct = total > 0 ? n.pct(share(occupied)) : null;
   const toProperties: DeskLink = { section: "properties" };
   const rent = data?.funnel.potentialRent;
   const rentStatus: DataStatusView = rent ? rent.dataStatus : view.fallback.status === "off" ? OFF : { status: "no_data", reason: "model_pending", asOf: null };
@@ -176,45 +190,68 @@ function Band({ properties, data, view, fig, mark, days, period }: Common & { pr
   const contracts = data?.metrics.contracts;
   const contractsFig = fig(contracts);
   const talks = fig(data?.funnel.negotiations);
+  const enquiries = data?.metrics.enquiries;
+  const enquiriesFig = fig(enquiries);
+  const m2 = (value: number) => `${area.format(value)}\u00a0${x.m2}`;
   return (
-    <div className="cd-exec-band">
-      <header className="cd-exec-band__head">
-        <div>
-          <p className="cd-exec-band__eyebrow">{x.eyebrow}</p>
-          <h2 className="cd-exec-band__title">{x.band.title}{mark}</h2>
-        </div>
+    <div className="cd-exec-pos">
+      <header className="cd-exec-pos__head">
+        <h2 className="cd-exec-pos__title">{x.band.title}{mark}</h2>
         {period}
       </header>
-      {/* PRODUCT EXCELLENCE (6f, 11.12): two groups instead of six equal tiles — the space (what is free now leads, at the largest size; no
-          white inversion that read as a selected tab) and the leasing in work (the facts first, the forecast last, marked «≈» and d5's value kind «Прогноз») */}
-      <div className="cd-exec-band__figures">
-        <div className="cd-exec-band__group" role="group" aria-label={x.band.groupSpace}>
-          <p className="cd-exec-band__gtitle" aria-hidden="true">{x.band.groupSpace}</p>
+      <div className="cd-exec-pos__grid">
+        <section className="cd-exec-pos__group is-space" aria-label={x.band.groupSpace}>
+          <p className="cd-exec-pos__gtitle">{x.band.groupSpace}</p>
           <BandFigure label={x.band.free} value={all ? area.format(free) : null} unit={x.m2} status={own} accent
-            note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(upcoming.name, fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : `${area.format(upcoming.area)} ${x.m2}`)}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
+            note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(upcoming.name, fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : m2(upcoming.area))}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
             onOpen={go(toProperties)} />
-          <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit={x.m2} status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} meter={all && total > 0 ? occupied / total : null} />
-          <BandFigure label={x.band.area} value={all ? area.format(total) : null} unit={x.m2} status={own} note={all ? x.band.objects(rows.length) : null} onOpen={go(toProperties)} />
-        </div>
-        <div className="cd-exec-band__group" role="group" aria-label={x.band.groupLeasing}>
-          <p className="cd-exec-band__gtitle" aria-hidden="true">{x.band.groupLeasing}</p>
+          {all && total > 0 ? (
+            <button type="button" className="cd-exec-pos__stock" onClick={go(toProperties)}>
+              <span className="cd-exec-pos__bar" aria-hidden="true">
+                <i className="is-occupied" style={{ width: `${share(occupied)}%` }} />
+                <i className="is-free" style={{ width: `${share(free)}%` }} />
+                <i className="is-rest" style={{ width: `${share(rest)}%` }} />
+              </span>
+              <span className="cd-exec-pos__legend">
+                <span><i className="is-occupied" />{x.band.occupied}<b>{m2(occupied)}</b>{pct ? <em>{pct}</em> : null}</span>
+                <span><i className="is-free" />{x.band.offered}<b>{m2(free)}</b></span>
+                <span><i className="is-rest" />{x.band.rest}<b>{m2(rest)}</b></span>
+              </span>
+              <span className="cd-exec-pos__total">{x.band.area}<b>{m2(total)}</b><span>{x.band.objects(rows.length)}</span><Icon name="arrowRight" size={16} /></span>
+            </button>
+          ) : (
+            <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit={x.m2} status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} />
+          )}
+        </section>
+        <section className="cd-exec-pos__group is-money" aria-label={x.band.groupMoney}>
+          <p className="cd-exec-pos__gtitle">{x.band.groupMoney}</p>
+          <BandFigure label={x.band.rent} value={rentValue} unit={rentUnit} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money kind="forecast" />
           <BandFigure label={x.band.contracts} value={contractsFig && typeof contractsFig.value === "number" ? n.number(contractsFig.value) : null} raw={contractsFig?.value ?? null}
             status={contractsFig?.status ?? view.fallback} note={contracts ? deltaOf(x, n, contracts, days)?.text ?? null : null} onOpen={go(contractsFig?.link)} loading={view.loading} />
+        </section>
+        <section className="cd-exec-pos__group is-demand" aria-label={x.band.groupDemand}>
+          <p className="cd-exec-pos__gtitle">{x.band.groupDemand}</p>
           {talks ? (
             <BandFigure label={x.r2.negotiations} value={typeof talks.value === "number" ? n.number(talks.value) : null} raw={talks.value}
               status={talks.status} note={x.r2.negotiationsNote} onOpen={go(talks.link)} loading={view.loading} />
           ) : null}
-          <BandFigure label={x.band.rent} value={rentValue} unit={rentUnit} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money kind="forecast" />
-        </div>
+          {enquiriesFig ? (
+            <BandFigure label={x.r2.enquiries} value={typeof enquiriesFig.value === "number" ? n.number(enquiriesFig.value) : null} raw={enquiriesFig.value}
+              status={enquiriesFig.status} note={enquiries ? deltaOf(x, n, enquiries, days)?.text ?? null : null} onOpen={go(enquiriesFig.link)} loading={view.loading}
+              spark={<Sparkline points={weeks.report.main} label={weeks.bucket === "day" ? x.r2.dynamicsDay : x.r2.dynamicsWeek} />} />
+          ) : null}
+        </section>
       </div>
-      {asOf ? <p className="cd-exec-band__source">{x.band.source(fmt.dayNumeric(asOf))}</p> : null}
+      {asOf ? <p className="cd-exec-pos__source">{x.band.source(fmt.dayNumeric(asOf))}</p> : null}
     </div>
   );
 }
 
-function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, accent, money, meter, kind }: {
+function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, accent, money, meter, kind, spark }: {
   label: string; value: ReactNode | null; unit?: string; raw?: number | null; status: DataStatusView; note?: ReactNode; onOpen?: () => void;
   loading?: boolean; accent?: boolean; money?: boolean; meter?: number | null;
+  /** the figure's own trend beside it (a Sparkline of a real series) */
+  spark?: ReactNode;
   /** what the figure IS (d5's ValueKind) when it is not a plain fact: a forecast reads «≈», quieter, with its mark and word — never colour alone */
   kind?: ValueKind;
 }) {
@@ -227,7 +264,7 @@ function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, ac
     <>
       <span className="cd-exec-fig__label"><span>{label}</span>{onOpen ? <Icon name="arrowRight" size={16} className="cd-exec-fig__go" /> : null}</span>
       {loading ? <span className="cd-exec-fig__skeleton"><span className="cd-visually-hidden">{k.status.no_data}</span></span>
-        : drawn ? <span className={`cd-exec-fig__figure${money ? " is-money" : ""}`}>{kind === "forecast" ? <span className="cd-exec-fig__approx" aria-hidden="true">≈</span> : null}<b className="cd-exec-fig__value">{shown}</b>{unit ? <span className="cd-exec-fig__unit">{unit}</span> : null}</span>
+        : drawn ? <span className={`cd-exec-fig__figure${money ? " is-money" : ""}`}>{kind === "forecast" ? <span className="cd-exec-fig__approx" aria-hidden="true">≈</span> : null}<b className="cd-exec-fig__value">{shown}</b>{unit ? <span className="cd-exec-fig__unit">{unit}</span> : null}{spark}</span>
         : <span className="cd-exec-fig__absent"><Icon name={w.icon} size={16} />{w.word}</span>}
       {meter !== null && meter !== undefined && drawn ? <span className="cd-exec-fig__meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, meter * 100))}%` }} /></span> : null}
       {drawn && kind ? <ValueKindTag kind={kind} /> : null}
@@ -664,9 +701,8 @@ function Origins({ data, view, fig, mark, days }: Common & { days: number }) {
 }
 
 /* ------------------------------------------------------------------ the dynamics: the enquiries by local day / week, with the period before */
-function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
-  const x = useExecText();
-  const n = useKitNumbers();
+/** the enquiries of the record by local day / week with the period before — the band's sparkline and the chart read the same count */
+function useEnquiryWeeks(ctx: Ctx, days: number) {
   const minute = Math.floor(ctx.now / 60_000);
   // PRODUCT EXCELLENCE (6f, 11.12): columns, never a daily line — small daily counts drew a saw of triangles; 7 days by day, 30 and 90 by week
   const bucket: "day" | "week" = days <= 7 ? "day" : "week";
@@ -701,6 +737,13 @@ function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
     // the record changes, the minute turns, the period changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.state, minute, days, bucket]);
+  return { bucket, report };
+}
+
+function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
+  const x = useExecText();
+  const n = useKitNumbers();
+  const { bucket, report } = useEnquiryWeeks(ctx, days);
   const status: DataStatusView = report.partial ? { status: "stale", reason: "partial_record", asOf: ctx.now } : { status: "confirmed", reason: null, asOf: ctx.now };
   return (
     <div className="cd-exec-chart">

@@ -270,26 +270,78 @@
 }
 
 /* ============================================================================================================================
-   ГЛАВНАЯ — EXECUTIVE COMMAND CENTER (RM takeover 11.12.2026; OWNER «MASTER PROJECT CONTINUATION» §5, independent review)
-   One dark command surface instead of cards inside a card: the figures of the summary stand on the surface itself, divided by hairlines;
-   «Свободно сейчас» is the hero figure; the decision tiles lose the black icon squares; a zero recedes, a signal leads.
+   ГЛАВНАЯ — NEXT LEVEL (OWNER «PROFESSIONAL PRODUCT REDESIGN», 11.12.2026; 6f — replaces the dark «command center» band)
+   The commercial position on a light surface: three groups of different weight divided by hairlines — the SPACE (free now at hero size in
+   the «on track» teal, the portfolio as one stacked bar: occupied plum · offered teal · the rest silver), the MONEY (a forecast in plum with
+   «≈»), the DEMAND (the negotiations; the enquiries with their weeks as a sparkline). Functional palette tokens only (desk-palette.css).
    ============================================================================================================================ */
-.cd-main.is-today .cd-exec-band { background: #222222; border: 0; box-shadow: none; padding: 1.75rem 2rem 1.5rem; }
-.cd-main.is-today .cd-exec-band__figures { gap: 0 2.5rem; }
-.cd-main.is-today .cd-exec-band__group { gap: 0; }
-.cd-main.is-today .cd-exec-band__gtitle { color: rgba(255, 255, 255, .62); letter-spacing: .12em; padding-bottom: .65rem; margin-bottom: .25rem; border-bottom: 1px solid rgba(255, 255, 255, .14); }
-.cd-main.is-today .cd-exec-fig { border: 0; border-left: 1px solid rgba(255, 255, 255, .12); border-radius: 0; background: transparent; min-height: 0; padding: .9rem 1.1rem .4rem; }
-.cd-main.is-today .cd-exec-fig:first-of-type { border-left: 0; padding-left: 0; }
-.cd-main.is-today button.cd-exec-fig:hover { background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .12); }
-.cd-main.is-today .cd-exec-fig__label { color: rgba(255, 255, 255, .72); font-weight: 600; }
-.cd-main.is-today .cd-exec-fig__figure { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.cd-main.is-today .cd-exec-fig__note { color: rgba(255, 255, 255, .6); }
-.cd-main.is-today .cd-exec-fig.is-accent { background: transparent; color: var(--cd-white); box-shadow: inset 3px 0 0 #CB0102; border-left-color: transparent; padding-left: 1.1rem; }
-.cd-main.is-today .cd-exec-fig.is-accent:first-of-type { padding-left: 1.1rem; }
-.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__label,
-.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__note { color: rgba(255, 255, 255, .78); }
-.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__figure { font-size: clamp(2.6rem, 3.4vw, 3.4rem); line-height: 1.02; font-weight: 700; color: var(--cd-white); }
-.cd-main.is-today .cd-exec-band__source { color: rgba(255, 255, 255, .5); border-top: 1px solid rgba(255, 255, 255, .1); padding-top: .75rem; }
+.cd-exec-pos { display: grid; gap: 1rem; min-width: 0; padding: 1.4rem 1.6rem 1.1rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-xl, 12px); background: var(--cd-white); color: var(--cd-ink); }
+.cd-exec-pos__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.cd-exec-pos__title { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; color: var(--cd-ink); }
+.cd-exec-pos__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); }
+.cd-exec-pos__group { display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: 0 1.5rem; border-left: 1px solid var(--cd-line); }
+.cd-exec-pos__group:first-child { padding-left: 0; border-left: 0; }
+.cd-exec-pos__group:last-child { padding-right: 0; }
+.cd-exec-pos__gtitle { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cd-ink-2); }
+.cd-exec-pos__gtitle::before { content: ""; width: .6rem; height: .6rem; border-radius: 2px; background: var(--cd-fn-silver, #8f9593); }
+.cd-exec-pos__group.is-space .cd-exec-pos__gtitle::before { background: var(--cd-fn-pos, #2e7d6b); }
+.cd-exec-pos__group.is-money .cd-exec-pos__gtitle::before { background: var(--cd-fn-plum, #4d3f46); }
+.cd-exec-pos__group.is-demand .cd-exec-pos__gtitle::before { background: var(--cd-fn-info, #3e5c76); }
+.cd-exec-pos__source { margin: 0; padding-top: .7rem; border-top: 1px solid var(--cd-line); font-size: .8125rem; color: var(--cd-ink-3); }
+
+/* the figures stand on the surface: no tile, a quiet hover */
+.cd-home .cd-exec-pos .cd-exec-fig { min-height: 0; margin: 0 -.6rem; padding: .45rem .6rem .55rem; gap: .25rem; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--cd-ink); }
+.cd-home .cd-exec-pos button.cd-exec-fig:hover, .cd-home .cd-exec-pos button.cd-exec-fig.is-accent:hover { background: var(--cd-surface-warm, #f7f6f4); border: 0; }
+.cd-home .cd-exec-pos button.cd-exec-fig:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-home .cd-exec-pos .cd-exec-fig__label { min-height: 0; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-home .cd-exec-pos .cd-exec-fig__figure { align-items: baseline; gap: .35rem; margin: 0; }
+.cd-home .cd-exec-pos .cd-exec-fig__value { font-size: 2.25rem; line-height: 1.05; color: var(--cd-ink); }
+.cd-home .cd-exec-pos .cd-exec-fig__figure.is-money .cd-exec-fig__value { font-size: 2rem; }
+.cd-home .cd-exec-pos .cd-exec-fig__unit { padding: 0; font-size: 1rem; color: var(--cd-ink-2); }
+.cd-home .cd-exec-pos .cd-exec-fig__note, .cd-home .cd-exec-pos .cd-exec-fig__absent, .cd-home .cd-exec-pos .cd-dstatus { color: var(--cd-ink-3); }
+.cd-home .cd-exec-pos .cd-exec-fig__absent { min-height: 2.25rem; color: var(--cd-ink-2); }
+.cd-home .cd-exec-pos .cd-exec-fig__skeleton { background: var(--cd-fn-silver-50, #f1f2f1); }
+.cd-home .cd-exec-pos .cd-exec-fig__approx { color: var(--cd-fn-plum, #4d3f46); }
+.cd-home .cd-exec-pos .cd-exec-fig.is-forecast .cd-exec-fig__value { color: var(--cd-fn-plum-ink, #3a2f35); }
+/* the hero: what can be leased now */
+.cd-home .cd-exec-pos .cd-exec-fig.is-accent { box-shadow: none; }
+.cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__label, .cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__note { color: var(--cd-ink-2); }
+.cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__note { color: var(--cd-ink-3); }
+.cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__value { font-size: clamp(2.75rem, 2rem + 2vw, 3.75rem); line-height: 1; letter-spacing: -.03em; color: var(--cd-fn-pos-ink, #1f5e50); }
+.cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__unit { font-size: 1.25rem; color: var(--cd-fn-pos-ink, #1f5e50); }
+
+/* the portfolio: one stacked bar and its legend in m² — the whole block opens «Объекты» */
+.cd-exec-pos__stock { display: grid; gap: .55rem; margin: .25rem -.6rem 0; padding: .55rem .6rem; border: 0; border-radius: 8px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cd-exec-pos__stock:hover { background: var(--cd-surface-warm, #f7f6f4); }
+.cd-exec-pos__stock:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-exec-pos__bar { display: flex; gap: 2px; height: .75rem; overflow: hidden; border-radius: 6px; background: var(--cd-fn-silver-50, #f1f2f1); }
+.cd-exec-pos__bar i { display: block; height: 100%; min-width: 0; }
+.cd-home .cd-exec-pos .is-occupied { background: var(--cd-fn-plum, #4d3f46); }
+.cd-home .cd-exec-pos .is-free { background: var(--cd-fn-pos, #2e7d6b); }
+.cd-home .cd-exec-pos .is-rest { background: var(--cd-fn-silver, #8f9593); }
+.cd-exec-pos__legend { display: grid; gap: .3rem; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-exec-pos__legend > span { display: flex; align-items: baseline; gap: .45rem; }
+.cd-exec-pos__legend i { flex: none; width: .65rem; height: .65rem; border-radius: 2px; transform: translateY(.05rem); }
+.cd-exec-pos__legend b { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); white-space: nowrap; }
+.cd-exec-pos__legend em { min-width: 3.25rem; font-style: normal; font-variant-numeric: tabular-nums; text-align: right; color: var(--cd-ink-3); }
+.cd-exec-pos__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .45rem; padding-top: .45rem; border-top: 1px solid var(--cd-line); font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-exec-pos__total b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-exec-pos__total .cd-icon { margin-left: auto; align-self: center; color: var(--cd-ink-2); }
+
+@media (max-width: 79.99rem) {
+  .cd-exec-pos__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 1rem; }
+  .cd-exec-pos__group.is-space { grid-column: 1 / -1; padding: 0 0 1rem; border-left: 0; border-bottom: 1px solid var(--cd-line); }
+  .cd-exec-pos__group.is-money { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 47.99rem) {
+  .cd-exec-pos { padding: 1.1rem 1rem 1rem; }
+  .cd-exec-pos__grid { grid-template-columns: minmax(0, 1fr); }
+  .cd-exec-pos__group, .cd-exec-pos__group.is-money { padding: 0 0 1rem; border-left: 0; border-bottom: 1px solid var(--cd-line); }
+  .cd-exec-pos__group:last-child { padding-bottom: 0; border-bottom: 0; }
+  .cd-exec-pos .cd-exec-fig__value { font-size: 1.875rem; }
+}
+/* the page: the channels A–D and marketing share a row; a lone panel takes the row */
+.cd-main.is-today .cd-exec__row--tail:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 
 /* decisions: outline icons on paper, the signal tiles lead, zeros recede */
 .cd-main.is-today .cd-ops__tile .cd-kcard { box-shadow: none; }
@@ -300,17 +352,6 @@
 .cd-main.is-today .cd-ops__major .cd-ops__tile.is-zero .cd-kcard { background: transparent; border-style: dashed; }
 .cd-main.is-today .cd-ops__tile.is-zero .cd-kcard__value { color: #545454; font-weight: 500; }
 
-@media (max-width: 47.99rem) {
-  .cd-main.is-today .cd-exec-band { padding: 1.25rem 1.1rem 1.1rem; }
-  .cd-main.is-today .cd-exec-fig { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .12); padding: .85rem 0 .35rem; }
-  .cd-main.is-today .cd-exec-fig:first-of-type { border-top: 0; }
-  .cd-main.is-today .cd-exec-fig.is-accent { padding-left: .9rem; }
-}
-/* the figures of one row on one line: the label takes the room of three lines, the figure follows it (not pushed to the bottom) */
-.cd-main.is-today .cd-exec-fig { justify-content: flex-start; }
-.cd-main.is-today .cd-exec-fig__label { min-height: 3.9em; align-items: flex-start; }
-.cd-main.is-today .cd-exec-fig__figure { margin-top: 0; }
-@media (max-width: 47.99rem) { .cd-main.is-today .cd-exec-fig__label { min-height: 0; } }
 /* the two tiers of «Требует решения»: the waiting signals at figure size (left), the planned work as three quiet rows (right) */
 .cd-main.is-today .cd-ops__tiles { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: stretch; }
 .cd-main.is-today .cd-ops__major { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }

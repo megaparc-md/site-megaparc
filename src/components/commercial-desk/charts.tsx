@@ -876,3 +876,26 @@ export function RangeBars({ title, subtitle, rows, format, unit, sort = "given",
     </ChartFrame>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* §10 Sparkline                                                       */
+/* ------------------------------------------------------------------ */
+/**
+ * Sparkline — a figure's own trend beside it (NEXT LEVEL, OWNER 11.12): the REAL points of a series as small columns in the series colour,
+ * the latest one full, the earlier ones lighter; an empty point stays empty (a gap, never a zero column); a zero is a base tick. It never
+ * invents a point, a forecast or a starting value. Beside its figure only — the figure and its note carry the meaning; the label names the
+ * series for a screen reader.
+ * @example <Sparkline points={weeks} label="Обращения по неделям" />
+ */
+export function Sparkline({ points, label, height = 28 }: { points: { t: number; value: number | null }[]; label: string; height?: number }) {
+  if (points.length < 2) return null;
+  const max = Math.max(0, ...points.map((p) => p.value ?? 0));
+  return (
+    <span className="cd-spark" role="img" aria-label={label} title={label} style={{ height }}>
+      {points.map((p, i) => (
+        <i key={p.t} className={`${p.value === null ? "is-none" : p.value === 0 ? "is-zero" : ""}${i === points.length - 1 ? " is-last" : ""}`}
+          style={p.value === null || p.value === 0 || max === 0 ? undefined : { height: `${Math.max(12, (p.value / max) * 100)}%` }} />
+      ))}
+    </span>
+  );
+}
