@@ -56,6 +56,8 @@ const RU = {
   state: {
     working: "Работает", manual: "Ручной ввод", prepared: "Подготовлено · ждёт доступа", unchecked: "Не проверено", off: "Не подключено",
   } satisfies Record<SourceState, string>,
+  factPending: "Факт — после подключения",
+  factPendingNote: "Станет фактической статистикой, когда источник будет подключён; сейчас — демонстрационное значение",
   demo: "Демонстрация: все показатели условные. Поисковый интерес — не подтверждённый спрос на аренду; договорная аренда — не полученный доход.",
 };
 
@@ -78,6 +80,8 @@ const RO: typeof RU = {
   state: {
     working: "Funcționează", manual: "Introducere manuală", prepared: "Pregătit · așteaptă acces", unchecked: "Neverificat", off: "Neconectat",
   },
+  factPending: "Fapt — după conectare",
+  factPendingNote: "Va deveni statistică reală după conectarea sursei; acum — valoare demonstrativă",
   demo: "Demonstrație: toți indicatorii sunt convenționali. Interesul de căutare nu este o cerere confirmată de închiriere; chiria contractată nu este venit încasat.",
 };
 
@@ -90,9 +94,17 @@ export function useIntelPartLabels(): { report: string; intel: string } {
   return useIntelCommonText().parts;
 }
 
-/** the kind of a figure, beside the figure — one look everywhere in the workspace */
-export function TrustTag({ kind }: { kind: Trust }) {
+/** the kind of a figure, beside the figure — one look everywhere in the workspace. `pending`: a fact of a source that is not connected
+ *  yet — never shown as «Факт» while the source waits for access */
+export function TrustTag({ kind, pending = false }: { kind: Trust; pending?: boolean }) {
   const w = useIntelCommonText();
+  if (pending && kind === "fact") {
+    return (
+      <span title={w.factPendingNote}>
+        <Chip tone="pending" icon="hourglass" label={w.factPending} />
+      </span>
+    );
+  }
   const look = TRUST_LOOK[kind];
   return (
     <span title={w.trustNote[kind]}>

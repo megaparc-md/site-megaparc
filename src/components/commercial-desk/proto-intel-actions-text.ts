@@ -26,7 +26,7 @@ const RU = {
     ] satisfies Gap[],
     pages: { title: "Недостающие страницы", lead: "Что стоит добавить на сайт, чтобы закрыть эти запросы." },
     pageRows: [
-      { id: "p1", title: "Moscova 9 · первый этаж с 15.01.2027", why: "1 256,85 м² (предварительно) — ранний интерес можно собирать уже сейчас.", trust: "fact", property: "Moscova 9" },
+      { id: "p1", title: "Moscova 9 · первый этаж с 15.01.2027", why: "1 256,85 м² (предварительно) — ранний интерес можно собирать уже сейчас.", trust: "fact", property: "Moscova 9" },
       { id: "p2", title: "Помещения для общепита: техническая проверка", why: "Объясняет, что ресторан или пиццерия возможны только после проверки вытяжки — без обещания «подходит».", trust: "hypothesis" },
       { id: "p3", title: "Leasing in Chișinău (EN)", why: "Английских страниц об аренде нет — запросы на EN уходят к агрегаторам.", trust: "hypothesis" },
     ] satisfies Item[],
@@ -49,7 +49,7 @@ const RU = {
       draft: "Черновик", outline: "Структура", empty: "Выберите тему и подготовьте черновик.",
       drafts: {
         m1: { title: "Помещение под пиццерию: 7 технических вопросов до аренды", lead: "Прежде чем обсуждать условия, MEGAPARC проверяет, выдержит ли помещение ваш формат.", outline: ["Вытяжка и её трасса — проверка техническим директором", "Электрическая мощность под печи", "Вода и канализация", "Вход для гостей и для поставок", "Пожарные требования", "Шум и соседи", "Что делаем после проверки"] },
-        m2: { title: "Рышкань: что рядом с Moscova 20", lead: "Бульвар Москова, первая линия, 625,7 м² — свободно сейчас.", outline: ["Остановки и подъезд", "Кто живёт и работает рядом", "Парковка", "Как записаться на просмотр"] },
+        m2: { title: "Рышкань: что рядом с Moscova 20", lead: "Бульвар Москова, первая линия, 625,7 м² — свободно сейчас.", outline: ["Остановки и подъезд", "Кто живёт и работает рядом", "Парковка", "Как записаться на просмотр"] },
         m3: { title: "Как проходит просмотр помещения", lead: "От заявки до решения — по шагам.", outline: ["Заявка и звонок", "Что взять с собой", "Техническая проверка формата", "Коммерческое предложение"] },
       } as Record<string, { title: string; lead: string; outline: string[] }>,
     },
@@ -61,9 +61,9 @@ const RU = {
       done: "Пройдено", now: "Сейчас", next: "Дальше",
     },
     steps: [
-      { id: "demand", title: "Поисковый спрос", value: "+38 % запросов «аренда под ресторан / пиццерию» за 90 дней", trust: "estimate" },
+      { id: "demand", title: "Поисковый спрос", value: "+38 % запросов «аренда под ресторан / пиццерию» за 90 дней", trust: "estimate" },
       { id: "segment", title: "Сегмент", value: "Общепит: пиццерии и рестораны быстрого обслуживания", trust: "hypothesis" },
-      { id: "object", title: "Объект", value: "Moscova 20 · 625,7 м² сейчас; Moscova 9 · 1-й этаж с 15.01.2027, 1 256,85 м² (предварительно)", note: "Общепит — только после технической проверки вытяжки", trust: "fact" },
+      { id: "object", title: "Объект", value: "Moscova 20 · 625,7 м² сейчас; Moscova 9 · 1-й этаж с 15.01.2027, 1 256,85 м² (предварительно)", note: "Общепит — только после технической проверки вытяжки", trust: "fact" },
       { id: "strategy", title: "Стратегия или активный поиск", value: "Активный поиск сетей, которые расширяются", trust: "ai" },
       { id: "assignment", title: "Поручение", value: "Найти сети, изучить планы, выйти на ответственных", trust: "fact" },
       { id: "tenants", title: "Потенциальные арендаторы", value: "Сеть A · Сеть B · Сеть C (демо)", trust: "hypothesis" },
@@ -74,9 +74,9 @@ const RU = {
     ] satisfies Step[],
     segments: { title: "Перспективные сегменты", lead: "Где интерес растёт. Интерес в поиске — ещё не спрос на аренду." },
     segmentRows: [
-      { id: "s1", name: "Общепит: пиццерии и рестораны", change: "+38 %", note: "Только после проверки вытяжки", trust: "estimate" },
-      { id: "s2", name: "Медицинские и косметологические кабинеты", change: "+12 %", note: "Нужна проверка санитарных требований", trust: "estimate" },
-      { id: "s3", name: "Шоурумы на первой линии", change: "+8 %", note: "Moscova 20: витрины на бульвар", trust: "estimate" },
+      { id: "s1", name: "Общепит: пиццерии и рестораны", change: "+38 %", note: "Только после проверки вытяжки", trust: "estimate" },
+      { id: "s2", name: "Медицинские и косметологические кабинеты", change: "+12 %", note: "Нужна проверка санитарных требований", trust: "estimate" },
+      { id: "s3", name: "Шоурумы на первой линии", change: "+8 %", note: "Moscova 20: витрины на бульвар", trust: "estimate" },
     ] satisfies Segment[],
     promo: { title: "Продвижение объектов", lead: "Что сделать, чтобы объекты увидели те, кто ищет." },
     promoRows: [
@@ -115,7 +115,7 @@ const RO: typeof RU = {
     ],
     pages: { title: "Pagini care lipsesc", lead: "Ce merită adăugat pe site pentru a acoperi aceste căutări." },
     pageRows: [
-      { id: "p1", title: "Moscova 9 · parterul din 15.01.2027", why: "1 256,85 m² (preliminar) — interesul timpuriu poate fi colectat de acum.", trust: "fact", property: "Moscova 9" },
+      { id: "p1", title: "Moscova 9 · parterul din 15.01.2027", why: "1 256,85 m² (preliminar) — interesul timpuriu poate fi colectat de acum.", trust: "fact", property: "Moscova 9" },
       { id: "p2", title: "Spații pentru alimentație publică: verificarea tehnică", why: "Explică faptul că un restaurant sau o pizzerie sunt posibile doar după verificarea hotei — fără promisiunea «se potrivește».", trust: "hypothesis" },
       { id: "p3", title: "Leasing in Chișinău (EN)", why: "Nu există pagini în engleză despre închiriere — căutările EN merg la agregatoare.", trust: "hypothesis" },
     ],
@@ -138,7 +138,7 @@ const RO: typeof RU = {
       draft: "Ciornă", outline: "Structura", empty: "Alegeți tema și pregătiți ciorna.",
       drafts: {
         m1: { title: "Spațiu pentru pizzerie: 7 întrebări tehnice înainte de închiriere", lead: "Înainte de a discuta condițiile, MEGAPARC verifică dacă spațiul poate susține formatul dumneavoastră.", outline: ["Hota și traseul ei — verificare de directorul tehnic", "Puterea electrică pentru cuptoare", "Apa și canalizarea", "Intrarea pentru clienți și pentru livrări", "Cerințele de securitate la incendiu", "Zgomotul și vecinii", "Ce facem după verificare"] },
-        m2: { title: "Rîșcani: ce se află lângă Moscova 20", lead: "Bulevardul Moscova, prima linie, 625,7 m² — liber acum.", outline: ["Stațiile și accesul", "Cine locuiește și lucrează în apropiere", "Parcarea", "Cum vă programați la vizionare"] },
+        m2: { title: "Rîșcani: ce se află lângă Moscova 20", lead: "Bulevardul Moscova, prima linie, 625,7 m² — liber acum.", outline: ["Stațiile și accesul", "Cine locuiește și lucrează în apropiere", "Parcarea", "Cum vă programați la vizionare"] },
         m3: { title: "Cum are loc vizionarea unui spațiu", lead: "De la cerere până la decizie — pas cu pas.", outline: ["Cererea și apelul", "Ce să luați cu dumneavoastră", "Verificarea tehnică a formatului", "Oferta comercială"] },
       },
     },
@@ -150,9 +150,9 @@ const RO: typeof RU = {
       done: "Parcurs", now: "Acum", next: "Urmează",
     },
     steps: [
-      { id: "demand", title: "Cererea din căutări", value: "+38 % căutări «închiriere pentru restaurant / pizzerie» în 90 de zile", trust: "estimate" },
+      { id: "demand", title: "Cererea din căutări", value: "+38 % căutări «închiriere pentru restaurant / pizzerie» în 90 de zile", trust: "estimate" },
       { id: "segment", title: "Segment", value: "Alimentație publică: pizzerii și restaurante cu servire rapidă", trust: "hypothesis" },
-      { id: "object", title: "Proprietate", value: "Moscova 20 · 625,7 m² acum; Moscova 9 · parterul din 15.01.2027, 1 256,85 m² (preliminar)", note: "Alimentație publică — doar după verificarea tehnică a hotei", trust: "fact" },
+      { id: "object", title: "Proprietate", value: "Moscova 20 · 625,7 m² acum; Moscova 9 · parterul din 15.01.2027, 1 256,85 m² (preliminar)", note: "Alimentație publică — doar după verificarea tehnică a hotei", trust: "fact" },
       { id: "strategy", title: "Strategie sau căutare activă", value: "Căutarea activă a rețelelor care se extind", trust: "ai" },
       { id: "assignment", title: "Însărcinare", value: "Găsirea rețelelor, studierea planurilor, contactul cu responsabilii", trust: "fact" },
       { id: "tenants", title: "Chiriași potențiali", value: "Rețeaua A · Rețeaua B · Rețeaua C (demo)", trust: "hypothesis" },
@@ -163,9 +163,9 @@ const RO: typeof RU = {
     ],
     segments: { title: "Segmente de perspectivă", lead: "Unde crește interesul. Interesul din căutări nu este încă cerere de închiriere." },
     segmentRows: [
-      { id: "s1", name: "Alimentație publică: pizzerii și restaurante", change: "+38 %", note: "Doar după verificarea hotei", trust: "estimate" },
-      { id: "s2", name: "Cabinete medicale și de cosmetologie", change: "+12 %", note: "Necesită verificarea cerințelor sanitare", trust: "estimate" },
-      { id: "s3", name: "Showroom-uri la prima linie", change: "+8 %", note: "Moscova 20: vitrine spre bulevard", trust: "estimate" },
+      { id: "s1", name: "Alimentație publică: pizzerii și restaurante", change: "+38 %", note: "Doar după verificarea hotei", trust: "estimate" },
+      { id: "s2", name: "Cabinete medicale și de cosmetologie", change: "+12 %", note: "Necesită verificarea cerințelor sanitare", trust: "estimate" },
+      { id: "s3", name: "Showroom-uri la prima linie", change: "+8 %", note: "Moscova 20: vitrine spre bulevard", trust: "estimate" },
     ],
     promo: { title: "Promovarea proprietăților", lead: "Ce de făcut ca proprietățile să fie văzute de cei care caută." },
     promoRows: [
@@ -179,7 +179,7 @@ const RO: typeof RU = {
     ],
     assignment: {
       title: "Însărcinare", create: "Creați însărcinarea",
-      text: "Найти сети пиццерий, изучить планы расширения, определить ответственных за развитие и установить первичный контакт",
+      text: "Identificați rețelele de pizzerii, studiați planurile lor de extindere, stabiliți persoanele responsabile de dezvoltare și inițiați primul contact.",
       property: "Proprietate", propertyValue: "Moscova 20 · Moscova 9 (din 15.01.2027)", who: "Responsabil", whoValue: "Departamentul comercial", due: "Termen",
       criteria: "Criterii de îndeplinire", criteriaRows: ["3 rețele în listă cu planuri de extindere", "2 contacte cu responsabilii de dezvoltare", "1 vizionare programată"],
       created: "Însărcinarea a fost creată (demo — nu se salvează nicăieri)", notCreated: "Nu există încă o însărcinare — creați-o din această recomandare.",

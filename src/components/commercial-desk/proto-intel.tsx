@@ -95,7 +95,8 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: F
 /** the kind of the figure and, when given, the state of its source — under every figure */
 function Kind({ trust, source, children }: { trust: Trust; source?: SourceKey; children?: ReactNode }) {
   const state = source ? sources.find((s) => s.key === source)?.state ?? null : null;
-  return <span className="cd-intel__kind"><TrustTag kind={trust} />{state ? <SourceStateTag state={state} /> : null}{children ? <span className="cd-intel__note">{children}</span> : null}</span>;
+  // a figure of a source that does not work yet is never a «Факт» (RM 11.12.2026)
+  return <span className="cd-intel__kind"><TrustTag kind={trust} pending={state !== null && state !== "working" && state !== "manual"} />{state ? <SourceStateTag state={state} /> : null}{children ? <span className="cd-intel__note">{children}</span> : null}</span>;
 }
 
 function deltaOf(n: N, t: IntelText, value: number, previous: number): KpiDelta | null {

@@ -125,7 +125,7 @@ export function IntelActionsTab({ ctx }: { ctx: Ctx }) {
                   <b>{step.title}</b>
                   <p>{step.value}</p>
                   {step.note ? <p className="cd-ia-step__note"><Icon name="alert" size={14} /><span>{step.note}</span></p> : null}
-                  <TrustTag kind={step.trust} />
+                  <TrustTag kind={step.id === "assignment" && !created ? "ai" : step.trust} />
                 </div>
               </li>
             );
