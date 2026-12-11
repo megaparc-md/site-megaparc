@@ -344,3 +344,8 @@
 /* ЗАДАЧИ → СОГЛАСОВАНИЯ — the bottleneck table gets the room it needs (it was cut at 1440); the reasons list beside it */
 .cd-apv-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
 @media (max-width: 79.99rem) { .cd-apv-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* no text under 12 px (OWNER «PRODUCT EXCELLENCE» §5; sweep 11.12): the insight labels, the property badges and small notes */
+.cd-insight__reading dt { font-size: .75rem; color: rgba(255, 255, 255, .64); }
+.cd-prop-card__badge { font-size: .75rem; }
+.cd-prop-card__commercial dd small { font-size: .75rem; }
