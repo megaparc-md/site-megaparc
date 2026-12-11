@@ -32,3 +32,14 @@ td.cd-mkt__num { text-align: right; }
 .cd-mkt__facts > div { min-width: 0; }
 
 .cd-mkt__pad { padding: .75rem 1rem 0; }
+
+/* ---------- R3 · PREMIUM (OWNER 11.12.2026, d5): «Маркетинг и финансы» — Каналы, Контент-план, Бюджеты на ките R3 ---------- */
+/* the rules above a tab: notes of the section side by side on a white surface with the Dark Grey rule, not stacked grey boxes */
+.cd-mkt__bands { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .75rem; }
+.cd-mkt__bands > .cd-band:not(.cd-band--error) { border-color: var(--cd-line); border-left: 3px solid var(--cd-darkgrey); border-radius: 10px; background: var(--cd-white); color: var(--cd-ink-2); }
+/* a budget's card: the figures larger, the plan line bold */
+.cd-mkt__budget { padding: 1.25rem 1.4rem; border-color: transparent; border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04), 0 8px 24px rgba(25, 25, 25, .05); }
+.cd-mkt__amount { font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; }
+/* «Каналы привлечения» · the summary table: the channel's name needs no wide column — nine columns fit the page at 1 440 px */
+.cd-chan__tablebox .cd-dt tbody th.is-primary { min-width: 9rem; }
+.cd-chan__tablebox .cd-dt tbody th.is-primary .cd-mkt__sub { font-weight: 600; }

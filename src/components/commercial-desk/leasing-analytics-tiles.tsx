@@ -45,7 +45,6 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
     <header className="cd-exec__head">
       <div className="cd-exec__heading">
         <h2 className="cd-exec__title">{x.tiles.title}</h2>
-        {data && !serverMode ? <span className="cd-exec__demo"><Icon name="flag" size={14} />{x.demo}</span> : null}
       </div>
       <p className="cd-exec__lead">{x.tiles.lead}</p>
       <div className="cd-exec__action">

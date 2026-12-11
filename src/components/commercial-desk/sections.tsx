@@ -5,13 +5,13 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
 import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
-import { Icon, type IconName } from "@/components/commercial-desk/icons";
+import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StatusChip } from "@/components/commercial-desk/ui";
 import { FunnelSection, InquiryFunnelAction, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
 import { PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
-import { Executive } from "@/components/commercial-desk/executive";
+import { Executive, Ops } from "@/components/commercial-desk/executive";
 import { AttentionSlot } from "@/components/commercial-desk/deadlines";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
@@ -28,7 +28,6 @@ import { addDays, confirmsAnyVisit, fromMinutes, icsCalendar, isHoliday, onTimeO
 const todayOf = (ctx: Ctx) => toZoned(ctx.now, ctx.state.config.timezone).date;
 const byStart = (a: DemoVisit, b: DemoVisit) => a.startUtc - b.startUtc;
 const goTo = (hash: string) => setAddress({ hash });
-const ACTIVE_STAGES: DealStage[] = ["visit_planned", "visited", "offer_sent", "negotiation"];
 
 /** may this employee confirm this request — the same rule as the visit card and the server (Codex re-audit 02.12.2026) */
 const confirmable = (ctx: Ctx, visit: DemoVisit) => visit.status === "requested" && ctx.may("visit.confirm") && (confirmsAnyVisit(ctx.actor.roles) || visit.staffId === ctx.actor.id);
@@ -60,8 +59,6 @@ function VisitRow({ ctx, visit, quick = false, funnel = false }: { ctx: Ctx; vis
 /* Главная — the commercial overview                                    */
 /* ================================================================== */
 
-type QueueItem = { key: string; kind: keyof DeskText["overview"]["kind"]; icon: IconName; at: number; title: string; meta: string; chip?: ReactNode; open: () => void; quick?: ReactNode };
-
 export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskProperty[] }) {
   const { state, now } = ctx;
   const t = useDeskText();
@@ -71,47 +68,7 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
   // the name in the interface language (a demonstration role reads «Manager comercial · demo 1» on a RO screen — fmt.person)
   const actorName = fmt.person(ctx.actor.name);
   const firstName = (actorName.includes("·") ? actorName.split("·")[0].trim() : actorName.split(/\s+/)[0]) || actorName;
-  const day = state.visits.filter((visit) => whenOf(state, visit).date === today && ["requested", "confirmed", "completed", "no_show"].includes(visit.status)).sort(byStart);
-  const requests = state.visits.filter((visit) => visit.status === "requested").sort(byStart);
-  const enquiries = state.enquiries.filter((item) => !item.handled);
-  const waiting = waitingConversations(state);
-  const due = state.clients.filter((client) => client.nextAction && toZoned(client.nextAction.dueUtc, state.config.timezone).date <= today).sort((a, b) => (a.nextAction?.dueUtc ?? 0) - (b.nextAction?.dueUtc ?? 0));
-  const overdue = due.filter((client) => toZoned(client.nextAction?.dueUtc ?? 0, state.config.timezone).date < today);
-  const awaiting = state.visits.filter((visit) => visit.status === "confirmed" && visit.endUtc < now);
-  const newTalks = state.conversations.filter((talk) => talk.status === "new");
-  const deals = state.clients.filter((client) => ACTIVE_STAGES.includes(client.stage));
-  const offers30 = state.offers.filter((offer) => (offer.sentAt ?? offer.at) >= now - 30 * 86_400_000);
-  const upcoming = state.visits.filter((visit) => ["requested", "confirmed"].includes(visit.status) && whenOf(state, visit).date > today && whenOf(state, visit).date <= addDays(today, 7)).sort(byStart);
   const executive = ctx.may("analytics.read");
-  const nameOf = (clientId: string | null) => { const client = state.clients.find((item) => item.id === clientId); return client ? clientTitle(client) : null; };
-
-  const queue: QueueItem[] = [
-    ...waiting.map((talk): QueueItem => ({
-      key: `t-${talk.id}`, kind: "talk", icon: "inbox", at: talk.lastVisitorAt, title: nameOf(talk.clientId) ?? (talk.contact?.name || t.common.visitor(talk.code)),
-      meta: `${talk.pageName} · ${talk.assigneeId ? fmt.staffName(state, talk.assigneeId) : t.overview.noOperator} · ${t.overview.clientWrote(fmt.ago(talk.lastVisitorAt, now))}`, chip: <ChatStatusChip status={talk.status} />,
-      open: () => ctx.open({ chat: talk.id }), quick: ctx.may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: talk.id })}>{t.overview.planVisit}</button> : undefined,
-    })),
-    ...requests.map((visit): QueueItem => {
-      const when = whenOf(state, visit);
-      return {
-        key: `r-${visit.id}`, kind: "request", icon: "calendar", at: visit.createdAt, title: nameOf(visit.clientId) ?? visit.ref,
-        meta: `${propertyName(visit.propertyId)} · ${t.overview.wantsViewing(`${fmt.dayRelative(when.date, today)}, ${when.time}`)} · ${fmt.staffName(state, visit.staffId)}`, chip: <StatusChip status={visit.status} />,
-        open: () => ctx.open({ visit: visit.id }), quick: confirmable(ctx, visit) ? <button type="button" className="cd-btn is-secondary is-sm is-confirm" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{t.overview.confirm}</span></button> : undefined,
-      };
-    }),
-    ...enquiries.map((item): QueueItem => ({
-      key: `q-${item.id}`, kind: "call", icon: "phone", at: item.at, title: item.title, meta: `${sourceName(t, item.channel)} · ${fmt.ago(item.at, now)} · ${item.excerpt}`,
-      open: () => goTo("requests"), quick: ctx.may("visit.create") ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: item.id })}>{t.requests.createVisit}</button> : undefined,
-    })),
-    ...awaiting.map((visit): QueueItem => ({
-      key: `a-${visit.id}`, kind: "result", icon: "flag", at: visit.endUtc, title: nameOf(visit.clientId) ?? visit.ref, meta: `${propertyName(visit.propertyId)} · ${fmt.stamp(state, visit.startUtc)} · ${t.overview.resultMissing}`,
-      open: () => ctx.open({ visit: visit.id }),
-    })),
-    ...overdue.map((client): QueueItem => ({
-      key: `o-${client.id}`, kind: "overdue", icon: "alert", at: client.nextAction?.dueUtc ?? 0, title: client.nextAction?.text ?? "", meta: `${clientTitle(client)} · ${fmt.dayRelative(toZoned(client.nextAction?.dueUtc ?? 0, state.config.timezone).date, today)} · ${fmt.staffName(state, client.ownerId)}`,
-      open: () => ctx.open({ client: client.id }),
-    })),
-  ].sort((a, b) => a.at - b.at);
 
   // interest by property — the clients in work and the coming viewings, read from the same record; on «Главная» as the executive overview
   // (09.12.2026) the portfolio table carries these columns for the register's properties, the bars stay only where no property list exists
@@ -123,97 +80,35 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
   return (
     <>
       <PageHead eyebrow={fmt.dayLong(today)} title={t.overview.greeting(hour < 12 ? "morning" : hour < 18 ? "day" : "evening", firstName)} lead={t.overview.lead} />
-      {/* the executive overview (OWNER «FINAL DESIGN & CORE FUNCTIONALITY», 10.12.2026): GET /v1/desk/executive for the roles that read analytics —
-          it replaces the six operational tiles and the «Коммерция» / «Маркетинг» slots; the roles without analytics keep the tiles */}
-      {executive ? <Executive ctx={ctx} properties={properties} /> : null}
-      {executive ? null : <div className="cd-kpis">
-        <Kpi icon="alert" label={t.overview.kpi.reaction} value={waiting.length + requests.length + enquiries.length} note={t.overview.kpi.reactionNote} tone={waiting.length + requests.length + enquiries.length ? "attention" : undefined} onClick={() => goTo("requests")} />
-        <Kpi icon="inbox" label={t.overview.kpi.newTalks} value={newTalks.length} note={t.overview.kpi.newTalksNote} onClick={() => goTo("chat")} />
-        <Kpi icon="calendar" label={t.overview.kpi.today} value={day.length} note={t.overview.kpi.todayNote(day.filter((visit) => visit.status === "confirmed").length)} tone="info" onClick={() => goTo("calendar")} />
-        <Kpi icon="deals" label={t.overview.kpi.deals} value={deals.length} note={t.overview.kpi.dealsNote} tone="pending" onClick={() => goTo("deals")} />
-        <Kpi icon="offer" label={t.overview.kpi.offers} value={offers30.length} note={t.overview.kpi.offersNote} tone={offers30.length ? "success" : undefined} onClick={ctx.may("client.read") ? () => goTo("offers") : undefined} />
-        <Kpi icon="clock" label={t.overview.kpi.overdue} value={overdue.length + awaiting.length} note={t.overview.kpi.overdueNote} tone={overdue.length + awaiting.length ? "attention" : undefined} />
-      </div>}
-
-      <div className="cd-grid-main">
-        <div className="cd-stack">
-          <Panel title={t.overview.queue} count={queue.length}>
-            {queue.length ? (
-              <ul className="cd-queue">
-                {queue.map((item) => (
-                  <li key={item.key} className={`cd-queue__item is-${item.kind}`}>
-                    <button type="button" className="cd-queue__open" onClick={item.open}>
-                      <span className="cd-queue__icon"><Icon name={item.icon} size={18} /></span>
-                      <span className="cd-queue__body">
-                        <span className="cd-queue__kind">{t.overview.kind[item.kind]}</span>
-                        <span className="cd-queue__title">{item.title}</span>
-                        <span className="cd-queue__meta">{item.meta}</span>
-                      </span>
-                      {item.chip}
-                    </button>
-                    {item.quick ? <span className="cd-queue__quick">{item.quick}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty text={t.overview.queueEmpty} icon="checkCircle" />}
-            {enquiries.length ? <p className="cd-muted">{t.overview.calls(enquiries.length)}</p> : null}
-          </Panel>
-          <Panel title={t.overview.schedule} count={day.length} action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => goTo("calendar")}>{t.nav.calendar}<Icon name="arrowRight" size={16} /></button>}>
-            {day.length ? <ol className="cd-agenda-line">{day.map((visit) => { const when = whenOf(state, visit); const client = state.clients.find((item) => item.id === visit.clientId); return (
-              <li key={visit.id} className={`is-${visit.status}${visit.endUtc < now ? " is-past" : ""}`}>
-                <span className="cd-agenda-line__time"><b>{when.time}</b><span>{when.end}</span></span>
-                <button type="button" className="cd-agenda-line__card" onClick={() => ctx.open({ visit: visit.id })}>
-                  <span className="cd-agenda-line__title">{client ? clientTitle(client) : visit.ref}</span>
-                  <span className="cd-agenda-line__meta"><span className="cd-prop"><Icon name="building" size={14} />{propertyName(visit.propertyId)}</span><span>{fmt.staffName(state, visit.staffId)}</span></span>
-                  <StatusChip status={visit.status} />
-                </button>
-              </li>
-            ); })}</ol> : <Empty text={t.overview.scheduleEmpty} icon="calendar" />}
-          </Panel>
-        </div>
-        <div className="cd-stack">
-          <Panel title={t.overview.upcoming} count={upcoming.length}>
-            {upcoming.length ? <ul className="cd-rows">{upcoming.slice(0, 8).map((visit) => <VisitRow key={visit.id} ctx={ctx} visit={visit} />)}</ul> : <Empty text={t.overview.upcomingEmpty} icon="calendar" />}
-          </Panel>
-          <Panel title={t.overview.next} count={due.length}>
-            {due.length ? (
-              <ul className="cd-rows">
-                {due.map((client) => { const date = toZoned(client.nextAction?.dueUtc ?? 0, state.config.timezone).date; return (
-                  <li key={client.id} className="cd-line"><button type="button" className="cd-row" onClick={() => ctx.open({ client: client.id })}>
-                    <span className="cd-row__body"><span className="cd-row__main">{client.nextAction?.text}</span><span className="cd-row__meta"><span>{clientTitle(client)}</span><span className={date < today ? "is-late" : ""}>{fmt.dayRelative(date, today)}</span><span>{fmt.staffName(state, client.ownerId)}</span></span></span>
-                  </button></li>
-                ); })}
-              </ul>
-            ) : <Empty text={t.overview.nextEmpty} />}
-          </Panel>
-          {properties.length ? null : <Panel title={t.overview.interest}>
-            {interest.length ? (
-              <ul className="cd-bars">
-                {interest.map((item) => (
-                  <li key={item.id}>
-                    <span className="cd-bars__name"><Icon name="building" size={16} />{propertyName(item.id)}</span>
-                    <span className="cd-bars__track" aria-hidden="true"><i style={{ width: `${(item.clients / topInterest) * 100}%` }} /></span>
-                    <span className="cd-bars__figures"><b>{item.clients}</b> {t.overview.interestClients} · <b>{item.visits}</b> {t.overview.interestVisits}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty text={t.overview.interestEmpty} icon="building" />}
-          </Panel>}
-        </div>
-      </div>
-
-      {/* the executive overview (OWNER «Commercial Operating System» §7 / §9): each source in its own slot, every figure with its method */}
-      {/* publication and promotion deadlines (4c r5): the server answers only for mkt.read and hides the slot otherwise */}
-      <AttentionSlot ctx={ctx} />
+      {/* OWNER 11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE» point 7: the operational blocks of «Главная» (the six tiles, «Требует реакции»,
+          «Следующие действия», today's and the coming viewings) are one block — executive.tsx Ops: the counter tiles filter one list, the column
+          «Сегодня» beside it. The roles that read analytics see it inside the executive overview (GET /v1/desk/executive), the others alone. */}
+      {executive ? <Executive ctx={ctx} properties={properties} /> : <Ops ctx={ctx} />}
+      {properties.length ? null : (
+        <Panel title={t.overview.interest}>
+          {interest.length ? (
+            <ul className="cd-bars">
+              {interest.map((item) => (
+                <li key={item.id}>
+                  <span className="cd-bars__name"><Icon name="building" size={16} />{propertyName(item.id)}</span>
+                  <span className="cd-bars__track" aria-hidden="true"><i style={{ width: `${(item.clients / topInterest) * 100}%` }} /></span>
+                  <span className="cd-bars__figures"><b>{item.clients}</b> {t.overview.interestClients} · <b>{item.visits}</b> {t.overview.interestVisits}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty text={t.overview.interestEmpty} icon="building" />}
+        </Panel>
+      )}
       {/* with the executive overview the property cards of «Главная» carry the same figures (executive.tsx Objects) — no second table */}
       {executive ? null : <PortfolioPanel ctx={ctx} properties={properties} />}
-      {ctx.may("analytics.read") ? (
-        <>
-          {/* the team — now and over 30 days, counted like «Коммерция»; named rows for administrator / management only (the panel checks audit.read) */}
-          <TeamPanel ctx={ctx} />
-          <SiteSlot ctx={ctx} />
-        </>
-      ) : null}
+      {/* publication and promotion deadlines (4c r5; the server answers only for mkt.read and hides the slot otherwise) beside «Сайт и поиск» —
+          two short panels share a row instead of two nearly empty rows (OWNER 11.12 point 3) */}
+      <div className="cd-home-pair">
+        <AttentionSlot ctx={ctx} />
+        {executive ? <SiteSlot ctx={ctx} /> : null}
+      </div>
+      {/* the team — now and over 30 days, counted like «Коммерция»; named rows for administrator / management only (the panel checks audit.read) */}
+      {executive ? <TeamPanel ctx={ctx} /> : null}
     </>
   );
 }

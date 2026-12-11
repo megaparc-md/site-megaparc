@@ -11,6 +11,10 @@ import { AttentionSlot } from "@/components/commercial-desk/deadlines";
 import { waitingConversations } from "@/components/visit-planner/store";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { toZoned } from "@/lib/visits/engine";
+// 11.12.2026 · the prototypes' parts of «Задачи» (demonstration cabinet only — see Tasks below)
+import { ApprovalsPrototype, AssignmentsPrototype, PROTOTYPES_ON } from "@/components/commercial-desk/prototypes";
+import { DRILL_KEYS } from "@/components/commercial-desk/drill";
+import { VIEW_KEYS } from "@/components/commercial-desk/nav-state";
 
 /**
  * COMMERCIAL DESK — «Задачи» (Desk v2 · V2-1, the Release Manager's decision 10.12.2026: a VIEW of the record the Desk already has, no
@@ -94,7 +98,36 @@ export function tasksOf(ctx: Ctx, scope: "me" | "team"): Task[] {
   return list.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.at - b.at);
 }
 
+/* ---------------- 11.12.2026 prototypes: «Задачи | Поручения | Согласования» ----------------
+ * OWNER 11.12.2026: the head's standalone assignments («Поручения», proto-assignments.tsx) and the approvals («Согласования»,
+ * proto-approvals.tsx) live INSIDE «Задачи», not as a second task system. The switch shows only in the demonstration cabinet
+ * (PROTOTYPES_ON; the production edition aliases prototypes.tsx to a stub); the first part is the list below, unchanged (TaskList).
+ * The part is the address's `part` (as the merged sections' PartsBar in desk.tsx): switching clears the views, filters and drill-downs. */
+const PARTS = ["tasks", "assignments", "approvals"] as const;
+const PART_LABEL = {
+  ru: { tasks: "Задачи", assignments: "Поручения", approvals: "Согласования" },
+  ro: { tasks: "Sarcini", assignments: "Însărcinări", approvals: "Aprobări" },
+  en: { tasks: "Tasks", assignments: "Assignments", approvals: "Approvals" },
+};
+
 export function Tasks({ ctx }: { ctx: Ctx }) {
+  const label = PART_LABEL[useDeskLang()];
+  const [part] = useQueryParam("part", PARTS, "tasks");
+  if (!PROTOTYPES_ON) return <TaskList ctx={ctx} />;
+  return (
+    <>
+      <div className="cd-tabs cd-parts" role="tablist" aria-label={label.tasks}>
+        {PARTS.map((key) => (
+          <button key={key} type="button" role="tab" aria-selected={part === key} onClick={() => setAddress({ query: { ...VIEW_KEYS, ...DRILL_KEYS, part: key === "tasks" ? null : key }, push: true })}>{label[key]}</button>
+        ))}
+      </div>
+      {part === "assignments" ? <AssignmentsPrototype ctx={ctx} /> : part === "approvals" ? <ApprovalsPrototype ctx={ctx} /> : <TaskList ctx={ctx} />}
+    </>
+  );
+}
+
+/** «Задачи» — the list of what an employee owes (the first part; unchanged by the prototypes) */
+function TaskList({ ctx }: { ctx: Ctx }) {
   const x = TEXT[useDeskLang()];
   const fmt = useFmt();
   const [scope, setScope] = useQueryParam("scope", SCOPES, "me");

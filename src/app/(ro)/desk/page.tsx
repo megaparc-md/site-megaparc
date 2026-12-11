@@ -10,6 +10,8 @@ import "@/components/commercial-desk/commercial-desk.css";
 import "@/components/commercial-desk/leasing-analytics.css";
 import "@/components/commercial-desk/linkedin.css";
 import "@/components/commercial-desk/marketing.css";
+// the commercial and content sections' own rules (11.12.2026), after the kit
+import "@/components/commercial-desk/commerce.css";
 
 /**
  * COMMERCIAL DESK — the working cabinet of the commercial department (OWNER «COMMERCIAL DESK V2» + «FINALIZATION FOR PRODUCTION»,

@@ -109,13 +109,12 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
   );
 
   const columns: DataColumn<FunnelView>[] = [
-    { key: "company", label: S.table.company, primary: true, sortValue: (row) => row.company || row.person || "", render: (row) => <span><b>{row.company || row.person || "—"}</b>{row.segment ? <><br /><span className="cd-muted">{row.segment}</span></> : null}</span> },
-    { key: "object", label: S.table.object, sortValue: (row) => placeOf(row), render: (row) => placeOf(row) },
-    { key: "finder", label: S.table.finder, sortValue: (row) => staffName(row.initiatorId), render: (row) => <span>{staffName(row.initiatorId)}<br /><span className="cd-muted">{sourceLabel(row.source, lang)}{row.sourceDetail ? ` · ${row.sourceDetail}` : ""}</span></span> },
-    { key: "owner", label: S.table.owner, wideOnly: true, sortValue: (row) => staffName(row.ownerId), render: (row) => staffName(row.ownerId) },
+    { key: "company", label: S.table.company, primary: true, sortValue: (row) => row.company || row.person || "", render: (row) => <><b className="cd-cx-one" title={row.company || row.person || ""}>{row.company || row.person || "—"}</b>{placeOf(row) || row.segment ? <span className="cd-cx-sub">{[placeOf(row), row.segment].filter(Boolean).join(" · ")}</span> : null}</> },
+    { key: "who", label: S.table.finder, sortValue: (row) => staffName(row.initiatorId), render: (row) => <><span className="cd-cx-one is-short" title={staffName(row.initiatorId)}>{staffName(row.initiatorId)}</span><span className="cd-cx-sub">{sourceLabel(row.source, lang)}{row.sourceDetail ? ` · ${row.sourceDetail}` : ""}</span></> },
+    { key: "owner", label: S.table.owner, wideOnly: true, sortValue: (row) => staffName(row.ownerId), render: (row) => <span className="cd-cx-one is-short" title={staffName(row.ownerId)}>{staffName(row.ownerId)}</span> },
     { key: "stage", label: S.table.stage, sortValue: (row) => row.lane, render: (row) => <LaneChip lane={row.lane} /> },
-    { key: "last", label: S.table.last, wideOnly: true, sortValue: (row) => row.lastResult?.completedAt ?? null, render: (row) => (row.lastResult?.result ? <span className="cd-muted">{row.lastResult.completedAt ? `${fmt.stamp(state, row.lastResult.completedAt)} · ` : ""}{said(row.lastResult.result)}</span> : <span className="cd-muted">{S.table.noResult}</span>) },
-    { key: "due", label: S.table.next, sortValue: (row) => row.nextDue, render: (row) => (row.nextAction ? <span>{said(row.nextAction)}{row.nextDue ? <><br /><span className={row.overdue ? "is-late" : "cd-muted"}>{due(row.nextDue)}{row.overdue ? ` · ${S.table.overdue}` : ""}</span></> : null}</span> : <span className="cd-muted">—</span>) },
+    { key: "last", label: S.table.last, wideOnly: true, sortValue: (row) => row.lastResult?.completedAt ?? null, render: (row) => (row.lastResult?.result ? <span className="cd-muted cd-cx-text">{row.lastResult.completedAt ? `${fmt.stamp(state, row.lastResult.completedAt)} · ` : ""}{said(row.lastResult.result)}</span> : <span className="cd-muted">{S.table.noResult}</span>) },
+    { key: "due", label: S.table.next, sortValue: (row) => row.nextDue, render: (row) => (row.nextAction ? <><span className="cd-cx-text" title={said(row.nextAction)}>{said(row.nextAction)}</span>{row.nextDue ? <span className={`cd-cx-due${row.overdue ? " is-late" : ""}`}>{due(row.nextDue)}{row.overdue ? ` · ${S.table.overdue}` : ""}</span> : null}</> : <span className="cd-muted">—</span>) },
   ];
 
   const drillItems = (key: KpiKey): DrillItem[] => rows.filter(PICK[key]).map((row) => ({

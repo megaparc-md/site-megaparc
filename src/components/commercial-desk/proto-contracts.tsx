@@ -125,11 +125,10 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
   const columns: DataColumn<Row>[] = [
     {
       key: "client", label: c.cols.client, primary: true, sortValue: (row) => row.title,
-      render: (row) => <><b>{row.title}</b>{row.view.company && row.view.person ? <><br /><span className="cd-muted">{row.view.person}</span></> : null}</>,
+      render: (row) => <><b className="cd-cx-one" title={row.title}>{row.title}</b>{row.view.company && row.view.person ? <span className="cd-cx-sub">{row.view.person}</span> : null}</>,
     },
-    { key: "place", label: c.cols.place, sortValue: (row) => placeOf(row.view), render: (row) => placeOf(row.view) },
-    { key: "signed", label: c.cols.signed, sortValue: (row) => row.view.closedAt, render: (row) => <span className="cd-mono">{signed(row.view.closedAt)}</span> },
-    { key: "term", label: c.cols.term, num: true, wideOnly: true, sortValue: (row) => row.term, render: (row) => (row.term ? c.months(fmt.number(row.term)) : <span className="cd-muted">{c.notSet}</span>) },
+    { key: "place", label: c.cols.place, sortValue: (row) => placeOf(row.view), render: (row) => <span className="cd-cx-one" title={placeOf(row.view)}>{placeOf(row.view)}</span> },
+    { key: "signed", label: c.cols.signedTerm, sortValue: (row) => row.view.closedAt, render: (row) => <><span className="cd-mono">{signed(row.view.closedAt)}</span><span className="cd-cx-sub">{row.term ? c.months(fmt.number(row.term)) : c.notSet}</span></> },
     {
       key: "monthly", label: c.cols.monthly, num: true, sortValue: (row) => (row.monthly && currencies.length === 1 ? row.monthly.minor : null),
       render: (row) => (row.monthly ? <><b className="cd-mono">{money(row.monthly)}</b>{row.vat ? <><br /><span className="cd-muted">{c.vat[row.vat] ?? row.vat}</span></> : null}</> : <span className="cd-muted">{c.notSet}</span>),
@@ -138,8 +137,8 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
       key: "year", label: c.cols.year, num: true, wideOnly: true, sortValue: (row: Row) => (row.year && years.length === 1 ? row.year.minor : null),
       render: (row: Row) => (row.year ? <span className="cd-mono">{money(row.year)}</span> : <span className="cd-muted">{c.notRecorded}</span>),
     }] : []),
-    { key: "owner", label: c.cols.owner, wideOnly: true, render: (row) => fmt.staffName(state, row.view.ownerId) },
-    { key: "source", label: c.cols.source, wideOnly: true, render: (row) => <>{sourceLabel(row.view.source, lang)}<br /><span className="cd-muted">{acquisition(row.view.source)}</span></> },
+    // the employee and, under the name, where the tenant came from: one column, both facts in view at 1440
+    { key: "owner", label: c.cols.ownerSource, wideOnly: true, render: (row) => <><span className="cd-cx-one is-short" title={fmt.staffName(state, row.view.ownerId)}>{fmt.staffName(state, row.view.ownerId)}</span><span className="cd-cx-sub" title={`${sourceLabel(row.view.source, lang)} · ${acquisition(row.view.source)}`}>{sourceLabel(row.view.source, lang)} · {acquisition(row.view.source)}</span></> },
   ];
   const sort: DataSort | null = sortKey === "none" ? { key: "signed", dir: "desc" } : { key: sortKey.slice(0, sortKey.lastIndexOf("-")), dir: sortKey.endsWith("-asc") ? "asc" : "desc" };
 

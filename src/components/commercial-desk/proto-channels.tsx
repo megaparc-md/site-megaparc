@@ -168,7 +168,7 @@ export function ChannelsPrototype({ ctx, properties, title }: { ctx: Ctx; proper
         </div>
       </div>
 
-      <Panel title={p.table}>
+      <Panel title={p.table} className="cd-chan__tablebox">
         <DataTable caption={p.table} columns={columns} rows={shown} rowKey={(c) => c.key} onOpen={(c) => show(c.key)} defaultSort={{ key: "leads", dir: "desc" }} />
       </Panel>
 

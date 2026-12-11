@@ -241,10 +241,10 @@ function PartnersTable({ ctx, data, onOpen }: { ctx: Ctx; data: PartnersData; on
   const filtered = Boolean(status || owner || query);
   const columns: DataColumn<Partner>[] = [
     { key: "company", label: p.cols.company, primary: true, width: "13rem", sortValue: (partner) => partner.company,
-      render: (partner) => <span className="cd-mkt__lines"><b>{partner.company}</b>{partner.representative ? <span className="cd-mkt__sub">{partner.representative}</span> : null}</span> },
+      render: (partner) => <><b className="cd-cx-one" title={partner.company}>{partner.company}</b>{partner.representative ? <span className="cd-cx-sub">{partner.representative}</span> : null}</> },
     { key: "status", label: p.cols.status, render: (partner) => <CoopChip status={partner.status} />, sortValue: (partner) => COOP_STATUSES.indexOf(partner.status) },
-    { key: "owner", label: p.cols.owner, render: (partner) => fmt.staffName(ctx.state, partner.ownerId), sortValue: (partner) => fmt.staffName(ctx.state, partner.ownerId) },
-    { key: "properties", label: p.cols.properties, wideOnly: true, render: (partner) => (partner.properties.length ? partner.properties.map(propertyName).join(", ") : <span className="cd-muted">{p.noProperties}</span>) },
+    { key: "owner", label: p.cols.owner, render: (partner) => <span className="cd-cx-one is-short" title={fmt.staffName(ctx.state, partner.ownerId)}>{fmt.staffName(ctx.state, partner.ownerId)}</span>, sortValue: (partner) => fmt.staffName(ctx.state, partner.ownerId) },
+    { key: "properties", label: p.cols.properties, wideOnly: true, render: (partner) => (partner.properties.length ? <span className="cd-cx-one is-short" title={partner.properties.map(propertyName).join(", ")}>{partner.properties.map(propertyName).join(", ")}</span> : <span className="cd-muted">{p.noProperties}</span>) },
     { key: "brought", label: p.cols.brought, num: true, render: (partner) => n.number(own(partner).length), sortValue: (partner) => own(partner).length },
     { key: "review", label: p.cols.review, num: true, render: (partner) => { const value = review(partner); return value === null ? <span className="cd-muted">{p.countNone}</span> : n.number(value); }, sortValue: review },
     { key: "contracts", label: p.cols.contracts, num: true, render: (partner) => { const value = contracts(partner); return value === null ? <span className="cd-muted">{p.stageNone}</span> : n.number(value); }, sortValue: contracts },

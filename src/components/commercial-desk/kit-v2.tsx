@@ -143,7 +143,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, def
                 const ariaSort = on ? (active!.dir === "asc" ? "ascending" : "descending") : column.sortValue ? "none" : undefined;
                 const cls = [column.num ? "is-num" : "", column.wideOnly ? "is-wide" : ""].filter(Boolean).join(" ") || undefined;
                 return (
-                  <th key={column.key} scope="col" className={cls} aria-sort={ariaSort} style={column.width ? { width: column.width } : undefined}>
+                  <th key={column.key} scope="col" className={cls} data-col={column.key} aria-sort={ariaSort} style={column.width ? { width: column.width } : undefined}>
                     {column.sortValue ? (
                       <button type="button" className={`cd-dt__sort${on ? ` is-${active!.dir}` : ""}`} onClick={() => choose(column)} title={w.sortBy(column.label)}>
                         <span>{column.label}</span>
@@ -168,12 +168,12 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, onSort, def
                     const content = column.render(row);
                     if (column.key === primaryKey) {
                       return (
-                        <th key={column.key} scope="row" className={cls} data-label={column.label}>
+                        <th key={column.key} scope="row" className={cls} data-col={column.key} data-label={column.label}>
                           {onOpen ? <button type="button" className="cd-dt__open" onClick={() => onOpen(row)}>{content}</button> : content}
                         </th>
                       );
                     }
-                    return <td key={column.key} className={cls} data-label={column.label}>{content}</td>;
+                    return <td key={column.key} className={cls} data-col={column.key} data-label={column.label}>{content}</td>;
                   })}
                 </tr>
               );

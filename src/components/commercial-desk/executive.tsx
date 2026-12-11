@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { sourceName, useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
-import { useFmt } from "@/components/commercial-desk/labels";
+import { clientTitle, propertyName, useFmt, whenOf } from "@/components/commercial-desk/labels";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, useKitNumbers, type DataStatusView, type KpiDelta } from "@/components/commercial-desk/cards-v2";
 import { useKitText } from "@/components/commercial-desk/kit-text";
@@ -13,17 +13,19 @@ import { DrillList, DrillPanel, linkTo, useDrill, type DrillItem } from "@/compo
 import { BarList, FunnelChart, TimeSeriesChart, type BarRow, type FunnelStage, type TimePoint } from "@/components/commercial-desk/charts";
 import { ObjectCard } from "@/components/commercial-desk/object-card";
 import { objectFrames } from "@/components/commercial-desk/object-frames";
-import { Chip } from "@/components/commercial-desk/ui";
+import { Chip, StatusChip } from "@/components/commercial-desk/ui";
 import { useExecutive, type ExecKpi, type ExecPeriodKpi, type ExecReport } from "@/components/commercial-desk/executive-data";
 import { executiveDemo } from "@/components/commercial-desk/executive-demo";
 import { useExecText, type ExecText } from "@/components/commercial-desk/executive-text";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { tasksOf } from "@/components/commercial-desk/tasks";
-import { clock, confirmVisit } from "@/components/visit-planner/actions";
+import { laneOf } from "@/components/commercial-desk/funnel";
+import { opportunitiesOf } from "@/components/visit-planner/store";
+import { clock, confirmVisit, type DemoVisit } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
 import { LeasingAnalyticsTiles } from "@/components/commercial-desk/leasing-analytics-tiles";
 import { serverMode } from "@/components/visit-planner/remote";
-import { confirmsAnyVisit, fromZoned, toZoned } from "@/lib/visits/engine";
+import { addDays, confirmsAnyVisit, fromZoned, toZoned } from "@/lib/visits/engine";
 
 /**
  * «ГЛАВНАЯ» — the decision center (OWNER R2, 10.12.2026: the structure is accepted, the look «стандартная административная CRM» is not →
@@ -65,7 +67,9 @@ export function Executive({ ctx, properties }: { ctx: Ctx; properties: DeskPrope
     // the demonstration is counted again when its record changes, once a minute and when the period changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx.state, ctx.actor.id, minute, days, allowed]);
-  if (!allowed || remote.hidden) return null;
+  if (!allowed) return null;
+  // the server leaves the overview out for this employee: the operational block still reads the record (the work never disappears from «Главная»)
+  if (remote.hidden) return <Ops ctx={ctx} />;
   const data: ExecReport | null = serverMode ? remote.data : demo;
   const view: View = {
     loading: serverMode && remote.state === "loading" && !remote.data,
@@ -76,9 +80,10 @@ export function Executive({ ctx, properties }: { ctx: Ctx; properties: DeskPrope
     if (!kpi) return { value: null, status: view.fallback, link: null };
     return { value: kpi.value, status: kpi.dataStatus, link: kpi.link };
   };
-  const mark = data?.demo ? <span className="cd-exec__demo"><Icon name="flag" size={14} />{x.demo}</span> : null;
+  // OWNER 11.12 point 5: the global band «OWNER DEMO · DATE DE TEST» marks the demonstration — no amber chip on every block; one quiet note under the band
+  const mark: ReactNode = null;
   return (
-    <section className="cd-exec" aria-label={x.eyebrow}>
+    <section className="cd-exec cd-home" aria-label={x.eyebrow}>
       <Band properties={properties} data={data} view={view} fig={fig} mark={mark} days={days}
         period={<span className="cd-segment cd-exec__period" role="group" aria-label={x.period}>{DAYS.map((key) => (
           <button key={key} type="button" className="cd-segment__item" aria-pressed={daysKey === key} onClick={() => setDays(key)}>{x.days(Number(key))}</button>
@@ -86,11 +91,11 @@ export function Executive({ ctx, properties }: { ctx: Ctx; properties: DeskPrope
       {serverMode && remote.state === "disabled" ? <p className="cd-exec__note"><Icon name="lock" size={16} />{x.unavailable}</p> : null}
       {serverMode && remote.retry ? <p className="cd-exec__note is-error"><Icon name="alert" size={16} />{x.failed}<button type="button" className="cd-btn is-tertiary is-sm" onClick={remote.retry}>{x.retry}</button></p> : null}
       {data?.demo ? <p className="cd-exec__note is-demo"><Icon name="flag" size={16} />{x.demoNote}</p> : null}
-      <Decide ctx={ctx} data={data} view={view} fig={fig} mark={mark} />
+      <Ops ctx={ctx} data={data} view={view} fig={fig} />
       {data?.risks || (view.loading && ctx.may("audit.read")) ? <Risks data={data} view={view} fig={fig} mark={mark} /> : null}
       <Objects ctx={ctx} properties={properties} />
       <div className="cd-exec__row">
-        <Funnel data={data} view={view} fig={fig} mark={mark} />
+        <Funnel data={data} view={view} fig={fig} mark={mark} days={days} />
         <Origins data={data} view={view} fig={fig} mark={mark} days={days} />
       </div>
       <LeasingAnalyticsTiles ctx={ctx} days={days} />
@@ -218,95 +223,243 @@ function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, ac
   return onOpen ? <button type="button" className={className} onClick={onOpen}>{body}</button> : <div className={className}>{body}</div>;
 }
 
-/* ------------------------------------------------------------------ «Требует решения»: the work with its records */
-type DrillKey = "request" | "overdue" | "next" | "result" | "reply";
+/* ------------------------------------------------------------------ «Требует решения»: one operational list, the tiles its filters */
+type OpsKey = "request" | "overdue" | "next" | "result" | "reply" | "call";
+type OpsView = OpsKey | "all";
+const OPS: readonly OpsKey[] = ["request", "overdue", "next", "result", "reply", "call"];
+const VIEWS: readonly OpsView[] = ["all", ...OPS];
+type Enquiry = Ctx["state"]["enquiries"][number];
+type Row = { key: string; kind: Exclude<OpsKey, "overdue">; overdue: boolean; at: number; task: Task | null; enquiry: Enquiry | null };
+/** the rows the block shows before «Весь список» (the panel holds every row — its count is the tile's figure) */
+const SHOWN = 6;
+const LOCAL: View = { loading: false, fallback: NONE };
+const localFig = (kpi: ExecKpi | null | undefined): Fig | null => (kpi === null ? null : kpi ? { value: kpi.value, status: kpi.dataStatus, link: kpi.link } : { value: null, status: NONE, link: null });
+const DAY_STATUSES = ["requested", "confirmed", "completed", "no_show"];
+/** the open stages that count as negotiations (active-leasing-metrics-v1, the Kanban) */
+const NEGOTIATING: string[] = ["negotiation", "contract_review"];
 
-function Decide({ ctx, data, view, fig, mark }: Common & { ctx: Ctx }) {
+/**
+ * «Требует решения» (OWNER 11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», point 7): the five operational blocks of the earlier «Главная»
+ * — the decision cards, «Требует реакции», «Следующие действия», today's and the coming viewings — are ONE block. The counter tiles are the
+ * filters of one list (a second press clears the filter; the filter lives in the address — ?work=… — so «Назад» brings it back); a row opens
+ * its record and offers the working action of the earlier queue under the same rights (confirm a request · plan a viewing from a dialogue ·
+ * create a viewing from a call); «Весь список» opens the panel with every row (?drill=exec-<filter> — the R2 addresses keep working; the panel's
+ * count is the tile's figure, «показано N из M» when the loaded record holds fewer). The column «Сегодня» — the day's viewings and the next
+ * seven days. The figures and the lists are the earlier ones, unchanged (tasksOf = «Задачи»; the server's figures where the server gives them).
+ * The roles without analytics read the same block from the record alone; the three figures of their earlier tiles that are not a task
+ * (new dialogues, negotiations, offers) stay as the quiet figures under the tiles.
+ */
+export function Ops({ ctx, data = null, view = LOCAL, fig = localFig }: { ctx: Ctx; data?: ExecReport | null; view?: View; fig?: (kpi: ExecKpi | null | undefined) => Fig | null }) {
   const x = useExecText();
   const n = useKitNumbers();
   const fmt = useFmt();
   const t = useDeskText();
   const go = useGo();
+  const { state, now } = ctx;
+  // the server's figures where the executive overview is there (loading, answered, or «не подключено»); the record alone otherwise
+  const server = ctx.may("analytics.read") && (data !== null || view.loading || view.fallback.status === "off");
   const team = data?.tasks.team ?? null;
-  const [scope, setScope] = useQueryParam<"me" | "team">("scope", ["me", "team"], team ? "team" : "me");
-  const listScope: "me" | "team" = scope === "team" && team ? "team" : "me";
-  const set = listScope === "team" && team ? team : data?.tasks.mine;
-  const drills: Record<DrillKey, ReturnType<typeof useDrill>> = {
+  // the team list: the server's team figures for the analytics roles; the record in the employee's scope for the others (the earlier queue)
+  const teamOk = server ? Boolean(team) : true;
+  const [scope, setScope] = useQueryParam<"me" | "team">("scope", ["me", "team"], teamOk ? "team" : "me");
+  const listScope: "me" | "team" = scope === "team" && teamOk ? "team" : "me";
+  const set = server ? (listScope === "team" && team ? team : data?.tasks.mine) : undefined;
+  const [filter, setFilter] = useQueryParam<OpsView>("work", VIEWS, "all");
+  const drills: Record<OpsView, ReturnType<typeof useDrill>> = {
+    all: useDrill("exec-all"),
     request: useDrill("exec-request"),
     overdue: useDrill("exec-overdue"),
     next: useDrill("exec-next"),
     result: useDrill("exec-result"),
     reply: useDrill("exec-reply"),
+    call: useDrill("exec-call"),
   };
-  // the records behind the cards: the same function as «Задачи», in the scope the cards show
-  const tasks = tasksOf(ctx, listScope);
-  const lists: Record<DrillKey, Task[]> = {
-    request: tasks.filter((task) => task.kind === "request"),
-    overdue: tasks.filter((task) => task.kind === "next" && task.overdue),
-    next: tasks.filter((task) => task.kind === "next"),
-    result: tasks.filter((task) => task.kind === "result"),
-    reply: tasks.filter((task) => task.kind === "reply"),
+  // the records: «Задачи» (the same function, the scope the tiles show) and the calls / listing enquiries without a viewing (the earlier queue)
+  const rows: Row[] = [
+    ...tasksOf(ctx, listScope).map((task): Row => ({ key: task.key, kind: task.kind, overdue: task.overdue, at: task.at, task, enquiry: null })),
+    ...state.enquiries.filter((item) => !item.handled).map((item): Row => ({ key: `c-${item.id}`, kind: "call", overdue: false, at: item.at, task: null, enquiry: item })),
+  ].sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.at - b.at);
+  const lists: Record<OpsView, Row[]> = {
+    all: rows,
+    request: rows.filter((row) => row.kind === "request"),
+    overdue: rows.filter((row) => row.kind === "next" && row.overdue),
+    next: rows.filter((row) => row.kind === "next"),
+    result: rows.filter((row) => row.kind === "result"),
+    reply: rows.filter((row) => row.kind === "reply"),
+    call: rows.filter((row) => row.kind === "call"),
   };
+  const counted = (count: number): DataStatusView => ({ status: count ? "confirmed" : "zero", reason: null, asOf: now });
+  const local = (key: OpsView): Fig => ({ value: lists[key].length, status: counted(lists[key].length), link: null });
   const taskLink = (kind: string, more: Record<string, string> = {}): DeskLink => ({ section: "tasks", filters: { scope: listScope, kind, ...more } });
-  // «Открыть раздел» of a panel: «Задачи» with the same scope and kind as the list in the panel
-  const drillLink: Record<DrillKey, DeskLink> = { request: taskLink("request"), overdue: taskLink("next", { overdue: "1" }), next: taskLink("next"), result: taskLink("result"), reply: taskLink("reply") };
-  const counted: DataStatusView = { status: lists.request.length ? "confirmed" : "zero", reason: null, asOf: ctx.now };
-  const cards: { key: string; drill?: DrillKey; label: string; icon: IconName; f: Fig | null; note: ReactNode; tone?: "attention"; local?: boolean }[] = [
-    { key: "request", drill: "request", label: x.r2.request, icon: "hourglass", f: { value: lists.request.length, status: counted, link: taskLink("request") }, note: x.r2.requestNote, tone: lists.request.length ? "attention" : undefined, local: true },
-    { key: "overdue", drill: "overdue", label: x.r2.overdue, icon: "alert",
-      f: set ? { value: set.next.overdue, status: set.next.dataStatus, link: drillLink.overdue } : fig(undefined),
-      note: x.r2.overdueNote, tone: set && set.next.overdue > 0 ? "attention" : undefined },
-    { key: "next", drill: "next", label: x.work.next, icon: "checklist", f: set ? fig(set.next) : fig(undefined), note: set ? x.work.nextNote(n.number(set.next.overdue)) : null },
-    { key: "result", drill: "result", label: x.work.result, icon: "flag", f: set ? fig(set.result) : fig(undefined), note: x.work.resultNote },
-    { key: "reply", drill: "reply", label: x.work.reply, icon: "inbox", f: set ? fig(set.reply) : fig(undefined), note: x.work.replyNote },
-    { key: "deadline", label: x.work.deadline, icon: "megaphone", f: set ? fig(set.deadline) : fig(undefined), note: x.work.deadlineNote },
-    { key: "postponed", label: x.work.postponed, icon: "clock", f: fig(data?.funnel.postponed), note: x.work.postponedNote },
-    { key: "clarifications", label: x.work.clarifications, icon: "note", f: fig(data?.funnel.clarifications), note: x.work.clarificationsNote },
+  // «Открыть раздел»: «Задачи» with the scope and kind of the list; the calls — «Заявки и звонки»
+  const full: Record<OpsView, DeskLink> = { all: taskLink("all"), request: taskLink("request"), overdue: taskLink("next", { overdue: "1" }), next: taskLink("next"), result: taskLink("result"), reply: taskLink("reply"), call: { section: "requests" } };
+  const figs: Record<OpsKey, Fig | null> = {
+    request: local("request"),
+    overdue: set ? { value: set.next.overdue, status: set.next.dataStatus, link: full.overdue } : server ? fig(undefined) : local("overdue"),
+    next: set ? fig(set.next) : server ? fig(undefined) : local("next"),
+    result: set ? fig(set.result) : server ? fig(undefined) : local("result"),
+    reply: set ? fig(set.reply) : server ? fig(undefined) : ctx.may("chat.read") ? local("reply") : null,
+    call: local("call"),
+  };
+  const label: Record<OpsView, string> = { all: x.ops.all, request: x.r2.request, overdue: x.r2.overdue, next: x.work.next, result: x.work.result, reply: x.work.reply, call: t.requests.calls };
+  const note: Record<OpsView, string> = {
+    all: x.ops.allNote, request: x.r2.requestNote, overdue: x.r2.overdueNote, next: x.work.nextNote(n.number(set ? set.next.overdue : lists.overdue.length)),
+    result: x.work.resultNote, reply: x.work.replyNote, call: x.ops.callNote,
+  };
+  const icon: Record<OpsKey, IconName> = { request: "hourglass", overdue: "alert", next: "checklist", result: "flag", reply: "inbox", call: "phone" };
+  const tileLoading = (key: OpsKey) => view.loading && key !== "request" && key !== "call";
+  const tiles = OPS.filter((key) => figs[key]);
+  // the figures that are not a list of tasks — doors to their sections (the analytics roles: the server's terms; the others: their earlier tiles)
+  const since = now - 30 * DAY;
+  const more: { key: string; label: string; f: Fig | null }[] = server ? [
+    { key: "deadline", label: x.work.deadline, f: set ? fig(set.deadline) : fig(undefined) },
+    { key: "postponed", label: x.work.postponed, f: fig(data?.funnel.postponed) },
+    { key: "clarifications", label: x.work.clarifications, f: fig(data?.funnel.clarifications) },
+  ] : [
+    { key: "talks", label: t.overview.kpi.newTalks, f: ((count) => ({ value: count, status: counted(count), link: { section: "chat" } }))(state.conversations.filter((talk) => talk.status === "new").length) },
+    { key: "deals", label: t.overview.kpi.deals, f: ((count) => ({ value: count, status: counted(count), link: { section: "deals" } }))(state.clients.filter((client) => ["visit_planned", "visited", "offer_sent", "negotiation"].includes(client.stage)).length) },
+    ...(ctx.may("client.read") ? [{ key: "offers", label: t.overview.kpi.offers, f: ((count: number): Fig => ({ value: count, status: counted(count), link: { section: "offers" } }))(state.offers.filter((offer) => (offer.sentAt ?? offer.at) >= since).length) }] : []),
   ];
-  const visitOf = (task: Task) => (task.kind === "request" ? ctx.state.visits.find((item) => `q-${item.id}` === task.key) ?? null : null);
-  const itemOf = (task: Task): DrillItem => {
-    const visit = visitOf(task);
+  const itemOf = (row: Row): DrillItem => {
+    const kind = filter === "all" ? <span className="cd-ops__kind">{x.ops.kind[row.kind]}</span> : null;
+    if (row.enquiry) {
+      const item = row.enquiry;
+      return {
+        id: row.key,
+        title: item.title,
+        meta: <>{kind}<b>{propertyName(item.propertyId)}</b>{` · ${sourceName(t, item.channel)} · ${item.excerpt}`}</>,
+        due: { text: fmt.ago(item.at, now), late: false },
+        onOpen: () => linkTo({ section: "requests" }, { from: t.nav.today }),
+        action: ctx.may("visit.create") ? (
+          <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: item.id })}><Icon name="calendar" size={16} /><span>{t.requests.createVisit}</span></button>
+        ) : undefined,
+      };
+    }
+    const task = row.task as Task;
+    const visit = task.kind === "request" || task.kind === "result" ? state.visits.find((item) => task.key === `q-${item.id}` || task.key === `r-${item.id}`) ?? null : null;
     // «Подтвердить» only where «Заявки» would offer it: a request, the right to confirm, and the visit is this employee's or they confirm any
-    const may = Boolean(visit && visit.status === "requested" && ctx.may("visit.confirm") && (confirmsAnyVisit(ctx.actor.roles) || visit.staffId === ctx.actor.id));
+    const may = Boolean(visit && task.kind === "request" && visit.status === "requested" && ctx.may("visit.confirm") && (confirmsAnyVisit(ctx.actor.roles) || visit.staffId === ctx.actor.id));
+    const talkId = task.kind === "reply" ? task.key.slice(2) : null;
     return {
       id: task.key,
       title: task.title,
-      meta: task.meta,
-      due: visit ? { text: fmt.stamp(ctx.state, visit.startUtc), late: visit.startUtc < ctx.now } : { text: fmt.stamp(ctx.state, task.at), late: task.overdue },
+      meta: task.kind === "next" ? <>{kind}<b>{task.meta}</b></> : visit ? <>{kind}<b>{propertyName(visit.propertyId)}</b>{` · ${visit.ref}`}</> : <>{kind}{task.meta}</>,
+      due: task.kind === "request" && visit ? { text: fmt.stamp(state, visit.startUtc), late: visit.startUtc < now }
+        : task.kind === "reply" ? { text: fmt.ago(task.at, now), late: task.overdue }
+        : { text: fmt.stamp(state, task.at), late: task.overdue },
       onOpen: task.open,
-      action: visit && may ? (
-        <button type="button" className="cd-btn is-primary is-sm" onClick={() => commit(confirmVisit(ctx.state, visit.id, ctx.actor.id, clock()))}>
-          <Icon name="check" size={16} /><span>{x.r2.confirm}</span>
-        </button>
+      action: may && visit ? (
+        <button type="button" className="cd-btn is-primary is-sm" onClick={() => commit(confirmVisit(state, visit.id, ctx.actor.id, clock()))}><Icon name="check" size={16} /><span>{x.r2.confirm}</span></button>
+      ) : talkId && ctx.may("visit.create") ? (
+        <button type="button" className="cd-btn is-secondary is-sm" onClick={() => ctx.open({ create: talkId })}><Icon name="calendar" size={16} /><span>{t.overview.planVisit}</span></button>
       ) : undefined,
     };
   };
-  const action = team ? (
+  const list = lists[filter];
+  const total = filter === "all" ? list.length : figs[filter]?.value ?? null;
+  const open = VIEWS.find((key) => drills[key].open) ?? null;
+  const openFig = open === null ? null : open === "all" ? local("all") : figs[open];
+  const fullOf = (link: DeskLink) => ({ link, section: (t.nav as Record<string, string>)[link.section] ?? t.nav.tasks, from: t.nav.today });
+  const section = (link: DeskLink) => (t.nav as Record<string, string>)[link.section] ?? t.nav.tasks;
+  // «Сегодня»: the day's viewings and the next seven days (the earlier «Просмотры сегодня» and «Ближайшие просмотры»)
+  const today = toZoned(now, state.config.timezone).date;
+  const day = state.visits.filter((visit) => whenOf(state, visit).date === today && DAY_STATUSES.includes(visit.status)).sort((a, b) => a.startUtc - b.startUtc);
+  const upcoming = state.visits.filter((visit) => (visit.status === "requested" || visit.status === "confirmed") && whenOf(state, visit).date > today && whenOf(state, visit).date <= addDays(today, 7)).sort((a, b) => a.startUtc - b.startUtc);
+  const visitLine = (visit: DemoVisit, upcomingLine: boolean) => {
+    const when = whenOf(state, visit);
+    const client = state.clients.find((item) => item.id === visit.clientId);
+    return (
+      <li key={visit.id} className={`cd-ops__visit is-${visit.status}${visit.endUtc < now ? " is-past" : ""}`}>
+        <button type="button" className="cd-ops__vopen" onClick={() => ctx.open({ visit: visit.id })}>
+          <span className="cd-ops__vtime"><b>{when.time}</b><span>{upcomingLine ? fmt.dayRelative(when.date, today) : when.end}</span></span>
+          <span className="cd-ops__vbody">
+            <b className="cd-ops__vclient">{client ? clientTitle(client) : visit.ref}</b>
+            <span className="cd-ops__vmeta"><span className="cd-prop"><Icon name="building" size={14} /><b>{propertyName(visit.propertyId)}</b></span><span>{fmt.staffName(state, visit.staffId)}</span></span>
+          </span>
+          <StatusChip status={visit.status} />
+        </button>
+      </li>
+    );
+  };
+  const action = teamOk ? (
     <span className="cd-segment" role="group" aria-label={x.r2.decide}>
       {(["team", "me"] as const).map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={scope === key} onClick={() => setScope(key)}>{key === "team" ? x.work.team : x.work.mine}</button>)}
     </span>
   ) : null;
-  const open = (Object.keys(drills) as DrillKey[]).find((key) => drills[key].open) ?? null;
-  const openCard = open ? cards.find((card) => card.drill === open) ?? null : null;
-  const fullOf = (link: DeskLink | null) => (link ? { link, section: (t.nav as Record<string, string>)[link.section] ?? t.nav.tasks, from: t.nav.today } : undefined);
   return (
-    <section className="cd-exec-panel cd-exec-decide" aria-label={x.r2.decide}>
-      <Head title={x.r2.decide} lead={x.r2.decideLead} mark={mark} action={action} />
-      <div className="cd-kgrid cd-exec__cards cd-exec-decide__cards">
-        {cards.map((card) => (card.f ? (
-          <KpiCard key={card.key} label={card.label} icon={card.icon} value={typeof card.f.value === "number" ? n.number(card.f.value) : null} raw={card.f.value} status={card.f.status}
-            note={card.note} loading={view.loading && !card.local} tone={card.tone}
-            onOpen={card.drill ? drills[card.drill].show : go(card.f.link)} />
-        ) : null))}
+    <section className="cd-exec-panel cd-ops" aria-label={x.r2.decide}>
+      <Head title={x.r2.decide} lead={x.ops.lead} action={action} />
+      <div className="cd-ops__tiles" role="group" aria-label={x.ops.filters} data-count={tiles.length}>
+        {tiles.map((key) => {
+          const f = figs[key] as Fig;
+          const on = filter === key;
+          return (
+            <div key={key} className={`cd-ops__tile${on ? " is-on" : ""}`}>
+              <KpiCard label={label[key]} icon={icon[key]} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
+                note={on ? <span className="cd-visually-hidden">{x.ops.selected}</span> : undefined} loading={tileLoading(key)}
+                tone={(key === "request" || key === "overdue") && typeof f.value === "number" && f.value > 0 ? "attention" : undefined}
+                onOpen={() => setFilter(on ? "all" : key)} />
+            </div>
+          );
+        })}
       </div>
-      {open && openCard?.f ? (
-        <DrillPanel title={openCard.label} kicker={x.r2.decide} count={lists[open].length} total={typeof openCard.f.value === "number" ? openCard.f.value : null}
-          status={openCard.f.status} onClose={drills[open].hide} full={fullOf(drillLink[open])}>
-          <DrillList items={lists[open].map(itemOf)} label={openCard.label} />
+      {more.some((item) => item.f) ? (
+        <ul className="cd-ops__more" aria-label={x.ops.more}>
+          {more.map((item) => (item.f ? <li key={item.key}><MoreFigure label={item.label} f={item.f} loading={view.loading && server} onOpen={go(item.f.link)} /></li> : null))}
+        </ul>
+      ) : null}
+      <div className="cd-ops__body">
+        <div className="cd-ops__list">
+          <header className="cd-ops__lhead">
+            <h3 className="cd-ops__ltitle">{label[filter]}<span className="cd-ops__lcount">{n.number(list.length)}</span></h3>
+            {filter !== "all" ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setFilter("all")}><Icon name="close" size={14} /><span>{x.ops.reset}</span></button> : null}
+            <p className="cd-ops__lnote">{note[filter]}</p>
+            {typeof total === "number" && total > list.length ? <p className="cd-ops__lnote is-partial"><Icon name="alert" size={14} />{x.ops.partial(n.number(list.length), n.number(total))}</p> : null}
+          </header>
+          {list.length ? <DrillList items={list.slice(0, SHOWN).map(itemOf)} label={label[filter]} />
+            : <p className="cd-ops__empty"><Icon name="checkCircle" size={16} />{filter === "all" ? x.ops.empty : x.ops.emptyFiltered}</p>}
+          <div className="cd-ops__lfoot">
+            {list.length > SHOWN ? <button type="button" className="cd-btn is-secondary is-sm" onClick={drills[filter].show}>{x.ops.showAll(n.number(list.length))}</button> : null}
+            <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => linkTo(full[filter], { from: t.nav.today })}><span>{section(full[filter])}</span><Icon name="arrowRight" size={16} /></button>
+          </div>
+        </div>
+        <aside className="cd-ops__day" aria-label={x.ops.today}>
+          <header className="cd-ops__lhead">
+            <h3 className="cd-ops__ltitle">{x.ops.today}<span className="cd-ops__lcount">{n.number(day.length)}</span></h3>
+            <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => linkTo({ section: "calendar" }, { from: t.nav.today })}><span>{t.nav.calendar}</span><Icon name="arrowRight" size={16} /></button>
+          </header>
+          {day.length ? <ol className="cd-ops__visits">{day.map((visit) => visitLine(visit, false))}</ol>
+            : <p className="cd-ops__empty is-quiet"><Icon name="calendar" size={16} />{t.overview.scheduleEmpty}</p>}
+          <h4 className="cd-ops__dsub">{t.overview.upcoming}<span className="cd-ops__lcount">{n.number(upcoming.length)}</span></h4>
+          {upcoming.length ? <ol className="cd-ops__visits">{upcoming.slice(0, 5).map((visit) => visitLine(visit, true))}</ol>
+            : <p className="cd-ops__empty is-quiet"><Icon name="calendar" size={16} />{t.overview.upcomingEmpty}</p>}
+          {upcoming.length > 5 ? <button type="button" className="cd-btn is-tertiary is-sm cd-ops__dmore" onClick={() => linkTo({ section: "visits" }, { from: t.nav.today })}><span>{x.ops.allVisits(n.number(upcoming.length))}</span><Icon name="arrowRight" size={16} /></button> : null}
+        </aside>
+      </div>
+      {open && openFig ? (
+        <DrillPanel title={label[open]} kicker={x.r2.decide} count={lists[open].length} total={typeof openFig.value === "number" ? openFig.value : null}
+          status={openFig.status} onClose={drills[open].hide} full={fullOf(full[open])}>
+          <DrillList items={lists[open].map(itemOf)} label={label[open]} />
         </DrillPanel>
       ) : null}
     </section>
   );
+}
+
+/** a quiet figure under the tiles: the label, the figure in bold, the door to its section */
+function MoreFigure({ label, f, loading, onOpen }: { label: string; f: Fig; loading: boolean; onOpen?: () => void }) {
+  const k = useKitText();
+  const n = useKitNumbers();
+  const { status: s, shown } = resolveFigure(typeof f.value === "number" ? n.number(f.value) : null, f.status, f.value);
+  const w = statusWords(k, s, n.stamp);
+  const body = (
+    <>
+      <span className="cd-ops__mlabel">{label}</span>
+      {loading ? <span className="cd-exec-fig__skeleton is-sm" /> : shown !== null ? <b className="cd-ops__mvalue">{shown}</b> : <span className="cd-ops__mabsent"><Icon name={w.icon} size={14} />{w.word}</span>}
+      {onOpen ? <Icon name="arrowRight" size={14} className="cd-ops__mgo" /> : null}
+    </>
+  );
+  return onOpen ? <button type="button" className="cd-ops__mfig" onClick={onOpen}>{body}</button> : <span className="cd-ops__mfig">{body}</span>;
 }
 
 /* ------------------------------------------------------------------ the risks */
@@ -347,6 +500,7 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
   const area = useMemo(() => new Intl.NumberFormat(fmt.intl, { maximumFractionDigits: 2 }), [fmt.intl]);
   if (!properties.length) return null;
   const { state, now } = ctx;
+  const opportunities = opportunitiesOf(state);
   return (
     <section className="cd-exec-panel cd-exec-objects" aria-label={x.r2.objects}>
       <Head title={x.r2.objects} lead={x.r2.objectsLead} />
@@ -354,8 +508,9 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
         {properties.map((item) => {
           const f = item.portfolio ?? null;
           const src = objectFrames(item.slug)?.main.src ?? item.image;
-          // the same counts as the portfolio table of «Объекты» (dashboard.tsx): negotiations · clients in work · viewings ahead
-          const talks = state.clients.filter((client) => client.propertyId === item.slug && client.stage === "negotiation").length;
+          // «Переговоры»: the property's open opportunities at «Переговоры» or «Проверка договора» — as active-leasing-metrics-v1 and the Kanban count
+          // them (RM 11.12); clients in work and viewings ahead — the clients' cards and the visits of the record
+          const talks = opportunities.filter((o) => o.propertyId === item.slug && NEGOTIATING.includes(laneOf(o))).length;
           const clients = state.clients.filter((client) => client.propertyId === item.slug && client.stage !== "won" && client.stage !== "lost").length;
           const visits = state.visits.filter((visit) => visit.propertyId === item.slug && (visit.status === "requested" || visit.status === "confirmed") && visit.endUtc >= now).length;
           const pct = f && f.buildingArea > 0 ? Math.round((f.occupied / f.buildingArea) * 1000) / 10 : null;
@@ -370,9 +525,9 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
                 meta={item.place[lang]}
                 status={status}
                 facts={[
-                  { label: x.r2.area, value: f ? `${area.format(f.buildingArea)} м²` : x.r2.noFigures },
                   ...(freeText ? [{ label: x.r2.free, value: freeText }] : []),
                   { label: x.r2.talks, value: n.number(talks) },
+                  { label: x.r2.area, value: f ? `${area.format(f.buildingArea)} м²` : x.r2.noFigures },
                   { label: x.r2.clients, value: n.number(clients) },
                   { label: x.r2.visits, value: n.number(visits) },
                 ]}
@@ -388,7 +543,7 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
 }
 
 /* ------------------------------------------------------------------ the funnel */
-function Funnel({ data, view, fig, mark }: Common) {
+function Funnel({ data, view, fig, mark, days }: Common & { days: number }) {
   const x = useExecText();
   const n = useKitNumbers();
   const go = useGo();
@@ -404,19 +559,20 @@ function Funnel({ data, view, fig, mark }: Common) {
   // the stages are separate server figures (a snapshot, events of the period, open counts): never a conversion between them — steps off
   const list: FunnelStage[] = stages.flatMap((stage) => {
     const f = fig(stage.kpi);
-    return f ? [{ id: stage.key, label: x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
+    // the steps are events of the period; «Переговоры» is the count open NOW (active_negotiations) — said so on the label (RM 11.12)
+    return f ? [{ id: stage.key, label: stage.key === "negotiations" ? x.funnel.negotiationsNow : x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
   });
   if (view.loading) {
     return (
       <section className="cd-exec-panel cd-exec-chart" aria-label={x.funnel.title} aria-busy="true">
-        <Head title={x.funnel.title} lead={x.funnel.lead} mark={mark} />
+        <Head title={x.funnel.title} lead={x.funnel.lead(days)} mark={mark} />
         <span className="cd-exec-fig__skeleton" />
       </section>
     );
   }
   return (
     <div className="cd-exec-chart">
-      <FunnelChart title={x.funnel.title} subtitle={x.funnel.lead} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} />
+      <FunnelChart title={x.funnel.title} subtitle={x.funnel.lead(days)} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} />
     </div>
   );
 }
@@ -509,7 +665,7 @@ function PeriodCompare({ data, view, mark, days }: Omit<Common, "fig"> & { days:
   const m = data?.metrics;
   const rows: BarRow[] = m ? ([
     ["enquiries", m.enquiries], ["qualified", m.qualified], ["viewings", m.viewings], ["negotiations", m.negotiations], ["contracts", m.contracts],
-  ] as const).map(([key, kpi]) => ({ id: key, label: x.funnel.stages[key], value: typeof kpi.value === "number" ? kpi.value : null, previous: kpi.previous, onOpen: go(kpi.link) })) : [];
+  ] as const).map(([key, kpi]) => ({ id: key, label: key === "negotiations" ? x.funnel.negotiationsPeriod : x.funnel.stages[key], value: typeof kpi.value === "number" ? kpi.value : null, previous: kpi.previous, onOpen: go(kpi.link) })) : [];
   return (
     <div className="cd-exec-chart">
       <BarList title={x.r2.compare} subtitle={x.r2.compareSub(days)} rows={rows} sort="given" format={(value) => n.number(value)} action={mark} status={m ? null : view.fallback} />
@@ -532,41 +688,46 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
   return (
     <section className="cd-exec-panel cd-exec-mkt" aria-label={x.marketing.title}>
       <Head title={x.marketing.title} mark={mark} />
-      {has && m ? (
-        <div className="cd-exec-mkt__grid">
-          {m.budgets ? (
-            <button type="button" className="cd-exec-mkt__budgets" onClick={go(m.budgets.link)}>
-              <span className="cd-exec-mkt__label">{x.marketing.budgets}<Icon name="arrowRight" size={16} /></span>
-              {m.budgets.value?.length ? m.budgets.value.map((b) => (
-                <span key={b.currency} className="cd-exec-mkt__budget">
-                  <span className="cd-exec-mkt__figures"><b>{b.fact === null ? "—" : n.money(b.fact, b.currency)}</b><span> / {n.money(b.plan, b.currency)}</span></span>
-                  <ExecutionBar plan={b.plan} fact={b.fact} committed={b.committed} pct={b.executionPct} money={(minor) => n.money(minor, b.currency)} />
-                </span>
-              )) : <DataStatusLabel status={m.budgets.dataStatus} always />}
-            </button>
-          ) : null}
-          {m.spend ? (
-            <KpiCard label={x.marketing.spend} icon="wallet" value={m.spend.value?.byCurrency.length ? m.spend.value.byCurrency.map((s) => n.money(s.amountMinor, s.currency)).join(" · ") : null}
+      <div className={`cd-exec-mkt__grid${m?.budgets ? " has-budgets" : ""}`}>
+        {m?.budgets ? (
+          <button type="button" className="cd-exec-mkt__budgets" onClick={go(m.budgets.link)}>
+            <span className="cd-exec-mkt__label">{x.marketing.budgets}<Icon name="arrowRight" size={16} /></span>
+            {m.budgets.value?.length ? m.budgets.value.map((b) => (
+              <span key={b.currency} className="cd-exec-mkt__budget">
+                <span className="cd-exec-mkt__figures"><b>{b.fact === null ? "—" : n.money(b.fact, b.currency)}</b><span> / {n.money(b.plan, b.currency)}</span></span>
+                <ExecutionBar plan={b.plan} fact={b.fact} committed={b.committed} pct={b.executionPct} money={(minor) => n.money(minor, b.currency)} />
+              </span>
+            )) : <DataStatusLabel status={m.budgets.dataStatus} always />}
+          </button>
+        ) : null}
+        {m?.spend ? (
+          <div className="cd-exec-mkt__spend">
+            <KpiCard label={x.marketing.spend} icon="wallet" value={m.spend.value?.byCurrency.length ? m.spend.value.byCurrency.map((item) => n.money(item.amountMinor, item.currency)).join(" · ") : null}
               raw={m.spend.value?.byCurrency.length ? 1 : null} status={m.spend.dataStatus} onOpen={go(m.spend.link)} />
-          ) : null}
-          {m.channels ? <KpiCard label={x.marketing.channels} icon="megaphone" value={typeof m.channels.value === "number" ? n.number(m.channels.value) : null} raw={m.channels.value} status={m.channels.dataStatus} onOpen={go(m.channels.link)} /> : null}
-        </div>
-      ) : view.loading ? <KpiCard label={x.marketing.spend} icon="wallet" value={null} loading /> : null}
-      {integrations?.length ? (
-        <div className="cd-exec-links">
-          <h3 className="cd-exec-sources__title">{x.marketing.integrations}</h3>
-          <ul className="cd-exec-links__list">
-            {integrations.map((item) => (
-              <li key={item.key}>
-                <button type="button" className="cd-exec-links__item" onClick={go(item.link)}>
-                  <span className="cd-exec-links__name">{x.marketing.keys[item.key] ?? item.key}</span>
-                  <DataStatusLabel status={item.dataStatus} always />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
+        {m?.channels ? (
+          <div className="cd-exec-mkt__channels">
+            <KpiCard label={x.marketing.channels} icon="megaphone" value={typeof m.channels.value === "number" ? n.number(m.channels.value) : null} raw={m.channels.value} status={m.channels.dataStatus} onOpen={go(m.channels.link)} />
+          </div>
+        ) : null}
+        {!has && view.loading ? <KpiCard label={x.marketing.spend} icon="wallet" value={null} loading /> : null}
+        {integrations?.length ? (
+          <div className="cd-exec-links">
+            <h3 className="cd-exec-sources__title">{x.marketing.integrations}</h3>
+            <ul className="cd-exec-links__list">
+              {integrations.map((item) => (
+                <li key={item.key}>
+                  <button type="button" className="cd-exec-links__item" onClick={go(item.link)}>
+                    <span className="cd-exec-links__name">{x.marketing.keys[item.key] ?? item.key}</span>
+                    <DataStatusLabel status={item.dataStatus} always />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

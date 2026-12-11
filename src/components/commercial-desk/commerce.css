@@ -1,0 +1,103 @@
+/*
+ * MEGAPARC COMMERCIAL DESK — the sections of «КОММЕРЧЕСКОЕ РАЗВИТИЕ» and «УПРАВЛЕНИЕ КОНТЕНТОМ» (OWNER «Commercial Desk 1.0 — the whole
+ * program premium», 11.12.2026; RM: section rules only, on the kit's tokens — the shared kit stays d5's, commercial-desk.css).
+ * Every rule is scoped to its page (`main.cd-main.is-<section>`, desk.tsx); nothing here restyles a shared component outside these pages.
+ *
+ *  · tables: one line per fact — a company, an object, a stage, an employee, a date, a sum never wraps; a long sentence (the next action,
+ *    the last result) keeps two lines at most; the work area keeps its whole width;
+ *  · the funnel board: every stage visible at once in the strip above the lanes (it wraps instead of scrolling), lanes that share the width,
+ *    an empty lane folded into a narrow rail, compact cards (one line per fact, two for the next action).
+ */
+
+/* ---------- tables of the commercial sections ---------- */
+@media (min-width: 768px) {
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt > tbody > tr > td { white-space: nowrap; }
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt > tbody > tr > th.is-primary { min-width: 11.5rem; white-space: nowrap; }
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt > tbody > tr > :is(td, th) { padding-block: .7rem; }
+  /* the kit lets a heading take a second line (632e8484); the sort button follows the column's alignment */
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt > thead .cd-dt__sort { text-align: left; }
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt > thead .is-num .cd-dt__sort { text-align: right; }
+}
+/* «Активный поиск» (the last result) and «Партнёры» (the last contact) keep that column for wide screens: below 1 600 px it lives in the card */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .cd-main:is(.is-search, .is-partners) .cd-dt [data-col="last"] { display: none; }
+}
+/* a laptop (the work area under ~1 150 px): the secondary columns step aside, as they do on a tablet — the row keeps one line per fact */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt .is-wide { display: none; }
+}
+/* the row opener carries the cell width, never more */
+.cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt .cd-dt__open { display: block; min-width: 0; max-width: 100%; }
+/* one fact on one line; the full text in the title */
+.cd-main .cd-cx-one { display: block; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a person or a short list: two lines at most, never the reason a table scrolls sideways */
+.cd-main .cd-cx-one.is-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 9rem; white-space: normal; line-height: 1.35; }
+/* the quiet line under a fact: it takes the width its column already has and never widens it */
+.cd-main .cd-cx-sub { display: block; contain: inline-size; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 500; color: var(--cd-ink-3); }
+/* a sentence: two lines at most */
+.cd-main .cd-cx-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 9.5rem; max-width: 22rem; overflow: hidden; white-space: normal; line-height: 1.4; }
+.cd-main .cd-cx-due { display: block; margin-top: .15rem; font-weight: 700; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.cd-main .cd-cx-due.is-late { color: var(--cd-red-ink); }
+@media (max-width: 767px) {
+  .cd-main :is(.cd-cx-one, .cd-cx-one.is-short, .cd-cx-sub, .cd-cx-text) { min-width: 0; max-width: 100%; }
+  .cd-main .cd-dt--stack > tbody > tr > td > :is(.cd-cx-one, .cd-cx-text) { text-align: right; }
+  /* a card on a phone: its title may take two lines instead of an ellipsis */
+  .cd-main .cd-dt--stack > tbody > tr > th.is-primary .cd-cx-one { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* ---------- «Переговоры»: the board ---------- */
+.cd-main.is-deals .cd-kanban__steps { flex-wrap: wrap; overflow: visible; gap: .35rem .3rem; }
+.cd-main.is-deals .cd-kanban__step { gap: .3rem; padding-inline: .5rem; }
+.cd-main.is-deals .cd-kanban__arrow { display: none; }
+.cd-main.is-deals .cd-kanban__track { display: flex; gap: .75rem; }
+/* five lanes side by side at 1440 (13,5rem each in the 70,5rem work area), the rest one scroll away; the strip above names them all */
+.cd-main.is-deals .cd-kcol { flex: 0 0 13.5rem; width: 13.5rem; max-width: 13.5rem; padding: .6rem; }
+.cd-main.is-deals .cd-oppcard > * { min-width: 0; }
+/* an empty lane (no cards, no add button) folds into a rail: its name upright, its count */
+.cd-main.is-deals .cd-kcol:not(:has(.cd-kcol__foot)):has(> .cd-kcol__list > .cd-kcol__empty:only-child) { flex: 0 0 3.25rem; max-width: 3.25rem; padding: .6rem .3rem; }
+.cd-main.is-deals .cd-kcol:not(:has(.cd-kcol__foot)):has(> .cd-kcol__list > .cd-kcol__empty:only-child) > .cd-kcol__head { flex-direction: column-reverse; justify-content: flex-end; gap: .6rem; margin: 0; padding: 0; border-bottom: 0; }
+.cd-main.is-deals .cd-kcol:not(:has(.cd-kcol__foot)):has(> .cd-kcol__list > .cd-kcol__empty:only-child) .cd-kcol__title { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; color: var(--cd-ink-3); }
+.cd-main.is-deals .cd-kcol:not(:has(.cd-kcol__foot)):has(> .cd-kcol__list > .cd-kcol__empty:only-child) > .cd-kcol__list { display: none; }
+/* compact cards: one line per fact, two for the next action */
+.cd-main.is-deals .cd-oppcard { gap: .2rem; padding: .65rem .7rem; }
+.cd-main.is-deals .cd-oppcard__client { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: normal; }
+.cd-main.is-deals :is(.cd-oppcard__contact, .cd-oppcard__prop, .cd-oppcard__src) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.cd-main.is-deals .cd-oppcard__next { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* the card foot keeps the kit order: the deadline, then the owner on its own line when the lane is narrow */
+.cd-main.is-deals .cd-oppcard__owner { max-width: 100%; }
+@media (max-width: 767px) {
+  /* a phone: one lane at a time, the strip scrolls again */
+  .cd-main.is-deals .cd-kanban__steps { flex-wrap: nowrap; overflow-x: auto; }
+  .cd-main.is-deals .cd-kcol { flex-basis: 18rem; width: 18rem; max-width: 18rem; }
+}
+
+/* ---------- «Коммерческие предложения»: the register of offers ---------- */
+@media (min-width: 1280px) {
+  /* the offer and the client get the room; the channel, the date and the employee keep one line */
+  .cd-main.is-offers .cd-dtable--offers :is(.cd-dtable__head, .cd-dtable__row) { grid-template-columns: minmax(20rem, 3fr) minmax(13rem, 1.6fr) minmax(5.5rem, .5fr) minmax(8.5rem, .8fr) minmax(11rem, 1fr); }
+  .cd-main.is-offers .cd-dtable--offers .cd-dtable__lead b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: normal; }
+  .cd-main.is-offers .cd-dtable--offers .cd-dtable__lead span span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  .cd-main.is-offers .cd-dtable--offers .cd-dtable__row > span:nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .cd-main.is-offers .cd-dtable--offers .cd-dtable__row > span:nth-child(n + 3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------- «Медиатека»: the filters breathe between the property cards and the files ---------- */
+.cd-main.is-media .cd-toolbar { margin-block: 1.25rem 1rem; gap: .75rem 1.25rem; }
+@media (min-width: 768px) {
+  .cd-main.is-media .cd-toolbar > .cd-segment { margin-left: auto; }
+}
+
+/* ---------- «Обращения и переписка»: the inbox list ---------- */
+/* the four filters stay a compact 2 × 2 switch — each name on one line (the kit's .cd-tabs button would make them page tabs) */
+.cd-main.is-chat .cd-inbox__filters button { min-height: 2.5rem; font-size: .875rem; white-space: nowrap; }
+@media (min-width: 1280px) {
+  .cd-main.is-chat .cd-inbox { grid-template-columns: minmax(21rem, 24rem) minmax(0, 1fr) minmax(18rem, 21rem); }
+}
+
+/* ---------- «Переговоры» → lost deals: Moscova 9 and Moscova 20 side by side (the block also stands in «Аналитика») ---------- */
+/* a metric per row, a property per column: it fits a half column and a phone without a sideways scroll */
+.cd-ld .cd-scroll > .cd-table.cd-ld-compare { min-width: 0; width: 100%; max-width: 46rem; table-layout: fixed; }
+.cd-ld-compare thead th { white-space: nowrap; }
+.cd-ld-compare tbody th { width: 46%; min-width: 0; font-weight: 500; color: var(--cd-ink-2); }
+.cd-ld-compare td.is-num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-ld-compare td.cd-ld-compare__text { text-align: right; overflow-wrap: anywhere; }

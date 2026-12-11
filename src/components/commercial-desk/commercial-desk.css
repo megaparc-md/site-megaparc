@@ -2802,3 +2802,390 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
   .cd:not(.is-compact) .cd-side .cd-nav__item { min-height: 2rem; }
   .cd:not(.is-compact) .cd-side .cd-nav__group + .cd-nav__group { margin-top: .75rem; }
 }
+
+/* ==============================================================================================================================
+   R3 · PREMIUM — THE WHOLE PROGRAMME (OWNER 11.12.2026 via the RM: «премиальной должна быть вся программа, а не только «Главная»»).
+   One layer over the kit that lifts every section at once — no new palette, no new components, the tokens of the root block only.
+   The brand book by role: Megaparc Red = the main action and what waits for a decision (never text on a dark surface) · #222 = the
+   dark surfaces and the selected control · Graphite #545454 = secondary text · Dark Grey #4D3F46 = the architectural accent (the
+   eyebrow rule, the head of a panel) · Silver #C2C7C5 = the border of a control · Light Grey #D9D9D9 = hairlines · the light steps
+   #F4F4F4 / #FAFAFA = bands. The scale: text 14–16 · section headings 20–24 · page titles 28–32 · KPI 32–40; bold for what matters
+   (names, amounts, dates, results); nothing under 12 px.
+   ============================================================================================================================== */
+
+/* the scale: page titles 28 → 30 → 32 px, KPI 32 → 36 px from 1 280 px, card titles 17 → 18 px */
+@media (min-width: 1024px) { .cd { --cd-fs-page: 1.875rem; } }
+@media (min-width: 1280px) { .cd { --cd-fs-page: 2rem; --cd-fs-kpi: 2.25rem; --cd-fs-card: 1.125rem; } }
+
+/* ---------- the page head: the title carries the page, the lead reads at text size, the eyebrow is the architectural rule ---------- */
+.cd-head { gap: 1rem 2.5rem; margin: .25rem 0 1.75rem; }
+.cd-title { font-weight: 700; letter-spacing: -.028em; line-height: 1.1; }
+.cd-lead { margin-top: .65rem; font-size: 1rem; line-height: 1.55; color: var(--cd-ink-2); }
+.cd-eyebrow { color: var(--cd-ink-2); letter-spacing: .14em; }
+.cd-head .cd-eyebrow::before { width: 1.75rem; height: 2px; background: var(--cd-darkgrey); }
+.cd-head__aside { align-self: flex-end; }
+
+/* ---------- panels: a white working surface on the light ground, lifted by shade rather than outlined; the head is a band of its own ---------- */
+.cd-panelbox { padding: 1.25rem 1.25rem 1.1rem; border-color: transparent; border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04), 0 8px 24px rgba(25, 25, 25, .05); }
+.cd-panelbox--flush { padding: 0; }
+.cd-panelbox__head { margin: 0 0 1rem; padding: 0 0 .9rem; border-bottom: 1px solid var(--cd-line); }
+.cd-panelbox--flush > .cd-panelbox__head { margin: 0; padding: 1.1rem 1.25rem .9rem; }
+.cd-panelbox__title { font-size: var(--cd-fs-section); font-weight: 700; letter-spacing: -.015em; }
+.cd-panelbox__title .cd-count, .cd-h2 .cd-count { min-width: 1.75rem; height: 1.5rem; margin-left: .6rem; background: var(--cd-graphite); font-size: .8125rem; font-weight: 700; color: #fff; }
+@media (min-width: 1024px) { .cd-panelbox { padding: 1.5rem 1.6rem 1.35rem; } .cd-panelbox--flush { padding: 0; } .cd-panelbox--flush > .cd-panelbox__head { padding: 1.35rem 1.6rem 1rem; } }
+
+/* ---------- the key-figure cards: the figure dominates, the icon sits on the dark surface, attention keeps its red rule ---------- */
+.cd-kcard, .cd-kpi { padding: 1.1rem 1.2rem 1.15rem; border-color: transparent; border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04), 0 8px 24px rgba(25, 25, 25, .05); }
+button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shadow: 0 0 0 1px rgba(34, 34, 34, .14), 0 2px 4px rgba(25, 25, 25, .05), 0 14px 32px rgba(25, 25, 25, .09); }
+.cd-kcard__icon, .cd-kpi__icon { width: 2rem; height: 2rem; border-radius: 8px; background: var(--cd-graphite); color: #fff; }
+.cd-kcard.is-attention .cd-kcard__icon, .cd-kpi.is-attention .cd-kpi__icon { background: var(--cd-red-soft); color: var(--cd-red-ink); }
+.cd-kcard__label, .cd-kpi__label { font-size: .9375rem; font-weight: 600; color: var(--cd-ink); }
+.cd-kcard__value, .cd-kpi__value { margin-top: .35rem; }
+.cd-kcard__note, .cd-kpi__note { font-size: .875rem; }
+
+/* ---------- tables: a light header band, names bold and whole, people and dates on one line, rows that breathe ---------- */
+.cd-table { font-size: var(--cd-fs-table); }
+/* the header in sentence case at 13 px: it reads as a label of the column, not a form — and a long header no longer sets the column's width */
+.cd-table thead th { padding-top: .7rem; padding-bottom: .7rem; background: var(--cd-limestone); border-bottom: 0; font-size: .8125rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--cd-ink-2); }
+.cd-table thead th:first-child { border-radius: 8px 0 0 8px; }
+.cd-table thead th:last-child { border-radius: 0 8px 8px 0; }
+.cd-table tbody td, .cd-table tbody th { padding-top: .8rem; padding-bottom: .8rem; }
+.cd-table tbody tr:hover > * { background: var(--cd-paper); }
+.cd-table tbody th { font-weight: 700; color: var(--cd-ink); }
+.cd-table .is-num { font-weight: 600; color: var(--cd-ink); }
+.cd-table .cd-chip, .cd-table .cd-tag, .cd-table .cd-source { white-space: nowrap; }
+.cd-dt__open { font-size: .9375rem; font-weight: 700; text-decoration-color: transparent; }
+.cd-dt__open:hover, .cd-dt tbody tr:hover .cd-dt__open { text-decoration-color: var(--cd-ink); }
+.cd-dt tbody tr.is-attention > :first-child { box-shadow: inset 3px 0 0 var(--cd-red); }
+/* names and people never break inside a word, rows stay low (the RM, 11.12: «без переносов имён и ответственных, строки ниже»):
+   the name column and a person column keep a measure that holds a name whole (a long demonstration name takes two lines at most,
+   a real one fits one) and a person's name goes onto one line where the screen has room for it (≥ 1 680 px); the free text wraps */
+@media (min-width: 768px) {
+  .cd-dt tbody th.is-primary { min-width: 11.5rem; }
+  .cd-dt th, .cd-dt td { padding-left: .6rem; padding-right: .6rem; }
+  .cd-dt thead th { white-space: normal; } /* a header wraps between words: a long label never widens a column of short values */
+  .cd-dt thead th .cd-dt__sort { text-align: left; }
+  .cd-dt :is(td, th):is([data-col="owner"], [data-col="person"], [data-col="who"], [data-col="by"]) { min-width: 11rem; }
+}
+@media (min-width: 1680px) {
+  .cd-dt :is(td, th):is([data-col="owner"], [data-col="person"], [data-col="who"], [data-col="by"]) { white-space: nowrap; }
+}
+.cd-dt__more { padding-top: .9rem; font-size: .875rem; }
+
+/* ---------- filters: a quiet toolbar on the ground, not a form in a box; the selected segment is the dark control ---------- */
+.cd-ld-filters { gap: .75rem 1rem; padding: 0 0 1.1rem; background: none; border: 0; border-bottom: 1px solid var(--cd-line); border-radius: 0; }
+.cd-ld-filter > span { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-2); }
+.cd-ld-filter .cd-select { min-height: 2.5rem; font-size: .9375rem; }
+.cd-segment:has(.cd-segment__item) { padding: .25rem; background: var(--cd-white); border-color: var(--cd-line-strong); border-radius: 10px; box-shadow: var(--cd-shadow-1); }
+.cd-segment__item { min-height: 2.125rem; padding: 0 .9rem; border-radius: 7px; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-segment__item:hover { background: var(--cd-warm-2); color: var(--cd-ink); }
+.cd-segment__item[aria-pressed="true"], .cd-segment__item[aria-pressed="true"]:hover { background: var(--cd-graphite); color: #fff; box-shadow: none; }
+.cd-segment__item[aria-pressed="true"] .cd-count { background: rgba(255, 255, 255, .18); color: #fff; }
+
+/* ---------- tabs: the parts of a section read at text size; the selected one is underlined in the dark tone ---------- */
+.cd-tabs { gap: .5rem; border-bottom-color: var(--cd-line); }
+.cd-tabs button { min-height: 3rem; font-size: .9375rem; color: var(--cd-ink-2); }
+.cd-tabs button[aria-selected="true"] { color: var(--cd-ink); font-weight: 700; }
+.cd-tabs button[aria-selected="true"]::after { height: 3px; background: var(--cd-graphite); }
+
+/* ---------- fields and buttons: one height, the Silver border, a clear focus ---------- */
+.cd-field__label { font-size: .9375rem; font-weight: 700; }
+.cd-field input, .cd-field textarea, .cd-select { border-color: var(--cd-line-strong); border-radius: 8px; }
+.cd-field input, .cd-select:not(.cd-select--sm):not(.cd-select--bare) { min-height: 2.75rem; }
+.cd-search input { min-height: 2.75rem; border-radius: 10px; }
+.cd-btn { border-radius: 8px; font-size: .9375rem; }
+.cd-btn.is-sm { font-size: .875rem; }
+.cd-btn:not(.is-sm):not(.is-tertiary) { min-height: 2.75rem; padding: 0 1.15rem; }
+.cd-btn.is-primary { font-weight: 700; box-shadow: 0 1px 2px rgba(140, 0, 1, .25), 0 6px 16px rgba(203, 1, 2, .16); }
+.cd-btn.is-secondary { border-color: var(--cd-line-strong); box-shadow: none; }
+.cd-btn.is-secondary:hover:not(:disabled) { border-color: var(--cd-graphite); background: var(--cd-white); }
+
+/* ---------- side panels and dialogs: a head with weight, room to work, the actions held at the foot ---------- */
+.cd-drawer { background: rgba(25, 25, 25, .5); }
+.cd-drawer__head { padding: 1.25rem 1.25rem 1.1rem; box-shadow: inset 0 3px 0 var(--cd-darkgrey); }
+.cd-drawer__title { font-size: 1.375rem; letter-spacing: -.02em; }
+.cd-drawer__body { padding: 1.25rem 1.25rem 3rem; }
+@media (min-width: 1024px) {
+  .cd-drawer__head { padding: 1.5rem 2rem 1.25rem; }
+  .cd-drawer__title { font-size: var(--cd-fs-section); }
+  .cd-drawer__body { padding: 1.5rem 2rem 3rem; }
+  .cd-actions--sticky { margin-left: -2rem; margin-right: -2rem; padding-left: 2rem; padding-right: 2rem; }
+}
+.cd-panel { padding: 1.1rem 1.2rem; border-color: transparent; border-top: 3px solid var(--cd-graphite); border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04); }
+.cd-panel__title { font-size: 1.0625rem; }
+.cd-sec__title { font-size: 1rem; }
+.cd-facts { border-radius: 12px; }
+.cd-facts dd { font-weight: 600; }
+
+/* ---------- the empty state and the prototype mark keep their meaning, at the new weight ---------- */
+/* the prototype band reads as a note of the product, not a warning box: a solid hairline, the Dark Grey rule, the mark in words */
+.cd-proto--band { padding: .85rem 1.1rem; border: 1px solid var(--cd-line); border-left: 3px solid var(--cd-darkgrey); border-radius: 10px; background: var(--cd-white); color: var(--cd-ink-2); }
+.cd-proto { border-style: solid; border-color: var(--cd-accent-line); }
+/* the object card's icon (a channel, a section without a photograph) sits on the dark surface, like the key figures */
+.cd-objcard__icon { border-radius: 8px; background: var(--cd-graphite); color: #fff; }
+.cd-emptystate { padding: 2.75rem 1.5rem; border-radius: 12px; background: var(--cd-white); }
+.cd-emptystate__title { font-size: 1.0625rem; }
+.cd-emptystate__text { font-size: .9375rem; }
+
+/* ---------- phones (390): the page title at 26 px, panels edge to edge with a smaller inset, the toolbar scrolls sideways ---------- */
+@media (max-width: 767px) {
+  .cd { --cd-fs-page: 1.625rem; --cd-fs-section: 1.25rem; }
+  .cd-head { margin-bottom: 1.25rem; }
+  .cd-lead { font-size: .9375rem; }
+  .cd-panelbox { padding: 1rem; border-radius: 10px; }
+  .cd-panelbox--flush { padding: 0; }
+  .cd-panelbox--flush > .cd-panelbox__head { padding: 1rem 1rem .8rem; }
+  .cd-ld-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-ld-filter { flex: none; }
+  .cd-dt--stack > tbody > tr > th .cd-dt__open { font-size: 1rem; }
+  .cd-kcard, .cd-kpi { padding: .95rem 1rem 1rem; }
+}
+/* phones: two cards a row leave ≈ 75 px beside the icon and the arrow — the label takes its own full line under them, so «Proprietăți» or «săptămâna» never break mid-word */
+@media (max-width: 559px) {
+  .cd-kcard__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon . go" "label label label"; align-items: center; gap: .6rem .5rem; }
+  .cd-kcard__icon { grid-area: icon; }
+  .cd-kcard__go { grid-area: go; }
+  .cd-kcard__label { grid-area: label; }
+  .cd-kpi__top { flex-direction: column; align-items: flex-start; gap: .6rem; }
+}
+
+/* ---------- R3 · grids and surfaces: the last row of key figures never leaves a hole; charts and cards share the lifted surface ---------- */
+@media (min-width: 1024px) {
+  .cd-kgrid:not(.cd-kgrid--cards):has(> :last-child:nth-child(3)), .cd-kgrid:not(.cd-kgrid--cards):has(> :last-child:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-kgrid:not(.cd-kgrid--cards):has(> :last-child:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-kgrid--cards:has(> :last-child:nth-child(2)), .cd-kgrid--cards:has(> :last-child:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cd-chart { border-color: transparent; border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04), 0 8px 24px rgba(25, 25, 25, .05); }
+.cd-panelbox .cd-chart, .cd-drawer .cd-chart { border-color: var(--cd-line); box-shadow: none; }
+.cd-fin, .cd-camp, .cd-objcard { border-radius: 12px; }
+/* two panels side by side end on one line: the shorter one keeps its white surface to the bottom instead of a grey gap */
+.cd-cardgrid { align-items: stretch; }
+.cd-cardgrid__main:has(> :only-child), .cd-cardgrid__side:has(> :only-child) { display: grid; }
+
+/* ---------- «Администрирование» · Команда: people as cards two abreast, the facts on a light band, the actions at the foot ---------- */
+.cd-people { gap: 1rem; }
+.cd-people > li { display: flex; flex-direction: column; padding: 1.25rem 1.4rem 1.15rem; border-color: transparent; border-radius: 12px; box-shadow: 0 0 0 1px rgba(34, 34, 34, .06), 0 1px 2px rgba(25, 25, 25, .04), 0 8px 24px rgba(25, 25, 25, .05); }
+.cd-people > li.is-off { background: var(--cd-paper); box-shadow: 0 0 0 1px var(--cd-line); }
+/* the avatar beside the name; the access state under the roles, so a long name keeps its line */
+.cd-people__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .45rem 1rem; }
+.cd-people__head > .cd-avatar { grid-row: 1 / span 2; }
+.cd-people__head > .cd-people__state { grid-column: 2; justify-self: start; }
+.cd-people__head > .cd-avatar.is-lg:not(.is-light) { background: var(--cd-graphite); border-color: var(--cd-graphite); color: #fff; }
+.cd-people__who b { font-size: 1.125rem; letter-spacing: -.01em; }
+.cd-people__state { min-height: 1.75rem; padding: .15rem .65rem; border-radius: 999px; background: var(--cd-warm-2); font-size: .8125rem; color: var(--cd-ink-2); }
+.cd-people__state.is-on { background: var(--cd-green-soft); color: var(--cd-green); }
+.cd-people__meta { display: grid; gap: .45rem; margin: 1rem 0 0; padding: .85rem 1rem; border: 0; border-radius: 10px; background: var(--cd-limestone); font-size: .875rem; color: var(--cd-ink); }
+.cd-people__meta .cd-icon { color: var(--cd-ink-2); }
+.cd-people > li > .cd-actions--row { margin: auto 0 0; padding-top: 1rem; }
+.cd-people > li > .cd-people__meta + .cd-actions--row { margin-top: 1rem; }
+@media (min-width: 1280px) {
+  .cd-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-people > li:has(.cd-staff-form, .cd-panel, form) { grid-column: 1 / -1; } /* an open form takes the full row */
+}
+
+/* ---------- «Администрирование» · Настройки: the selected language in the dark tone (red stays for actions), two panels end level ---------- */
+.cd-choice__item { min-height: 3.25rem; border-radius: 10px; font-size: 1rem; }
+.cd-choice__item[aria-checked="true"] { border-color: var(--cd-graphite); background: var(--cd-paper); box-shadow: inset 3px 0 0 var(--cd-graphite); font-weight: 700; }
+.cd-choice__item[aria-checked="true"] .cd-choice__code { background: var(--cd-graphite); color: #fff; }
+.cd-account__name { font-size: 1.25rem; }
+.cd-account .cd-avatar { background: var(--cd-graphite); border-color: var(--cd-graphite); color: #fff; }
+
+/* ---------- «Администрирование» · Журнал: the full width of the panel, the time and the author in their own column, internal notes on a
+   solid sand surface (the internal mark stays), the people and clients in bold ---------- */
+.cd-timeline--wide { max-width: none; }
+.cd-timeline li.is-internal .cd-timeline__text { border-style: solid; border-color: var(--cd-sand-line); border-radius: 8px; }
+.cd-timeline__text .cd-link { font-weight: 700; }
+@media (min-width: 1024px) {
+  .cd-timeline--wide > li { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); column-gap: 1.75rem; align-items: start; padding-bottom: 1.1rem; }
+  .cd-timeline--wide .cd-timeline__meta { display: block; padding-top: .1rem; line-height: 1.5; }
+  .cd-timeline--wide .cd-timeline__meta > .cd-mono { display: block; font-weight: 700; color: var(--cd-ink); }
+  .cd-timeline--wide .cd-timeline__meta > .cd-internal { margin: .3rem 0 0; }
+  .cd-timeline--wide .cd-timeline__text { margin: 0; max-width: 64rem; }
+}
+
+/* ---------- two panels side by side (Расписание, Настройки, the analytics halves) end level; a panel after such a pair keeps its gap ---------- */
+.cd-grid-half + .cd-panelbox, .cd-grid-half + .cd-grid-half { margin-top: 1.25rem; }
+.cd-grid-half:has(> .cd-panelbox:first-child + .cd-panelbox:last-child) { align-items: stretch; }
+
+/* =====================================================================================================================================
+   «ГЛАВНАЯ» — the OWNER final design pass (11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», 6f). The grids follow the width of the panel
+   (container queries, not the window): the six figures of the band 6 / 3 / 2, the operational tiles 6 / 3 / 2, the four properties 4 / 2 / 1,
+   the paired charts in equal halves; ONE operational block (tiles = filters · list · «Сегодня»); the key figures bold; no amber on every
+   block (the global band «OWNER DEMO · DATE DE TEST» marks the demonstration); less height for the same content. Scoped to «Главная»
+   (.cd-home · .cd-ops · .cd-home-pair) — the kit's own rules are untouched.
+   ===================================================================================================================================== */
+.cd-exec.cd-home { container: cd-home / inline-size; gap: 1rem; margin: 0 0 1rem; }
+.cd-home > .cd-exec-panel, .cd-ops { gap: .85rem; padding: 1rem 1.15rem 1.1rem; }
+.cd-exec-panel > .cd-exec__head > .cd-exec__lead { font-size: .8125rem; }
+/* the demonstration: one quiet line under the band, neutral — never an amber field */
+.cd-home > .cd-exec__note.is-demo { padding: 0 .15rem; border: 0; background: none; font-size: .8125rem; color: var(--cd-ink-3); }
+
+/* the band: six figures in a row on a wide panel, 3 × 2 on a tablet, 2 × 3 on a phone — equal widths, the figure sized to its column */
+.cd-home .cd-exec-band { container: cd-band / inline-size; gap: .85rem; padding: 1.1rem 1.25rem 1rem; }
+.cd-home .cd-exec-band__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@container cd-band (min-width: 30rem) { .cd-home .cd-exec-band__figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container cd-band (min-width: 54rem) { .cd-home .cd-exec-band__figures { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.cd-home .cd-exec-fig { gap: .3rem; min-height: 0; padding: .8rem .85rem .85rem; }
+.cd-home .cd-exec-fig__value { font-size: clamp(1.5rem, 2.7cqi, 2.25rem); }
+.cd-home .cd-exec-fig__figure.is-money .cd-exec-fig__value { font-size: clamp(1.25rem, 2.1cqi, 1.875rem); }
+
+/* the operational block: tiles (the filters), the quiet figures, the list beside «Сегодня» */
+.cd-ops { container: cd-ops / inline-size; }
+.cd-ops__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@container cd-ops (min-width: 30rem) { .cd-ops__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container cd-ops (min-width: 54rem) {
+  .cd-ops__tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cd-ops__tiles[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cd-ops__body { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); gap: 1.25rem; }
+  .cd-ops__day { padding-left: 1.25rem; border-left: 1px solid var(--cd-line); }
+}
+.cd-ops__tile { display: flex; min-width: 0; }
+.cd-ops__tile > .cd-kcard { --cd-fs-kpi: 1.75rem; flex: 1 1 auto; gap: .25rem; padding: .75rem .8rem .8rem; }
+/* the chosen filter: the kit's selected state (an ink ring) and its underline kept */
+.cd-ops__tile.is-on > .cd-kcard { border-color: var(--cd-ink); box-shadow: 0 0 0 1px var(--cd-ink), var(--cd-shadow-1); }
+.cd-ops__tile.is-on > .cd-kcard.is-attention { box-shadow: inset 0 3px 0 var(--cd-red), 0 0 0 1px var(--cd-ink), var(--cd-shadow-1); }
+.cd-ops__tile.is-on > button.cd-kcard::after { transform: scaleX(1); }
+.cd-ops__more { display: flex; flex-wrap: wrap; gap: .4rem .5rem; margin: 0; padding: 0; list-style: none; }
+.cd-ops__mfig { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .3rem .7rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-paper); font: inherit; font-size: .8125rem; font-weight: 600; color: var(--cd-ink-2); }
+button.cd-ops__mfig { cursor: pointer; transition: border-color .14s ease, background-color .14s ease, color .14s ease; }
+button.cd-ops__mfig:hover { border-color: var(--cd-line-strong); background: var(--cd-white); color: var(--cd-ink); }
+button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+.cd-ops__mvalue { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-ops__mabsent { display: inline-flex; align-items: center; gap: .25rem; color: var(--cd-ink-3); }
+.cd-ops__mgo { flex: none; color: var(--cd-ink-3); }
+.cd-ops__body { display: grid; gap: 1rem; align-items: start; min-width: 0; }
+.cd-ops__list, .cd-ops__day { display: grid; align-content: start; gap: .5rem; min-width: 0; }
+.cd-ops__lhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .75rem; }
+.cd-ops__ltitle { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.3; color: var(--cd-ink); }
+.cd-ops__lcount { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.4rem; padding: 0 .45rem; border-radius: 999px; background: var(--cd-warm-2); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-ops__lnote { flex-basis: 100%; margin: 0; font-size: .8125rem; line-height: 1.4; color: var(--cd-ink-2); }
+.cd-ops__lnote.is-partial { display: flex; align-items: center; gap: .35rem; color: var(--cd-ink); }
+.cd-ops .cd-drill__item { padding: .6rem 0; }
+.cd-ops .cd-drill__meta b { font-weight: 700; color: var(--cd-ink); }
+.cd-ops__kind { display: inline-block; margin-right: .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-3); }
+.cd-ops__empty { display: flex; align-items: center; gap: .45rem; margin: 0; padding: .85rem 1rem; border: 1px dashed var(--cd-line-strong); border-radius: var(--cd-radius); background: var(--cd-paper); font-size: .875rem; color: var(--cd-ink-2); }
+.cd-ops__empty.is-quiet { padding: .6rem .75rem; }
+.cd-ops__empty .cd-icon { flex: none; }
+.cd-ops__lfoot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cd-ops__dsub { display: inline-flex; align-items: center; gap: .5rem; margin: .5rem 0 0; font-size: .875rem; font-weight: 700; color: var(--cd-ink); }
+.cd-ops__visits { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.cd-ops__vopen { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); grid-template-areas: "time body" "time chip"; align-items: start; gap: .25rem .65rem; width: 100%; padding: .55rem .65rem; border: 1px solid var(--cd-line); border-left: 3px solid var(--cd-ink-4); border-radius: var(--cd-radius); background: var(--cd-white); font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
+.cd-ops__vopen:hover { border-color: var(--cd-line-strong); background: var(--cd-paper); }
+.cd-ops__vopen:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
+/* the rule says what waits: a request in the signal red, a confirmed viewing in ink — the status itself is the chip (icon + word) */
+.cd-ops__visit.is-requested .cd-ops__vopen { border-left-color: var(--cd-red); }
+.cd-ops__visit.is-confirmed .cd-ops__vopen { border-left-color: var(--cd-ink); }
+.cd-ops__visit.is-past .cd-ops__vopen { border-left-color: var(--cd-ink-4); opacity: .82; }
+.cd-ops__vtime { grid-area: time; display: grid; font-variant-numeric: tabular-nums; }
+.cd-ops__vtime b { font-size: 1rem; font-weight: 700; color: var(--cd-ink); }
+.cd-ops__vtime span { font-size: .75rem; line-height: 1.3; color: var(--cd-ink-2); }
+.cd-ops__vbody { grid-area: body; display: grid; gap: .1rem; min-width: 0; }
+.cd-ops__vclient { font-size: .9375rem; font-weight: 700; line-height: 1.3; color: var(--cd-ink); overflow-wrap: anywhere; }
+.cd-ops__vmeta { display: flex; flex-wrap: wrap; gap: .1rem .6rem; font-size: .8125rem; color: var(--cd-ink-2); }
+.cd-ops__vmeta b { font-weight: 600; color: var(--cd-ink); }
+.cd-ops__vopen > .cd-chip { grid-area: chip; justify-self: start; }
+.cd-ops__dmore { justify-self: start; }
+
+/* the risks: six in a row on a wide panel; the properties: four in a row, larger photographs, the key figures large */
+.cd-home .cd-exec-risks .cd-kcard { padding: .75rem .8rem .8rem; }
+.cd-home .cd-exec-objects .cd-objgrid { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.cd-home .cd-exec-objects .cd-objcard__photo { aspect-ratio: 16 / 9; }
+.cd-home .cd-exec-objects .cd-objcard__body { gap: .55rem; padding: .85rem .9rem .95rem; }
+.cd-home .cd-exec-objects .cd-objcard__name { font-size: 1.1875rem; }
+.cd-home .cd-exec-objects .cd-objcard__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .85rem; }
+.cd-home .cd-exec-objects .cd-objcard__fact:first-child { grid-column: 1 / -1; }
+.cd-home .cd-exec-objects .cd-objcard__fact:nth-child(-n+2) .cd-objcard__flabel { font-weight: 700; color: var(--cd-ink-2); }
+.cd-home .cd-exec-objects .cd-objcard__fact:nth-child(-n+2) .cd-objcard__fvalue { font-size: 1.375rem; line-height: 1.15; letter-spacing: -.01em; }
+.cd-home .cd-exec-objects .cd-objcard__fact:first-child .cd-objcard__fvalue { font-size: 1.625rem; }
+.cd-home .cd-exec-objects .cd-objcard__occhead > b { font-size: 1.375rem; letter-spacing: -.01em; }
+.cd-home .cd-exec__row { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@container cd-home (min-width: 34rem) {
+  .cd-home .cd-exec-objects .cd-objgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-home .cd-exec-objects .cd-objcard__photo { aspect-ratio: 4 / 3; }
+  .cd-home .cd-exec-risks .cd-exec__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container cd-home (min-width: 56rem) {
+  .cd-home .cd-exec-objects .cd-objgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cd-home .cd-exec-risks .cd-exec__cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* the paired charts in equal halves, the same height — no empty column under the shorter one */
+  .cd-home .cd-exec__row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .cd-home .cd-exec__row > .cd-exec-chart { align-content: stretch; }
+  .cd-home .cd-exec__row > .cd-exec-chart > * { height: 100%; }
+}
+
+/* where the clients come from: the three figures in one row above the sources */
+.cd-home .cd-exec-origins { container: cd-origins / inline-size; }
+@container cd-origins (min-width: 30rem) { .cd-home .cd-exec-origins__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* marketing and finance: the budgets beside spend / channels, the connections in the same grid — no small tile alone on a row */
+.cd-home .cd-exec-mkt { container: cd-mkt / inline-size; }
+.cd-home .cd-exec-mkt__grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.cd-home .cd-exec-mkt__spend, .cd-home .cd-exec-mkt__channels { display: grid; min-width: 0; }
+.cd-home .cd-exec-mkt__grid > .cd-exec-links { align-content: start; padding: .85rem 1rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); background: var(--cd-paper); }
+.cd-home .cd-exec-mkt__grid > .cd-exec-links .cd-exec-sources__title { margin: 0; }
+@container cd-mkt (min-width: 36rem) {
+  .cd-home .cd-exec-mkt__grid { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-items: stretch; }
+  .cd-home .cd-exec-mkt__grid.has-budgets { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "budgets spend channels" "budgets links links"; }
+  .cd-home .cd-exec-mkt__grid.has-budgets > .cd-exec-mkt__budgets { grid-area: budgets; }
+  .cd-home .cd-exec-mkt__grid.has-budgets > .cd-exec-mkt__spend { grid-area: spend; }
+  .cd-home .cd-exec-mkt__grid.has-budgets > .cd-exec-mkt__channels { grid-area: channels; }
+  .cd-home .cd-exec-mkt__grid.has-budgets > .cd-exec-links { grid-area: links; }
+}
+
+/* «Требует внимания» and «Сайт и поиск» share a row (two short panels, not two nearly empty rows) */
+.cd-home-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; align-items: stretch; margin: 0 0 1rem; }
+.cd-home-pair:empty { display: none; }
+.cd-home-pair > * { min-width: 0; margin: 0; }
+
+@media (max-width: 479px) {
+  .cd-home > .cd-exec-panel, .cd-ops { padding: .9rem .85rem 1rem; }
+  .cd-home .cd-exec-band { padding: 1rem .9rem .9rem; }
+  .cd-home .cd-exec-fig { padding: .7rem .7rem .75rem; }
+  .cd-ops__tile > .cd-kcard { --cd-fs-kpi: 1.5rem; padding: .65rem .7rem .7rem; }
+}
+@media (max-width: 767px) { .cd-ops__mfig { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { button.cd-ops__mfig, .cd-ops__vopen { transition: none; } }
+/* «Команда» on «Главная» (the only place of TeamPanel): from 1280 px the ten columns fit the panel — the headers wrap, the cells are tighter —
+   instead of a sideways scroll that cut the last column («Первый ответ») at 1440 px; below 1280 the scroll stays, a phone keeps the stacked rows */
+@media (min-width: 1280px) {
+  .cd-dash__table--team { min-width: 0; width: 100%; }
+  .cd-dash__table--team th, .cd-dash__table--team td { padding-left: .5rem; padding-right: .5rem; }
+  .cd-dash__table--team thead th { white-space: normal; }
+}
+/* =====================================================================================================================================
+   «Аналитика» · «Задачи» · «Календарь» · «Объекты» — the OWNER premium pass of 11.12.2026 (6f; every section with a full phone view).
+   Scoped to the sections (.cd-main.is-<section>); the kit's own rules are untouched.
+   ===================================================================================================================================== */
+/* «Объекты»: four properties as 2 × 2 until the panel holds four in a row (never 3 + 1); the next step a white card with the signal
+   rule — no red field (the brand palette: red is a signal, never a surface); no blue in the palette */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .cd-main.is-properties .cd-props:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cd-main.is-properties .cd-prop-card__next.is-attention, .cd-main.is-today .cd-prop-card__next.is-attention { border-color: var(--cd-line); border-left-color: var(--cd-red); background: var(--cd-white); }
+.cd-main.is-properties .cd-prop-card__next.is-attention .cd-prop-card__next-text, .cd-main.is-today .cd-prop-card__next.is-attention .cd-prop-card__next-text { color: var(--cd-ink); }
+.cd-main.is-properties .cd-prop-card__next.is-attention .cd-prop-card__next-text .cd-icon, .cd-main.is-today .cd-prop-card__next.is-attention .cd-prop-card__next-text .cd-icon { color: var(--cd-red); }
+.cd-main.is-properties .cd-prop-card__next.is-info, .cd-main.is-today .cd-prop-card__next.is-info { border-left-color: var(--cd-ink-3); }
+.cd-main.is-properties .cd-prop-card__next.is-info .cd-prop-card__next-text .cd-icon, .cd-main.is-today .cd-prop-card__next.is-info .cd-prop-card__next-text .cd-icon { color: var(--cd-ink-2); }
+
+/* «Аналитика»: a zero in the kit table reads quieter than a figure */
+.cd-ca__zero { font-weight: 500; color: var(--cd-ink-3); }
+
+@media (max-width: 559px) {
+  /* «Задачи»: the deadlines line wraps under its words (it broke letter by letter beside the long link) */
+  .cd-main.is-tasks .cd-band { flex-wrap: wrap; }
+  .cd-main.is-tasks .cd-band > span { flex: 1 1 calc(100% - 2rem); }
+  .cd-main.is-tasks .cd-band .cd-btn { margin: 0 0 0 1.65rem; white-space: normal; text-align: left; }
+  .cd-main.is-tasks .cd-kgrid { gap: .6rem; }
+  .cd-main.is-tasks .cd-kgrid .cd-kcard { --cd-fs-kpi: 1.625rem; padding: .7rem .75rem .75rem; }
+  /* «Аналитика»: the figures two in a row; the seven small charts a swipe row (each 86 % wide, the next one visible) instead of a
+     2 500 px column; the funnel's «% от первого этапа» under its figure, so the stage name keeps its words */
+  .cd-main.is-analytics .cd-la__kpis, .cd-main.is-analytics .cd-la__money { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .cd-main.is-analytics .cd-la__kpis .cd-kcard, .cd-main.is-analytics .cd-la__money .cd-kcard { --cd-fs-kpi: 1.5rem; padding: .7rem .75rem .75rem; }
+  .cd-main.is-analytics .cd-la__multiples { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; gap: .75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: .4rem; scrollbar-width: thin; }
+  .cd-main.is-analytics .cd-la__multiples > * { min-width: 0; scroll-snap-align: start; }
+  .cd-main.is-analytics .cd-funnel__name { overflow-wrap: break-word; hyphens: auto; }
+  .cd-main.is-analytics .cd-funnel__value { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; gap: 0 .3rem; }
+  .cd-main.is-analytics .cd-funnel__value > b { grid-column: 1; grid-row: 1; justify-self: end; }
+  .cd-main.is-analytics .cd-funnel__value > svg { grid-column: 2; grid-row: 1; }
+  .cd-main.is-analytics .cd-funnel__value > span { grid-column: 1 / -1; grid-row: 2; justify-self: end; white-space: nowrap; }
+}

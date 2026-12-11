@@ -162,7 +162,6 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <PageHead eyebrow={m.eyebrow} title={m.title} lead={m.lead}>
-        <PrototypeMark />
         <button type="button" className="cd-btn is-primary" onClick={() => setUpload(true)}><Icon name="plus" size={16} />{m.add}</button>
       </PageHead>
       <PrototypeMark variant="band" />

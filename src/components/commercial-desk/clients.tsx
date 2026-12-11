@@ -151,13 +151,12 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       key: "client", label: t.clients.cols.client, primary: true, sortValue: (row) => row.title,
       render: (row) => (
         <>
-          <b>{row.title}</b>
-          {row.contact || row.open > 1 ? <><br /><span className="cd-muted">{[row.contact, row.open > 1 ? x.opportunities(row.open) : ""].filter(Boolean).join(" · ")}</span></> : null}
+          <b className="cd-cx-one" title={row.title}>{row.title}</b>
+          {row.contact || row.segments.length || row.open > 1 ? <span className="cd-cx-sub">{[row.contact, row.segments.join(" · "), row.open > 1 ? x.opportunities(row.open) : ""].filter(Boolean).join(" · ")}</span> : null}
           {row.client.duplicateOf ? <> <em className="cd-flag">{t.clients.duplicate}</em></> : null}
         </>
       ),
     },
-    { key: "segment", label: x.cols.segment, wideOnly: true, render: (row) => row.segments.join(" · ") || "—" },
     { key: "object", label: x.cols.object, render: (row) => row.objects.map(propertyName).join(" · ") || "—", sortValue: (row) => row.objects.map(propertyName).join(" ") },
     {
       key: "stage", label: t.clients.cols.stage,
@@ -168,12 +167,12 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       key: "next", label: x.cols.next, sortValue: (row) => row.next?.due ?? null,
       render: (row) => (row.next ? (
         <>
-          {said(row.next.text)}<br />
-          <b className={row.overdue ? "is-late" : undefined}>{due(row.next.due)}{row.overdue ? ` · ${x.overdue}` : ""}</b>
+          <span className="cd-cx-text" title={said(row.next.text)}>{said(row.next.text)}</span>
+          <span className={`cd-cx-due${row.overdue ? " is-late" : ""}`}>{due(row.next.due)}{row.overdue ? ` · ${x.overdue}` : ""}</span>
         </>
       ) : "—"),
     },
-    { key: "owner", label: t.clients.cols.owner, wideOnly: true, render: (row) => (row.client.ownerId ? fmt.staffName(state, row.client.ownerId) : "—") },
+    { key: "owner", label: t.clients.cols.owner, wideOnly: true, render: (row) => (row.client.ownerId ? <span className="cd-cx-one is-short" title={fmt.staffName(state, row.client.ownerId)}>{fmt.staffName(state, row.client.ownerId)}</span> : "—") },
     {
       key: "potential", label: x.cols.potential, num: true, sortValue: (row) => (row.potential.length === 1 ? row.potential[0].minor : null),
       render: (row) => (row.potential.length ? <b>{row.potential.map((sum) => k.money(sum.minor, sum.currency)).join(" · ")}</b> : "—"),

@@ -36,3 +36,16 @@ export function RecommendationsPrototype(): null {
 export function useRecommendationsTabLabel(): string {
   return "";
 }
+// «Задачи» → «Поручения» and «Согласования» (11.12.2026): the assignments, the approvals and the approvals tab of one opportunity
+export function AssignmentsPrototype(): null {
+  return null;
+}
+export function ApprovalsPrototype(): null {
+  return null;
+}
+export function DealApprovalsTab(): null {
+  return null;
+}
+export function useApprovalsTabLabels(): { card: string; approvals: string } {
+  return { card: "", approvals: "" };
+}

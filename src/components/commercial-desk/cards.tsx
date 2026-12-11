@@ -313,8 +313,9 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
   return (
     <Drawer size="lg" title={client.company || client.name} kicker={client.company ? client.name : k.kicker} onClose={() => ctx.open(null)}
       head={<div className="cd-drawer__chips"><StageChip stage={client.stage} /><span className="cd-tag"><Icon name="building" size={12} />{propertyName(client.propertyId)}</span><SourceTag source={client.source} label={sourceName(t, client.source)} /></div>}>
-      {/* the client's way from the enquiry to the lease — the stage the record holds, never a separate state */}
-      <ol className="cd-pipeline" aria-label={k.pipeline}>
+      {/* the client's way from the enquiry to the lease — the stage the record holds, never a separate state; a stage of the leasing funnel
+          that this six-step line does not know (presentation, qualification …) leaves it out rather than show an empty line — the chip names it */}
+      {stageIndex >= 0 || client.stage === "lost" ? <ol className="cd-pipeline" aria-label={k.pipeline}>
         {PIPELINE.map((stage, index) => (
           <li key={stage} className={client.stage === "lost" ? "is-off" : index < stageIndex ? "is-done" : index === stageIndex ? "is-current" : ""} aria-current={index === stageIndex ? "step" : undefined}>
             <span className="cd-pipeline__dot">{index < stageIndex && client.stage !== "lost" ? <Icon name="check" size={12} /> : null}</span>
@@ -322,7 +323,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
           </li>
         ))}
         {client.stage === "lost" ? <li className="is-lost is-current" aria-current="step"><span className="cd-pipeline__dot"><Icon name="close" size={12} /></span><span className="cd-pipeline__label">{t.stage.lost}{client.lostReason ? ` — ${client.lostReason}` : ""}</span></li> : null}
-      </ol>
+      </ol> : null}
       <div className="cd-actions cd-actions--card">
         {may("visit.create") && !closed ? <button type="button" className="cd-btn is-primary" onClick={() => ctx.open({ create: client.id })}><Icon name="calendar" size={16} /><span>{k.planVisit}</span></button> : null}
         {openTalk ? <button type="button" className="cd-btn is-secondary" onClick={() => ctx.open({ chat: openTalk.id })}><Icon name="inbox" size={16} /><span>{t.client.talks}</span></button> : null}

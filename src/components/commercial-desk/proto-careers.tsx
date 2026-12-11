@@ -99,7 +99,7 @@ export function VacanciesPrototype({ ctx }: { ctx: Ctx }) {
   const columns: DataColumn<Vacancy>[] = [
     {
       key: "title", label: v.cols.title, primary: true, sortValue: (item) => titleOf(item),
-      render: (item) => <><b>{titleOf(item)}</b><br /><span className="cd-muted">{v.category[item.category] ?? item.category}</span></>,
+      render: (item) => <><b className="cd-cx-one" title={titleOf(item)}>{titleOf(item)}</b><span className="cd-cx-sub">{v.category[item.category] ?? item.category}</span></>,
     },
     { key: "status", label: v.cols.status, sortValue: (item) => current(item)?.status ?? null, render: (item) => { const c = current(item); return c ? <StatusChip status={c.status} v={v} /> : "—"; } },
     { key: "approval", label: v.cols.approval, sortValue: (item) => approvalOf(item), render: (item) => <ApprovalChip state={approvalOf(item)} /> },

@@ -25,6 +25,8 @@ import { addOpportunity, clock, closeOpportunity, editOpportunity, opportunities
 import { commit, setAddress, useQuery } from "@/components/visit-planner/use-store";
 import { deskStore, serverMode } from "@/components/visit-planner/remote";
 import { addDays, fromZoned, toZoned, type DealStage, type LocalDate } from "@/lib/visits/engine";
+// «Согласования» tab of the opportunity card (prototype, OWNER 11.12.2026) — only through prototypes.tsx; the production edition's stub shows no tab
+import { DealApprovalsTab, PROTOTYPES_ON, useApprovalsTabLabels } from "@/components/commercial-desk/prototypes";
 
 /**
  * COMMERCIAL DESK — commercial opportunities and Lost Deals Intelligence (OWNER «LOST DEALS MANAGEMENT & COMMERCIAL INTELLIGENCE»,
@@ -688,9 +690,23 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
           </div>
           <Panel title={A.compare} className="cd-panelbox--table">
             <div className="cd-scroll">
-              <table className="cd-table">
-                <thead><tr><th scope="col">{A.cols.property}</th><th scope="col" className="is-num">{A.cols.qualified}</th><th scope="col" className="is-num">{A.cols.open}</th><th scope="col" className="is-num">{A.cols.postponed}</th><th scope="col" className="is-num">{A.cols.won}</th><th scope="col" className="is-num">{A.cols.lost}</th><th scope="col" className="is-num">{A.cols.winRate}</th><th scope="col">{A.cols.top}</th><th scope="col" className="is-num">{A.cols.gap}</th></tr></thead>
-                <tbody>{compareRows.map((row) => <tr key={row.propertyId}><th scope="row">{propertyName(row.propertyId)}</th><td className="is-num">{row.qualified}</td><td className="is-num">{row.open}</td><td className="is-num">{row.postponed}</td><td className="is-num">{row.won}</td><td className="is-num">{row.lost}</td><td className="is-num">{n.share(row.winRate)}</td><td>{row.topReason ? names.reason(row.topReason) : "—"}</td><td className="is-num">{row.gap && row.gap.n >= 3 ? n.signedPct(row.gap.medianPct) : "—"}</td></tr>)}</tbody>
+              {/* the two properties side by side: a metric per row, a property per column — it fits a half column and a phone */}
+              <table className="cd-table cd-ld-compare">
+                <thead><tr><td />{compareRows.map((row) => <th key={row.propertyId} scope="col" className="is-num">{propertyName(row.propertyId)}</th>)}</tr></thead>
+                <tbody>
+                  {([
+                    [A.cols.qualified, (row) => row.qualified, true],
+                    [A.cols.open, (row) => row.open, true],
+                    [A.cols.postponed, (row) => row.postponed, true],
+                    [A.cols.won, (row) => row.won, true],
+                    [A.cols.lost, (row) => row.lost, true],
+                    [A.cols.winRate, (row) => n.share(row.winRate), true],
+                    [A.cols.top, (row) => (row.topReason ? names.reason(row.topReason) : "—"), false],
+                    [A.cols.gap, (row) => (row.gap && row.gap.n >= 3 ? n.signedPct(row.gap.medianPct) : "—"), true],
+                  ] as [string, (row: (typeof compareRows)[number]) => ReactNode, boolean][]).map(([label, value, num]) => (
+                    <tr key={label}><th scope="row">{label}</th>{compareRows.map((row) => <td key={row.propertyId} className={num ? "is-num" : "cd-ld-compare__text"}>{value(row)}</td>)}</tr>
+                  ))}
+                </tbody>
               </table>
             </div>
           </Panel>
@@ -1020,13 +1036,20 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
   const sortKey = sortValue.replace(/-desc$/, "");
   const owner = useCallback((row: FunnelView) => (row.ownerId ? fmt.staffName(ctx.state, row.ownerId) : ""), [fmt, ctx.state]);
   const columns: DataColumn<FunnelView>[] = [
-    { key: "client", label: F.table.cols.client, primary: true, render: (row) => row.company || row.person || "—", sortValue: (row) => row.company || row.person },
+    { key: "client", label: F.table.cols.client, primary: true, render: (row) => <><b className="cd-cx-one" title={row.company || row.person || ""}>{row.company || row.person || "—"}</b>{row.company && row.person ? <span className="cd-cx-sub">{row.person}</span> : null}</>, sortValue: (row) => row.company || row.person },
     { key: "object", label: F.table.cols.object, render: placeOf, sortValue: placeOf },
-    { key: "source", label: F.table.cols.source, wideOnly: true, render: (row) => source(row.source) },
+    { key: "source", label: F.table.cols.source, wideOnly: true, render: (row) => <span className="cd-cx-one is-short" title={source(row.source)}>{source(row.source)}</span> },
     { key: "stage", label: F.table.cols.stage, render: (row) => <LaneChip lane={row.lane} />, sortValue: (row) => LANES.indexOf(row.lane) },
-    { key: "next", label: F.table.cols.next, render: (row) => (row.needsClarification ? <span className="is-late">{F.queue.reason[row.clarificationReason ?? ""] ?? F.queue.title}</span> : row.nextAction ? said(row.nextAction) : "—") },
-    { key: "due", label: F.table.cols.due, render: (row) => (row.nextDue ? <span className={row.overdue ? "is-late" : undefined}>{due(row.nextDue)}{row.overdue ? ` · ${F.card.overdue}` : ""}</span> : "—"), sortValue: (row) => row.nextDue },
-    { key: "owner", label: F.table.cols.owner, wideOnly: true, render: (row) => owner(row) || "—", sortValue: owner },
+    {
+      key: "due", label: F.table.cols.next, sortValue: (row) => row.nextDue,
+      render: (row) => (row.needsClarification ? <span className="cd-cx-text is-late">{F.queue.reason[row.clarificationReason ?? ""] ?? F.queue.title}</span> : (
+        <>
+          <span className="cd-cx-text" title={row.nextAction ? said(row.nextAction) : undefined}>{row.nextAction ? said(row.nextAction) : "—"}</span>
+          {row.nextDue ? <span className={`cd-cx-due${row.overdue ? " is-late" : ""}`}>{due(row.nextDue)}{row.overdue ? ` · ${F.card.overdue}` : ""}</span> : null}
+        </>
+      )),
+    },
+    { key: "owner", label: F.table.cols.owner, wideOnly: true, render: (row) => (owner(row) ? <span className="cd-cx-one is-short" title={owner(row)}>{owner(row)}</span> : "—"), sortValue: owner },
     { key: "potential", label: F.table.cols.potential, num: true, render: (row) => <Potential view={row} />, sortValue: (row) => row.potential?.minor ?? null },
   ];
   const totals = useMemo(() => {
@@ -1063,6 +1086,9 @@ export function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ct
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedGuard(dirty);
   const [history, setHistory] = useState<FunnelOutcome<FunnelHistory> | null>(null);
+  // «Согласования» tab (prototype, OWNER 11.12.2026): «Карточка» = the card as it is, «Согласования» = DealApprovalsTab
+  const [cardTab, setCardTab] = useState<"card" | "approvals">("card");
+  const approvalsTab = useApprovalsTabLabels();
   const client = state.clients.find((item) => item.id === view.clientId);
   const record = opportunityOf(state, view.id);
   // the demonstration reads its own record; the server's history does not depend on the working set — it is read again when the opportunity changes
@@ -1087,6 +1113,14 @@ export function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ct
     <Drawer title={view.company || view.person || "—"} kicker={placeOf(view)} onClose={close} size="lg"
       head={<div className="cd-drawer__chips"><LaneChip lane={view.lane} /><span className="cd-tag">{source(view.source)}</span>{view.overdue ? <span className="cd-chip is-attention"><Icon name="clock" size={14} /><span>{F.card.overdue}</span></span> : null}</div>}>
       {view.needsClarification ? <p className="cd-band cd-band--warn cd-band--inline" role="status"><Icon name="alert" size={16} /><span>{F.card.clarifyLead}{view.clarificationReason ? ` (${F.queue.reason[view.clarificationReason] ?? view.clarificationReason})` : ""}</span></p> : null}
+      {/* «Согласования» tab (prototype, OWNER 11.12.2026): only in the demonstration (PROTOTYPES_ON); the card's own markup below is unchanged */}
+      {PROTOTYPES_ON ? (
+        <div className="cd-tabs" role="tablist" aria-label={`${approvalsTab.card} · ${approvalsTab.approvals}`}>
+          <button type="button" role="tab" aria-selected={cardTab === "card"} onClick={() => setCardTab("card")}>{approvalsTab.card}</button>
+          <button type="button" role="tab" aria-selected={cardTab === "approvals"} onClick={() => setCardTab("approvals")}><Icon name="checklist" size={16} />{approvalsTab.approvals}</button>
+        </div>
+      ) : null}
+      {PROTOTYPES_ON && cardTab === "approvals" ? <DealApprovalsTab ctx={ctx} opportunityId={view.id} /> : <>
 
       <section className="cd-sec" aria-label={F.card.next}>
         <h3 className="cd-sec__title"><Icon name="clock" size={16} /><span>{F.card.next}</span></h3>
@@ -1139,6 +1173,7 @@ export function OpportunityDrawer({ ctx, view, onClose, inClient = false }: { ct
         <h3 className="cd-sec__title"><Icon name="clock" size={16} /><span>{F.card.history}</span></h3>
         {history === null ? <p className="cd-muted">{F.card.loading}</p> : history.ok ? <HistoryList ctx={ctx} history={history.data} /> : <p className="cd-error" role="alert"><Icon name="alert" size={16} /><span>{history.error === "not_found" ? F.card.historyError : errorWords(F, history.error)}</span></p>}
       </section>
+      </>}{/* end of the «Карточка» tab (prototype tabs, OWNER 11.12.2026) */}
 
       {inClient ? null : (
         <div className="cd-actions">

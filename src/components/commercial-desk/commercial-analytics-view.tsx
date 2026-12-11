@@ -14,6 +14,7 @@ import { propertyLabel, propertyName, useFmt } from "@/components/commercial-des
 import { LostDealsIntelligence, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { FunnelChart } from "@/components/commercial-desk/charts";
+import { DataTable } from "@/components/commercial-desk/kit-v2";
 import { Avatar, PageHead, Panel, SourceTag } from "@/components/commercial-desk/ui";
 import { clock } from "@/components/visit-planner/actions";
 import { setAddress } from "@/components/visit-planner/use-store";
@@ -120,7 +121,7 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
   const set = (key: keyof Slice) => (value: string) => setSlice({ ...slice, [key]: value || null });
   const count = (value: number) => fmt.number(value);
   const minutes = (value: number | null) => (value === null ? null : fmt.minutes(value));
-  const cell = (value: number) => (value ? <td className="is-num">{fmt.number(value)}</td> : <td className="is-num is-zero">—</td>);
+  const figure = (value: number) => (value ? fmt.number(value) : <span className="cd-ca__zero">—</span>);
 
   const funnel: [string, number][] = [
     [a.funnel.steps.enquiries, c.enquiries], [a.funnel.steps.dialogues, c.dialogues], [a.funnel.steps.clients, c.uniqueClients],
@@ -158,12 +159,16 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
   const table = (title: string, first: string, rows: Row[], name: (id: string) => ReactNode) => (
     <Panel title={title} className="cd-panelbox--table">
       {rows.length ? (
-        <div className="cd-scroll">
-          <table className="cd-table cd-ca__table">
-            <thead><tr><th scope="col">{first}</th><th scope="col" className="is-num">{a.cols.enquiries}</th><th scope="col" className="is-num">{a.cols.dialogues}</th><th scope="col" className="is-num">{a.cols.held}</th><th scope="col" className="is-num">{a.cols.offers}</th><th scope="col" className="is-num">{a.cols.leases}</th><th scope="col" className="is-num">{a.cols.reply}</th></tr></thead>
-            <tbody>{rows.map((row) => <tr key={row.id}><th scope="row">{name(row.id)}</th>{cell(row.enquiries)}{cell(row.dialogues)}{cell(row.held)}{cell(row.offers)}{cell(row.leases)}<td className={`is-num${row.reply === null ? " is-zero" : ""}`}>{fmt.minutes(row.reply)}</td></tr>)}</tbody>
-          </table>
-        </div>
+        // the kit table (OWNER 11.12: every section with a full phone view) — one card per row on a phone instead of a sideways scroll
+        <DataTable<Row> caption={title} rows={rows} rowKey={(row) => row.id} columns={[
+          { key: "name", label: first, primary: true, render: (row) => name(row.id) },
+          { key: "enquiries", label: a.cols.enquiries, num: true, render: (row) => figure(row.enquiries), sortValue: (row) => row.enquiries },
+          { key: "dialogues", label: a.cols.dialogues, num: true, render: (row) => figure(row.dialogues), sortValue: (row) => row.dialogues },
+          { key: "held", label: a.cols.held, num: true, render: (row) => figure(row.held), sortValue: (row) => row.held },
+          { key: "offers", label: a.cols.offers, num: true, render: (row) => figure(row.offers), sortValue: (row) => row.offers },
+          { key: "leases", label: a.cols.leases, num: true, render: (row) => figure(row.leases), sortValue: (row) => row.leases },
+          { key: "reply", label: a.cols.reply, num: true, render: (row) => (row.reply === null ? <span className="cd-ca__zero">{fmt.minutes(row.reply)}</span> : fmt.minutes(row.reply)) },
+        ]} />
       ) : <p className="cd-ca__none">{a.empty.table}</p>}
     </Panel>
   );

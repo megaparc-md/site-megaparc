@@ -20,3 +20,7 @@ export { ContractsPrototype } from "@/components/commercial-desk/proto-contracts
 export { ChannelsPrototype } from "@/components/commercial-desk/proto-channels";
 export { ContentPlanPrototype } from "@/components/commercial-desk/proto-content-plan";
 export { RecommendationsPrototype, useRecommendationsTabLabel } from "@/components/commercial-desk/proto-recs";
+// «Задачи» → «Поручения» (assignments) and «Согласования» (approvals; DealApprovalsTab = the approvals of one opportunity) — OWNER 11.12.2026
+export { AssignmentsPrototype } from "@/components/commercial-desk/proto-assignments";
+export { ApprovalsPrototype, DealApprovalsTab } from "@/components/commercial-desk/proto-approvals";
+export { useApprovalsTabLabels } from "@/components/commercial-desk/proto-approvals-text";
