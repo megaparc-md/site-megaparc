@@ -530,5 +530,18 @@ export function serverText(text: string, lang: Lang): string {
   return text;
 }
 
+/** the demonstration cabinet's staff are roles, never invented people («Коммерческий менеджер · демо 1»): the role and «demo» follow the
+ *  interface language, so a RO screen never shows a Russian name (RM 11.12.2026 — no mixed languages on screen); real names stay as they are */
+const DEMO_PERSON = /^(Администратор|Коммерческий менеджер|Специалист по объекту|Оператор чата|Руководство|Представитель) · демо(?: (\d+))?$/;
+const DEMO_ROLE: Record<string, { ro: string; en: string }> = {
+  "Администратор": { ro: "Administrator", en: "Administrator" }, "Коммерческий менеджер": { ro: "Manager comercial", en: "Commercial manager" },
+  "Специалист по объекту": { ro: "Specialist proprietăți", en: "Property specialist" }, "Оператор чата": { ro: "Operator chat", en: "Chat operator" },
+  "Руководство": { ro: "Conducere", en: "Management" }, "Представитель": { ro: "Reprezentant", en: "Representative" },
+};
 /** a person's name as the server writes it when none is set («Сотрудник», «Администратор») — a real name stays as it is */
-export const personName = (name: string, lang: Lang) => (lang === "ru" ? name : EXACT[name]?.[lang] ?? name);
+export const personName = (name: string, lang: Lang) => {
+  if (lang === "ru") return name;
+  const demo = name.match(DEMO_PERSON);
+  if (demo) return `${DEMO_ROLE[demo[1]][lang]} · demo${demo[2] ? ` ${demo[2]}` : ""}`;
+  return EXACT[name]?.[lang] ?? name;
+};

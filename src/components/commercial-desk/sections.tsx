@@ -68,7 +68,9 @@ export function Today({ ctx, properties = [] }: { ctx: Ctx; properties?: DeskPro
   const fmt = useFmt();
   const today = todayOf(ctx);
   const hour = Number(toZoned(now, state.config.timezone).time.slice(0, 2));
-  const firstName = (ctx.actor.name.includes("·") ? ctx.actor.name.split("·")[0].trim() : ctx.actor.name.split(/\s+/)[0]) || ctx.actor.name;
+  // the name in the interface language (a demonstration role reads «Manager comercial · demo 1» on a RO screen — fmt.person)
+  const actorName = fmt.person(ctx.actor.name);
+  const firstName = (actorName.includes("·") ? actorName.split("·")[0].trim() : actorName.split(/\s+/)[0]) || actorName;
   const day = state.visits.filter((visit) => whenOf(state, visit).date === today && ["requested", "confirmed", "completed", "no_show"].includes(visit.status)).sort(byStart);
   const requests = state.visits.filter((visit) => visit.status === "requested").sort(byStart);
   const enquiries = state.enquiries.filter((item) => !item.handled);
