@@ -3273,11 +3273,12 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
   .cd-main.is-today .cd-dash__table--team td.is-group { grid-column-start: 1; border-left: 0; padding-left: 0; }
   .cd-main.is-today .cd-dash__table--team td.is-group ~ td.is-group, .cd-main.is-today .cd-dash__table--team td.is-group ~ td.is-group ~ td { padding-top: .55rem; border-top: 1px dashed var(--cd-line); }
 }
-/* «Аналитика» ≥ 768 px: a DataTable narrower than its columns (the employees' table at 1024, «По источникам» in its half at 1440) lays each
-   row out as a card — the name, then the figures with their labels — instead of a sideways scroll; the phone keeps the kit's stacked rows */
+/* «Аналитика» ≥ 768 px: a DataTable narrower than its columns (the employees' table at 1024 and, with the RU headers, at 1280 — 968 of
+   1 034 px; «По источникам» in its half at 1440) lays each row out as a card — the name, then the figures with their labels — instead of a
+   sideways scroll; the phone keeps the kit's stacked rows */
 @media (min-width: 768px) {
   .cd-main.is-analytics .cd-dtwrap { container: cd-dt / inline-size; }
-  @container cd-dt (max-width: 59.99rem) {
+  @container cd-dt (max-width: 64.99rem) {
     .cd-dt--stack { min-width: 0; }
     .cd-dt--stack > thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .cd-dt--stack, .cd-dt--stack > tbody { display: block; }
@@ -3307,3 +3308,5 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-main.is-today .cd-kcard__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem .5rem; }
 .cd-main.is-today .cd-kcard__go { grid-column: 3; justify-self: end; }
 .cd-main.is-today .cd-kcard__label { grid-column: 1 / -1; grid-row: 2; overflow-wrap: normal; word-break: normal; hyphens: none; }
+/* «Главная»: the visit code («TEST-V-0003») stays whole — it broke at its hyphen in the list and the drill panels at 390 (22 / RM 11.12) */
+.cd-ops__ref { white-space: nowrap; }

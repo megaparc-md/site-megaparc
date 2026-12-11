@@ -139,7 +139,8 @@ export type DemoMetrics = {
 export function demoMetrics(state: DeskState, now: number, days: number, slice: MetricsSlice = {}): DemoMetrics {
   const span = days * DAY;
   const from = now - span;
-  const to = now + 1;
+  // the Desk clock ticks once a minute: a record written since its last tick (a deal just signed) counts at once, not a minute later
+  const to = Math.max(now, Date.now()) + 1;
   const inRange = (at: number | null | undefined, a: number, b: number) => typeof at === "number" && at >= a && at < b;
   const clients = new Map(state.clients.map((client) => [client.id, client]));
   const code = (raw: string | null | undefined) => { const value = (raw ?? "").trim().toLowerCase(); return normalizeSource(value) ?? value; };

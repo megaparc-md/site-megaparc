@@ -251,7 +251,8 @@ function reaches(limit: Limit | undefined, activity: number[], from: number) {
 export function commercialAnalytics(state: DeskState, now: number, days: number, slice: Slice, properties: string[] = []): CommercialAnalytics {
   const span = days * DAY;
   const from = now - span;
-  const to = now + 1;
+  // the Desk clock ticks once a minute: a record written since its last tick (a deal just signed) counts at once, not a minute later
+  const to = Math.max(now, Date.now()) + 1;
   const current = pools(state, from, to, slice);
   const previous = pools(state, from - span, from, slice);
   const limits = (state as DeskState & { limits?: Record<string, Limit> }).limits;

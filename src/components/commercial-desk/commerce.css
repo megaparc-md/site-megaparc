@@ -26,8 +26,8 @@
 @media (min-width: 1024px) and (max-width: 1399px) {
   .cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt .is-wide { display: none; }
 }
-/* the row opener carries the cell width, never more */
-.cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt .cd-dt__open { display: block; min-width: 0; max-width: 100%; }
+/* the row opener takes the cell width, never more: a button shrinks to its name, and the quiet line under it was cut to that */
+.cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts, .is-vacancies, .is-site, .is-media) .cd-dt .cd-dt__open { display: block; width: 100%; min-width: 0; max-width: 100%; }
 /* one fact on one line; the full text in the title */
 .cd-main .cd-cx-one { display: block; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* a person or a short list: two lines at most, never the reason a table scrolls sideways */

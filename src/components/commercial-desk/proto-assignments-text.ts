@@ -27,7 +27,7 @@ const RU = {
   noProperty: "Без объекта",
   metric: { found: "Компаний найдено", contacts: "Контакты ЛПР", talks: "Переговоры начаты", viewings: "Просмотры проведены", offers: "Предложения отправлены", other: "Показатель" },
   due: {
-    overdue: (days: number) => (days <= 0 ? "срок сегодня прошёл" : `просрочено на ${days} дн.`),
+    overdue: (days: number) => (days <= 0 ? "срок сегодня прошёл" : `срок прошёл ${days} дн. назад`),
     today: "срок сегодня",
     left: (days: number) => `через ${days} дн.`,
     onTime: "сдано в срок",

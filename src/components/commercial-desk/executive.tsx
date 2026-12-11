@@ -345,7 +345,7 @@ export function Ops({ ctx, data = null, view = LOCAL, fig = localFig }: { ctx: C
     return {
       id: task.key,
       title: task.title,
-      meta: task.kind === "next" ? <>{kind}<b>{task.meta}</b></> : visit ? <>{kind}<b>{propertyName(visit.propertyId)}</b>{` · ${visit.ref}`}</> : <>{kind}{task.meta}</>,
+      meta: task.kind === "next" ? <>{kind}<b>{task.meta}</b></> : visit ? <>{kind}<b>{propertyName(visit.propertyId)}</b>{" · "}<span className="cd-ops__ref">{visit.ref}</span></> : <>{kind}{task.meta}</>,
       due: task.kind === "request" && visit ? { text: fmt.stamp(state, visit.startUtc), late: visit.startUtc < now }
         : task.kind === "reply" ? { text: fmt.ago(task.at, now), late: task.overdue }
         : { text: fmt.stamp(state, task.at), late: task.overdue },
