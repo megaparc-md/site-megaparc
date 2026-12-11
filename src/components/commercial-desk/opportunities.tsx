@@ -905,7 +905,7 @@ export function FunnelSection({ ctx }: { ctx: Ctx }) {
       {serverMode ? null : <PrototypeMark variant="band" />}
       {/* the summary (OWNER «PRODUCT EXCELLENCE», RM 11.12 «одно понятие — одно число»): THE figures of «Главная» — same answer, same
           period, same words (leasing-summary.tsx); a figure opens the same list as there */}
-      <LeasingSummary ctx={ctx} from={t.nav.deals} label={F.summary.label} keys={["negotiations", "overdue", "rent", "contracts"]} className="cd-funnel__kpis" />
+      <LeasingSummary ctx={ctx} from={t.nav.deals} label={F.summary.label} keys={["negotiations", "overdueDeals", "rent", "contracts"]} className="cd-funnel__kpis" />
       <div className="cd-toolbar">
         <div className="cd-ld-filters" role="group" aria-label={F.filters.label}>
           {FILTER_KEYS.map((key) => (

@@ -3079,7 +3079,9 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
   --cd-green: #222222; --cd-green-hover: #000000; --cd-green-soft: #f0f0f0; --cd-green-line: #c2c7c5;
   --cd-blue: #545454; --cd-blue-soft: #f4f4f4; --cd-blue-line: #d9d9d9;
   --cd-warn: #222222; --cd-sand: #fafafa; --cd-sand-line: #d9d9d9;
+  --cd-chart-main: #545454; /* the bars: brand Graphite, no longer the Dark Grey aubergine */
 }
+.cd-ts__hit:hover, .cd-ts__hit:focus-visible { background: rgba(34, 34, 34, .05); }
 
 /* ---- the title block of a page: the breadcrumbs carry the section, so no eyebrow; H1 32 / 700; one lead; a hairline ---- */
 .cd-head { margin: 0 0 1.5rem; padding: 0 0 1.1rem; border-bottom: 1px solid var(--cd-line); }
@@ -3180,9 +3182,11 @@ button.cd-kstrip__cell:focus-visible { outline: 2px solid var(--cd-ink); outline
 .cd-me--demo:hover { border-color: var(--cd-line-strong); background: var(--cd-paper); }
 .cd-me--demo:has(.cd-me__select:focus-visible) { outline: 2px solid var(--cd-ink); outline-offset: 2px; }
 .cd-me--demo .cd-me__text b { max-width: 12rem; }
+@media (min-width: 1280px) { .cd-me--demo .cd-me__text b { max-width: 17rem; } }
 .cd-me--demo .cd-me__text span { color: var(--cd-ink-2); }
 .cd-me__chev { flex: none; color: var(--cd-ink-2); }
-.cd-me__select { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
+/* the list keeps its earlier classes (cd-select cd-select--bare): the release and e2e tools pick the demo role by them */
+.cd-me--demo .cd-me__select { position: absolute; inset: 0; z-index: 1; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
 @media (max-width: 767px) { .cd-me.cd-me--demo .cd-avatar { display: inline-flex; } .cd-me.cd-me--demo { padding-right: .45rem; } }
 
 /* ---- tab rows on a phone: one line that scrolls, the selected tab kept in view (useTabRails), the side with more tabs faded ---- */

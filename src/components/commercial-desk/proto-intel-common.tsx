@@ -26,7 +26,8 @@ const TRUST_LOOK: Record<Trust, { tone: Tone; icon: IconName }> = {
   estimate: { tone: "info", icon: "globe" },
   forecast: { tone: "pending", icon: "pulse" },
   hypothesis: { tone: "neutral", icon: "note" },
-  ai: { tone: "attention", icon: "flag" },
+  // not red: red is kept for «needs action now» (OWNER «PRODUCT EXCELLENCE», d5 kit A1 palette by role)
+  ai: { tone: "neutral", icon: "flag" },
 };
 
 const STATE_LOOK: Record<SourceState, { tone: Tone; icon: IconName }> = {

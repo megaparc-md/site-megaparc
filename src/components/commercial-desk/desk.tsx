@@ -360,13 +360,13 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
                   </div>
                 ) : null
               ) : (
-                <label className="cd-me cd-me--demo">
+                <label className="cd-me cd-me--demo" title={actor ? `${fmt.person(actor.name)} — ${fmt.rolesLabel(actor.roles)}` : undefined}>
                   {/* OWNER «PRODUCT EXCELLENCE» A5: the name is never cut — the person and «Роль в демонстрации» are drawn as text; the
                       native list lies over them, transparent, and stays the control (keyboard, screen readers, the phone's picker) */}
                   <Avatar name={actor?.name ?? "·"} size="sm" />
                   <span className="cd-me__text" aria-hidden="true"><b>{actor ? fmt.person(actor.name) : "·"}</b><span>{t.shell.demoAs}</span></span>
                   <Icon name="chevronDown" size={16} className="cd-me__chev" />
-                  <select className="cd-me__select" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
+                  <select className="cd-select cd-select--bare cd-me__select" value={actor?.id ?? actorId} onChange={(event) => setActorId(event.target.value)} aria-label={t.shell.demoAs}>
                     {(state?.staff ?? []).map((person) => <option key={person.id} value={person.id}>{fmt.person(person.name)} — {fmt.rolesLabel(person.roles)}</option>)}
                   </select>
                 </label>

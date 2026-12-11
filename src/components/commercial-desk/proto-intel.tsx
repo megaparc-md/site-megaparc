@@ -4,10 +4,11 @@ import "@/components/commercial-desk/proto-intel.css";
 import { useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers, ValueKindTag, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
-import { BarList, FunnelChart, TimeSeriesChart, type BarRow } from "@/components/commercial-desk/charts";
+import { BarList, StructureBars, TimeSeriesChart, type BarRow, type StructureRow } from "@/components/commercial-desk/charts";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
+import { contractedRent } from "@/components/commercial-desk/demo-metrics";
 import { DrillPanel, linkTo } from "@/components/commercial-desk/drill";
-import { funnelRows } from "@/components/commercial-desk/funnel";
+import { Icon } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, PrototypeMark, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { IntelActionsTab, IntelContentTab } from "@/components/commercial-desk/proto-intel-actions";
@@ -38,8 +39,11 @@ export function SearchIntelPrototype({ ctx }: { ctx: Ctx }) {
   const mine = tab === "overview" || tab === "demand" || tab === "competitors" || tab === "seo";
   return (
     <div className="cd-stack cd-intel">
-      <PageHead eyebrow={w.parts.intel} title={w.tabs[tab]} lead={w.demo} />
-      <PrototypeMark variant="band" />
+      {/* PRODUCT EXCELLENCE (RM audit 11.12 — «≈ 520 px шапки и дисклеймеров до контента»): the header once — the section's own tab above
+          already names «Search & Market Intelligence», so no eyebrow; the prototype tag beside the title; the two caveats of the old lead live
+          on the figures they qualify (search interest, contracted rent); the period top right; one row of filters; the prototype's note once,
+          after the content */}
+      <PageHead title={w.tabs[tab]}>{mine ? <PeriodSwitch value={filters.period} onChange={(period) => setFilters({ ...filters, period })} /> : null}<PrototypeMark /></PageHead>
       <div className="cd-tabs" role="tablist" aria-label={w.parts.intel}>
         {INTEL_TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => goTab(key)}>{w.tabs[key]}</button>
@@ -53,6 +57,7 @@ export function SearchIntelPrototype({ ctx }: { ctx: Ctx }) {
         : tab === "competitors" ? <CompetitorsTab filters={filters} />
         : tab === "seo" ? <SeoTab filters={filters} />
         : <SourcesTab />}
+      <PrototypeMark variant="band" />
     </div>
   );
 }
@@ -71,26 +76,41 @@ function useIntelDrill(): { open: string | null; show: (id: string) => void; hid
 
 function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
   const t = useIntelText();
+  // on a phone the four selects fold behind one «Фильтры · N» button (RM audit 11.12: the filters ate the first screen); the period stays out
+  const [open, setOpen] = useState(false);
+  const active = [filters.object, filters.geo, filters.segment, filters.lang].filter((v) => v !== null).length;
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value });
   const select = <T extends string>(label: string, value: T | null, options: readonly T[], name: (v: T) => string, apply: (v: T | null) => void) => (
     <label className="cd-intel__filter">
       <span>{label}</span>
-      <select className="cd-select" value={value ?? ""} onChange={(event) => apply((event.target.value || null) as T | null)}>
+      <select className="cd-select cd-select--sm" value={value ?? ""} onChange={(event) => apply((event.target.value || null) as T | null)}>
         <option value="">{t.filters.all}</option>
         {options.map((option) => <option key={option} value={option}>{name(option)}</option>)}
       </select>
     </label>
   );
   return (
-    <div className="cd-toolbar cd-intel__filters" role="group" aria-label={t.filters.label}>
-      {select(t.filters.object, filters.object, OBJECTS, (v) => t.objects[v], (v) => set("object", v))}
-      {select(t.filters.geo, filters.geo, GEOS, (v) => t.geos[v], (v) => set("geo", v))}
-      {select(t.filters.segment, filters.segment, SEGMENTS, (v) => t.segments[v], (v) => set("segment", v))}
-      {select(t.filters.lang, filters.lang, LANGS, (v) => t.langs[v], (v) => set("lang", v))}
-      <span className="cd-segment" role="group" aria-label={t.filters.period}>
-        {PERIODS.map((p) => <button key={p} type="button" className="cd-segment__item" aria-pressed={filters.period === p} onClick={() => set("period", p)}>{t.filters.days(p)}</button>)}
-      </span>
+    <div className="cd-intel__filters" role="group" aria-label={t.filters.label} data-open={open ? "" : undefined}>
+      <button type="button" className="cd-btn is-tertiary cd-intel__more" aria-expanded={open} aria-controls="cd-intel-selects" onClick={() => setOpen(!open)}>
+        {active ? `${t.filters.label} · ${active}` : t.filters.label}<Icon name="chevronDown" size={16} />
+      </button>
+      <div className="cd-intel__selects" id="cd-intel-selects">
+        {select(t.filters.object, filters.object, OBJECTS, (v) => t.objects[v], (v) => set("object", v))}
+        {select(t.filters.geo, filters.geo, GEOS, (v) => t.geos[v], (v) => set("geo", v))}
+        {select(t.filters.segment, filters.segment, SEGMENTS, (v) => t.segments[v], (v) => set("segment", v))}
+        {select(t.filters.lang, filters.lang, LANGS, (v) => t.langs[v], (v) => set("lang", v))}
+      </div>
     </div>
+  );
+}
+
+/** the period — the one time control of the workspace, top right beside the title */
+function PeriodSwitch({ value, onChange }: { value: Period; onChange: (next: Period) => void }) {
+  const t = useIntelText();
+  return (
+    <span className="cd-segment cd-intel__period" role="group" aria-label={t.filters.period}>
+      {PERIODS.map((p) => <button key={p} type="button" className="cd-segment__item" aria-pressed={value === p} onClick={() => onChange(p)}>{t.filters.days(p)}</button>)}
+    </span>
   );
 }
 
@@ -131,20 +151,12 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
   const scaled = (value: number, unit?: "pct") => (unit === "pct" ? value : Math.round(value * scale));
   // ONE CONCEPT — ONE NUMBER (PRODUCT EXCELLENCE, RM audit 11.12): the Desk's own figures — enquiries, qualified opportunities, contracts, the
   // potential and the contracted rent — are read from the record exactly as «Главная», «Аналитика» and «Договоры» read them (commercialAnalytics
-  // → demo-metrics; the won opportunities of funnelRows), for the chosen period and object. Only the search and site figures are estimates of
+  // → demo-metrics; contractedRent, the one rule of «договорная аренда»), for the chosen period and object. Only the search and site figures are estimates of
   // this prototype. The published offer of Moscova 20 is never «договорная аренда».
   const minute = Math.floor(ctx.now / 60_000);
   const crm = useMemo(() => {
     const report = commercialAnalytics(ctx.state, ctx.now, filters.period, { property: filters.object, staff: null, source: null });
     const al = report.current.activeLeasing ?? null;
-    const from = ctx.now - filters.period * DAY;
-    const clients = new Map(ctx.state.clients.map((client) => [client.id, client as { excludedFromReports?: boolean }]));
-    const sums = new Map<string, number>();
-    for (const view of funnelRows(ctx.state, ctx.now)) {
-      if (view.outcome !== "won" || view.closedAt === null || view.closedAt < from || !view.potential) continue;
-      if (clients.get(view.clientId)?.excludedFromReports || (filters.object !== null && view.propertyId !== filters.object)) continue;
-      sums.set(view.potential.currency, (sums.get(view.potential.currency) ?? 0) + view.potential.minor);
-    }
     return {
       figures: {
         enquiries: { value: report.current.enquiries, previous: report.previous.enquiries },
@@ -152,7 +164,7 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
         contracts: { value: report.current.leases, previous: report.previous.leases },
       } as Partial<Record<OverviewKey, { value: number | null; previous: number | null }>>,
       potential: al ? al.potentialRent.map((row) => ({ currency: row.currency, minor: row.amountMinor })) : null,
-      contracted: [...sums].map(([currency, minor]) => ({ currency, minor })),
+      contracted: contractedRent(ctx.state, ctx.now, ctx.now - filters.period * DAY, filters.object),
     };
     // counted again when the record changes, once a minute, and for another period or object
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,11 +177,17 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
     { id: "current", label: t.overview.current, role: "main" as const, points: weekly.current.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
     { id: "previous", label: t.overview.previous, role: "compare" as const, points: weekly.previous.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
   ];
-  const valueOf = (key: OverviewKey) => figures.find((o) => o.key === key)?.value ?? null;
-  const path = (["search", "visits", "enquiries", "qualified", "contracts"] as const).map((id) => ({
-    id, label: t.overview.pathStages[id],
-    value: valueOf(id === "search" ? "searchDemand" : id === "visits" ? "organic" : id),
-  }));
+  // the chain from search to contract (PRODUCT EXCELLENCE · RM audit: «ступени с числами, без линейной шкалы»): interest → shown → visit in the
+  // zone of search and site (external estimates, sources being connected), enquiry → qualified → contract in the Desk zone (fact); each step
+  // once — the old funnel repeated the same five numbers under the cards
+  const zones = [
+    { id: "market" as const, keys: ["searchDemand", "visibility", "organic"] as OverviewKey[] },
+    { id: "desk" as const, keys: ["enquiries", "qualified", "contracts"] as OverviewKey[] },
+  ];
+  // what grows: the core queries with the strongest rise, for the chosen filters — the bridge to «Рыночный спрос»
+  const rising: BarRow[] = queries.filter((q) => queryShown(q, filters) && q.growthPct > 0).sort((a, b) => b.growthPct - a.growthPct).slice(0, 5)
+    .map((q) => ({ id: q.id, label: q.text, sublabel: t.overview.risingVolume(n.number(Math.round(q.volume * scale))), value: q.growthPct }));
+  const drillQuery = (id: string) => setAddress({ query: { tab: "demand", drill: `intel:q:${id}` }, push: true });
   const icon = { searchDemand: "search", visibility: "eye", organic: "globe", enquiries: "inbox", qualified: "checklist", contracts: "deals" } as const;
   const period = t.overview.periodOf(filters.period);
   // money: one amount a line, currencies never added; a real zero (no contract in the period) is «0», a missing figure «нет данных»
@@ -177,17 +195,30 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
   const contractsNone = crm.figures.contracts?.value === 0;
   return (
     <>
-      <div className="cd-kgrid cd-intel__kpis">
-        {figures.map((o) => {
-          const shown = o.value === null ? null : o.unit === "pct" ? n.pct(o.value) : n.number(o.value);
-          return (
-            <KpiCard key={o.key} icon={icon[o.key]} label={t.overview.figures[o.key]} value={shown} raw={o.value}
-              delta={o.value === null || o.previous === null ? null : deltaOf(n, t, o.value, o.previous)}
-              note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]} · {period}</Kind>}
-              onOpen={o.source === "crm" ? () => linkTo({ section: "analytics", filters: { days: String(filters.period) } }, { from: t.overview.figures[o.key] }) : undefined} />
-          );
-        })}
-      </div>
+      <section className="cd-intel-chain" aria-labelledby="cd-intel-chain">
+        <header className="cd-intel-chain__head">
+          <h2 id="cd-intel-chain">{t.overview.path}</h2>
+          <p className="cd-muted">{t.overview.pathSub} · {period}</p>
+        </header>
+        {zones.map((zone) => (
+          <div key={zone.id} className="cd-intel-chain__zone" data-zone={zone.id} role="group" aria-label={t.overview.zones[zone.id]}>
+            <p className="cd-intel-chain__ztitle">{t.overview.zones[zone.id]}<span>{t.overview.zoneNotes[zone.id]}</span></p>
+            <ol className="cd-intel-chain__steps">
+              {figures.filter((o) => zone.keys.includes(o.key)).map((o) => {
+                const shown = o.value === null ? null : o.unit === "pct" ? n.pct(o.value) : n.number(o.value);
+                return (
+                  <li key={o.key}>
+                    <KpiCard icon={icon[o.key]} label={t.overview.figures[o.key]} value={shown} raw={o.value}
+                      delta={o.value === null || o.previous === null ? null : deltaOf(n, t, o.value, o.previous)}
+                      note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]}</Kind>}
+                      onOpen={o.source === "crm" ? () => linkTo({ section: "analytics", filters: { days: String(filters.period) } }, { from: t.overview.figures[o.key] }) : undefined} />
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
+      </section>
       <Panel title={t.overview.money}>
         <p className="cd-muted cd-intel__lead">{t.overview.moneyLead}</p>
         <div className="cd-kgrid cd-intel__money">
@@ -204,11 +235,25 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
           <TimeSeriesChart title={t.overview.dynamics} subtitle={<Kind trust="estimate" source="keywordPlanner">{t.overview.dynamicsSub}</Kind>} series={series} bucket="week" kind="columns" format={(v) => n.number(v)} />
         </div>
         <div className="cd-cardgrid__side">
-          <FunnelChart title={t.overview.path} subtitle={<>{t.overview.pathSub} · {period}</>} steps={false} format={(v) => n.number(v)} stages={path} />
+          {rising.length ? (
+            <BarList title={t.overview.rising} subtitle={<Kind trust="estimate" source="keywordPlanner">{t.overview.risingSub}</Kind>} rows={rising} sort="given"
+              format={(v) => `+${n.pct(v)}`} onOpen={(row) => drillQuery(row.id)}
+              action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ query: { tab: "demand" }, push: true })}>{t.overview.risingAll}</button>} />
+          ) : <EmptyState icon="search" title={t.overview.rising} text={t.demand.empty} />}
         </div>
       </div>
     </>
   );
+}
+
+/** the volume of a query with a quiet bar against the largest of the list (RM audit: «встроенная полоса объёма») */
+function Volume({ value, top, shown }: { value: number; top: number; shown: string }) {
+  return <span className="cd-intel-vol"><span className="cd-intel-vol__track" aria-hidden="true"><span style={{ width: `${Math.max(2, (value / top) * 100)}%` }} /></span><b>{shown}</b></span>;
+}
+/** the rise of a query — a sign glyph and the figure in the text ink, never a colour (RM audit: «▲/▼, не цветом») */
+function Growth({ pct, shown }: { pct: number; shown: string }) {
+  const dir = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+  return <span className={`cd-intel-growth is-${dir}`}><span aria-hidden="true">{dir === "up" ? "▲" : dir === "down" ? "▼" : "–"}</span>{dir === "down" ? "−" : dir === "up" ? "+" : ""}{shown}</span>;
 }
 
 /* ── Рыночный спрос ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -221,11 +266,21 @@ function DemandTab({ filters }: { filters: Filters }) {
   const vol = (q: Query) => Math.round(q.volume * scale);
   const sumBy = <K extends string>(keys: readonly K[], of: (q: Query) => K | null, name: (k: K) => string): BarRow[] =>
     keys.map((k) => ({ id: k, label: name(k), value: shown.filter((q) => of(q) === k).reduce((s, q) => s + vol(q), 0) }));
+  const top = Math.max(1, ...shown.map(vol));
+  // segments × languages (PRODUCT EXCELLENCE · RM audit): one structure chart instead of two lists — what a segment is searched for and in
+  // which language, the volume at the end of the row; the largest segment first
+  const segLang: StructureRow[] = SEGMENTS.map((k) => {
+    const of = shown.filter((q) => q.segment === k);
+    return { id: k, label: t.segments[k], values: Object.fromEntries(LANGS.map((l) => [l, of.filter((q) => q.lang === l).reduce((s, q) => s + vol(q), 0)])) };
+  }).filter((row) => Object.values(row.values).some((v) => (v ?? 0) > 0))
+    .sort((a, b) => Object.values(b.values).reduce<number>((s, v) => s + (v ?? 0), 0) - Object.values(a.values).reduce<number>((s, v) => s + (v ?? 0), 0));
+  // the claim and its key queries — a list with the volume and the rise, not a line of chips
+  const key = queries.filter((q) => q.segment === "horeca" && queryShown(q, { ...filters, segment: null })).sort((a, b) => b.growthPct - a.growthPct);
   const columns: DataColumn<Query>[] = [
     { key: "query", label: t.demand.col.query, primary: true, render: (q) => q.text, sortValue: (q) => q.text },
     { key: "lang", label: t.demand.col.lang, render: (q) => t.langs[q.lang], sortValue: (q) => q.lang },
-    { key: "volume", label: t.demand.col.volume, num: true, render: (q) => n.number(vol(q)), sortValue: (q) => q.volume },
-    { key: "growth", label: t.demand.col.growth, num: true, render: (q) => `${q.growthPct > 0 ? "+" : ""}${n.pct(q.growthPct)}`, sortValue: (q) => q.growthPct },
+    { key: "volume", label: t.demand.col.volume, num: true, render: (q) => <Volume value={vol(q)} top={top} shown={n.number(vol(q))} />, sortValue: (q) => q.volume },
+    { key: "growth", label: t.demand.col.growth, num: true, render: (q) => <Growth pct={q.growthPct} shown={n.pct(Math.abs(q.growthPct))} />, sortValue: (q) => q.growthPct },
     { key: "season", label: t.demand.col.season, render: (q) => t.seasons[q.season], wideOnly: true },
     { key: "segment", label: t.demand.col.segment, render: (q) => t.segments[q.segment], sortValue: (q) => q.segment, wideOnly: true },
     { key: "intent", label: t.demand.col.intent, render: (q) => t.intents[q.intent], wideOnly: true },
@@ -241,28 +296,46 @@ function DemandTab({ filters }: { filters: Filters }) {
   const noGeo = shown.filter((q) => !q.geo).reduce((s, q) => s + vol(q), 0);
   return (
     <>
-      <Panel title={t.demand.highlight} className="cd-intel__highlight">
-        <Kind trust="estimate" source="keywordPlanner" />
-        <p className="cd-intel__lead">{t.demand.highlightLead}</p>
-        <div className="cd-intel__chips">
-          {queries.filter((q) => q.segment === "horeca").map((q) => (
-            <button key={q.id} type="button" className="cd-btn is-tertiary is-sm" onClick={() => drill.show(`q:${q.id}`)}>
-              <span>{q.text} · {t.langs[q.lang]} · +{n.pct(q.growthPct)}</span>
-            </button>
-          ))}
+      {/* the composition of «Рыночный спрос» (PRODUCT EXCELLENCE, 6f): the claim beside its evidence (the trend and the season) → where
+          and in which language the demand is → the core of queries as the detail */}
+      <div className="cd-intel-claim">
+        <Panel title={t.demand.highlight} className="cd-intel__highlight">
+          <Kind trust="estimate" source="keywordPlanner" />
+          <p className="cd-intel__lead">{t.demand.highlightLead}</p>
+          {key.length ? (
+            <>
+              <p className="cd-intel-claim__label">{t.demand.keyQueries}</p>
+              <ol className="cd-intel-keys">
+                {key.map((q) => (
+                  <li key={q.id}>
+                    <button type="button" onClick={() => drill.show(`q:${q.id}`)}>
+                      <span className="cd-intel-keys__text">{q.text}<small>{t.langs[q.lang]}</small></span>
+                      <span className="cd-intel-keys__vol">{n.number(vol(q))}</span>
+                      <Growth pct={q.growthPct} shown={n.pct(Math.abs(q.growthPct))} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+        </Panel>
+        <TimeSeriesChart title={t.demand.horeca} subtitle={<Kind trust="estimate" source="trends">{t.demand.horecaSub}</Kind>} series={horeca} bucket="month" format={(v) => n.number(v)} />
+      </div>
+      <div className="cd-intel-where">
+        {segLang.length ? (
+          <StructureBars title={t.demand.segLang} subtitle={<Kind trust="estimate">{t.demand.segLangSub}</Kind>} segments={LANGS.map((l) => ({ id: l, label: t.langs[l] }))}
+            rows={segLang} format={(v) => n.number(v)} />
+        ) : <EmptyState icon="search" title={t.demand.segLang} text={t.demand.empty} />}
+        <div className="cd-intel-where__geo">
+          <BarList title={t.demand.byGeo} subtitle={<Kind trust="estimate" />} rows={sumBy(GEOS, (q) => q.geo, (k) => t.geos[k])} format={(v) => n.number(v)} />
+          {noGeo ? <p className="cd-muted cd-intel-where__note">{t.demand.noGeoNote(n.number(noGeo))}</p> : null}
         </div>
-      </Panel>
+      </div>
       <Panel title={t.demand.core} count={shown.length}>
         <p className="cd-muted cd-intel__lead"><Kind trust="estimate" source="keywordPlanner">{t.demand.coreSub}</Kind></p>
-        {shown.length ? <DataTable caption={t.demand.core} columns={columns} rows={shown} rowKey={(q) => q.id} onOpen={(q) => drill.show(`q:${q.id}`)} defaultSort={{ key: "volume", dir: "desc" }} />
+        {shown.length ? <DataTable caption={t.demand.core} columns={columns} rows={shown} rowKey={(q) => q.id} onOpen={(q) => drill.show(`q:${q.id}`)} defaultSort={{ key: "volume", dir: "desc" }} limit={10} />
           : <EmptyState icon="search" title={t.demand.empty} />}
       </Panel>
-      <div className="cd-intel__trio">
-        <BarList title={t.demand.bySegment} subtitle={<Kind trust="estimate" />} rows={sumBy(SEGMENTS, (q) => q.segment, (k) => t.segments[k])} format={(v) => n.number(v)} />
-        <BarList title={t.demand.byGeo} subtitle={<Kind trust="estimate" />} rows={[...sumBy(GEOS, (q) => q.geo, (k) => t.geos[k]), { id: "none", label: t.demand.noGeo, value: noGeo }]} format={(v) => n.number(v)} />
-        <BarList title={t.demand.byLang} subtitle={<Kind trust="estimate" />} rows={sumBy(LANGS, (q) => q.lang, (k) => t.langs[k])} format={(v) => n.number(v)} sort="given" />
-      </div>
-      <TimeSeriesChart title={t.demand.horeca} subtitle={<Kind trust="estimate" source="trends">{t.demand.horecaSub}</Kind>} series={horeca} bucket="month" format={(v) => n.number(v)} />
       {open ? (
         <DrillPanel title={open.text} kicker={t.demand.core} count={1} onClose={drill.hide}>
           <dl className="cd-intel__facts">

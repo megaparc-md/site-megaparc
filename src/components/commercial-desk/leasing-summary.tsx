@@ -7,6 +7,7 @@ import type { DeskLink } from "@/components/commercial-desk/nav-state";
 import { useExecutive, type ExecKpi, type ExecReport } from "@/components/commercial-desk/executive-data";
 import { executiveDemo } from "@/components/commercial-desk/executive-demo";
 import { useExecText } from "@/components/commercial-desk/executive-text";
+import { useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { tasksOf } from "@/components/commercial-desk/tasks";
 import { serverMode } from "@/components/visit-planner/remote";
@@ -17,12 +18,17 @@ import { serverMode } from "@/components/visit-planner/remote";
  * period «Главная» opens on (30 days), and in the OWNER preview without a server the same demonstration answer, built from the same inputs
  * as executive.tsx demoReport. Same labels and notes as «Главная»; a figure opens the same list as there. A role the server refuses the
  * overview (or without analytics.read) sees no summary — never a second count under the same name.
+ *
+ * Two counts of «просрочено» exist and never share a name (live check of preview d9c99a6, 11.12): «Просрочено» of «Главная» counts the
+ * CLIENTS whose next action is past due (tasksOf — the list «Требует решения» filters; the team circle for audit.read, otherwise own) — «Клиенты» shows
+ * exactly that figure and opens the same list; the funnel's own count is per OPPORTUNITY (active-leasing-metrics-v1 `overdue`, the sum of
+ * the stages' overdue in «Аналитика») — «Переговоры» shows it under its own name and opens the funnel table sorted by due (overdue first).
  */
 export const SUMMARY_DAYS = 30;
 const ALL = { property: null, staff: null, source: null };
 const OFF: DataStatusView = { status: "off", reason: "not_connected", asOf: null };
 
-export type SummaryKey = "negotiations" | "overdue" | "rent" | "contracts";
+export type SummaryKey = "negotiations" | "overdue" | "overdueDeals" | "rent" | "contracts";
 
 /** the demonstration's answer — the same call as executive.tsx demoReport (one source for both screens) */
 function demoAnswer(ctx: Ctx, days: number): ExecReport | null {
@@ -48,6 +54,7 @@ export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ct
     // counted again when the record changes and once a minute — as «Главная»
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx.state, ctx.actor.id, minute, allowed]);
+  const F = useFunnelText();
   if (!allowed || remote.hidden) return null;
   const data = serverMode ? remote.data : demo;
   if (!serverMode && !data) return null;
@@ -63,13 +70,21 @@ export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ct
   const rentValue: ReactNode = parts.length === 1 ? amountOf(parts[0]) : parts.length ? <>{parts.map((m) => <span key={m.currency} className="cd-exec-fig__amount">{n.money(m.amountMinor, m.currency)}</span>)}</> : null;
 
   const talks = data?.funnel.negotiations;
-  const late = data?.funnel.overdue;
+  // «Главная»'s figure (executive.tsx Ops, its default scope): the team circle when the answer carries one (audit.read), otherwise the
+  // actor's own — the same answer in both modes (the demonstration answer is built from the same tasksOf counts)
+  const set = data ? data.tasks.team ?? data.tasks.mine : null;
+  const lateLink: DeskLink = { section: "tasks", filters: { scope: data?.tasks.team ? "team" : "me", kind: "next", overdue: "1" } };
+  const late: ExecKpi | null = set ? { value: set.next.overdue, dataStatus: set.next.dataStatus, link: lateLink } : null;
+  const lateDeals = data?.funnel.overdue;
   const contracts = data?.metrics.contracts;
   const card: Record<SummaryKey, ReactNode> = {
     negotiations: <KpiCard key="negotiations" icon="deals" label={x.r2.negotiations} value={count(talks)} raw={talks?.value ?? null} status={talks?.dataStatus ?? fallback}
       note={x.r2.negotiationsNote} loading={loading} onOpen={go(talks?.link)} />,
     overdue: <KpiCard key="overdue" icon="alert" label={x.r2.overdue} value={count(late)} raw={late?.value ?? null} status={late?.dataStatus ?? fallback}
-      note={x.r2.overdueNote} loading={loading} onOpen={go(late?.link)} tone={late && typeof late.value === "number" && late.value > 0 ? "attention" : undefined} />,
+      note={x.r2.overdueNote} loading={loading} onOpen={go(lateLink)} tone={late && typeof late.value === "number" && late.value > 0 ? "attention" : undefined} />,
+    overdueDeals: <KpiCard key="overdueDeals" icon="alert" label={F.summary.overdue} value={count(lateDeals)} raw={lateDeals?.value ?? null} status={lateDeals?.dataStatus ?? fallback}
+      note={F.summary.overdueNote} loading={loading} onOpen={go({ section: "deals", filters: { view: "table", sort: "due" } })}
+      tone={lateDeals && typeof lateDeals.value === "number" && lateDeals.value > 0 ? "attention" : undefined} />,
     rent: <KpiCard key="rent" icon="offer" label={x.band.rent} value={rentValue} unit={parts.length === 1 ? parts[0].currency : undefined} raw={rentValue ? undefined : null}
       status={rent ? rent.dataStatus : fallback} note={x.band.rentNote} loading={loading} onOpen={go(rent?.link ?? { section: "deals" })} />,
     contracts: <KpiCard key="contracts" icon="checkCircle" label={x.band.contracts} value={count(contracts)} raw={contracts?.value ?? null} status={contracts?.dataStatus ?? fallback}

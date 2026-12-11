@@ -9,6 +9,7 @@ import { Icon } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, PrototypeMark, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { marketingDemo } from "@/components/commercial-desk/marketing-demo";
+import { contractedRent } from "@/components/commercial-desk/demo-metrics";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { LaneChip, OpportunityDrawer } from "@/components/commercial-desk/opportunities";
 import { useContractsText } from "@/components/commercial-desk/proto-contracts-text";
@@ -109,7 +110,10 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
   const reset = () => setAddress({ query: { object: null, staff: null, source: null } });
   const set = (key: "object" | "staff" | "source") => (value: string) => setAddress({ query: { [key]: value || null } });
 
-  const currencies = perCurrency(shown.map((row) => row.monthly));
+  // ONE CONCEPT — ONE NUMBER (RM 11.12): the contracted rent is the shared rule of demo-metrics.ts contractedRent — the same function as the
+  // intel «Обзор» (won, closed in the period, per currency, excluded clients out; one object when filtered). The employee / source slice is not
+  // in that function: then the same rule over the rows shown (they are exactly its rows of the slice)
+  const currencies = staff || source ? perCurrency(shown.map((row) => row.monthly)) : contractedRent(state, ctx.now, from ?? 0, object || null);
   const years = perCurrency(shown.map((row) => row.year));
   const owners = [...new Set(inPeriod.map((row) => row.view.ownerId).filter((id): id is string => Boolean(id)))];
   const sources = [...new Set(inPeriod.map((row) => sourceKey(row.view.source)))];

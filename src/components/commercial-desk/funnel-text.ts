@@ -28,7 +28,7 @@ const ru = {
     submit: "Добавить возможность", save: "Сохранить",
     nextLead: "Задаётся результатом действия в коммерческой возможности.",
   },
-  summary: { label: "Сводка воронки" },
+  summary: { label: "Сводка воронки", overdue: "Просроченные возможности", overdueNote: "Следующее действие по возможности не выполнено в срок · список по сроку" },
   queue: {
     title: "Требуют уточнения",
     lead: "Записи без ответственного, следующего действия или срока. Их нельзя вести дальше, пока обязательные поля не заполнены.",
@@ -165,7 +165,7 @@ const ro: FunnelText = {
     submit: "Adăugați oportunitatea", save: "Salvați",
     nextLead: "Se stabilește prin rezultatul acțiunii în oportunitatea comercială.",
   },
-  summary: { label: "Rezumatul pâlniei" },
+  summary: { label: "Rezumatul pâlniei", overdue: "Oportunități întârziate", overdueNote: "Următoarea acțiune a oportunității nu este făcută la termen · lista după termen" },
   queue: {
     title: "Necesită clarificare",
     lead: "Înregistrări fără responsabil, următoarea acțiune sau termen. Nu pot fi continuate până nu se completează câmpurile obligatorii.",
