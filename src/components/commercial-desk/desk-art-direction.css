@@ -268,3 +268,69 @@
   .cd-main.is-properties .cd-prop-card__media img { transition: none; }
   .cd-main.is-properties .cd-prop-card:hover .cd-prop-card__media img { transform: none; }
 }
+
+/* ============================================================================================================================
+   ГЛАВНАЯ — EXECUTIVE COMMAND CENTER (RM takeover 11.12.2026; OWNER «MASTER PROJECT CONTINUATION» §5, independent review)
+   One dark command surface instead of cards inside a card: the figures of the summary stand on the surface itself, divided by hairlines;
+   «Свободно сейчас» is the hero figure; the decision tiles lose the black icon squares; a zero recedes, a signal leads.
+   ============================================================================================================================ */
+.cd-main.is-today .cd-exec-band { background: #222222; border: 0; box-shadow: none; padding: 1.75rem 2rem 1.5rem; }
+.cd-main.is-today .cd-exec-band__figures { gap: 0 2.5rem; }
+.cd-main.is-today .cd-exec-band__group { gap: 0; }
+.cd-main.is-today .cd-exec-band__gtitle { color: rgba(255, 255, 255, .62); letter-spacing: .12em; padding-bottom: .65rem; margin-bottom: .25rem; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.cd-main.is-today .cd-exec-fig { border: 0; border-left: 1px solid rgba(255, 255, 255, .12); border-radius: 0; background: transparent; min-height: 0; padding: .9rem 1.1rem .4rem; }
+.cd-main.is-today .cd-exec-fig:first-of-type { border-left: 0; padding-left: 0; }
+.cd-main.is-today button.cd-exec-fig:hover { background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .12); }
+.cd-main.is-today .cd-exec-fig__label { color: rgba(255, 255, 255, .72); font-weight: 600; }
+.cd-main.is-today .cd-exec-fig__figure { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.cd-main.is-today .cd-exec-fig__note { color: rgba(255, 255, 255, .6); }
+.cd-main.is-today .cd-exec-fig.is-accent { background: transparent; color: var(--cd-white); box-shadow: inset 3px 0 0 #CB0102; border-left-color: transparent; padding-left: 1.1rem; }
+.cd-main.is-today .cd-exec-fig.is-accent:first-of-type { padding-left: 1.1rem; }
+.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__label,
+.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__note { color: rgba(255, 255, 255, .78); }
+.cd-main.is-today .cd-exec-fig.is-accent .cd-exec-fig__figure { font-size: clamp(2.6rem, 3.4vw, 3.4rem); line-height: 1.02; font-weight: 700; color: var(--cd-white); }
+.cd-main.is-today .cd-exec-band__source { color: rgba(255, 255, 255, .5); border-top: 1px solid rgba(255, 255, 255, .1); padding-top: .75rem; }
+
+/* decisions: outline icons on paper, the signal tiles lead, zeros recede */
+.cd-main.is-today .cd-ops__tile .cd-kcard { box-shadow: none; }
+.cd-main.is-today .cd-ops__tile .cd-kcard__icon { background: transparent; color: var(--cd-ink, #222222); border: 1px solid rgba(34, 34, 34, .22); }
+.cd-main.is-today .cd-ops__tile .cd-kcard.is-attention .cd-kcard__icon,
+.cd-main.is-today .cd-ops__tile .cd-kcard[data-tone="attention"] .cd-kcard__icon { color: #CB0102; border-color: rgba(203, 1, 2, .35); }
+.cd-main.is-today .cd-ops__major .cd-ops__tile .cd-kcard__value { font-size: clamp(2.2rem, 2.6vw, 2.75rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-main.is-today .cd-ops__major .cd-ops__tile.is-zero .cd-kcard { background: transparent; border-style: dashed; }
+.cd-main.is-today .cd-ops__tile.is-zero .cd-kcard__value { color: #545454; font-weight: 500; }
+
+@media (max-width: 47.99rem) {
+  .cd-main.is-today .cd-exec-band { padding: 1.25rem 1.1rem 1.1rem; }
+  .cd-main.is-today .cd-exec-fig { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .12); padding: .85rem 0 .35rem; }
+  .cd-main.is-today .cd-exec-fig:first-of-type { border-top: 0; }
+  .cd-main.is-today .cd-exec-fig.is-accent { padding-left: .9rem; }
+}
+/* the figures of one row on one line: the label takes the room of three lines, the figure follows it (not pushed to the bottom) */
+.cd-main.is-today .cd-exec-fig { justify-content: flex-start; }
+.cd-main.is-today .cd-exec-fig__label { min-height: 3.9em; align-items: flex-start; }
+.cd-main.is-today .cd-exec-fig__figure { margin-top: 0; }
+@media (max-width: 47.99rem) { .cd-main.is-today .cd-exec-fig__label { min-height: 0; } }
+/* the two tiers of «Требует решения»: the waiting signals at figure size (left), the planned work as three quiet rows (right) */
+.cd-main.is-today .cd-ops__tiles { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: stretch; }
+.cd-main.is-today .cd-ops__major { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.cd-main.is-today .cd-ops__major[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cd-main.is-today .cd-ops__major[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.cd-main.is-today .cd-ops__minor { display: flex; flex-direction: column; gap: .45rem; justify-content: center; }
+.cd-main.is-today .cd-ops__minor .cd-ops__tile > .cd-kcard { flex-direction: row; align-items: center; gap: .75rem; padding: .7rem .9rem; min-height: 0; }
+.cd-main.is-today .cd-ops__minor .cd-kcard__top { flex: 1 1 auto; min-width: 0; align-items: center; }
+.cd-main.is-today .cd-ops__minor .cd-kcard__label { white-space: normal; font-weight: 600; }
+.cd-main.is-today .cd-ops__minor .cd-kcard__go { display: none; }
+.cd-main.is-today .cd-ops__minor .cd-kcard__figure { margin: 0 0 0 auto; flex: 0 0 auto; }
+.cd-main.is-today .cd-ops__minor .cd-kcard__value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 63.99rem) {
+  .cd-main.is-today .cd-ops__tiles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 29.99rem) {
+  .cd-main.is-today .cd-ops__major { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .cd-main.is-today .cd-ops__major .cd-ops__tile > .cd-kcard { padding: .65rem .6rem .7rem; }
+  .cd-main.is-today .cd-ops__major .cd-kcard__label { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; hyphens: auto; font-size: .8125rem; line-height: 1.25; }
+  .cd-main.is-today .cd-ops__major .cd-kcard__go { display: none; }
+  .cd-main.is-today .cd-ops__major .cd-ops__tile .cd-kcard__value { font-size: 1.75rem; }
+}
+.cd-main.is-today .cd-ops__major > .cd-ops__tile:last-child:nth-child(odd) { grid-column: auto; }
