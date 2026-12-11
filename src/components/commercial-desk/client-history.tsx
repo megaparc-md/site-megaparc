@@ -92,7 +92,7 @@ export function ClientHistory({ ctx, client, closed, journal }: { ctx: Ctx; clie
   }
   for (const row of loaded?.stages ?? []) {
     const to = F.stage[row.to_stage] ?? row.to_stage;
-    items.push({ id: `s-${row.id}`, at: row.changed_at, kind: "action", title: row.from_stage ? h.stage(F.stage[row.from_stage] ?? row.from_stage, to) : h.stageFirst(to), meta: [row.reason ? said(row.reason) : null, row.changed_by ? fmt.staffName(state, row.changed_by) : null] });
+    items.push({ id: `s-${row.id}`, at: row.changed_at, kind: "action", title: row.from_stage ? h.stage(F.stage[row.from_stage] ?? row.from_stage, to) : h.stageFirst(to), meta: [row.reason ? F.history.reason[row.reason] ?? said(row.reason) : null, row.changed_by ? fmt.staffName(state, row.changed_by) : null] });
   }
   for (const event of state.events.filter((item) => item.clientId === client.id && item.kind === "note")) {
     items.push({ id: `n-${event.id}`, at: event.at, kind: "note", title: fmt.server(event.text), meta: [fmt.staffName(state, event.actor)], internal: true });

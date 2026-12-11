@@ -2697,9 +2697,14 @@ button.cd-drill__title:hover .cd-icon { color: var(--cd-ink); transform: transla
 .cd-funnel__value > b { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cd-funnel__value > span { font-size: .75rem; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
 @container cd-funnel (max-width: 38rem) {
-  .cd-funnel__row { grid-template-columns: minmax(0, 1fr) auto; }
+  /* narrow (phones, a half-width panel): the stage name keeps the whole row beside its count — the share «60 % от первого этапа» moves under the bar, so no name breaks mid-word (22, 11.12: «Квалифиц|ировано») */
+  .cd-funnel__row { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: .35rem; }
   .cd-funnel__label { grid-column: 1; grid-row: 1; }
-  .cd-funnel__value { grid-column: 2; grid-row: 1; }
+  .cd-funnel__name { overflow-wrap: break-word; hyphens: auto; }
+  .cd-funnel__value { display: contents; }
+  .cd-funnel__value > b { grid-column: 2; grid-row: 1; justify-self: end; }
+  .cd-funnel__value > .cd-bars__go { grid-column: 3; grid-row: 1; align-self: center; }
+  .cd-funnel__value > span { grid-column: 1 / -1; grid-row: 3; justify-self: end; line-height: 1.3; }
   .cd-funnel__track { grid-column: 1 / -1; grid-row: 2; }
   .cd-funnel__step { margin-left: 2.6rem; }
 }
@@ -3005,7 +3010,7 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 }
 
 /* ---------- two panels side by side (Расписание, Настройки, the analytics halves) end level; a panel after such a pair keeps its gap ---------- */
-.cd-grid-half + .cd-panelbox, .cd-grid-half + .cd-grid-half { margin-top: 1.25rem; }
+.cd-grid-half + .cd-panelbox, .cd-grid-half + .cd-grid-half, .cd-cardgrid + .cd-panelbox { margin-top: 1.25rem; }
 .cd-grid-half:has(> .cd-panelbox:first-child + .cd-panelbox:last-child) { align-items: stretch; }
 
 /* ---------- R3 · rhythm: a toolbar keeps its gap from the panel under it; a list right under a panel title draws no second rule ---------- */
@@ -3018,6 +3023,40 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 .cd-sched__top { align-items: stretch; }
 .cd-sched__top > .cd-panelbox { display: flex; flex-direction: column; }
 .cd-sched__top > .cd-panelbox > .cd-muted:last-child { margin-top: auto; padding-top: .75rem; }
+
+/* ---------- Команда → «Права ролей»: a role heading takes two lines instead of pushing the matrix sideways (1280: 948 > 915) ---------- */
+.cd-rights th[scope="col"] { min-width: 6rem; white-space: normal; text-align: center; text-wrap: balance; }
+.cd-rights th[scope="col"]:first-child { text-align: left; }
+/* phones: the matrix scrolls in its box — the name of the right stays in view */
+@media (max-width: 767px) {
+  .cd-rights tbody th, .cd-rights thead th:first-child { position: sticky; left: 0; z-index: 1; min-width: 9rem; }
+  .cd-rights tbody th { background: var(--cd-white); box-shadow: 1px 0 0 var(--cd-line); }
+}
+
+/* ---------- Каналы → Объявления 999: the property block reads as one card — white head, a larger photograph, the area figures as quiet limestone tiles ---------- */
+/* the R3 panel inset must not reach the two 999 panels that are flush by design (their head and rows carry their own inset) */
+.cd-panelbox:is(.cd-adobj, .cd-ads__listpanel) { padding: 0; }
+.cd-adobj__head { background: var(--cd-white); }
+.cd-adobj__photo { border-radius: 8px; }
+.cd-adobj__area { padding: .7rem .85rem; border: 0; border-radius: 10px; background: var(--cd-limestone, #F4F3F0); }
+.cd-adobj__area.is-rent { box-shadow: inset 3px 0 0 var(--cd-darkgrey); }
+@media (min-width: 1024px) {
+  .cd-adobj__head { grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem 1.5rem; padding: 1.35rem 1.6rem; }
+  .cd-adobj__photo { width: 8.5rem; }
+}
+
+/* ---------- phones: a band with an action keeps at least ~9rem for its words — a long action («Открыть в «Маркетинг и финансы»») moves to its own line instead of squeezing the text into broken words («Сроки | публикаций», Задачи at 390) ---------- */
+@media (max-width: 559px) {
+  .cd-band:has(> .cd-btn) { flex-wrap: wrap; row-gap: .5rem; }
+  .cd-band:has(> .cd-btn) > span, .cd-band:has(> .cd-btn) > div { flex: 1 1 9rem; }
+  .cd-band > .cd-btn { margin: 0 0 0 auto; }
+}
+/* ---------- phones: a long status chip never runs past the screen (999: «Сверка с сайтом · Расходится с сайтом» was cut) — it takes a second line inside its row; table chips keep one line ---------- */
+@media (max-width: 559px) {
+  .cd-chip { max-width: 100%; }
+  .cd-chip:not(.cd-table .cd-chip) { white-space: normal; text-align: left; }
+  .cd-adobj__head { align-items: start; }
+}
 
 /* =====================================================================================================================================
    «ГЛАВНАЯ» — the OWNER final design pass (11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», 6f). The grids follow the width of the panel
@@ -3032,14 +3071,20 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 /* the demonstration: one quiet line under the band, neutral — never an amber field */
 .cd-home > .cd-exec__note.is-demo { padding: 0 .15rem; border: 0; background: none; font-size: .8125rem; color: var(--cd-ink-3); }
 
-/* the band: six figures in a row on a wide panel, 3 × 2 on a tablet, 2 × 3 on a phone — equal widths, the figure sized to its column */
+/* the band: six figures in a row on a wide panel, 3 × 2 on a tablet and a narrow desktop, 2 × 3 on a phone — equal widths, the figure sized
+   to its column; six only from 60rem, where the longest label word («Rezultatele», «Потенциальная») and the money figure fit their column */
 .cd-home .cd-exec-band { container: cd-band / inline-size; gap: .85rem; padding: 1.1rem 1.25rem 1rem; }
 .cd-home .cd-exec-band__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 @container cd-band (min-width: 30rem) { .cd-home .cd-exec-band__figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container cd-band (min-width: 54rem) { .cd-home .cd-exec-band__figures { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@container cd-band (min-width: 60rem) { .cd-home .cd-exec-band__figures { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .cd-home .cd-exec-fig { gap: .3rem; min-height: 0; padding: .8rem .85rem .85rem; }
-.cd-home .cd-exec-fig__value { font-size: clamp(1.5rem, 2.7cqi, 2.25rem); }
-.cd-home .cd-exec-fig__figure.is-money .cd-exec-fig__value { font-size: clamp(1.25rem, 2.1cqi, 1.875rem); }
+.cd-home .cd-exec-fig__value { font-size: clamp(1.5rem, 2.7cqi, 2.25rem); overflow-wrap: normal; word-break: normal; }
+/* money: the amount is one unbreakable figure and its currency a smaller unit, as «м²» («11 704,05 EUR» broke «EU|R» at 1440); with
+   several currencies each amount keeps its own line */
+.cd-home .cd-exec-fig__figure.is-money .cd-exec-fig__value { font-size: clamp(1.25rem, 2.1cqi, 1.875rem); white-space: nowrap; }
+.cd-home .cd-exec-fig__figure.is-money .cd-exec-fig__unit { padding-top: .2rem; font-size: .8125rem; }
+.cd-home .cd-exec-fig__amount { display: block; white-space: nowrap; }
+.cd-home .cd-exec-fig__label { overflow-wrap: normal; word-break: normal; hyphens: none; }
 
 /* the operational block: tiles (the filters), the quiet figures, the list beside «Сегодня» */
 .cd-ops { container: cd-ops / inline-size; }
@@ -3250,3 +3295,15 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
     .cd-dt--stack > tbody > tr.cd-dt__emptyrow > td::before { content: none; }
   }
 }
+/* «Календарь» ≥ 1024: the filters take the line beside / under the title and «Подписка .ics» sits at its right end — it no longer broke
+   alone onto a second line (the aside's intrinsic width counted the selects 13 px narrower than they lay out) */
+@media (min-width: 1024px) {
+  .cd-main.is-calendar .cd-head__aside, .cd-main.is-calendar .cd-head__aside > .cd-toolbar { flex: 1 1 auto; }
+  .cd-main.is-calendar .cd-head__aside > .cd-toolbar > .cd-btn:last-child { margin-left: auto; }
+}
+/* «Главная»: no word is ever broken inside a card label (22 / RM 11.12 — «Собств|енный», «подтвержд|ения», «Rezultatel|e» at 1280–1920). The
+   label takes the card's whole width on its own line under the icon and the arrow and wraps between words only; the kit's KpiCard is
+   untouched elsewhere */
+.cd-main.is-today .cd-kcard__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem .5rem; }
+.cd-main.is-today .cd-kcard__go { grid-column: 3; justify-self: end; }
+.cd-main.is-today .cd-kcard__label { grid-column: 1 / -1; grid-row: 2; overflow-wrap: normal; word-break: normal; hyphens: none; }

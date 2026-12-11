@@ -40,9 +40,16 @@
 .cd-main .cd-cx-due.is-late { color: var(--cd-red-ink); }
 @media (max-width: 767px) {
   .cd-main :is(.cd-cx-one, .cd-cx-one.is-short, .cd-cx-sub, .cd-cx-text) { min-width: 0; max-width: 100%; }
-  .cd-main .cd-dt--stack > tbody > tr > td > :is(.cd-cx-one, .cd-cx-text) { text-align: right; }
+  .cd-main .cd-dt--stack > tbody > tr > td > :is(.cd-cx-one, .cd-cx-text) { margin-left: auto; text-align: right; }
   /* a card on a phone: its title may take two lines instead of an ellipsis */
   .cd-main .cd-dt--stack > tbody > tr > th.is-primary .cd-cx-one { white-space: normal; overflow-wrap: anywhere; }
+  /* a stacked row has the height: a fact wraps instead of being cut, and the quiet line under it keeps its text
+     (contain: inline-size sized it to nothing in a right-aligned cell — the term under «Подписан», the source under «Ответственный») */
+  .cd-main .cd-dt--stack > tbody > tr > td .cd-cx-one:not(.is-short) { white-space: normal; overflow-wrap: break-word; }
+  .cd-main .cd-dt--stack > tbody > tr > :is(td, th) .cd-cx-sub { contain: none; white-space: normal; overflow-wrap: break-word; }
+  /* the cell is a row (label · value): the quiet line and the deadline go under the value, on the right, never beside it */
+  .cd-main .cd-dt--stack > tbody > tr > td:has(> :is(.cd-cx-sub, .cd-cx-due)) { flex-wrap: wrap; row-gap: .1rem; }
+  .cd-main .cd-dt--stack > tbody > tr > td > :is(.cd-cx-sub, .cd-cx-due) { flex: 1 0 100%; text-align: right; }
 }
 
 /* ---------- «Переговоры»: the board ---------- */
@@ -80,9 +87,18 @@
   .cd-main.is-offers .cd-dtable--offers .cd-dtable__row > span:nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .cd-main.is-offers .cd-dtable--offers .cd-dtable__row > span:nth-child(n + 3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* a stacked row (tablet, phone) has no column headers: an empty channel is left out rather than shown as a lone dash */
+@media (max-width: 1279px) {
+  .cd-main.is-offers .cd-dtable--offers .cd-dtable__row > .is-empty { display: none; }
+}
 
+/* ---------- the page rhythm: a block without its own bottom margin never touches the next one ---------- */
+/* the notice band, the cards, the filters and the view switch sit 1,25rem apart, as everywhere else in the kit */
+.cd-main:is(.is-clients, .is-search, .is-deals, .is-partners, .is-site) > :is(.cd-band, .cd-kgrid, .cd-toolbar) + :is(.cd-kgrid, .cd-toolbar, .cd-grid-half, .cd-panelbox, .cd-disclosure) { margin-top: 1.25rem; }
 /* ---------- «Медиатека»: the filters breathe between the property cards and the files ---------- */
 .cd-main.is-media .cd-toolbar { margin-block: 1.25rem 1rem; gap: .75rem 1.25rem; }
+/* the files: two tiles a row on a phone (one tile a row made 46 files a 15 000 px page); from 11rem a tile the grid is the kit's */
+.cd-main.is-media .cd-photogrid__list { grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - .375rem), 11rem), 1fr)); }
 @media (min-width: 768px) {
   .cd-main.is-media .cd-toolbar > .cd-segment { margin-left: auto; }
 }

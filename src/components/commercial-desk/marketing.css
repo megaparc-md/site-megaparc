@@ -43,3 +43,8 @@ td.cd-mkt__num { text-align: right; }
 /* «Каналы привлечения» · the summary table: the channel's name needs no wide column — nine columns fit the page at 1 440 px */
 .cd-chan__tablebox .cd-dt tbody th.is-primary { min-width: 9rem; }
 .cd-chan__tablebox .cd-dt tbody th.is-primary .cd-mkt__sub { font-weight: 600; }
+/* a laptop (work area under ~1 150 px): the secondary columns of the channel tables step aside, as on a tablet — the same breakpoint as the commercial sections */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .cd-main:is(.is-channels, .is-marketing) .cd-dt .is-wide { display: none; }
+  .cd-chan__tablebox .cd-dt tbody th.is-primary { min-width: 8rem; }
+}

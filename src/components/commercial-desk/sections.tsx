@@ -411,7 +411,7 @@ export function Offers({ ctx, extra }: { ctx: Ctx; extra?: ReactNode }) {
               <button key={offer.id} type="button" className="cd-dtable__row" role="row" onClick={() => client && ctx.open({ client: client.id })} disabled={!client}>
                 <span role="cell" className="cd-dtable__lead"><span className="cd-filetile"><Icon name="offer" size={18} /></span><span><b>{offer.title}</b>{offer.note ? <span>{offer.note}</span> : null}</span></span>
                 <span role="cell">{client ? clientTitle(client) : "—"}</span>
-                <span role="cell" className="cd-dtable__muted">{offer.channel ? t.offerChannel[offer.channel] ?? offer.channel : "—"}</span>
+                <span role="cell" className={offer.channel ? "cd-dtable__muted" : "cd-dtable__muted is-empty"}>{offer.channel ? t.offerChannel[offer.channel] ?? offer.channel : "—"}</span>
                 <span role="cell" className="cd-dtable__muted cd-mono">{fmt.stamp(state, offer.sentAt ?? offer.at)}</span>
                 <span role="cell" className="cd-dtable__muted">{fmt.staffName(state, offer.by)}</span>
               </button>

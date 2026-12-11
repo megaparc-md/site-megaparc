@@ -16,11 +16,10 @@ import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { Chip, StatusChip } from "@/components/commercial-desk/ui";
 import { useExecutive, type ExecKpi, type ExecPeriodKpi, type ExecReport } from "@/components/commercial-desk/executive-data";
 import { executiveDemo } from "@/components/commercial-desk/executive-demo";
+import { negotiationsByProperty } from "@/components/commercial-desk/demo-metrics";
 import { useExecText, type ExecText } from "@/components/commercial-desk/executive-text";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { tasksOf } from "@/components/commercial-desk/tasks";
-import { laneOf } from "@/components/commercial-desk/funnel";
-import { opportunitiesOf } from "@/components/visit-planner/store";
 import { clock, confirmVisit, type DemoVisit } from "@/components/visit-planner/actions";
 import { commit } from "@/components/visit-planner/use-store";
 import { LeasingAnalyticsTiles } from "@/components/commercial-desk/leasing-analytics-tiles";
@@ -160,14 +159,19 @@ function Band({ properties, data, view, fig, mark, days, period }: Common & { pr
   const occupied = rows.reduce((sum, row) => sum + (row.f?.occupied ?? 0), 0);
   const free = rows.reduce((sum, row) => sum + (row.f && row.f.free.state === "offered" ? row.f.free.area : 0), 0);
   const onRequest = rows.filter((row) => row.f?.free.state === "on-request").map((row) => row.item.name);
-  const upcoming = rows.flatMap((row) => (row.f ? row.f.upcoming : [])).sort((a, b) => a.from.localeCompare(b.from))[0] ?? null;
+  // the earliest space to come, with the name of its property (the line reads «Moscova 9: с 15.01.2027 — …», never under another property's name)
+  const upcoming = rows.flatMap((row) => (row.f ? row.f.upcoming.map((item) => ({ ...item, name: row.item.name })) : [])).sort((a, b) => a.from.localeCompare(b.from))[0] ?? null;
   const asOf = rows.find((row) => row.f)?.f?.asOf ?? null;
   const own: DataStatusView = all ? { status: "confirmed", reason: null, asOf: null } : NONE;
   const pct = total > 0 ? n.pct(Math.round((occupied / total) * 1000) / 10) : null;
   const toProperties: DeskLink = { section: "properties" };
   const rent = data?.funnel.potentialRent;
   const rentStatus: DataStatusView = rent ? rent.dataStatus : view.fallback.status === "off" ? OFF : { status: "no_data", reason: "model_pending", asOf: null };
-  const rentValue = rent?.value?.byCurrency.length ? rent.value.byCurrency.map((m) => n.money(m.amountMinor, m.currency)).join(" · ") : null;
+  // one currency: the amount is the figure and the currency its unit (as «м²») — «11 704,05» never breaks inside «EUR»; several: one amount a line
+  const rentParts = rent?.value?.byCurrency ?? [];
+  const amountOf = (m: (typeof rentParts)[number]) => { const text = n.money(m.amountMinor, m.currency); const tail = `\u00a0${m.currency}`; return text.endsWith(tail) ? text.slice(0, -tail.length) : text; };
+  const rentValue: ReactNode = rentParts.length === 1 ? amountOf(rentParts[0]) : rentParts.length ? <>{rentParts.map((m) => <span key={m.currency} className="cd-exec-fig__amount">{n.money(m.amountMinor, m.currency)}</span>)}</> : null;
+  const rentUnit = rentParts.length === 1 ? rentParts[0].currency : undefined;
   const contracts = data?.metrics.contracts;
   const contractsFig = fig(contracts);
   const talks = fig(data?.funnel.negotiations);
@@ -181,12 +185,12 @@ function Band({ properties, data, view, fig, mark, days, period }: Common & { pr
         {period}
       </header>
       <div className="cd-exec-band__figures">
-        <BandFigure label={x.band.area} value={all ? area.format(total) : null} unit="м²" status={own} note={all ? x.band.objects(rows.length) : null} onOpen={go(toProperties)} />
-        <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit="м²" status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} meter={all && total > 0 ? occupied / total : null} />
-        <BandFigure label={x.band.free} value={all ? area.format(free) : null} unit="м²" status={own} accent
-          note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : `${area.format(upcoming.area)} м²`)}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
+        <BandFigure label={x.band.area} value={all ? area.format(total) : null} unit={x.m2} status={own} note={all ? x.band.objects(rows.length) : null} onOpen={go(toProperties)} />
+        <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit={x.m2} status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} meter={all && total > 0 ? occupied / total : null} />
+        <BandFigure label={x.band.free} value={all ? area.format(free) : null} unit={x.m2} status={own} accent
+          note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(upcoming.name, fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : `${area.format(upcoming.area)}\u00a0${x.m2}`)}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
           onOpen={go(toProperties)} />
-        <BandFigure label={x.band.rent} value={rentValue} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money />
+        <BandFigure label={x.band.rent} value={rentValue} unit={rentUnit} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money />
         {talks ? (
           <BandFigure label={x.r2.negotiations} value={typeof talks.value === "number" ? n.number(talks.value) : null} raw={talks.value}
             status={talks.status} note={x.r2.negotiationsNote} onOpen={go(talks.link)} loading={view.loading} />
@@ -235,8 +239,6 @@ const SHOWN = 6;
 const LOCAL: View = { loading: false, fallback: NONE };
 const localFig = (kpi: ExecKpi | null | undefined): Fig | null => (kpi === null ? null : kpi ? { value: kpi.value, status: kpi.dataStatus, link: kpi.link } : { value: null, status: NONE, link: null });
 const DAY_STATUSES = ["requested", "confirmed", "completed", "no_show"];
-/** the open stages that count as negotiations (active-leasing-metrics-v1, the Kanban) */
-const NEGOTIATING: string[] = ["negotiation", "contract_review"];
 
 /**
  * «Требует решения» (OWNER 11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», point 7): the five operational blocks of the earlier «Главная»
@@ -500,7 +502,8 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
   const area = useMemo(() => new Intl.NumberFormat(fmt.intl, { maximumFractionDigits: 2 }), [fmt.intl]);
   if (!properties.length) return null;
   const { state, now } = ctx;
-  const opportunities = opportunitiesOf(state);
+  // «Переговоры» by property: the one definition of the header and the funnel (demo-metrics.ts, active-leasing-metrics-v1) — the cards add up to them
+  const talksBy = negotiationsByProperty(state);
   return (
     <section className="cd-exec-panel cd-exec-objects" aria-label={x.r2.objects}>
       <Head title={x.r2.objects} lead={x.r2.objectsLead} />
@@ -508,14 +511,13 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
         {properties.map((item) => {
           const f = item.portfolio ?? null;
           const src = objectFrames(item.slug)?.main.src ?? item.image;
-          // «Переговоры»: the property's open opportunities at «Переговоры» or «Проверка договора» — as active-leasing-metrics-v1 and the Kanban count
-          // them (RM 11.12); clients in work and viewings ahead — the clients' cards and the visits of the record
-          const talks = opportunities.filter((o) => o.propertyId === item.slug && NEGOTIATING.includes(laneOf(o))).length;
+          // clients in work and viewings ahead — the clients' cards and the visits of the record
+          const talks = talksBy.get(item.slug) ?? 0;
           const clients = state.clients.filter((client) => client.propertyId === item.slug && client.stage !== "won" && client.stage !== "lost").length;
           const visits = state.visits.filter((visit) => visit.propertyId === item.slug && (visit.status === "requested" || visit.status === "confirmed") && visit.endUtc >= now).length;
           const pct = f && f.buildingArea > 0 ? Math.round((f.occupied / f.buildingArea) * 1000) / 10 : null;
           const next = f ? [...f.upcoming].sort((a, b) => a.from.localeCompare(b.from))[0] ?? null : null;
-          const freeText = !f ? null : f.free.state === "offered" ? `${area.format(f.free.area)} м²` : f.free.state === "fully-let" ? x.r2.fullyLet : x.r2.onRequest;
+          const freeText = !f ? null : f.free.state === "offered" ? `${area.format(f.free.area)}\u00a0${x.m2}` : f.free.state === "fully-let" ? x.r2.fullyLet : x.r2.onRequest;
           const status = !f ? null : f.free.state === "offered" ? <Chip tone="success" icon="check" label={item.status[lang]} />
             : f.free.state === "fully-let" ? <Chip tone="neutral" icon="lock" label={x.r2.fullyLet} /> : <Chip tone="pending" icon="hourglass" label={x.r2.onRequest} />;
           return (
@@ -527,11 +529,11 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
                 facts={[
                   ...(freeText ? [{ label: x.r2.free, value: freeText }] : []),
                   { label: x.r2.talks, value: n.number(talks) },
-                  { label: x.r2.area, value: f ? `${area.format(f.buildingArea)} м²` : x.r2.noFigures },
+                  { label: x.r2.area, value: f ? `${area.format(f.buildingArea)}\u00a0${x.m2}` : x.r2.noFigures },
                   { label: x.r2.clients, value: n.number(clients) },
                   { label: x.r2.visits, value: n.number(visits) },
                 ]}
-                occupancy={pct === null ? null : { pct, note: next ? x.r2.nextFree(fmt.dayNumeric(next.from), next.area === null ? "" : `${area.format(next.area)} м²`) : undefined }}
+                occupancy={pct === null ? null : { pct, note: next ? x.r2.nextFree(fmt.dayNumeric(next.from), next.area === null ? "" : `${area.format(next.area)}\u00a0${x.m2}`) : undefined }}
                 openLabel={x.r2.openObject}
                 onOpen={() => linkTo({ section: "properties", filters: { property: item.slug } }, { from: t.nav.today })} />
             </li>

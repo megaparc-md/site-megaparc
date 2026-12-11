@@ -87,7 +87,9 @@ export const offerTimes = (o: Opportunity, history: StageRow[] | undefined) => r
  */
 export function negotiationsByProperty(state: DeskState): Map<string, number> {
   const out = new Map<string, number>();
-  for (const o of demoOpportunities(state)) if (isNegotiatingNow(o)) out.set(o.propertyId, (out.get(o.propertyId) ?? 0) + 1);
+  // the same population as demoMetrics: an opportunity of a client in the record and not excluded from reports
+  const clients = new Map(state.clients.map((client) => [client.id, client]));
+  for (const o of demoOpportunities(state)) if (clients.has(o.clientId) && !excluded(clients.get(o.clientId) as object) && isNegotiatingNow(o)) out.set(o.propertyId, (out.get(o.propertyId) ?? 0) + 1);
   return out;
 }
 /** open and at negotiation / contract review now (active-leasing-metrics-v1 active_negotiations) */
