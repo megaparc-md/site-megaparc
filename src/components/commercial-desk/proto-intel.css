@@ -1,0 +1,28 @@
+/* COMMERCIAL DESK — «Search & Market Intelligence», tabs overview · demand · competitors · seo · sources (session 6f; a UI prototype,
+   imported only by proto-intel.tsx behind prototypes.tsx). The kit's components as they are; only the workspace's own layout here. */
+.cd-intel__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem .85rem; }
+.cd-intel__filter { display: flex; flex-direction: column; gap: .25rem; min-width: 9.5rem; font-size: .75rem; font-weight: 600; color: var(--cd-ink-3); }
+.cd-intel__kind { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem .4rem; }
+.cd-intel__note { flex-basis: 100%; font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-intel__lead { margin: .35rem 0 .75rem; max-width: 70ch; }
+.cd-intel__chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cd-intel__money { margin-bottom: 0; }
+.cd-intel__trio { display: grid; gap: 1rem; }
+.cd-intel__pair { display: grid; gap: 1rem; }
+.cd-intel__list { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.cd-intel__facts { display: grid; gap: .55rem; margin: 0; }
+.cd-intel__facts > div { display: grid; grid-template-columns: minmax(8rem, 40%) minmax(0, 1fr); gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--cd-line); }
+.cd-intel__facts dt { font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-intel__facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-weight: 600; }
+@media (min-width: 768px) {
+  .cd-intel__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-intel__money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .cd-intel__trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-intel__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .cd-intel__kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cd-intel__kpis:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

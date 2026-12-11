@@ -1,21 +1,39 @@
 "use client";
 
+import "@/components/commercial-desk/proto-intel.css";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { PrototypeMark } from "@/components/commercial-desk/kit-v2";
-import { useQueryParam } from "@/components/commercial-desk/nav-state";
+import { KpiCard, useKitNumbers, type KpiDelta } from "@/components/commercial-desk/cards-v2";
+import { BarList, FunnelChart, TimeSeriesChart, type BarRow } from "@/components/commercial-desk/charts";
+import { DrillPanel, linkTo } from "@/components/commercial-desk/drill";
+import { DataTable, EmptyState, PrototypeMark, type DataColumn } from "@/components/commercial-desk/kit-v2";
+import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { IntelActionsTab, IntelContentTab } from "@/components/commercial-desk/proto-intel-actions";
-import { INTEL_TABS, useIntelCommonText, type IntelTab } from "@/components/commercial-desk/proto-intel-common";
-import { PageHead } from "@/components/commercial-desk/ui";
+import { INTEL_TABS, SourceStateTag, TrustTag, useIntelCommonText, type IntelTab, type Trust } from "@/components/commercial-desk/proto-intel-common";
+import {
+  competitors, GEOS, horecaMonthly, indexing, issues, LANGS, megaparcVisibility, OBJECTS, overview, pages, periodScale, PERIODS, queries, rent,
+  SEGMENTS, sources, vitals, weekly, type Competitor, type Geo, type Issue, type Lang, type ObjectSlug, type PageRow, type Period, type Query,
+  type Segment, type Source, type SourceKey,
+} from "@/components/commercial-desk/proto-intel-data";
+import { useIntelText, type IntelText } from "@/components/commercial-desk/proto-intel-text";
+import { PageHead, Panel } from "@/components/commercial-desk/ui";
+import { setAddress } from "@/components/visit-planner/use-store";
 
 /**
  * COMMERCIAL DESK — «Search & Market Intelligence», the workspace (OWNER 11.12.2026, a UI prototype for the 12:00 presentation). The second
  * part of «Аналитика» (`#analytics?part=intel&tab=…`), never a separate system: the tabs read the Desk's own sections by link (tasks,
  * active search, channels, content plan, the site, budgets). Owner of this file: session 6f (tabs overview · demand · competitors · seo ·
  * sources); the tabs content · actions live in proto-intel-actions.tsx (session d5). Imported only through prototypes.tsx.
+ * Every figure carries its kind (TrustTag) and every block its source state (SourceStateTag); the data is proto-intel-data.ts (demo only).
  */
+type Filters = { object: ObjectSlug | null; geo: Geo | null; segment: Segment | null; lang: Lang | null; period: Period };
+type N = ReturnType<typeof useKitNumbers>;
+
 export function SearchIntelPrototype({ ctx }: { ctx: Ctx }) {
   const w = useIntelCommonText();
   const [tab, goTab] = useQueryParam<IntelTab>("tab", INTEL_TABS, "overview");
+  const [filters, setFilters] = useState<Filters>({ object: null, geo: null, segment: null, lang: null, period: 30 });
+  const mine = tab === "overview" || tab === "demand" || tab === "competitors" || tab === "seo";
   return (
     <div className="cd-stack cd-intel">
       <PageHead eyebrow={w.parts.intel} title={w.tabs[tab]} lead={w.demo} />
@@ -25,9 +43,362 @@ export function SearchIntelPrototype({ ctx }: { ctx: Ctx }) {
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => goTab(key)}>{w.tabs[key]}</button>
         ))}
       </div>
+      {mine ? <FilterBar filters={filters} onChange={setFilters} /> : null}
       {tab === "content" ? <IntelContentTab ctx={ctx} />
         : tab === "actions" ? <IntelActionsTab ctx={ctx} />
-        : <p className="cd-muted">{w.tabs[tab]}</p>}
+        : tab === "overview" ? <OverviewTab filters={filters} />
+        : tab === "demand" ? <DemandTab filters={filters} />
+        : tab === "competitors" ? <CompetitorsTab filters={filters} />
+        : tab === "seo" ? <SeoTab filters={filters} />
+        : <SourcesTab />}
     </div>
+  );
+}
+
+/* ── shared pieces ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/** the drill-down of the workspace, in the address (`drill=intel:…`): «Назад» closes it */
+function useIntelDrill(): { open: string | null; show: (id: string) => void; hide: () => void } {
+  const value = useQueryValue("drill");
+  return {
+    open: value?.startsWith("intel:") ? value.slice(6) : null,
+    show: (id) => setAddress({ query: { drill: `intel:${id}` }, push: true }),
+    hide: () => setAddress({ query: { drill: null } }),
+  };
+}
+
+function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
+  const t = useIntelText();
+  const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value });
+  const select = <T extends string>(label: string, value: T | null, options: readonly T[], name: (v: T) => string, apply: (v: T | null) => void) => (
+    <label className="cd-intel__filter">
+      <span>{label}</span>
+      <select className="cd-select" value={value ?? ""} onChange={(event) => apply((event.target.value || null) as T | null)}>
+        <option value="">{t.filters.all}</option>
+        {options.map((option) => <option key={option} value={option}>{name(option)}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <div className="cd-toolbar cd-intel__filters" role="group" aria-label={t.filters.label}>
+      {select(t.filters.object, filters.object, OBJECTS, (v) => t.objects[v], (v) => set("object", v))}
+      {select(t.filters.geo, filters.geo, GEOS, (v) => t.geos[v], (v) => set("geo", v))}
+      {select(t.filters.segment, filters.segment, SEGMENTS, (v) => t.segments[v], (v) => set("segment", v))}
+      {select(t.filters.lang, filters.lang, LANGS, (v) => t.langs[v], (v) => set("lang", v))}
+      <span className="cd-segment" role="group" aria-label={t.filters.period}>
+        {PERIODS.map((p) => <button key={p} type="button" className="cd-segment__item" aria-pressed={filters.period === p} onClick={() => set("period", p)}>{t.filters.days(p)}</button>)}
+      </span>
+    </div>
+  );
+}
+
+/** the kind of the figure and, when given, the state of its source — under every figure */
+function Kind({ trust, source, children }: { trust: Trust; source?: SourceKey; children?: ReactNode }) {
+  const state = source ? sources.find((s) => s.key === source)?.state ?? null : null;
+  return <span className="cd-intel__kind"><TrustTag kind={trust} />{state ? <SourceStateTag state={state} /> : null}{children ? <span className="cd-intel__note">{children}</span> : null}</span>;
+}
+
+function deltaOf(n: N, t: IntelText, value: number, previous: number): KpiDelta | null {
+  if (!previous) return null;
+  const pct = ((value - previous) / previous) * 100;
+  return { text: t.vsPrevious(`${pct > 0 ? "+" : ""}${n.pct(Math.round(pct * 10) / 10)}`), tone: pct > 0.5 ? "up" : pct < -0.5 ? "down" : "flat" };
+}
+
+/** the filters a query passes */
+function queryShown(q: Query, f: Filters): boolean {
+  return (!f.lang || q.lang === f.lang) && (!f.segment || q.segment === f.segment) && (!f.geo || q.geo === f.geo) && (!f.object || q.fits.includes(f.object));
+}
+
+const WEEK = 7 * 24 * 3600 * 1000;
+const LAST_WEEK = Date.UTC(2026, 11, 7);
+const RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/* ── Обзор ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+function OverviewTab({ filters }: { filters: Filters }) {
+  const t = useIntelText();
+  const n = useKitNumbers();
+  const scale = periodScale(filters.period);
+  const scaled = (value: number, unit?: "pct") => (unit === "pct" ? value : Math.round(value * scale));
+  const series = [
+    { id: "current", label: t.overview.current, role: "main" as const, points: weekly.current.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
+    { id: "previous", label: t.overview.previous, role: "compare" as const, points: weekly.previous.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
+  ];
+  const valueOf = (key: (typeof overview)[number]["key"]) => scaled(overview.find((o) => o.key === key)?.value ?? 0);
+  const path = (["search", "visits", "enquiries", "qualified", "contracts"] as const).map((id) => ({
+    id, label: t.overview.pathStages[id],
+    value: valueOf(id === "search" ? "searchDemand" : id === "visits" ? "organic" : id),
+  }));
+  const icon = { searchDemand: "search", visibility: "eye", organic: "globe", enquiries: "inbox", qualified: "checklist", contracts: "deals" } as const;
+  return (
+    <>
+      <div className="cd-kgrid cd-intel__kpis">
+        {overview.map((o) => {
+          const value = scaled(o.value, o.unit);
+          const previous = scaled(o.previous, o.unit);
+          return (
+            <KpiCard key={o.key} icon={icon[o.key]} label={t.overview.figures[o.key]} value={o.unit === "pct" ? n.pct(value) : n.number(value)} raw={value}
+              delta={deltaOf(n, t, value, previous)} note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]}</Kind>}
+              onOpen={o.source === "crm" ? () => linkTo({ section: "deals" }, { from: t.overview.figures[o.key] }) : undefined} />
+          );
+        })}
+      </div>
+      <Panel title={t.overview.money}>
+        <p className="cd-muted cd-intel__lead">{t.overview.moneyLead}</p>
+        <div className="cd-kgrid cd-intel__money">
+          <KpiCard icon="offer" label={t.overview.potential} value={n.money(rent.potentialMinor, "EUR")} raw={rent.potentialMinor} note={<Kind trust={rent.potentialTrust} source="crm">{t.overview.potentialNote}</Kind>} />
+          <KpiCard icon="check" label={t.overview.contracted} value={n.money(rent.contractedMinor, "EUR")} raw={rent.contractedMinor} note={<Kind trust={rent.contractedTrust} source="crm">{t.overview.contractedNote}</Kind>} />
+          <KpiCard icon="wallet" label={t.overview.received} value={rent.receivedMinor === null ? null : n.money(rent.receivedMinor, "EUR")} raw={rent.receivedMinor} note={<Kind trust="fact" source="finance">{t.overview.receivedNote}</Kind>} />
+        </div>
+      </Panel>
+      <div className="cd-cardgrid">
+        <div className="cd-cardgrid__main">
+          <TimeSeriesChart title={t.overview.dynamics} subtitle={<Kind trust="estimate" source="keywordPlanner">{t.overview.dynamicsSub}</Kind>} series={series} bucket="week" format={(v) => n.number(v)} />
+        </div>
+        <div className="cd-cardgrid__side">
+          <FunnelChart title={t.overview.path} subtitle={t.overview.pathSub} steps={false} format={(v) => n.number(v)} stages={path} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ── Рыночный спрос ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+function DemandTab({ filters }: { filters: Filters }) {
+  const t = useIntelText();
+  const n = useKitNumbers();
+  const drill = useIntelDrill();
+  const scale = periodScale(filters.period);
+  const shown = useMemo(() => queries.filter((q) => queryShown(q, filters)), [filters]);
+  const vol = (q: Query) => Math.round(q.volume * scale);
+  const sumBy = <K extends string>(keys: readonly K[], of: (q: Query) => K | null, name: (k: K) => string): BarRow[] =>
+    keys.map((k) => ({ id: k, label: name(k), value: shown.filter((q) => of(q) === k).reduce((s, q) => s + vol(q), 0) }));
+  const columns: DataColumn<Query>[] = [
+    { key: "query", label: t.demand.col.query, primary: true, render: (q) => q.text, sortValue: (q) => q.text },
+    { key: "lang", label: t.demand.col.lang, render: (q) => t.langs[q.lang], sortValue: (q) => q.lang },
+    { key: "volume", label: t.demand.col.volume, num: true, render: (q) => n.number(vol(q)), sortValue: (q) => q.volume },
+    { key: "growth", label: t.demand.col.growth, num: true, render: (q) => `${q.growthPct > 0 ? "+" : ""}${n.pct(q.growthPct)}`, sortValue: (q) => q.growthPct },
+    { key: "season", label: t.demand.col.season, render: (q) => t.seasons[q.season], wideOnly: true },
+    { key: "segment", label: t.demand.col.segment, render: (q) => t.segments[q.segment], sortValue: (q) => q.segment, wideOnly: true },
+    { key: "intent", label: t.demand.col.intent, render: (q) => t.intents[q.intent], wideOnly: true },
+    { key: "potential", label: t.demand.col.potential, render: (q) => t.potential[q.potential], sortValue: (q) => RANK[q.potential] },
+    { key: "fits", label: t.demand.col.fits, render: (q) => (q.fits.length ? q.fits.map((s) => t.objects[s]).join(", ") : t.demand.none) },
+  ];
+  const horeca = [
+    { id: "current", label: t.overview.current, role: "main" as const, points: horecaMonthly.current.map((value, i) => ({ t: Date.UTC(2026, i, 1), value })) },
+    { id: "previous", label: t.overview.previous, role: "compare" as const, points: horecaMonthly.previous.map((value, i) => ({ t: Date.UTC(2026, i, 1), value })) },
+  ];
+  const openId = drill.open?.startsWith("q:") ? drill.open.slice(2) : null;
+  const open = openId ? queries.find((q) => q.id === openId) ?? null : null;
+  const noGeo = shown.filter((q) => !q.geo).reduce((s, q) => s + vol(q), 0);
+  return (
+    <>
+      <Panel title={t.demand.highlight} className="cd-intel__highlight">
+        <Kind trust="estimate" source="keywordPlanner" />
+        <p className="cd-intel__lead">{t.demand.highlightLead}</p>
+        <div className="cd-intel__chips">
+          {queries.filter((q) => q.segment === "horeca").map((q) => (
+            <button key={q.id} type="button" className="cd-btn is-tertiary is-sm" onClick={() => drill.show(`q:${q.id}`)}>
+              <span>{q.text} · {t.langs[q.lang]} · +{n.pct(q.growthPct)}</span>
+            </button>
+          ))}
+        </div>
+      </Panel>
+      <Panel title={t.demand.core} count={shown.length}>
+        <p className="cd-muted cd-intel__lead"><Kind trust="estimate" source="keywordPlanner">{t.demand.coreSub}</Kind></p>
+        {shown.length ? <DataTable caption={t.demand.core} columns={columns} rows={shown} rowKey={(q) => q.id} onOpen={(q) => drill.show(`q:${q.id}`)} defaultSort={{ key: "volume", dir: "desc" }} />
+          : <EmptyState icon="search" title={t.demand.empty} />}
+      </Panel>
+      <div className="cd-intel__trio">
+        <BarList title={t.demand.bySegment} subtitle={<Kind trust="estimate" />} rows={sumBy(SEGMENTS, (q) => q.segment, (k) => t.segments[k])} format={(v) => n.number(v)} />
+        <BarList title={t.demand.byGeo} subtitle={<Kind trust="estimate" />} rows={[...sumBy(GEOS, (q) => q.geo, (k) => t.geos[k]), { id: "none", label: t.demand.noGeo, value: noGeo }]} format={(v) => n.number(v)} />
+        <BarList title={t.demand.byLang} subtitle={<Kind trust="estimate" />} rows={sumBy(LANGS, (q) => q.lang, (k) => t.langs[k])} format={(v) => n.number(v)} sort="given" />
+      </div>
+      <TimeSeriesChart title={t.demand.horeca} subtitle={<Kind trust="estimate" source="trends">{t.demand.horecaSub}</Kind>} series={horeca} bucket="month" format={(v) => n.number(v)} />
+      {open ? (
+        <DrillPanel title={open.text} kicker={t.demand.core} count={1} onClose={drill.hide}>
+          <dl className="cd-intel__facts">
+            <div><dt>{t.demand.col.lang}</dt><dd>{t.langs[open.lang]}</dd></div>
+            <div><dt>{t.demand.col.volume}</dt><dd>{n.number(vol(open))} <TrustTag kind={open.trust} /></dd></div>
+            <div><dt>{t.demand.col.growth}</dt><dd>{open.growthPct > 0 ? "+" : ""}{n.pct(open.growthPct)} <TrustTag kind="estimate" /></dd></div>
+            <div><dt>{t.demand.col.season}</dt><dd>{t.seasons[open.season]}</dd></div>
+            <div><dt>{t.filters.geo}</dt><dd>{open.geo ? t.geos[open.geo] : t.demand.noGeo}</dd></div>
+            <div><dt>{t.demand.col.segment}</dt><dd>{t.segments[open.segment]}</dd></div>
+            <div><dt>{t.demand.col.intent}</dt><dd>{t.intents[open.intent]}</dd></div>
+            <div><dt>{t.demand.col.potential}</dt><dd>{t.potential[open.potential]} <TrustTag kind="hypothesis" /></dd></div>
+            <div><dt>{t.demand.col.fits}</dt><dd>{open.fits.length ? open.fits.map((s) => t.objects[s]).join(", ") : t.demand.none}</dd></div>
+          </dl>
+        </DrillPanel>
+      ) : null}
+    </>
+  );
+}
+
+/* ── Конкуренты ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+function CompetitorsTab({ filters }: { filters: Filters }) {
+  const t = useIntelText();
+  const n = useKitNumbers();
+  const drill = useIntelDrill();
+  const shown = competitors.filter((c) => (!filters.geo || c.geo === filters.geo) && (!filters.segment || c.segment === filters.segment));
+  const name = (c: Competitor) => t.competitors.name(c, t.geos[c.geo]);
+  const range = (a: number, b: number) => `${n.number(a)}–${n.number(b)}`;
+  const columns: DataColumn<Competitor>[] = [
+    { key: "name", label: t.competitors.col.name, primary: true, render: name, sortValue: (c) => c.letter },
+    { key: "segment", label: t.competitors.col.segment, render: (c) => t.segments[c.segment], wideOnly: true },
+    { key: "offers", label: t.competitors.col.offers, num: true, render: (c) => n.number(c.offers), sortValue: (c) => c.offers },
+    { key: "area", label: t.competitors.col.area, num: true, render: (c) => range(c.areaFrom, c.areaTo), sortValue: (c) => c.areaTo },
+    { key: "rate", label: t.competitors.col.rate, num: true, render: (c) => range(c.rateFrom, c.rateTo), sortValue: (c) => c.rateTo },
+    { key: "terms", label: t.competitors.col.terms, render: (c) => t.competitors.terms[c.terms], wideOnly: true },
+    { key: "visibility", label: t.competitors.col.visibility, num: true, render: (c) => n.pct(c.visibility), sortValue: (c) => c.visibility },
+    { key: "site", label: t.competitors.col.site, num: true, render: (c) => `${n.number(c.siteScore)} / 100`, sortValue: (c) => c.siteScore, wideOnly: true },
+    { key: "positioning", label: t.competitors.col.positioning, render: (c) => t.competitors.positioning[c.positioning] },
+  ];
+  const openId = drill.open?.startsWith("c:") ? drill.open.slice(2) : null;
+  const open = openId ? competitors.find((c) => c.id === openId) ?? null : null;
+  const visibilityRows: BarRow[] = [
+    { id: "megaparc", label: "MEGAPARC", value: megaparcVisibility, tone: "attention" },
+    ...shown.map((c): BarRow => ({ id: c.id, label: name(c), value: c.visibility, onOpen: () => drill.show(`c:${c.id}`) })),
+  ];
+  return (
+    <>
+      <Panel title={t.competitors.title} count={shown.length}>
+        <p className="cd-muted cd-intel__lead"><Kind trust="estimate" source="competitorSites">{t.competitors.lead}</Kind></p>
+        {shown.length ? <DataTable caption={t.competitors.title} columns={columns} rows={shown} rowKey={(c) => c.id} onOpen={(c) => drill.show(`c:${c.id}`)} defaultSort={{ key: "visibility", dir: "desc" }} />
+          : <EmptyState icon="building" title={t.noData} />}
+      </Panel>
+      <div className="cd-cardgrid">
+        <div className="cd-cardgrid__main">
+          <BarList title={t.competitors.visibility} subtitle={<Kind trust="estimate" source="searchConsole">{t.competitors.visibilitySub}</Kind>} format={(v) => n.pct(v)} rows={visibilityRows} />
+        </div>
+        <div className="cd-cardgrid__side">
+          <BarList title={t.competitors.rates} subtitle={<Kind trust="estimate">{t.competitors.ratesSub}</Kind>} format={(v) => n.number(v)}
+            rows={shown.map((c): BarRow => ({ id: c.id, label: name(c), value: c.rateTo, onOpen: () => drill.show(`c:${c.id}`) }))} />
+        </div>
+      </div>
+      <div className="cd-intel__pair">
+        <Panel title={t.competitors.strengths}>
+          <Kind trust="hypothesis" />
+          <ul className="cd-intel__list">{t.competitors.strengthList.map((line) => <li key={line}>{line}</li>)}</ul>
+        </Panel>
+        <Panel title={t.competitors.weaknesses}>
+          <Kind trust="hypothesis" />
+          <ul className="cd-intel__list">{t.competitors.weaknessList.map((line) => <li key={line}>{line}</li>)}</ul>
+        </Panel>
+      </div>
+      {open ? (
+        <DrillPanel title={name(open)} kicker={t.competitors.title} count={open.offers} onClose={drill.hide}>
+          <dl className="cd-intel__facts">
+            <div><dt>{t.competitors.col.segment}</dt><dd>{t.segments[open.segment]}</dd></div>
+            <div><dt>{t.competitors.panelArea}</dt><dd>{range(open.areaFrom, open.areaTo)} м² <TrustTag kind="estimate" /></dd></div>
+            <div><dt>{t.competitors.panelRate}</dt><dd>{range(open.rateFrom, open.rateTo)} €/м² <TrustTag kind="estimate" /></dd></div>
+            <div><dt>{t.competitors.panelTerms}</dt><dd>{t.competitors.terms[open.terms]} <TrustTag kind="estimate" /></dd></div>
+            <div><dt>{t.competitors.panelVisibility}</dt><dd>{n.pct(open.visibility)} <TrustTag kind="estimate" /></dd></div>
+            <div><dt>{t.competitors.panelSite}</dt><dd>{n.number(open.siteScore)} / 100 <TrustTag kind="hypothesis" /></dd></div>
+            <div><dt>{t.competitors.col.positioning}</dt><dd>{t.competitors.positioning[open.positioning]} <TrustTag kind="hypothesis" /></dd></div>
+          </dl>
+        </DrillPanel>
+      ) : null}
+    </>
+  );
+}
+
+/* ── SEO и AI Search ────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+function SeoTab({ filters }: { filters: Filters }) {
+  const t = useIntelText();
+  const n = useKitNumbers();
+  const scale = periodScale(filters.period);
+  const object = filters.object;
+  const shownPages = object ? pages.filter((p) => p.path.includes(object)) : pages;
+  const issueColumns: DataColumn<Issue>[] = [
+    { key: "issue", label: t.seo.col.issue, primary: true, render: (i) => t.seo.issue[i.kind] },
+    { key: "pages", label: t.seo.col.pages, num: true, render: (i) => n.number(i.pages), sortValue: (i) => i.pages },
+    { key: "severity", label: t.seo.col.severity, render: (i) => t.seo.severity[i.severity], sortValue: (i) => RANK[i.severity] },
+  ];
+  const pageColumns: DataColumn<PageRow>[] = [
+    { key: "path", label: t.seo.col.path, primary: true, render: (p) => p.path, sortValue: (p) => p.path },
+    { key: "impressions", label: t.seo.col.impressions, num: true, render: (p) => n.number(Math.round(p.impressions * scale)), sortValue: (p) => p.impressions },
+    { key: "clicks", label: t.seo.col.clicks, num: true, render: (p) => n.number(Math.round(p.clicks * scale)), sortValue: (p) => p.clicks },
+    { key: "ctr", label: t.seo.col.ctr, num: true, render: (p) => n.pct(Math.round((p.clicks / p.impressions) * 1000) / 10), sortValue: (p) => p.clicks / p.impressions, wideOnly: true },
+    { key: "position", label: t.seo.col.position, num: true, render: (p) => n.number(p.position), sortValue: (p) => p.position },
+    { key: "enquiries", label: t.seo.col.enquiries, num: true, render: (p) => n.number(Math.round(p.enquiries * scale)), sortValue: (p) => p.enquiries },
+  ];
+  return (
+    <>
+      <div className="cd-kgrid cd-intel__kpis">
+        <KpiCard icon="checkCircle" label={t.seo.indexed} value={n.number(indexing.indexed)} raw={indexing.indexed} note={<Kind trust="fact" source="searchConsole" />} />
+        <KpiCard icon="search" label={t.seo.discovered} value={n.number(indexing.discovered)} raw={indexing.discovered} note={<Kind trust="fact" source="searchConsole" />} />
+        <KpiCard icon="ban" label={t.seo.excluded} value={n.number(indexing.excluded)} raw={indexing.excluded} note={<Kind trust="fact" source="searchConsole" />} />
+        <KpiCard icon="alert" label={t.seo.errors} value={n.number(indexing.errors)} raw={indexing.errors} tone={indexing.errors ? "attention" : undefined} note={<Kind trust="fact" source="searchConsole" />} />
+      </div>
+      <div className="cd-cardgrid">
+        <div className="cd-cardgrid__main">
+          <Panel title={t.seo.issues} count={issues.length}>
+            <p className="cd-muted cd-intel__lead"><Kind trust="fact" source="searchConsole" /></p>
+            <DataTable caption={t.seo.issues} columns={issueColumns} rows={issues} rowKey={(i) => i.id} defaultSort={{ key: "severity", dir: "asc" }} />
+          </Panel>
+        </div>
+        <div className="cd-cardgrid__side">
+          <BarList title={t.seo.vitals} subtitle={<Kind trust="fact" source="searchConsole">{t.seo.vitalsSub}</Kind>} format={(v) => n.pct(v)} max={100} sort="given"
+            rows={[{ id: "lcp", label: t.seo.vital.lcp, value: vitals.lcpGoodPct }, { id: "inp", label: t.seo.vital.inp, value: vitals.inpGoodPct }, { id: "cls", label: t.seo.vital.cls, value: vitals.clsGoodPct }]} />
+          <Panel title={t.seo.speed}>
+            <Kind trust="fact" source="pageSpeed" />
+            <EmptyState icon="pulse" title={t.noData} text={t.seo.speedNote} />
+          </Panel>
+        </div>
+      </div>
+      <Panel title={t.seo.meta}>
+        <Kind trust="fact" source="searchConsole" />
+        <p className="cd-intel__lead">{t.seo.metaLead}</p>
+      </Panel>
+      <Panel title={t.seo.pages} count={shownPages.length}>
+        <p className="cd-muted cd-intel__lead"><Kind trust="fact" source="searchConsole">{t.seo.pagesSub}</Kind></p>
+        <DataTable caption={t.seo.pages} columns={pageColumns} rows={shownPages} rowKey={(p) => p.id} defaultSort={{ key: "impressions", dir: "desc" }} />
+      </Panel>
+      <Panel title={t.seo.ai}>
+        <EmptyState icon="eye" title={t.seo.aiTitle} text={t.seo.aiText} />
+      </Panel>
+    </>
+  );
+}
+
+/* ── Источники данных ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const STATE_ORDER = ["working", "manual", "prepared", "unchecked", "off"];
+
+function SourcesTab() {
+  const t = useIntelText();
+  const n = useKitNumbers();
+  const drill = useIntelDrill();
+  const date = (iso: string | null) => (iso ? iso.split("-").reverse().join(".") : "—");
+  const columns: DataColumn<Source>[] = [
+    { key: "name", label: t.sources.col.name, primary: true, render: (s) => t.sources.names[s.key], sortValue: (s) => t.sources.names[s.key] },
+    { key: "purpose", label: t.sources.col.purpose, render: (s) => t.sources.purpose[s.key], wideOnly: true },
+    { key: "state", label: t.sources.col.state, render: (s) => <SourceStateTag state={s.state} />, sortValue: (s) => STATE_ORDER.indexOf(s.state) },
+    { key: "mode", label: t.sources.col.mode, render: (s) => (s.auto ? t.sources.auto : t.sources.manual) },
+    { key: "updated", label: t.sources.col.updated, num: true, render: (s) => date(s.updated), sortValue: (s) => s.updated },
+    { key: "period", label: t.sources.col.period, num: true, render: (s) => date(s.period), sortValue: (s) => s.period, wideOnly: true },
+    { key: "completeness", label: t.sources.col.completeness, num: true, render: (s) => (s.completenessPct === null ? "—" : n.pct(s.completenessPct)), sortValue: (s) => s.completenessPct },
+  ];
+  const openKey = drill.open?.startsWith("s:") ? drill.open.slice(2) : null;
+  const open = openKey ? sources.find((s) => s.key === openKey) ?? null : null;
+  return (
+    <>
+      <Panel title={t.sources.title} count={sources.length}>
+        <p className="cd-muted cd-intel__lead">{t.sources.lead}</p>
+        <DataTable caption={t.sources.title} columns={columns} rows={sources} rowKey={(s) => s.key} onOpen={(s) => drill.show(`s:${s.key}`)} />
+      </Panel>
+      {open ? (
+        <DrillPanel title={t.sources.names[open.key]} kicker={t.sources.title} count={1} onClose={drill.hide}
+          full={open.link ? { link: open.link, section: t.sources.openSection, from: t.sources.title } : undefined}>
+          <dl className="cd-intel__facts">
+            <div><dt>{t.sources.col.state}</dt><dd><SourceStateTag state={open.state} /></dd></div>
+            <div><dt>{t.sources.col.purpose}</dt><dd>{t.sources.purpose[open.key]}</dd></div>
+            <div><dt>{t.sources.col.mode}</dt><dd>{open.auto ? t.sources.auto : t.sources.manual}</dd></div>
+            <div><dt>{t.sources.col.updated}</dt><dd>{date(open.updated)}</dd></div>
+            <div><dt>{t.sources.col.period}</dt><dd>{date(open.period)}</dd></div>
+            <div><dt>{t.sources.col.completeness}</dt><dd>{open.completenessPct === null ? "—" : n.pct(open.completenessPct)}</dd></div>
+            <div><dt>{t.sources.col.limits}</dt><dd>{t.sources.limits[open.key]}</dd></div>
+          </dl>
+        </DrillPanel>
+      ) : null}
+    </>
   );
 }
