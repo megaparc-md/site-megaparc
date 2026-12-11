@@ -7,6 +7,7 @@ import { BarList, type BarRow } from "@/components/commercial-desk/charts";
 import { linkTo } from "@/components/commercial-desk/drill";
 import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
+import { DataTable, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { useFmt } from "@/components/commercial-desk/labels";
 import { leasingAnalyticsDemo } from "@/components/commercial-desk/leasing-analytics-demo";
 import { useLeasingAnalytics, type LaSlice, type LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
@@ -69,6 +70,16 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
   const team = [...d.employees].sort((a, b) =>
     b.negotiation.contracts - a.negotiation.contracts || b.acquisition.found - a.acquisition.found || b.negotiation.open - a.negotiation.open);
   const shown = team.slice(0, TEAM_ROWS);
+  type Row = (typeof team)[number];
+  // the kit table: the name opens the employee's drill; below 768 px each row is a card (pass8: the raw table scrolled sideways — 2 of 6 columns at 390)
+  const teamColumns: DataColumn<Row>[] = [
+    { key: "person", label: x.employees.person, primary: true, render: (e) => fmt.staffName(ctx.state, e.staffId) },
+    { key: "found", label: x.employees.found, num: true, render: (e) => count(e.acquisition.found) },
+    { key: "contracts", label: x.employees.contracts, num: true, render: (e) => count(e.negotiation.contracts) },
+    { key: "open", label: x.employees.open, num: true, render: (e) => count(e.negotiation.open) },
+    { key: "overdue", label: x.employees.overdue, num: true, render: (e) => <span className={e.negotiation.overdue ? "cd-la__late" : undefined}>{e.negotiation.overdue ? <Icon name="alert" size={14} /> : null}{count(e.negotiation.overdue)}</span> },
+    { key: "onTime", label: x.employees.onTime, num: true, render: (e) => pct(e.actions.onTimeShare.value) },
+  ];
   const acqRows: BarRow[] = (d.acquisition?.rows ?? []).map((r) => ({
     id: r.acquisition ?? "none", label: r.acquisition ? `${r.letter} · ${ACQUISITION_LABEL[r.acquisition][lang]}` : x.sources.undetermined,
     sublabel: x.sources.acqSub(count(r.enquiries), count(r.opportunities)), value: r.potential,
@@ -82,26 +93,8 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
           <h3 className="cd-la-tiles__title">{x.tiles.team}<span className="cd-la__stamp">{x.asOf(n.stamp(d.asOf))}</span></h3>
           {d.scope === "own" ? <p className="cd-muted cd-muted--note">{x.employees.own}</p> : null}
           {shown.length ? (
-            <div className="cd-scroll">
-              <table className="cd-table cd-la__table">
-                <thead>
-                  <tr>
-                    <th scope="col">{x.employees.person}</th><th scope="col" className="is-num">{x.employees.found}</th><th scope="col" className="is-num">{x.employees.contracts}</th>
-                    <th scope="col" className="is-num">{x.employees.open}</th><th scope="col" className="is-num">{x.employees.overdue}</th><th scope="col" className="is-num">{x.employees.onTime}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((e) => (
-                    <tr key={e.staffId} className="cd-la__row" onClick={() => open(`emp:${e.staffId}`)}>
-                      <th scope="row"><button type="button" className="cd-la__rowbtn" onClick={(event) => { event.stopPropagation(); open(`emp:${e.staffId}`); }}>{fmt.staffName(ctx.state, e.staffId)}<Icon name="arrowRight" size={14} /></button></th>
-                      <td className="is-num">{count(e.acquisition.found)}</td><td className="is-num">{count(e.negotiation.contracts)}</td><td className="is-num">{count(e.negotiation.open)}</td>
-                      <td className={`is-num${e.negotiation.overdue ? " cd-la__late" : ""}`}>{e.negotiation.overdue ? <Icon name="alert" size={14} /> : null}{count(e.negotiation.overdue)}</td>
-                      <td className="is-num">{pct(e.actions.onTimeShare.value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable caption={x.tiles.team} columns={teamColumns} rows={shown} rowKey={(e) => e.staffId} onOpen={(e) => open(`emp:${e.staffId}`)}
+              rowTone={(e) => (e.negotiation.overdue ? "attention" : null)} />
           ) : <p className="cd-muted">{x.tiles.none}</p>}
           {team.length > shown.length ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => open(null)}>{x.tiles.more(count(team.length - shown.length), t.nav.analytics)}</button> : null}
         </div>

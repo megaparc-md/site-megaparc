@@ -27,11 +27,7 @@
   .cd-la__multiples { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* a table row opens its panel — the whole row is the target, the name is the keyboard button */
-.cd-la__table .cd-la__row { cursor: pointer; }
-.cd-la__table .cd-la__row:hover > * { background: var(--cd-paper); }
-.cd-la__rowbtn { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--cd-ink); cursor: pointer; text-align: left; }
-.cd-la__rowbtn:hover, .cd-la__rowbtn:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
+/* an overdue count in the kit table: red ink + the icon, never the colour alone */
 .cd-la__late { color: var(--cd-red-ink); font-weight: 600; white-space: nowrap; }
 .cd-la__late svg { vertical-align: -.15em; margin-right: .2rem; }
 
@@ -40,6 +36,8 @@
 .cd-la-tiles__team, .cd-la-tiles__sources { display: grid; align-content: start; gap: .6rem; min-width: 0; }
 .cd-la-tiles__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; font-size: 1rem; font-weight: 700; }
 .cd-la-tiles__team > .cd-btn { justify-self: start; }
-@media (min-width: 72rem) {
+/* two columns only when the panel itself is wide (≈ 1 920 px screens): at 1 440 the team table had 600 px for six columns and scrolled (pass8) */
+.cd-la-tiles { container: cd-la-tiles / inline-size; }
+@container cd-la-tiles (min-width: 80rem) {
   .cd-la-tiles__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
 }

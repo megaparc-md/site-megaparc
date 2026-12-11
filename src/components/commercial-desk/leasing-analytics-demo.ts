@@ -243,7 +243,7 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
         ? { kind: "contract_rent_12m", byCurrency: null, recorded: null, won: null, drill: null, dataStatus: none("no_right"), link: null }
         : {
           kind: "contract_rent_12m", byCurrency: contractMoney.byCurrency, recorded: contractMoney.recorded, won: wonPairs, drill: { opportunities: contractMoney.ids, more: 0 },
-          dataStatus: contractMoney.recorded > 0 ? { status: "confirmed", reason: contractMoney.recorded < wonPairs ? "partial" : null, asOf: now } : wonPairs ? none("not_recorded", now) : ok(0, now),
+          dataStatus: contractMoney.recorded > 0 ? { status: "confirmed", reason: contractMoney.recorded < wonPairs ? "incomplete" : null, asOf: now } : wonPairs ? none("not_recorded", now) : ok(0, now),
           link: financeLink,
         },
       actual: dealFigures === null

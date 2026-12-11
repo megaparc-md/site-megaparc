@@ -9,6 +9,7 @@ import { laneOf } from "@/components/commercial-desk/funnel";
 import { useFunnelText } from "@/components/commercial-desk/funnel-text";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
+import { DataTable, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { leasingAnalyticsDemo } from "@/components/commercial-desk/leasing-analytics-demo";
 import { useLeasingAnalytics, type LaDrill, type LaRent, type LaSlice, type LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
@@ -35,6 +36,9 @@ const PREFIX = "la:";
 type Target = { title: string; kicker: string; drill: LaDrill | null; total: number | null; status?: DataStatusView | null; full?: { link: DeskLink; section: string } | null; actions?: { label: string; link: DeskLink }[] };
 
 const sumRent = (rows: LaRent[] | null | undefined) => (rows ?? []).reduce((total, row) => total + row.pairs, 0);
+
+/** a card that holds a figure (confirmed / zero / stale): its qualifier is worth a line; a missing one is worded by the card itself */
+const hasValue = (status: DataStatusView) => status.status !== "no_data" && status.status !== "off";
 
 function Block({ title, kind, lead, children, wide }: { title: string; kind: string; lead?: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -189,6 +193,30 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
   const open = (row: BarRow) => show(row.id);
   const onTime = d.dynamics.onTimeShare;
   const pct = (value: number | null) => (value === null ? null : n.pct(value * 100));
+  // the kit table (pass8): the name opens the drill, below 768 px each row is a card; four secondary columns leave the table under 1 024 px (the card keeps them)
+  type Employee = (typeof d.employees)[number];
+  const employeeColumns: DataColumn<Employee>[] = [
+    { key: "person", label: x.employees.person, primary: true, render: (e) => staff(e.staffId) },
+    { key: "found", label: x.employees.found, num: true, render: (e) => count(e.acquisition.found) },
+    { key: "qualified", label: x.employees.qualified, num: true, wideOnly: true, render: (e) => count(e.acquisition.qualified) },
+    { key: "viewings", label: x.employees.viewings, num: true, wideOnly: true, render: (e) => count(e.negotiation.viewingsHeld) },
+    { key: "offers", label: x.employees.offers, num: true, wideOnly: true, render: (e) => count(e.negotiation.offers) },
+    { key: "contracts", label: x.employees.contracts, num: true, render: (e) => count(e.negotiation.contracts) },
+    { key: "lost", label: x.employees.lost, num: true, wideOnly: true, render: (e) => count(e.negotiation.lost) },
+    { key: "open", label: x.employees.open, num: true, render: (e) => count(e.negotiation.open) },
+    { key: "overdue", label: x.employees.overdue, num: true, render: (e) => <span className={e.negotiation.overdue ? "cd-la__late" : undefined}>{e.negotiation.overdue ? <Icon name="alert" size={14} /> : null}{count(e.negotiation.overdue)}</span> },
+    { key: "onTime", label: x.employees.onTime, num: true, render: (e) => pct(e.actions.onTimeShare.value) ?? "—" },
+  ];
+  type Broker = (typeof d.brokers.rows)[number];
+  const brokerColumns: DataColumn<Broker>[] = [
+    { key: "company", label: x.brokers.company, primary: true, render: (b) => b.company },
+    { key: "referred", label: x.brokers.referred, num: true, render: (b) => count(b.referred) },
+    { key: "accepted", label: x.brokers.accepted, num: true, render: (b) => count(b.accepted) },
+    { key: "pending", label: x.brokers.pending, num: true, wideOnly: true, render: (b) => count(b.pending) },
+    { key: "disputed", label: x.brokers.disputed, num: true, wideOnly: true, render: (b) => count(b.disputed) },
+    { key: "qualified", label: x.brokers.qualified, num: true, render: (b) => count(b.qualified) },
+    { key: "contracts", label: x.brokers.contracts, num: true, render: (b) => count(b.contracts) },
+  ];
 
   const m = d.money;
   return (
@@ -199,7 +227,7 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
         <div className="cd-la__kpis">
           <KpiCard label={x.enquiries.enquiries} icon="inbox" value={count(d.enquiries.total)} raw={d.enquiries.total} status={d.enquiries.dataStatus} stamp={stamp} note={`${x.enquiries.dialogues}: ${count(d.enquiries.dialogues)}`} delta={deltaOf(d.enquiries.total, d.enquiries.previousTotal)} onOpen={() => go(sectionOf.enquiries)} />
           <KpiCard label={x.enquiries.opportunities} icon="deals" value={count(d.enquiries.inboundOpportunities)} raw={d.enquiries.inboundOpportunities} status={d.enquiries.dataStatus} stamp={stamp} onOpen={() => go({ section: "deals" })} />
-          <KpiCard label={x.enquiries.toFunnel} icon="arrowRight" value={d.enquiries.toFunnel.value === null ? null : count(d.enquiries.toFunnel.value)} raw={d.enquiries.toFunnel.value} status={d.enquiries.toFunnel.value === null ? { status: "no_data", reason: d.enquiries.toFunnel.reason, asOf: d.asOf } : d.enquiries.dataStatus} note={d.enquiries.toFunnel.value === null ? x.enquiries.toFunnelNone : undefined} stamp={stamp} />
+          <KpiCard label={x.enquiries.toFunnel} icon="arrowRight" value={d.enquiries.toFunnel.value === null ? null : count(d.enquiries.toFunnel.value)} raw={d.enquiries.toFunnel.value} status={d.enquiries.toFunnel.value === null ? { status: "no_data", reason: d.enquiries.toFunnel.reason, asOf: d.asOf } : d.enquiries.dataStatus} stamp={stamp} />
           <KpiCard label={x.funnel.potential} icon="users" value={count(d.funnel.potential)} raw={d.funnel.potential} status={d.funnel.dataStatus} stamp={stamp} note={d.funnel.cycleDays === null ? undefined : x.funnel.cycle(dayWord(d.funnel.cycleDays))} onOpen={() => go({ section: "deals" })} />
         </div>
       </Block>
@@ -266,29 +294,8 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
 
       <Block title={x.employees.title} kind={x.kinds.events} lead={x.employees.lead} wide>
         {d.scope === "own" ? <p className="cd-muted cd-muted--note">{x.employees.own}</p> : null}
-        <div className="cd-scroll">
-          <table className="cd-table cd-la__table">
-            <thead>
-              <tr>
-                <th scope="col">{x.employees.person}</th><th scope="col" className="is-num">{x.employees.found}</th><th scope="col" className="is-num">{x.employees.qualified}</th>
-                <th scope="col" className="is-num">{x.employees.viewings}</th><th scope="col" className="is-num">{x.employees.offers}</th><th scope="col" className="is-num">{x.employees.contracts}</th>
-                <th scope="col" className="is-num">{x.employees.lost}</th><th scope="col" className="is-num">{x.employees.open}</th><th scope="col" className="is-num">{x.employees.overdue}</th><th scope="col" className="is-num">{x.employees.onTime}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.employees.map((e) => (
-                <tr key={e.staffId} className="cd-la__row" onClick={() => show(`emp:${e.staffId}`)}>
-                  <th scope="row"><button type="button" className="cd-la__rowbtn" onClick={(event) => { event.stopPropagation(); show(`emp:${e.staffId}`); }}>{staff(e.staffId)}<Icon name="arrowRight" size={14} /></button></th>
-                  <td className="is-num">{count(e.acquisition.found)}</td><td className="is-num">{count(e.acquisition.qualified)}</td>
-                  <td className="is-num">{count(e.negotiation.viewingsHeld)}</td><td className="is-num">{count(e.negotiation.offers)}</td><td className="is-num">{count(e.negotiation.contracts)}</td>
-                  <td className="is-num">{count(e.negotiation.lost)}</td><td className="is-num">{count(e.negotiation.open)}</td>
-                  <td className={`is-num${e.negotiation.overdue ? " cd-la__late" : ""}`}>{e.negotiation.overdue ? <Icon name="alert" size={14} /> : null}{count(e.negotiation.overdue)}</td>
-                  <td className="is-num">{pct(e.actions.onTimeShare.value) ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable caption={x.employees.title} columns={employeeColumns} rows={d.employees} rowKey={(e) => e.staffId} onOpen={(e) => show(`emp:${e.staffId}`)}
+          rowTone={(e) => (e.negotiation.overdue ? "attention" : null)} />
       </Block>
 
       <div className="cd-la__pair">
@@ -323,25 +330,14 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
         </Block>
       </div>
 
+      <Block title={x.brokers.title} kind={x.kinds.events} lead={x.brokers.lead} wide>
+        {d.brokers.rows.length ? (
+          <DataTable caption={x.brokers.title} columns={brokerColumns} rows={d.brokers.rows} rowKey={(b) => b.brokerId} onOpen={(b) => show(`broker:${b.brokerId}`)} />
+        ) : <p className="cd-muted">{x.brokers.none}</p>}
+        <p className="cd-la__stamp">{x.asOf(stamp(d.brokers.asOf))}</p>
+      </Block>
+
       <div className="cd-la__pair">
-        <Block title={x.brokers.title} kind={x.kinds.events} lead={x.brokers.lead}>
-          {d.brokers.rows.length ? (
-            <div className="cd-scroll">
-              <table className="cd-table cd-la__table">
-                <thead><tr><th scope="col">{x.brokers.company}</th><th scope="col" className="is-num">{x.brokers.referred}</th><th scope="col" className="is-num">{x.brokers.accepted}</th><th scope="col" className="is-num">{x.brokers.pending}</th><th scope="col" className="is-num">{x.brokers.disputed}</th><th scope="col" className="is-num">{x.brokers.qualified}</th><th scope="col" className="is-num">{x.brokers.contracts}</th></tr></thead>
-                <tbody>
-                  {d.brokers.rows.map((b) => (
-                    <tr key={b.brokerId} className="cd-la__row" onClick={() => show(`broker:${b.brokerId}`)}>
-                      <th scope="row"><button type="button" className="cd-la__rowbtn" onClick={(event) => { event.stopPropagation(); show(`broker:${b.brokerId}`); }}>{b.company}<Icon name="arrowRight" size={14} /></button></th>
-                      <td className="is-num">{count(b.referred)}</td><td className="is-num">{count(b.accepted)}</td><td className="is-num">{count(b.pending)}</td><td className="is-num">{count(b.disputed)}</td><td className="is-num">{count(b.qualified)}</td><td className="is-num">{count(b.contracts)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="cd-muted">{x.brokers.none}</p>}
-          <p className="cd-la__stamp">{x.asOf(stamp(d.brokers.asOf))}</p>
-        </Block>
         <Block title={x.campaigns.title} kind={x.kinds.cohort} lead={x.campaigns.lead}>
           {d.campaigns && d.campaigns.rows.length ? (
             <BarList
@@ -358,10 +354,10 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
           <div className="cd-la__money">
             <KpiCard label={x.money.forecast} icon="wallet" value={money(m.forecast.byCurrency)} raw={sumRent(m.forecast.byCurrency)} status={m.forecast.dataStatus} stamp={stamp} note={x.money.forecastNote} onOpen={() => go(m.forecast.link)} />
             <KpiCard label={x.money.contract} icon="checkCircle" value={money(m.contract.byCurrency)} raw={m.contract.byCurrency ? sumRent(m.contract.byCurrency) : null} status={m.contract.dataStatus} stamp={stamp}
-              note={<>{x.money.contractNote}{m.contract.won !== null && m.contract.recorded !== null && m.contract.won > 0 ? <><br />{x.money.recorded(count(m.contract.recorded), count(m.contract.won))}</> : null}{m.contract.dataStatus.reason && x.reason[m.contract.dataStatus.reason] ? <><br />{x.reason[m.contract.dataStatus.reason]}</> : null}</>}
+              note={<>{x.money.contractNote}{m.contract.won !== null && m.contract.recorded !== null && m.contract.won > 0 ? <><br />{x.money.recorded(count(m.contract.recorded), count(m.contract.won))}</> : null}{hasValue(m.contract.dataStatus) && m.contract.dataStatus.reason && x.reason[m.contract.dataStatus.reason] ? <><br />{x.reason[m.contract.dataStatus.reason]}</> : null}</>}
               onOpen={m.contract.drill ? () => show("money:contract") : undefined} />
             <KpiCard label={x.money.actual} icon="chart" value={money(m.actual.byCurrency)} raw={m.actual.byCurrency ? sumRent(m.actual.byCurrency) : null} status={m.actual.dataStatus} stamp={stamp}
-              note={<>{x.money.actualNote}{m.actual.lastAsOf ? <><br />{x.money.lastAsOf(m.actual.lastAsOf.split("-").reverse().join("."))}</> : null}{m.actual.dataStatus.reason && x.reason[m.actual.dataStatus.reason] ? <><br />{x.reason[m.actual.dataStatus.reason]}</> : null}</>}
+              note={<>{x.money.actualNote}{m.actual.lastAsOf ? <><br />{x.money.lastAsOf(m.actual.lastAsOf.split("-").reverse().join("."))}</> : null}{hasValue(m.actual.dataStatus) && m.actual.dataStatus.reason && x.reason[m.actual.dataStatus.reason] ? <><br />{x.reason[m.actual.dataStatus.reason]}</> : null}</>}
               onOpen={m.actual.drill ? () => show("money:actual") : undefined} />
           </div>
         </Block>
