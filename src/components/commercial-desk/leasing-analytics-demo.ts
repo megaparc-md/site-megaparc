@@ -1,5 +1,7 @@
 import type { DataStatusView } from "@/components/commercial-desk/cards-v2";
-import { FUNNEL_OPEN, laneOf, SIGNED } from "@/components/commercial-desk/funnel";
+import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
+import { demoOpportunities, isNegotiatingNow, offerTimes, qualifiedTimes, rentForecast, stageJournal } from "@/components/commercial-desk/demo-metrics";
+import { FUNNEL_OPEN, SIGNED, type ActionRow } from "@/components/commercial-desk/funnel";
 import type { LaDrill, LaFunnel, LaPoint, LaSlice, LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
 import { LOST_OUTCOMES, reasonGroup, UNQUALIFIED, type Opportunity } from "@/components/commercial-desk/lost-deals";
 import { marketingDemo } from "@/components/commercial-desk/marketing-demo";
@@ -14,6 +16,11 @@ import { addDays, toZoned } from "@/lib/visits/engine";
  * the server. The demonstration's money: the forecast from the offered rents; the contract and the actual from finance's records of the
  * deals in the demonstration's «Маркетинг и финансы» answer (86 marketing-demo.ts — the figures the section shows), read only with
  * mkt.read and fin.read, as on the server.
+ * ONE methodology with «Главная» (11.12.2026): the opportunities are the board's (demo-metrics.ts demoOpportunities — opportunitiesOf +
+ * normalize, so the derived overdue, the actions and the clarifications are the Kanban's), the enquiries are commercialAnalytics' inbound
+ * (outbound / broker cards are not enquiries), qualified / offers are «reached in the period» by the stage journal (demo-metrics.ts), the
+ * actions on time are read from the actions journal as the server reads opportunity_actions; what the demonstration does not keep (the
+ * broker register) is «нет данных», never 0.
  */
 const DAY = 86_400_000;
 const STAGES = [...FUNNEL_OPEN, SIGNED] as const;
@@ -51,10 +58,14 @@ function funnelOf(list: Opportunity[], link: (stage: string) => { section: strin
 export function leasingAnalyticsDemo(state: DeskState, now: number, days: number, slice: LaSlice, rights: { money: boolean }): LeasingAnalytics | null {
   const to = toZoned(now).date, from = addDays(to, -(days - 1));
   const start = now - days * DAY;
-  // the demonstration's older records still carry the stage codes before 0019 (new · visit_planned · visited · offer_sent): read in the
-  // nine-stage funnel by the migration's own mapping (funnel.ts laneOf), as the server holds them — never a raw code, never left out
-  const stageOf = (code: string) => laneOf({ outcome: null, stage: code });
-  const all = (state.opportunities ?? []).map((o) => ({ ...o, stage: stageOf(o.stage), lostStage: o.lostStage === null ? null : stageOf(o.lostStage) })).filter((o) => (!slice.property || o.propertyId === slice.property) && (!slice.source || normalizeSource(o.initialSource ?? null) === slice.source));
+  // the board's opportunities (opportunitiesOf + normalize, the older stage codes in the nine-stage funnel — demo-metrics.ts): the derived
+  // next action, its due date and the clarification queue are the Kanban's, never the raw record's
+  const span = days * DAY;
+  const journal = stageJournal(state);
+  // a source as the dictionary knows it, an unknown or a legacy value as stored (telegram stays «Telegram», never «не указан»)
+  const codeOf = (raw: string | null | undefined) => { const value = (raw ?? "").trim().toLowerCase(); return value ? normalizeSource(value) ?? value : null; };
+  const srcOf = (o: Opportunity) => codeOf(o.initialSource ?? state.clients.find((c) => c.id === o.clientId)?.source ?? null);
+  const all = demoOpportunities(state).filter((o) => (!slice.property || o.propertyId === slice.property) && (!slice.source || srcOf(o) === codeOf(slice.source)));
   const mine = (o: Opportunity) => !slice.staff || o.ownerId === slice.staff;
   const deals = (filters: Record<string, string>) => ({ section: "deals", filters: Object.fromEntries(Object.entries({ object: slice.property ?? "", owner: slice.staff ?? "", source: slice.source ?? "", ...filters }).filter(([, v]) => v !== "")) });
   const keep = Object.fromEntries(Object.entries({ days: String(days), object: slice.property ?? "", source: slice.source ?? "" }).filter(([, v]) => v !== ""));
@@ -74,15 +85,27 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     const total = points.reduce((sum, p) => sum + (p.value ?? 0), 0);
     return { id, points, previous, total, previousTotal: previous.reduce((sum, p) => sum + (p.value ?? 0), 0), trackedFrom: null, dataStatus: ok(total, now) };
   };
-  const enquiryTimes = [...state.conversations.filter((c) => !slice.property || c.propertyId === slice.property).map((c) => c.createdAt),
-    ...state.clients.filter((c) => (!slice.property || c.propertyId === slice.property) && !state.conversations.some((k) => k.clientId === c.id)).map((c) => c.createdAt)];
+  // the enquiries are commercialAnalytics' (the ONE definition «Главная» shows): both periods' inbound, a dialogue or a card that came to us
+  const inbound = commercialAnalytics(state, now, days * 2, { property: slice.property ?? null, staff: null, source: null }).inbound
+    .filter((item) => !slice.source || codeOf(item.source) === codeOf(slice.source));
+  const enquiryTimes = inbound.map((item) => item.at);
+  const dialoguesNow = inbound.filter((item) => item.kind === "dialogue" && item.at >= start).length;
+  // a figure «reached in the period» counts an opportunity (a client) once a window: its first instant within it
+  const firstIn = (times: number[], a: number, b: number) => times.reduce((min, t) => (t >= a && t < b && t < min ? t : min), Infinity);
+  const reachedIn = (items: number[][]) => items.flatMap((times) => [firstIn(times, start, now + 1), firstIn(times, start - span, start)].filter(Number.isFinite));
+  const byClient = (list: Opportunity[], timesOf: (o: Opportunity) => number[]) => {
+    const out = new Map<string, number[]>();
+    for (const o of list) out.set(o.clientId, [...(out.get(o.clientId) ?? []), ...timesOf(o)]);
+    return [...out.values()];
+  };
   const lostTimes = all.filter((o) => isLostO(o) && mine(o) && o.closedAt !== null).map((o) => o.closedAt as number);
   const wonTimes = all.filter((o) => isWon(o) && mine(o) && o.closedAt !== null).map((o) => o.closedAt as number);
   const visitTimes = state.visits.filter((v) => v.status === "completed" && (!slice.property || v.propertyId === slice.property) && (!slice.staff || v.staffId === slice.staff)).map((v) => v.startUtc);
   const dyn = [
     series("enquiries", enquiryTimes), series("created", all.filter(mine).map((o) => o.createdAt)),
-    series("qualified", all.filter((o) => mine(o) && reached(o) >= index("qualification")).map((o) => o.createdAt + DAY)),
-    series("viewings", visitTimes), series("offers", all.filter((o) => mine(o) && reached(o) >= index("offer")).map((o) => o.updatedAt)),
+    // the same rule as the KPI (active-leasing-metrics-v1): qualified clients and offers reached in the period, by the stage journal
+    series("qualified", reachedIn(byClient(all.filter(mine), (o) => qualifiedTimes(o, journal.get(o.id))))),
+    series("viewings", visitTimes), series("offers", reachedIn(all.filter(mine).map((o) => offerTimes(o, journal.get(o.id))))),
     series("contracts", wonTimes), series("lost", lostTimes),
   ];
   const enquiries = dyn[0];
@@ -113,12 +136,28 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     };
   }).sort((a, b) => b.lost - a.lost);
 
+  // the actions journal as the server reads opportunity_actions (§7): due in the window, not cancelled, a planned one only once its time has
+  // passed; on time = done (completed · rescheduled · transferred) no later than its due time. An older opportunity's current action is
+  // the one migration 0019 backfills (act-backfill-…, planned at its next due) — the board's own action
+  const ids = new Set(all.map((o) => o.id));
+  const logged = (state.leasing?.actions ?? []).filter((a) => a.opportunity_id && ids.has(a.opportunity_id));
+  const loggedIds = new Set(logged.map((a) => a.id));
+  const backfill: ActionRow[] = all.filter((o) => o.currentActionId && !loggedIds.has(o.currentActionId) && typeof o.nextDue === "number" && (o.outcome === null || o.outcome === "postponed")).map((o) => ({
+    id: o.currentActionId as string, opportunity_id: o.id, action_text: o.nextAction ?? "", due_at: o.nextDue as number, assigned_to: o.ownerId, status: "planned", created_by: null, created_at: o.createdAt,
+    completed_by: null, completed_at: null, result: null, result_code: null, previous_due_at: null, reschedule_reason: null, superseded_by: null,
+  }));
+  const actions = [...logged, ...backfill];
+  const dueIn = (a: number, b: number, staff: string | null) => actions.filter((row) => row.due_at >= a && row.due_at < b && row.status !== "cancelled" && !(row.status === "planned" && row.due_at >= now) && (!staff || row.assigned_to === staff));
+  const onTimeOf = (rows: ActionRow[]) => rows.filter((row) => row.status !== "planned" && row.completed_at !== null && row.completed_at <= row.due_at).length;
+  const shareAt = (a: number, b: number) => { const rows = dueIn(a, b, slice.staff ?? null); return rows.length ? { value: Math.round((onTimeOf(rows) / rows.length) * 10_000) / 10_000, reason: null } : { value: null, reason: "no_base" }; };
+
   // employees — the owners of the records (the demonstration keeps no initiator history beyond initiatorId)
   const staffIds = [...new Set(all.map((o) => o.ownerId).filter((id): id is string => Boolean(id)))].filter((id) => !slice.staff || id === slice.staff).sort();
   const employees = staffIds.map((id) => {
     const owned = all.filter((o) => o.ownerId === id), found = cohort.filter((o) => (o.initiatorId ?? o.ownerId) === id);
-    const ownOpen = open.filter((o) => o.ownerId === id), late = ownOpen.filter((o) => (o.nextDue ?? Infinity) < now).length;
-    const due = ownOpen.length + owned.filter((o) => o.closedAt !== null && o.closedAt >= start).length;
+    const ownOpen = open.filter((o) => o.ownerId === id && !o.needsClarification), late = ownOpen.filter((o) => (o.nextDue ?? Infinity) < now).length;
+    const dueRows = dueIn(start, now + 1, id), due = dueRows.length, onTime = onTimeOf(dueRows);
+    const viewings = state.visits.filter((v) => v.staffId === id && v.status === "completed" && v.startUtc >= start);
     return {
       staffId: id,
       acquisition: {
@@ -127,13 +166,13 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
         conversion: { foundToQualified: ratio(uniq(found.filter((o) => reached(o) >= index("qualification")).map((o) => o.clientId)), uniq(found.map((o) => o.clientId))), qualifiedToContract: ratio(uniq(found.filter(isWon).map(pair)), uniq(found.filter((o) => reached(o) >= index("qualification")).map((o) => o.clientId))) },
       },
       negotiation: {
-        viewingsHeld: state.visits.filter((v) => v.staffId === id && v.status === "completed" && v.startUtc >= start).length, viewingClients: 0,
-        offers: owned.filter((o) => reached(o) >= index("offer") && o.updatedAt >= start).length, activeNegotiations: ownOpen.filter((o) => index(o.stage) >= index("negotiation")).length,
+        viewingsHeld: viewings.length, viewingClients: uniq(viewings.map((v) => v.clientId ?? v.id)),
+        offers: owned.filter((o) => reached(o) >= index("offer") && o.updatedAt >= start).length, activeNegotiations: ownOpen.filter(isNegotiatingNow).length,
         contracts: uniq(owned.filter((o) => isWon(o) && (o.closedAt ?? 0) >= start).map(pair)), lost: owned.filter((o) => isLostO(o) && (o.closedAt ?? 0) >= start).length,
         disqualified: owned.filter((o) => o.outcome !== null && UNQUALIFIED.includes(o.outcome) && (o.closedAt ?? 0) >= start).length, open: ownOpen.length, overdue: late,
         potentialRent: [], contractRent: [],
       },
-      actions: { due, onTime: Math.max(0, due - late), overdue: late, onTimeShare: ratio(Math.max(0, due - late), due) },
+      actions: { due, onTime, overdue: due - onTime, onTimeShare: ratio(onTime, due) },
       transfers: { handedOver: 0, received: 0 },
       drill: drill(ownOpen),
       links: {
@@ -143,8 +182,7 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     };
   });
 
-  // sources and the acquisition A–D (the one dictionary)
-  const srcOf = (o: Opportunity) => normalizeSource(o.initialSource ?? state.clients.find((c) => c.id === o.clientId)?.source ?? null);
+  // sources and the acquisition A–D (the one dictionary; srcOf keeps a legacy value, so sourceAcquisition reads Telegram as marketing)
   const srcKeys = [...new Set(cohort.map(srcOf))];
   const sources = srcKeys.map((src) => {
     const list = cohort.filter((o) => srcOf(o) === src);
@@ -171,16 +209,9 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     return { segment, ...funnelOf(list, (stage) => deals({ stage })), drill: drill(list), link: segment ? { section: "clients", filters: { segment } } : null };
   }).sort((a, b) => b.potential - a.potential);
 
-  // money — the forecast from the offered rents of the open ones (a client's alternatives of one space once: the larger); never summed
-  const rentBy = new Map<string, Map<string, number>>();
-  for (const o of open) {
-    const f = o.finance;
-    if (!f || typeof f.offeredMonthly !== "number" || !f.currency || o.needsClarification) continue;
-    const byPair = rentBy.get(f.currency) ?? new Map<string, number>();
-    byPair.set(pair(o), Math.max(byPair.get(pair(o)) ?? 0, f.offeredMonthly));
-    rentBy.set(f.currency, byPair);
-  }
-  const forecast = [...rentBy.entries()].map(([currency, byPair]) => ({ currency, amountMinor: Math.round([...byPair.values()].reduce((a, b) => a + b, 0) * 100), pairs: byPair.size })).sort((a, b) => a.currency.localeCompare(b.currency));
+  // money — the forecast from the offered rents of the open ones: the SAME function as «Главная» (demo-metrics.ts rentForecast — a
+  // client's alternatives of one space once, one space once across clients, the currencies apart; never summed with the contract money)
+  const forecast = rentForecast(open).map((row) => ({ currency: row.currency, amountMinor: row.amountMinor, pairs: row.opportunities }));
   const funnel = funnelOf(cohort.filter(mine), (stage) => deals({ stage }));
   const wonPairs = uniq(closedIn.filter(isWon).map(pair));
   // contract and actual money — finance's latest record of a won deal (the server's rule: a client's alternatives of one space once, the
@@ -213,12 +244,12 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     employees,
     sources, sourcesTotal: { ...funnelOf(cohort, (stage) => deals({ stage })), enquiries: enquiries.total }, sourcesAsOf: now,
     spend: { available: false, reason: "demo", asOf: now },
-    enquiries: { total: enquiries.total, previousTotal: enquiries.previousTotal, dialogues: 0, inboundOpportunities: cohort.filter((o) => (o.originKind ?? "inbound") === "inbound").length, toFunnel: { value: null, reason: "awaiting_inquiry_link" }, asOf: now, dataStatus: ok(enquiries.total, now) },
+    enquiries: { total: enquiries.total, previousTotal: enquiries.previousTotal, dialogues: dialoguesNow, inboundOpportunities: cohort.filter((o) => (o.originKind ?? "inbound") === "inbound").length, toFunnel: { value: null, reason: "awaiting_inquiry_link" }, asOf: now, dataStatus: ok(enquiries.total, now) },
     dynamics: {
       unit, asOf: now,
       buckets: buckets.map((b, i) => ({ t: b.s, from: toZoned(b.s).date, to: toZoned(b.e - 1).date, partial: i === buckets.length - 1 && b.e - b.s < size })),
       previous: buckets.map((b) => ({ t: b.s - days * DAY, from: toZoned(b.s - days * DAY).date, to: toZoned(b.e - days * DAY - 1).date })),
-      series: dyn, onTimeShare: { points: buckets.map((b) => ({ t: b.s, value: null, reason: "not_tracked" })), previous: buckets.map((b) => ({ t: b.s - days * DAY, value: null, reason: "not_tracked" })), total: { value: null, reason: "not_tracked" } },
+      series: dyn, onTimeShare: { points: buckets.map((b) => ({ t: b.s, ...shareAt(b.s, b.e) })), previous: buckets.map((b) => ({ t: b.s - days * DAY, ...shareAt(b.s - days * DAY, b.e - days * DAY) })), total: shareAt(start, now + 1) },
     },
     pipeline: {
       asOf: now, stages, open: stages.reduce((sum, s) => sum + s.opportunities, 0), dataStatus: ok(stages.reduce((sum, s) => sum + s.opportunities, 0), now),
@@ -228,11 +259,13 @@ export function leasingAnalyticsDemo(state: DeskState, now: number, days: number
     lost: {
       asOf: now, total: lost.length, dataStatus: ok(lost.length, now), reasons,
       byOutcome: [...new Set(closedIn.filter((o) => o.outcome !== "won" && o.outcome !== "postponed").map((o) => o.outcome as string))].map((outcome) => ({ outcome, kind: (LOST_OUTCOMES as readonly string[]).includes(outcome) ? ("lost" as const) : ("disqualified" as const), n: closedIn.filter((o) => o.outcome === outcome).length, drill: drill(closedIn.filter((o) => o.outcome === outcome)) })),
-      byStage: [...new Set(lost.map((o) => o.lostStage ?? o.stage))].map((stage) => ({ stage, n: lost.filter((o) => (o.lostStage ?? o.stage) === stage).length, share: ratio(lost.filter((o) => (o.lostStage ?? o.stage) === stage).length, lost.length), drill: drill(lost.filter((o) => (o.lostStage ?? o.stage) === stage)) })).sort((a, b) => index(a.stage) - index(b.stage)),
+      // a stage the record does not know («» — an older lost card) is not a stage of the loss
+      byStage: [...new Set(lost.map((o) => o.lostStage ?? o.stage))].filter(Boolean).map((stage) => ({ stage, n: lost.filter((o) => (o.lostStage ?? o.stage) === stage).length, share: ratio(lost.filter((o) => (o.lostStage ?? o.stage) === stage).length, lost.length), drill: drill(lost.filter((o) => (o.lostStage ?? o.stage) === stage)) })).sort((a, b) => index(a.stage) - index(b.stage)),
       link: { section: "analytics", filters: { view: "lost", ...keep } },
     },
     origins, originsAsOf: now,
-    brokers: { asOf: now, rows: [], dataStatus: ok(0, now) },
+    // the demonstration keeps no broker register: «нет данных», never «0»
+    brokers: { asOf: now, rows: [], dataStatus: none("not_in_model", now) },
     acquisition: { asOf: now, dataStatus: ok(funnel.potential, now), rows: acqRows, recommenders: { value: null, dataStatus: none("not_in_model", now) } },
     segments: { asOf: now, dataStatus: ok(funnel.potential, now), truncated: false, rows: segments },
     campaigns: { asOf: now, dataStatus: none("not_in_model", now), basis: "marketing_leads", truncated: false, rows: [], link: null },

@@ -181,7 +181,7 @@ const ru = {
   properties: {
     title: "Объекты", lead: "Портфель MEGAPARC в коммерческой работе: что предлагается, интерес клиентов и просмотры. Характеристики — из карточек объектов на сайте, ничего не вводится заново.",
     online: "Онлайн-запись на просмотр подключена", offline: "Онлайн-запись не подключена", offered: "Предлагается", noOffer: "Свободных помещений в предложении нет",
-    clients: "Клиенты в работе", deals: "Переговоры", visits: "Просмотры впереди", page: "Страница объекта", calendar: "Календарь просмотров", planner: "Запись — как видит клиент",
+    clients: "Клиенты в работе", deals: "В работе", visits: "Просмотры впереди", page: "Страница объекта", calendar: "Календарь просмотров", planner: "Запись — как видит клиент",
     deskOnly: "Обращения и просмотры ведутся в Commercial Desk только по объектам с онлайн-записью.",
   },
   clients: {
@@ -475,7 +475,7 @@ const ro: DeskText = {
   properties: {
     title: "Proprietăți", lead: "Portofoliul MEGAPARC în lucru comercial: ce se oferă, interesul clienților și vizionările. Caracteristicile provin din fișele proprietăților de pe site — nimic nu se introduce din nou.",
     online: "Programarea online a vizionării este conectată", offline: "Programarea online nu este conectată", offered: "Se oferă", noOffer: "Nu există spații libere în ofertă",
-    clients: "Clienți în lucru", deals: "Negocieri", visits: "Vizionări viitoare", page: "Pagina proprietății", calendar: "Calendarul vizionărilor", planner: "Programarea — cum o vede clientul",
+    clients: "Clienți în lucru", deals: "În lucru", visits: "Vizionări viitoare", page: "Pagina proprietății", calendar: "Calendarul vizionărilor", planner: "Programarea — cum o vede clientul",
     deskOnly: "Solicitările și vizionările se gestionează în Commercial Desk doar pentru proprietățile cu programare online.",
   },
   clients: {
@@ -767,7 +767,7 @@ const en: DeskText = {
   properties: {
     title: "Properties", lead: "The MEGAPARC portfolio in commercial work: what is offered, client interest and viewings. Characteristics come from the property records on the website — nothing is typed again.",
     online: "Online viewing booking connected", offline: "Online booking not connected", offered: "Offered", noOffer: "No free space on offer",
-    clients: "Clients in work", deals: "Negotiations", visits: "Viewings ahead", page: "Property page", calendar: "Viewing calendar", planner: "Booking — as the client sees it",
+    clients: "Clients in work", deals: "In progress", visits: "Viewings ahead", page: "Property page", calendar: "Viewing calendar", planner: "Booking — as the client sees it",
     deskOnly: "Enquiries and viewings are handled in Commercial Desk only for properties with online booking.",
   },
   clients: {

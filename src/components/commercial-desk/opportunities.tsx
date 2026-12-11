@@ -1036,9 +1036,9 @@ function FunnelTable({ ctx, rows, onOpen }: { ctx: Ctx; rows: FunnelView[]; onOp
   const sortKey = sortValue.replace(/-desc$/, "");
   const owner = useCallback((row: FunnelView) => (row.ownerId ? fmt.staffName(ctx.state, row.ownerId) : ""), [fmt, ctx.state]);
   const columns: DataColumn<FunnelView>[] = [
-    { key: "client", label: F.table.cols.client, primary: true, render: (row) => <><b className="cd-cx-one" title={row.company || row.person || ""}>{row.company || row.person || "—"}</b>{row.company && row.person ? <span className="cd-cx-sub">{row.person}</span> : null}</>, sortValue: (row) => row.company || row.person },
-    { key: "object", label: F.table.cols.object, render: placeOf, sortValue: placeOf },
-    { key: "source", label: F.table.cols.source, wideOnly: true, render: (row) => <span className="cd-cx-one is-short" title={source(row.source)}>{source(row.source)}</span> },
+    { key: "client", label: F.table.cols.client, primary: true, render: (row) => <><b className="cd-cx-one" title={row.company || row.person || ""}>{row.company || row.person || "—"}</b><span className="cd-cx-sub">{[row.company ? row.person : "", source(row.source)].filter(Boolean).join(" · ")}</span></>, sortValue: (row) => row.company || row.person },
+    // the source rides under the client (it is not a sort key); the place takes two lines at most — the row fits 1440 in RU
+    { key: "object", label: F.table.cols.object, render: (row) => <span className="cd-cx-one is-short" title={placeOf(row)}>{placeOf(row)}</span>, sortValue: placeOf },
     { key: "stage", label: F.table.cols.stage, render: (row) => <LaneChip lane={row.lane} />, sortValue: (row) => LANES.indexOf(row.lane) },
     {
       key: "due", label: F.table.cols.next, sortValue: (row) => row.nextDue,

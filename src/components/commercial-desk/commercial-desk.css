@@ -2883,10 +2883,11 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 .cd-segment__item[aria-pressed="true"] .cd-count { background: rgba(255, 255, 255, .18); color: #fff; }
 
 /* ---------- tabs: the parts of a section read at text size; the selected one is underlined in the dark tone ---------- */
-.cd-tabs { gap: .5rem; border-bottom-color: var(--cd-line); }
-.cd-tabs button { min-height: 3rem; font-size: .9375rem; color: var(--cd-ink-2); }
-.cd-tabs button[aria-selected="true"] { color: var(--cd-ink); font-weight: 700; }
-.cd-tabs button[aria-selected="true"]::after { height: 3px; background: var(--cd-graphite); }
+/* page tabs only — the inbox filters wear the tabs class but are a 2 × 2 segmented control with their own size (22, 11.12); :where keeps the specificity of the earlier rule */
+.cd-tabs:where(:not(.cd-inbox__filters)) { gap: .5rem; border-bottom-color: var(--cd-line); }
+.cd-tabs:where(:not(.cd-inbox__filters)) button { min-height: 3rem; font-size: .9375rem; color: var(--cd-ink-2); }
+.cd-tabs:where(:not(.cd-inbox__filters)) button[aria-selected="true"] { color: var(--cd-ink); font-weight: 700; }
+.cd-tabs:where(:not(.cd-inbox__filters)) button[aria-selected="true"]::after { height: 3px; background: var(--cd-graphite); }
 
 /* ---------- fields and buttons: one height, the Silver border, a clear focus ---------- */
 .cd-field__label { font-size: .9375rem; font-weight: 700; }
@@ -3006,6 +3007,17 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 /* ---------- two panels side by side (Расписание, Настройки, the analytics halves) end level; a panel after such a pair keeps its gap ---------- */
 .cd-grid-half + .cd-panelbox, .cd-grid-half + .cd-grid-half { margin-top: 1.25rem; }
 .cd-grid-half:has(> .cd-panelbox:first-child + .cd-panelbox:last-child) { align-items: stretch; }
+
+/* ---------- R3 · rhythm: a toolbar keeps its gap from the panel under it; a list right under a panel title draws no second rule ---------- */
+.cd-toolbar:where(:not(.cd-stack > *, .cd-panelbox__head *, .cd-head__aside *)):has(+ :is(.cd-panelbox, .cd-empty)) { margin-bottom: 1rem; }
+.cd-panelbox__head + .cd-drill__list, .cd-panelbox__head + .cd-cardgrid > .cd-cardgrid__main > .cd-drill__list:first-child { border-top: 0; }
+.cd-panelbox__head + .cd-drill__list > .cd-drill__item:first-child, .cd-panelbox__head + .cd-cardgrid > .cd-cardgrid__main > .cd-drill__list:first-child > .cd-drill__item:first-child { padding-top: .1rem; }
+.cd-panelbox > .cd-drill__list > .cd-drill__item:last-child, .cd-panelbox > .cd-cardgrid > .cd-cardgrid__main > .cd-drill__list > .cd-drill__item:last-child { border-bottom: 0; padding-bottom: .1rem; }
+
+/* ---------- Команда → Расписание: the general parameters and the week in the left column, the holidays on the right; both end level ---------- */
+.cd-sched__top { align-items: stretch; }
+.cd-sched__top > .cd-panelbox { display: flex; flex-direction: column; }
+.cd-sched__top > .cd-panelbox > .cd-muted:last-child { margin-top: auto; padding-top: .75rem; }
 
 /* =====================================================================================================================================
    «ГЛАВНАЯ» — the OWNER final design pass (11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», 6f). The grids follow the width of the panel
@@ -3177,10 +3189,10 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
   .cd-main.is-tasks .cd-band .cd-btn { margin: 0 0 0 1.65rem; white-space: normal; text-align: left; }
   .cd-main.is-tasks .cd-kgrid { gap: .6rem; }
   .cd-main.is-tasks .cd-kgrid .cd-kcard { --cd-fs-kpi: 1.625rem; padding: .7rem .75rem .75rem; }
-  /* «Аналитика»: the figures two in a row; the seven small charts a swipe row (each 86 % wide, the next one visible) instead of a
+  /* «Аналитика»: the counts two in a row (the money figures keep one — «44 055 EUR · 360 000 MDL» shrank to 10 px in a half); the seven small charts a swipe row (each 86 % wide, the next one visible) instead of a
      2 500 px column; the funnel's «% от первого этапа» under its figure, so the stage name keeps its words */
-  .cd-main.is-analytics .cd-la__kpis, .cd-main.is-analytics .cd-la__money { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-  .cd-main.is-analytics .cd-la__kpis .cd-kcard, .cd-main.is-analytics .cd-la__money .cd-kcard { --cd-fs-kpi: 1.5rem; padding: .7rem .75rem .75rem; }
+  .cd-main.is-analytics .cd-la__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .cd-main.is-analytics .cd-la__kpis .cd-kcard { --cd-fs-kpi: 1.5rem; padding: .7rem .75rem .75rem; }
   .cd-main.is-analytics .cd-la__multiples { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; gap: .75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: .4rem; scrollbar-width: thin; }
   .cd-main.is-analytics .cd-la__multiples > * { min-width: 0; scroll-snap-align: start; }
   .cd-main.is-analytics .cd-funnel__name { overflow-wrap: break-word; hyphens: auto; }
@@ -3188,4 +3200,53 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
   .cd-main.is-analytics .cd-funnel__value > b { grid-column: 1; grid-row: 1; justify-self: end; }
   .cd-main.is-analytics .cd-funnel__value > svg { grid-column: 2; grid-row: 1; }
   .cd-main.is-analytics .cd-funnel__value > span { grid-column: 1 / -1; grid-row: 2; justify-self: end; white-space: nowrap; }
+}
+/* «Главная» — pass 2 (11.12, after the 1440 / 1280 / 1024 review of the export) */
+/* the paired charts only where both halves are wide enough (at 56–68rem the origins cards stacked and the funnel stood in a third of empty
+   card); where paired, the funnel's stages share the card's height instead of leaving its lower part empty (OWNER point 3) */
+@container cd-home (min-width: 56rem) and (max-width: 67.99rem) {
+  .cd-home .cd-exec__row { grid-template-columns: minmax(0, 1fr); }
+}
+@container cd-home (min-width: 68rem) {
+  .cd-home .cd-exec__row > .cd-exec-chart > .cd-chart > .cd-funnel { flex: 1 1 auto; align-content: space-evenly; }
+}
+/* «Команда» ≥ 1280: the two-word headers wrap (`.cd-table .is-num` kept them on one line, so the table stayed 34 px too wide at 1440) */
+@media (min-width: 1280px) {
+  .cd-dash__table--team thead th.is-num { white-space: normal; letter-spacing: .03em; }
+}
+/* «Команда» 768–1279: one card a person — the name, then «сейчас» in the first line and «за 30 дней» in the second (dashed) — instead of a
+   ten-column table scrolled sideways; the phone keeps its stacked rows (≤ 767) */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .cd-main.is-today .cd-dash__table--team { min-width: 0; }
+  .cd-main.is-today .cd-dash__table--team > thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .cd-main.is-today .cd-dash__table--team, .cd-main.is-today .cd-dash__table--team > tbody, .cd-main.is-today .cd-dash__table--team > tfoot { display: block; }
+  .cd-main.is-today .cd-dash__table--team > tbody > tr, .cd-main.is-today .cd-dash__table--team > tfoot > tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem 1rem; padding: .9rem 0 .85rem; border-bottom: 1px solid var(--cd-line); }
+  .cd-main.is-today .cd-dash__table--team > tbody > tr > th, .cd-main.is-today .cd-dash__table--team > tfoot > tr > th { grid-column: 1 / -1; display: block; padding: 0 0 .15rem; border: 0; background: none; }
+  .cd-main.is-today .cd-dash__table--team > tbody > tr > td, .cd-main.is-today .cd-dash__table--team > tfoot > tr > td { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: .1rem; min-width: 0; padding: 0; border: 0; background: none; text-align: left; white-space: normal; font-size: 1.0625rem; font-weight: 700; }
+  .cd-main.is-today .cd-dash__table--team > tbody > tr > td::before, .cd-main.is-today .cd-dash__table--team > tfoot > tr > td::before { content: attr(data-label); font-size: .75rem; font-weight: 500; line-height: 1.3; font-variant-numeric: normal; color: var(--cd-ink-3); }
+  .cd-main.is-today .cd-dash__table--team td:not([data-label]) { display: none; }
+  .cd-main.is-today .cd-dash__table--team td.is-group { grid-column-start: 1; border-left: 0; padding-left: 0; }
+  .cd-main.is-today .cd-dash__table--team td.is-group ~ td.is-group, .cd-main.is-today .cd-dash__table--team td.is-group ~ td.is-group ~ td { padding-top: .55rem; border-top: 1px dashed var(--cd-line); }
+}
+/* «Аналитика» ≥ 768 px: a DataTable narrower than its columns (the employees' table at 1024, «По источникам» in its half at 1440) lays each
+   row out as a card — the name, then the figures with their labels — instead of a sideways scroll; the phone keeps the kit's stacked rows */
+@media (min-width: 768px) {
+  .cd-main.is-analytics .cd-dtwrap { container: cd-dt / inline-size; }
+  @container cd-dt (max-width: 59.99rem) {
+    .cd-dt--stack { min-width: 0; }
+    .cd-dt--stack > thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cd-dt--stack, .cd-dt--stack > tbody { display: block; }
+    .cd-dt--stack > tbody > tr { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .55rem 1rem; padding: .85rem .75rem .8rem; border-bottom: 1px solid var(--cd-line); }
+    .cd-dt--stack > tbody > tr > th, .cd-dt--stack > tbody > tr > td { border: 0; background: none !important; }
+    .cd-dt--stack > tbody > tr > th { grid-column: 1 / -1; display: block; padding: 0; font-size: .9375rem; }
+    .cd-dt--stack > tbody > tr > td { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: .1rem; min-width: 0; padding: 0; text-align: left; white-space: normal; font-size: 1.0625rem; font-weight: 700; }
+    .cd-dt--stack > tbody > tr > td::before { content: attr(data-label); font-size: .75rem; font-weight: 500; line-height: 1.3; font-variant-numeric: normal; color: var(--cd-ink-3); }
+    .cd-dt--stack > tbody > tr > td.is-wide { display: flex; }
+    .cd-dt--stack > tbody > tr > td:empty { display: none; }
+    .cd-dt--stack > tbody > tr.is-attention > :first-child { box-shadow: none; }
+    .cd-dt--stack > tbody > tr.is-attention { box-shadow: inset 3px 0 0 var(--cd-red); }
+    .cd-dt--stack > tbody > tr.cd-dt__emptyrow { display: block; padding: 0; border: 0; }
+    .cd-dt--stack > tbody > tr.cd-dt__emptyrow > td { display: block; padding: .75rem 0; font-size: inherit; font-weight: 400; }
+    .cd-dt--stack > tbody > tr.cd-dt__emptyrow > td::before { content: none; }
+  }
 }

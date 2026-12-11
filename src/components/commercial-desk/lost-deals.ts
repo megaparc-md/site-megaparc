@@ -135,17 +135,23 @@ export function deviationOf(finance: Finance | null | undefined): Deviation | nu
   return null;
 }
 
-/** the earlier single-property model (a card = one negotiation), as migration 0011 backfills it — the demonstration and a server without opportunities */
+/**
+ * the earlier single-property model (a card = one negotiation), as migration 0011 backfills it — the demonstration and a server without
+ * opportunities. A closed card keeps no record of the stage it closed at nor of when it closed: a lost one is read with its stage
+ * UNKNOWN («», lostStage null — never «lost at negotiations» for a client who was never shown the space) and its close dated only by the
+ * card's own last change when the record has one (never its creation — never «0 days to the refusal»).
+ */
 export function derivedOpportunities(clients: { id: string; propertyId: string; stage: string; ownerId: string | null; lostReason: string; createdAt: number; updatedAt?: number }[]): Opportunity[] {
   return clients.map((client) => {
-    const closed = client.stage === "won" || client.stage === "lost";
+    const won = client.stage === "won";
+    const lost = client.stage === "lost";
     const at = client.updatedAt ?? client.createdAt;
     return {
       id: `op-${client.id}`, clientId: client.id, propertyId: client.propertyId || "moscova-20", unit: "", category: "", area: null,
-      stage: closed ? "negotiation" : client.stage, outcome: client.stage === "won" ? "won" : client.stage === "lost" ? "client_declined" : null,
-      primaryReason: client.stage === "lost" ? "unknown" : null, secondaryReasons: [], reasonBasis: client.stage === "lost" ? "manager" : null,
-      note: client.stage === "lost" ? client.lostReason : "", finance: null, ownerId: client.ownerId, lostStage: closed ? "negotiation" : null,
-      closedAt: closed ? at : null, closedBy: null, reopenedAt: null, reopenCount: 0, nextContactAt: null, createdAt: client.createdAt, updatedAt: at,
+      stage: won ? "negotiation" : lost ? "" : client.stage, outcome: won ? "won" : lost ? "client_declined" : null,
+      primaryReason: lost ? "unknown" : null, secondaryReasons: [], reasonBasis: lost ? "manager" : null,
+      note: lost ? client.lostReason : "", finance: null, ownerId: client.ownerId, lostStage: won ? "negotiation" : null,
+      closedAt: won || lost ? client.updatedAt ?? null : null, closedBy: null, reopenedAt: null, reopenCount: 0, nextContactAt: null, createdAt: client.createdAt, updatedAt: at,
     };
   });
 }

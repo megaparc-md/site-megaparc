@@ -397,13 +397,20 @@ export const setNextAction = (current: DeskState, clientId: string, text: string
     push(state, { at: nowMs, actor: by, clientId: client.id, visitId: null, kind: "next", text: client.nextAction ? `Следующее действие: ${text}` : "Следующее действие снято.", internal: true });
   });
 
-/** P1-BIZ-001: records that the employee ALREADY handed the offer to the client outside the cabinet (channel + time) — nothing is sent from here */
-export const sendOffer = (current: DeskState, clientId: string, title: string, note: string, by: string, nowMs: number, channel = "email", sentAt: number = nowMs) =>
-  withClient(current, clientId, (state, client) => {
+/**
+ * P1-BIZ-001: records that the employee ALREADY handed the offer to the client outside the cabinet (channel + time) — nothing is sent from
+ * here. Idempotent (11.12.2026): the same document to the same client on the same local day is ONE record — a second click returns the
+ * record as it is (no second offer, no second journal line).
+ */
+export const sendOffer = (current: DeskState, clientId: string, title: string, note: string, by: string, nowMs: number, channel = "email", sentAt: number = nowMs) => {
+  const dayOf = (ms: number) => toZoned(ms, current.config.timezone).date;
+  if (current.offers.some((offer) => offer.clientId === clientId && offer.title.trim() === title.trim() && dayOf(offer.sentAt ?? offer.at) === dayOf(sentAt))) return current;
+  return withClient(current, clientId, (state, client) => {
     state.offers.push({ id: uid("o"), clientId, at: nowMs, by, title, note, channel, sentAt });
     if (["new", "visit_planned", "visited"].includes(client.stage)) client.stage = "offer_sent";
     push(state, { at: nowMs, actor: by, clientId, visitId: null, kind: "offer", text: `Отмечено: коммерческое предложение передано клиенту вне кабинета (${offerChannelLabel[channel] ?? channel}).`, internal: true });
   });
+};
 
 /** how the offer reached the client — the same list as the server's (desk.ts OFFER_CHANNELS) */
 export const offerChannelLabel: Record<string, string> = { email: "E-mail", telegram: "Telegram", whatsapp: "WhatsApp", viber: "Viber", meeting: "Лично на встрече", phone: "По телефону", other: "Другой канал" };

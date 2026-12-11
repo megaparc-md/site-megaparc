@@ -139,7 +139,7 @@ export function ClientHistory({ ctx, client, closed, journal }: { ctx: Ctx; clie
       {may("offer.send") && !closed ? (
         <details className="cd-disclosure">
           <summary>{k.offerSubmit}</summary>
-          <form className="cd-offer" onSubmit={(event: FormEvent) => { event.preventDefault(); const sent = new Date(offerWhen).getTime(); commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "", actor.id, clock(), offerChannel, Number.isFinite(sent) ? sent : clock())); }}>
+          <form className="cd-offer" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const sent = new Date(offerWhen).getTime(); commit(sendOffer(state, client.id, "Moscova 20 — Коммерческое предложение", "", actor.id, clock(), offerChannel, Number.isFinite(sent) ? sent : clock())); event.currentTarget.closest("details")?.removeAttribute("open"); }}>
             <p className="cd-muted">{k.offerNote}</p>
             <div className="cd-grid2">
               <label className="cd-field"><span className="cd-field__label">{k.offerChannel}</span>

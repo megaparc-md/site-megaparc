@@ -79,7 +79,8 @@ export function tasksOf(ctx: Ctx, scope: "me" | "team"): Task[] {
     if (!client.nextAction || !mine(client.ownerId) || ["won", "lost"].includes(client.stage)) continue;
     const date = toZoned(client.nextAction.dueUtc, tz).date;
     if (date > today) continue;
-    list.push({ key: `n-${client.id}`, kind: "next", at: client.nextAction.dueUtc, overdue: date < today, today: date === today, title: client.nextAction.text, meta: clientTitle(client), open: () => ctx.open({ client: client.id }) });
+    // overdue by TIME, the funnel's rule (active-leasing-metrics-v1: next_due < now) — a call due at 09:00 is overdue at 10:00 the same day
+    list.push({ key: `n-${client.id}`, kind: "next", at: client.nextAction.dueUtc, overdue: client.nextAction.dueUtc < now, today: date === today, title: client.nextAction.text, meta: clientTitle(client), open: () => ctx.open({ client: client.id }) });
   }
   for (const visit of state.visits) {
     if (visit.status === "confirmed" && visit.endUtc < now && mine(visit.staffId)) {
@@ -91,7 +92,8 @@ export function tasksOf(ctx: Ctx, scope: "me" | "team"): Task[] {
   }
   if (ctx.may("chat.read")) {
     for (const talk of waitingConversations(state)) {
-      if (scope === "me" && talk.assigneeId !== null && talk.assigneeId !== actor.id) continue;
+      // «Мои» = the dialogues assigned to me; a dialogue nobody accepted yet is the team's, never counted as anyone's own
+      if (scope === "me" && talk.assigneeId !== actor.id) continue;
       list.push({ key: `t-${talk.id}`, kind: "reply", at: talk.lastVisitorAt, overdue: now - talk.lastVisitorAt > 24 * 3_600_000, today: true, title: name(talk.clientId) ?? (talk.contact?.name || talk.code), meta: talk.pageName, open: () => ctx.open({ chat: talk.id }) });
     }
   }

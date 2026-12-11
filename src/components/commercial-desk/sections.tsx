@@ -551,6 +551,9 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
       <PageHead eyebrow={t.nav.schedule} title={s.title} lead={s.lead} />
       {!edit ? <p className="cd-notice"><Icon name="lock" size={16} /><span>{s.readOnly(fmt.rolesLabel(actor.roles), avail)}</span></p> : null}
       {error ? <p className="cd-error" role="alert"><Icon name="alert" size={16} /><span>{error}</span></p> : null}
+      {/* the general parameters and the week share the left column, the holidays list takes the right — the two columns end close, no void (R3) */}
+      <div className="cd-grid-half cd-sched__top">
+      <div className="cd-stack">
       <Panel title={s.general}>
         <div className="cd-params">
           {number("visitMinutes", s.visitMinutes, s.unitMin, 15, 180, 15)}
@@ -561,7 +564,6 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
           {number("propertyCapacity", s.propertyCapacity, "", 1, 3)}
         </div>
       </Panel>
-      <div className="cd-grid-half">
         <Panel title={s.week}>
           <ul className="cd-hours">
             {([1, 2, 3, 4, 5, 6, 7] as Weekday[]).map((day) => (
@@ -570,6 +572,7 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
           </ul>
           <p className="cd-muted">{s.hoursHint}</p>
         </Panel>
+      </div>
         <Panel title={s.holidays}>
           <ul className="cd-rows cd-rows--tight">
             {state.config.holidays.filter((item) => item.date >= today).map((item) => (

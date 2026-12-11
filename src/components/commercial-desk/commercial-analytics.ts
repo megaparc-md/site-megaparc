@@ -1,5 +1,7 @@
 import type { DeskState } from "@/components/visit-planner/store";
 import { isQualified } from "@/components/commercial-desk/lost-deals";
+import { demoMetrics, type DemoMetrics } from "@/components/commercial-desk/demo-metrics";
+import { serverMode } from "@/components/visit-planner/remote";
 
 /**
  * COMMERCIAL DESK — the commercial analytics of a period (OWNER P0 «Коммерческая аналитика», 09.12.2026, RM 50). A pure function of the
@@ -9,7 +11,9 @@ import { isQualified } from "@/components/commercial-desk/lost-deals";
  * An ENQUIRY is a first contact in the period from any channel, counted once:
  *  · every dialogue created in the period (999 · Telegram · the site's window) — its channel is its source;
  *  · every client card created in the period that has no dialogue of its own (conversation.clientId = card.id) — its own source
- *    (a telephone call, a 999 call, LinkedIn, entered by hand);
+ *    (a telephone call, a 999 call, LinkedIn, entered by hand) — except a card found by an employee's own search or brought by a broker
+ *    (its first opportunity is outbound / broker: the client did not come to us — the server's rule, commercial.ts flowCte); a card an
+ *    employee created without naming a channel (source «desk») counts with no source («Источник не указан»), never as a channel of its own;
  *  · every telephone enquiry of the period that is tied to no card.
  * Further messages of a dialogue never add an enquiry. Kept apart, never mixed: the clients' messages, the dialogues, the unique clients
  * (cards + dialogues without a card), the commercial opportunities (created / qualified), the viewings, the offers, the leases.
@@ -45,6 +49,9 @@ export type Figures = {
   reaction: number | null;
   /** dialogues of the period whose client wrote and no employee has answered yet (loaded messages only) */
   unanswered: number;
+  /** the current period only: the Active Leasing figures of the same period and slice (demo-metrics.ts — the ONE count «Главная» reads in
+   *  the demonstration, whose caller hands over only `current`) */
+  activeLeasing?: DemoMetrics;
 };
 
 export type Row = { id: string; enquiries: number; dialogues: number; held: number; offers: number; leases: number; reply: number | null };
@@ -112,6 +119,13 @@ function pools(state: DeskState, from: number, to: number, slice: Slice): Pools 
     else byTalk.set(message.conversationId, [message]);
   }
   const withDialogue = new Set(talks.map((talk) => talk.clientId).filter((id): id is string => Boolean(id)));
+  // the origin of a card's first opportunity (by creation, then id) — outbound / broker: found or brought, never an enquiry
+  const firstOrigin = new Map<string, { at: number; id: string; origin: string | null }>();
+  for (const item of state.opportunities ?? []) {
+    const seen = firstOrigin.get(item.clientId);
+    if (!seen || item.createdAt < seen.at || (item.createdAt === seen.at && item.id < seen.id)) firstOrigin.set(item.clientId, { at: item.createdAt, id: item.id, origin: item.originKind ?? null });
+  }
+  const notAnEnquiry = (clientId: string) => { const origin = firstOrigin.get(clientId)?.origin; return origin === "outbound" || origin === "broker"; };
   const keyOfClient = (client: { propertyId: string; ownerId: string | null; source: string }): Key => ({ property: client.propertyId || null, staff: client.ownerId, source: client.source });
   const keyOfTalk = (talk: Talk): Key => ({ property: talk.propertyId || null, staff: talk.assigneeId, source: talkSource(talk.channel) });
 
@@ -129,7 +143,9 @@ function pools(state: DeskState, from: number, to: number, slice: Slice): Pools 
   }
   const periodCards = [...clients.values()].filter((client) => inRange(client.createdAt) && fits(keyOfClient(client)));
   for (const client of periodCards) {
-    if (!withDialogue.has(client.id)) inbound.push({ id: `c-${client.id}`, kind: "card", at: client.createdAt, ...keyOfClient(client), reply: null });
+    if (withDialogue.has(client.id) || notAnEnquiry(client.id)) continue;
+    const key = keyOfClient(client);
+    inbound.push({ id: `c-${client.id}`, kind: "card", at: client.createdAt, ...key, source: key.source === "desk" ? null : key.source, reply: null });
   }
   for (const call of state.enquiries) {
     const key: Key = { property: call.propertyId || null, staff: null, source: call.channel };
@@ -249,7 +265,8 @@ export function commercialAnalytics(state: DeskState, now: number, days: number,
   const kinds: Kind[] = ["dialogues", "clients", "visits", "offers"];
   const inRange = (at: number) => at >= from && at < to;
   return {
-    current: figuresOf(current),
+    // the demonstration only: the working cabinet reads these figures from the server (GET /v1/desk/executive), never counts them here
+    current: serverMode ? figuresOf(current) : { ...figuresOf(current), activeLeasing: demoMetrics(state, now, days, slice) },
     previous: figuresOf(previous),
     inbound: current.inbound,
     bySource: rowsBy(current, "source"),

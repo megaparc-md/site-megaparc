@@ -88,8 +88,6 @@
 }
 
 /* ---------- «Обращения и переписка»: the inbox list ---------- */
-/* the four filters stay a compact 2 × 2 switch — each name on one line (the kit's .cd-tabs button would make them page tabs) */
-.cd-main.is-chat .cd-inbox__filters button { min-height: 2.5rem; font-size: .875rem; white-space: nowrap; }
 @media (min-width: 1280px) {
   .cd-main.is-chat .cd-inbox { grid-template-columns: minmax(21rem, 24rem) minmax(0, 1fr) minmax(18rem, 21rem); }
 }
