@@ -115,6 +115,15 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
             const deals = state.clients.filter((client) => client.propertyId === item.slug && ACTIVE.includes(client.stage)).length;
             const ahead = state.visits.filter((visit) => visit.propertyId === item.slug && ["requested", "confirmed"].includes(visit.status) && visit.endUtc >= now).sort((a, b) => a.startUtc - b.startUtc);
             const visits = ahead.length;
+            const occupancy = item.portfolio && item.portfolio.buildingArea > 0 ? item.portfolio.occupied / item.portfolio.buildingArea : null;
+            const free = !item.portfolio ? x.overview.noRecord : item.portfolio.free.state === "offered" ? `${fmt.number(item.portfolio.free.area)} ${x.m2}` : item.portfolio.free.state === "fully-let" ? x.overview.fullyLet : x.overview.onRequest;
+            const potential = item.spaces.reduce((sum, space) => sum + (space.monthly ?? 0), 0);
+            const potentialText = potential > 0 ? new Intl.NumberFormat(fmt.intl, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(potential) : x.terms.onRequest;
+            const commercial = {
+              ru: { occupancy: "Заполняемость", free: "Свободно сейчас", potential: "Арендный потенциал", negotiations: "Связанные переговоры", actions: "Действия по объекту", potentialNote: "предварительно · не доход" },
+              ro: { occupancy: "Grad de ocupare", free: "Liber acum", potential: "Potențial de închiriere", negotiations: "Negocieri asociate", actions: "Acțiuni pentru proprietate", potentialNote: "preliminar · nu este venit" },
+              en: { occupancy: "Occupancy", free: "Available now", potential: "Leasing potential", negotiations: "Related negotiations", actions: "Property actions", potentialNote: "preliminary · not income" },
+            }[lang];
             // the next step of the card (premium UI pass, 09.12.2026): what waits for the department on this property — the same rule as the property card
             const next = nextStepOf(ctx, item, { pt, calendar: p.calendar }, fmt);
             return (
@@ -123,15 +132,20 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
                   {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the card derivative is already sized (scripts/photo-grade.mjs) */}
                   {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : <span className="cd-prop-card__placeholder"><Icon name="building" size={28} /><span>{item.name}</span></span>}
                   <span className={`cd-prop-card__badge${item.online ? " is-on" : ""}`}><Icon name={item.online ? "checkCircle" : "dot"} size={14} />{item.online ? p.online : p.offline}</span>
+                  <div className="cd-prop-card__identity">
+                    <p className="cd-prop-card__place"><Icon name="map" size={14} />{item.place[lang]}</p>
+                    <h2 className="cd-prop-card__name"><button type="button" className="cd-prop-card__open" onClick={() => openCard(item.slug)}>{item.name}</button></h2>
+                    <p className="cd-prop-card__status">{item.status[lang]}</p>
+                  </div>
                 </div>
                 <div className="cd-prop-card__body">
-                  <header>
-                    <h2 className="cd-prop-card__name"><button type="button" className="cd-prop-card__open" onClick={() => openCard(item.slug)}>{item.name}</button></h2>
-                    <p className="cd-prop-card__place"><Icon name="map" size={14} />{item.place[lang]}</p>
-                  </header>
-                  <dl className="cd-prop-card__keys">
-                    <div><dt>{pt.area}</dt><dd className="cd-mono">{item.size[lang]}</dd></div>
-                    <div><dt>{pt.status}</dt><dd>{item.status[lang]}</dd></div>
+                  <dl className="cd-prop-card__commercial">
+                    <div className="is-lead"><dt>{pt.area}</dt><dd className="cd-mono">{item.size[lang]}</dd></div>
+                    <div><dt>{commercial.occupancy}</dt><dd>{occupancy === null ? x.overview.noRecord : fmt.percent(occupancy)}</dd></div>
+                    <div><dt>{commercial.free}</dt><dd>{free}</dd></div>
+                    <div><dt>{commercial.potential}</dt><dd className="cd-mono">{potentialText}<small>{potential > 0 ? commercial.potentialNote : null}</small></dd></div>
+                    <div><dt>{commercial.negotiations}</dt><dd>{deals}<small>{p.clients}: {clients}</small></dd></div>
+                    <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
                   </dl>
                   <div className="cd-prop-card__offer">
                     <p className="cd-eyebrow">{p.offered}</p>
@@ -149,16 +163,16 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
                     {next.action ? <button type="button" className="cd-btn is-secondary is-sm" onClick={((hash) => () => setAddress({ hash }))(next.action.hash)}>{next.action.label}<Icon name="arrowRight" size={16} /></button> : null}
                   </div>
                   {/* the figures of every property — commercial work never depends on online booking */}
-                  <dl className="cd-prop-card__stats">
-                    <div><dt>{p.clients}</dt><dd>{clients}</dd></div>
-                    <div><dt>{p.deals}</dt><dd>{deals}</dd></div>
-                    <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
-                  </dl>
                   <div className="cd-prop-card__actions">
-                    <button type="button" className="cd-btn is-secondary is-sm" onClick={() => openCard(item.slug)}><Icon name="building" size={16} /><span>{x.open}</span></button>
-                    <Link className="cd-btn is-secondary is-sm" href={item.pageHref[lang]} target="_blank" rel="noopener"><Icon name="external" size={16} /><span>{p.page}</span></Link>
-                    {next.action?.hash === "calendar" ? null : <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "calendar" })}><Icon name="calendar" size={16} /><span>{p.calendar}</span></button>}
-                    {item.plannerHref ? <Link className="cd-btn is-tertiary is-sm" href={item.plannerHref[lang]} target="_blank" rel="noopener"><Icon name="eye" size={16} /><span>{p.planner}</span></Link> : null}
+                    <button type="button" className="cd-btn is-secondary" onClick={() => openCard(item.slug)}><Icon name="building" size={16} /><span>{x.open}</span></button>
+                    <details className="cd-prop-card__more">
+                      <summary className="cd-btn is-tertiary"><Icon name="more" size={16} /><span>{t.shell.more}</span></summary>
+                      <div className="cd-prop-card__menu" aria-label={commercial.actions}>
+                        <Link href={item.pageHref[lang]} target="_blank" rel="noopener"><Icon name="external" size={16} /><span>{p.page}</span></Link>
+                        {next.action?.hash === "calendar" ? null : <button type="button" onClick={() => setAddress({ hash: "calendar" })}><Icon name="calendar" size={16} /><span>{p.calendar}</span></button>}
+                        {item.plannerHref ? <Link href={item.plannerHref[lang]} target="_blank" rel="noopener"><Icon name="eye" size={16} /><span>{p.planner}</span></Link> : null}
+                      </div>
+                    </details>
                   </div>
                 </div>
               </article>

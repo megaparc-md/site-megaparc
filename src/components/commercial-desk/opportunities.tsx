@@ -9,7 +9,7 @@ import { Avatar, BoardEmpty, Chip, Empty, Kpi, PageHead, Panel, StageChip, type 
 import { useCodeNames, useLostText } from "@/components/commercial-desk/lost-deals-text";
 import {
   AREA_BUCKETS, BASES, CATEGORIES, CURRENCIES, LOST_DAYS, LOST_KEYS, LOST_OUTCOMES, NO_FILTERS, OPEN_STAGES, REASON_GROUPS, REASONS, UNQUALIFIED, VATS, aggregatedRows, closeProblem, deviationOf,
-  filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
+  filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostDealsLink, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
 } from "@/components/commercial-desk/lost-deals";
 import {
   FUNNEL_OPEN, INQUIRY_STAGES, LANES, ORIGINS, SIGNED, carrierOf, filterRows, funnelRows, inFunnelOf, inquirySubject, sourceKey, isOpenStage, leadersOf, matchesOf, normalize, opportunityOf, originOfCode, sourceOfClient, twinOf,
@@ -587,6 +587,10 @@ function useInsightText() {
 export function LostDealsInsights({ ctx, onMore }: { ctx: Ctx; onMore?: () => void }) {
   const L = useLostText();
   const A = L.a;
+  const lang = useDeskLang();
+  const t = useDeskText();
+  const names = useCodeNames();
+  const n = useNumbers();
   const { state } = ctx;
   const [filters] = useLostFilters();
   const words = useInsightText();
@@ -595,13 +599,124 @@ export function LostDealsInsights({ ctx, onMore }: { ctx: Ctx; onMore?: () => vo
   const insights = useMemo(() => insightsOf(lostStats(list)), [list]);
   if (!list.length || !insights.length) return null;
   const warn = (item: Insight) => item.kind === "insufficient" || item.kind === "gapFew" || item.kind === "compareFew";
+  const copy = {
+    ru: {
+      title: {
+        insufficient: "Данных пока недостаточно", topReason: "Главная причина потерь", topGroup: "Системная группа причин",
+        assumed: "Качество фиксации причины", unknown: "Неизвестные причины", stage: "Этап потери",
+        gap: "Разрыв по бюджету", gapFew: "Разрыв по бюджету", competitor: "Конкурентные потери",
+        compare: "Сравнение объектов", compareFew: "Сравнение объектов",
+      },
+      meaning: "Коммерческое значение", action: "Необходимое действие", details: "К деталям",
+      impact: {
+        insufficient: "Рано считать отдельные причины устойчивой закономерностью.", topReason: "Этот фактор чаще других останавливает путь к договору.",
+        topGroup: "Несколько причин указывают на одну системную точку потерь.", assumed: "Решения опираются на предположение сотрудника, а не на подтверждённый ответ клиента.",
+        unknown: "Часть потерь нельзя связать с ценой, продуктом или процессом.", stage: "Максимальная потеря ценности происходит до следующего коммерческого шага.",
+        gap: "Разница показывает ожидание клиента, но не является рекомендацией автоматически менять ставку.", gapFew: "Сопоставимых финансовых данных пока недостаточно для вывода.",
+        competitor: "Клиенты сравнивают не только цену, но и целостность предложения объекта.", compare: "Разница конверсии помогает отделить свойства объекта от качества процесса.",
+        compareFew: "Объекты пока нельзя корректно сравнивать по результату переговоров.",
+      },
+      next: {
+        insufficient: "Фиксировать структурированную причину при каждом закрытии.", topReason: "Разобрать предложение и сценарий переговоров по этой причине.",
+        topGroup: "Назначить владельца корректирующего действия и срок проверки.", assumed: "Подтверждать причину со слов клиента перед закрытием.",
+        unknown: "Уточнить обязательные поля и качество завершающего контакта.", stage: "Проверить контрольные действия перед переходом на этот этап.",
+        gap: "Проверить ценность предложения и структуру аргументации.", gapFew: "Продолжить собирать сопоставимые финансовые параметры.",
+        competitor: "Собирать факторы выбора конкурента в карточке сделки.", compare: "Разобрать различия объектов и перенести сильные практики.",
+        compareFew: "Накопить сопоставимую выборку по каждому объекту.",
+      },
+    },
+    ro: {
+      title: {
+        insufficient: "Date încă insuficiente", topReason: "Motivul principal al pierderilor", topGroup: "Grup sistemic de motive",
+        assumed: "Calitatea consemnării motivului", unknown: "Motive necunoscute", stage: "Etapa pierderii",
+        gap: "Diferența față de buget", gapFew: "Diferența față de buget", competitor: "Pierderi în fața concurenței",
+        compare: "Comparația proprietăților", compareFew: "Comparația proprietăților",
+      },
+      meaning: "Semnificație comercială", action: "Acțiune necesară", details: "Detalii",
+      impact: {
+        insufficient: "Este prea devreme pentru a considera motivele individuale drept un tipar stabil.", topReason: "Acest factor oprește cel mai des drumul spre contract.",
+        topGroup: "Mai multe motive indică același punct sistemic de pierdere.", assumed: "Deciziile se bazează pe presupunerea angajatului, nu pe răspunsul confirmat al clientului.",
+        unknown: "O parte a pierderilor nu poate fi legată de preț, produs sau proces.", stage: "Cea mai mare pierdere de valoare apare înaintea următorului pas comercial.",
+        gap: "Diferența arată așteptarea clientului, nu recomandarea de a modifica automat tariful.", gapFew: "Nu există încă suficiente date financiare comparabile.",
+        competitor: "Clienții compară nu doar prețul, ci oferta completă a proprietății.", compare: "Diferența de conversie separă efectul proprietății de calitatea procesului.",
+        compareFew: "Rezultatul negocierilor nu permite încă o comparație corectă.",
+      },
+      next: {
+        insufficient: "Consemnați un motiv structurat la fiecare închidere.", topReason: "Analizați oferta și scenariul de negociere pentru acest motiv.",
+        topGroup: "Numiți responsabilul acțiunii corective și termenul verificării.", assumed: "Confirmați motivul cu clientul înainte de închidere.",
+        unknown: "Verificați câmpurile obligatorii și contactul final.", stage: "Verificați acțiunile de control înainte de această etapă.",
+        gap: "Verificați valoarea ofertei și structura argumentării.", gapFew: "Continuați colectarea parametrilor financiari comparabili.",
+        competitor: "Consemnați factorii alegerii concurentului în fișa negocierii.", compare: "Analizați diferențele și transferați practicile eficiente.",
+        compareFew: "Acumulați un eșantion comparabil pentru fiecare proprietate.",
+      },
+    },
+    en: {
+      title: {
+        insufficient: "Not enough evidence yet", topReason: "Leading loss reason", topGroup: "Systemic reason group",
+        assumed: "Reason data quality", unknown: "Unknown reasons", stage: "Loss stage",
+        gap: "Budget gap", gapFew: "Budget gap", competitor: "Competitive losses",
+        compare: "Property comparison", compareFew: "Property comparison",
+      },
+      meaning: "Commercial meaning", action: "Required action", details: "View detail",
+      impact: {
+        insufficient: "It is too early to treat individual reasons as a stable pattern.", topReason: "This factor stops the path to contract more often than any other.",
+        topGroup: "Several reasons point to one systemic loss point.", assumed: "Decisions rely on an employee assumption rather than a confirmed client answer.",
+        unknown: "Some losses cannot be connected to price, product or process.", stage: "The greatest value loss happens before the next commercial step.",
+        gap: "The difference shows client expectation, not a recommendation to change the rate automatically.", gapFew: "There is not enough comparable financial evidence yet.",
+        competitor: "Clients compare the complete property offer, not price alone.", compare: "The conversion difference helps separate property effects from process quality.",
+        compareFew: "Negotiation outcomes do not yet support a fair comparison.",
+      },
+      next: {
+        insufficient: "Record a structured reason whenever a deal closes.", topReason: "Review the offer and negotiation scenario for this reason.",
+        topGroup: "Assign an owner and review date for corrective action.", assumed: "Confirm the reason with the client before closing.",
+        unknown: "Review mandatory fields and the quality of the closing contact.", stage: "Review control actions before the deal reaches this stage.",
+        gap: "Review the offer value and the structure of the argument.", gapFew: "Continue collecting comparable financial parameters.",
+        competitor: "Capture competitor-choice factors in the deal card.", compare: "Review property differences and transfer effective practices.",
+        compareFew: "Build a comparable sample for each property.",
+      },
+    },
+  }[lang];
+  const metric = (item: Insight): string => {
+    switch (item.kind) {
+      case "insufficient": return `${item.closed} / ${item.need}`;
+      case "topReason": case "topGroup": case "assumed": case "unknown": return n.share(item.share);
+      case "stage": case "competitor": return `${item.n} / ${item.of}`;
+      case "gap": return n.signedPct(item.gap.medianPct);
+      case "gapFew": return `${item.n} / ${item.need}`;
+      case "compare": return `${n.share(item.a.winRate)} / ${n.share(item.b.winRate)}`;
+      case "compareFew": return `2 × ${item.need}`;
+    }
+  };
+  const title = (item: Insight): string => {
+    if (item.kind === "topReason") return `${copy.title.topReason}: ${names.reason(item.reason)}`;
+    if (item.kind === "topGroup") return `${copy.title.topGroup}: ${names.group(item.group)}`;
+    if (item.kind === "stage") return `${copy.title.stage}: ${t.stage[item.stage as DealStage] ?? item.stage}`;
+    return copy.title[item.kind];
+  };
+  const detail = (item: Insight) => lostDealsLink({
+    days: filters.days, object: filters.property, unit: filters.unit, area: filters.area, category: filters.category,
+    staff: filters.staff, source: filters.source,
+    stage: item.kind === "stage" ? item.stage : filters.stage,
+    reason: item.kind === "topReason" ? item.reason : filters.reason,
+  });
   return (
     <section className="cd-ca__insights" aria-label={A.insights}>
       <header className="cd-ca__insights-head">
-        <h2>{A.insights}</h2>
+        <div><p className="cd-eyebrow">Executive intelligence</p><h2>{A.insights}</h2></div>
         <span>{A.period}: {A.periods[filters.days]}</span>
       </header>
-      <ul className="cd-insights">{insights.map((item, index) => <li key={index} className={warn(item) ? "is-warn" : ""}><Icon name={warn(item) ? "alert" : "arrowRight"} size={15} /><span>{words(item)}</span></li>)}</ul>
+      <div className="cd-insights">{insights.map((item, index) => (
+        <article key={index} className={`cd-insight${warn(item) ? " is-warn" : ""}`}>
+          <div className="cd-insight__top"><Icon name={warn(item) ? "alert" : "chart"} size={18} /><span className="cd-insight__metric">{metric(item)}</span></div>
+          <h3>{title(item)}</h3>
+          <p className="cd-insight__evidence">{words(item)}</p>
+          <dl className="cd-insight__reading">
+            <div><dt>{copy.meaning}</dt><dd>{copy.impact[item.kind]}</dd></div>
+            <div><dt>{copy.action}</dt><dd>{copy.next[item.kind]}</dd></div>
+          </dl>
+          <button type="button" className="cd-insight__link" onClick={() => openLink(detail(item))}>{copy.details}<Icon name="arrowRight" size={15} /></button>
+        </article>
+      ))}</div>
       <footer className="cd-ca__insights-foot">
         <p className="cd-muted cd-muted--note"><Icon name="shield" size={14} /> {A.noRateAdvice}</p>
         {onMore ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={onMore}><span>{A.title}</span><Icon name="arrowRight" size={14} /></button> : null}

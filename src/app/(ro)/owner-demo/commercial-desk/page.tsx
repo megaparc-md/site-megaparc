@@ -12,6 +12,7 @@ import "@/components/commercial-desk/leasing-analytics.css";
 import "@/components/commercial-desk/linkedin.css";
 // the commercial and content sections' own rules (11.12.2026), after the kit
 import "@/components/commercial-desk/commerce.css";
+import "@/components/commercial-desk/desk-art-direction.css";
 
 /**
  * COMMERCIAL DESK · OWNER DEMO — the employees' cabinet of the Visit Planner (OWNER «VISIT PLANNER & COMMERCIAL DESK V1», stage 1,
