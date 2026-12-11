@@ -432,7 +432,7 @@ export function ClientCard({ ctx, client }: { ctx: Ctx; client: DemoClient }) {
             <ul className="cd-links">
               {client.links.map((link, index) => (
                 <li key={`${link.channel}-${index}`}>
-                  <span><SourceTag source={link.channel} label={sourceName(t, link.channel)} /> <span className="cd-muted">{fmt.server(link.label)}</span></span>
+                  <span><SourceTag source={link.channel} label={sourceName(t, link.channel)} />{fmt.server(link.label).trim().toLowerCase() !== sourceName(t, link.channel).trim().toLowerCase() ? <> <span className="cd-muted">{fmt.server(link.label)}</span></> : null}</span>
                   {link.verified ? <span className="cd-ok"><Icon name="checkCircle" size={14} />{k.linkOk}</span> : may("client.merge") ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => commit(verifyLink(state, client.id, index, actor.id, at()))}>{k.linkVerify}</button> : <span className="cd-warn"><Icon name="hourglass" size={14} />{k.linkWait}</span>}
                 </li>
               ))}

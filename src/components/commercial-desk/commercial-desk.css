@@ -394,8 +394,8 @@ button.cd-kpi:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-
 .cd-table--compact th, .cd-table--compact td { padding: .45rem .5rem; }
 @media (max-width: 767px) {
   /* a table that scrolls sideways on a phone — never the DataTable cards (cd-dt--stack): at 34rem their values sat past the right edge (pass7 r2) */
-  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack) { min-width: 34rem; }
-  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack) tbody th { min-width: 10rem; }
+  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack):not(.cd-dash__table--stack) { min-width: 34rem; } /* a table that stacks as cards on phones never keeps the 34rem — «Команда» on «Главная» showed its labels with the numbers 220 px off the screen (11.12) */
+  .cd-scroll > .cd-table:not(.cd-adtable):not(.cd-dt--stack):not(.cd-dash__table--stack) tbody th { min-width: 10rem; }
 }
 
 /* ================================================================== */
@@ -831,6 +831,8 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 .cd .vp-day, .cd .vp-slot, .cd .vp-cal__arrow { border-radius: var(--cd-radius); }
 .cd .vp-slot.is-selected::before { display: none; }
 .cd .vp-slot.is-selected { box-shadow: inset 3px 0 0 var(--cd-red); }
+/* the planner calendar inside the Desk is not inside .vp, where its --vp-* colours are set — without them the chosen day lost its fill and its white number vanished (RM e2e D4): the Desk gives them the kit values */
+.cd { --vp-ink: var(--cd-ink); --vp-graphite: var(--cd-ink-2); --vp-red: var(--cd-red); --vp-line: var(--cd-line); --vp-line-strong: var(--cd-line-strong); }
 
 /* the client's way */
 .cd-pipeline { display: flex; list-style: none; margin: 0 0 1rem; padding: .85rem 1rem; gap: 0; background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); overflow-x: auto; scrollbar-width: thin; }
@@ -2376,6 +2378,8 @@ button.cd-exec-funnel__row:focus-visible { outline: 2px solid var(--cd-ink); out
 .cd-moneyfield__unit { font-size: .9375rem; font-weight: 600; color: var(--cd-ink-2); }
 .cd-formactions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .85rem 1rem; border-top: 1px solid var(--cd-line); background: var(--cd-white); }
 .cd-formactions.is-sticky { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 16px rgba(34, 34, 34, .05); }
+/* in a drawer the body keeps 3rem of padding under the form — a sticky bar at bottom 0 stopped 48 px above the edge, with fields showing under it (RM e2e D11): it sits on the edge itself */
+.cd-drawer__body .cd-formactions.is-sticky { bottom: -3rem; }
 .cd-formactions__state { flex: 1 1 14rem; min-width: 0; font-size: .875rem; color: var(--cd-ink-2); }
 .cd-formactions__dirty { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; color: var(--cd-ink); }
 .cd-formactions__dirty > i { width: .5rem; height: .5rem; border-radius: 999px; background: var(--cd-warn); }

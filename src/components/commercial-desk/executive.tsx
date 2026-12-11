@@ -17,6 +17,7 @@ import { Chip, StatusChip } from "@/components/commercial-desk/ui";
 import { useExecutive, type ExecKpi, type ExecPeriodKpi, type ExecReport } from "@/components/commercial-desk/executive-data";
 import { executiveDemo } from "@/components/commercial-desk/executive-demo";
 import { negotiationsByProperty } from "@/components/commercial-desk/demo-metrics";
+import { carrierOf } from "@/components/commercial-desk/funnel";
 import { useExecText, type ExecText } from "@/components/commercial-desk/executive-text";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { tasksOf } from "@/components/commercial-desk/tasks";
@@ -279,7 +280,7 @@ export function Ops({ ctx, data = null, view = LOCAL, fig = localFig }: { ctx: C
   // the records: «Задачи» (the same function, the scope the tiles show) and the calls / listing enquiries without a viewing (the earlier queue)
   const rows: Row[] = [
     ...tasksOf(ctx, listScope).map((task): Row => ({ key: task.key, kind: task.kind, overdue: task.overdue, at: task.at, task, enquiry: null })),
-    ...state.enquiries.filter((item) => !item.handled).map((item): Row => ({ key: `c-${item.id}`, kind: "call", overdue: false, at: item.at, task: null, enquiry: item })),
+    ...state.enquiries.filter((item) => !item.handled && !(item.clientId && carrierOf(state, "client", item.clientId))).map((item): Row => ({ key: `c-${item.id}`, kind: "call", overdue: false, at: item.at, task: null, enquiry: item })),
   ].sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.at - b.at);
   const lists: Record<OpsView, Row[]> = {
     all: rows,

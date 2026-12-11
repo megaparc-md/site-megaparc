@@ -187,7 +187,7 @@ export function CommercialDesk({ plannerHref, siteHref, properties = [], signInI
   const params = useMemo(() => new URLSearchParams(query), [query]);
   // a card over the page (a visit, a client, a new visit) or a dialogue of the chat section — the address carries it, so a link can be shared
   const open = useCallback((target: { visit?: string; client?: string; create?: string; chat?: string } | null) => {
-    if (target?.chat) return setAddress({ query: { visit: null, client: null, create: null, chat: target.chat }, hash: "chat" });
+    if (target?.chat) return setAddress({ query: { visit: null, client: null, create: null, chat: target.chat, part: null }, hash: "chat" }); // part off: a dialogue opened from «Заявки и звонки» shows «Диалоги», not the list it came from (RM e2e D3)
     setAddress({ query: { visit: target?.visit ?? null, client: target?.client ?? null, create: target?.create ?? null } });
   }, []);
 

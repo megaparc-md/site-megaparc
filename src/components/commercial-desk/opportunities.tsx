@@ -12,7 +12,7 @@ import {
   filterOpportunities, filtersLine, insightsOf, isLost, isLive, lostStats, reactivation, reasonGroup, type CloseInput, type Finance, type Insight, type LostFilters, type Opportunity, type Outcome,
 } from "@/components/commercial-desk/lost-deals";
 import {
-  FUNNEL_OPEN, INQUIRY_STAGES, LANES, ORIGINS, SIGNED, carrierOf, filterRows, funnelRows, inFunnelOf, inquirySubject, sourceKey, isOpenStage, leadersOf, matchesOf, opportunityOf, originOfCode, sourceOfClient, twinOf,
+  FUNNEL_OPEN, INQUIRY_STAGES, LANES, ORIGINS, SIGNED, carrierOf, filterRows, funnelRows, inFunnelOf, inquirySubject, sourceKey, isOpenStage, leadersOf, matchesOf, normalize, opportunityOf, originOfCode, sourceOfClient, twinOf,
   type InFunnel, type InquiryKind, type ActionRow, type CompleteInput, type Disposition, type EditInput, type FunnelFilters, type FunnelHistory, type FunnelView, type StageRow,
 } from "@/components/commercial-desk/funnel";
 import { funnel, funnelMode, type FunnelOutcome } from "@/components/commercial-desk/funnel-adapter";
@@ -743,6 +743,9 @@ const FINISHED_SHOWN = 30;
 const QUEUE_SHOWN = 12;
 /** a prospect found by an employee: the dictionary's own-search codes (86, 10.12) — who found the client is the initiator, apart from the code */
 const OWN_SEARCH = SOURCES.filter((entry) => entry.origin === "outbound").map((entry) => entry.code);
+
+/** the move form's «Обращение» line: a call reads «Звонок», a dialogue «Диалог · Сайт» — a word is never said twice («Заявка на просмотр») */
+const inquiryWords = (from: string, channel: string, call: boolean) => (call || from === channel ? channel : `${from} · ${channel}`);
 
 export function LaneChip({ lane }: { lane: string }) {
   const F = useFunnelText();
@@ -1724,7 +1727,9 @@ function InquiryDrawer({ ctx, kind, refId, onClose }: { ctx: Ctx; kind: InquiryK
   // the client's live negotiation for the chosen property — known before the save when the card exists, otherwise from the server's 409
   const known = useMemo(() => {
     if (!subject?.clientId) return null;
-    const twin = twinOf(state, subject.clientId, property, null);
+    const found = twinOf(state, subject.clientId, property, null);
+    // the board's reading of the record (normalize): the funnel stage, the responsible and the next action the card carries — never the older record's own «new»
+    const twin = found ? normalize(found, state.clients.find((client) => client.id === found.clientId)) : null;
     return twin ? { opportunityId: twin.id, stage: twin.stage, ownerId: twin.ownerId, nextAction: twin.nextAction ?? null, nextDue: twin.nextDue ?? null } : null;
   }, [state, subject, property]);
   const twin = known ?? (answeredTwin && answeredTwin.opportunityId ? answeredTwin : null);
@@ -1762,7 +1767,7 @@ function InquiryDrawer({ ctx, kind, refId, onClose }: { ctx: Ctx; kind: InquiryK
 
   const summary = (
     <dl className="cd-facts cd-facts--two">
-      <div><dt>{F.inquiry.from[kind]}</dt><dd>{F.inquiry.channel[subject.channel] ?? subject.channel}</dd></div>
+      <div><dt>{F.inquiry.fromLabel}</dt><dd>{inquiryWords(F.inquiry.from[kind], F.inquiry.channel[subject.channel] ?? subject.channel, kind === "client" && subject.channel === "call")}</dd></div>
       <div><dt>{F.inquiry.client}</dt><dd>{card ? clientTitle(card) : F.inquiry.newClient}</dd></div>
       {card ? <div><dt>{F.card.contact}</dt><dd>{card.masked ? F.card.hidden : [card.phone, card.email].filter(Boolean).join(" · ") || F.card.none}</dd></div> : null}
       <div><dt>{F.inquiry.source}</dt><dd>{initialSource ? source(initialSource) : source(subject.source)}</dd></div>

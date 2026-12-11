@@ -9,6 +9,7 @@ import { Icon } from "@/components/commercial-desk/icons";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StatusChip } from "@/components/commercial-desk/ui";
 import { FunnelSection, InquiryFunnelAction, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { funnelMode } from "@/components/commercial-desk/funnel-adapter";
+import { carrierOf } from "@/components/commercial-desk/funnel";
 import { useLostText } from "@/components/commercial-desk/lost-deals-text";
 import { PortfolioPanel, SiteSlot, TeamPanel } from "@/components/commercial-desk/dashboard";
 import { Executive, Ops } from "@/components/commercial-desk/executive";
@@ -242,7 +243,7 @@ export function Requests({ ctx }: { ctx: Ctx }) {
   const t = useDeskText();
   const fmt = useFmt();
   const requests = state.visits.filter((visit) => visit.status === "requested").sort(byStart);
-  const enquiries = state.enquiries.filter((item) => !item.handled).sort((a, b) => b.at - a.at);
+  const enquiries = openCalls(state).sort((a, b) => b.at - a.at);
   const waiting = waitingConversations(state).sort((a, b) => b.lastVisitorAt - a.lastVisitorAt);
   return (
     <>
@@ -632,5 +633,8 @@ export function Schedule({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/** a call still waiting for a viewing: not handled from the call itself, and not moved into the commercial funnel — from there the opportunity's owner and next action carry it (RM end-to-end walk D6, 11.12) */
+export const openCalls = (state: DeskState) => state.enquiries.filter((item) => !item.handled && !(item.clientId && carrierOf(state, "client", item.clientId)));
+
 export type SectionKey = "today" | "tasks" | "chat" | "calendar" | "requests" | "visits" | "properties" | "clients" | "deals" | "offers" | "history" | "analytics" | "ads" | "marketing" | "partners" | "site" | "media" | "schedule" | "staff" | "settings";
-export const sectionCount = (state: DeskState, key: SectionKey) => (key === "chat" ? waitingConversations(state).length : key === "requests" ? state.visits.filter((visit) => visit.status === "requested").length + state.enquiries.filter((item) => !item.handled).length : 0);
+export const sectionCount = (state: DeskState, key: SectionKey) => (key === "chat" ? waitingConversations(state).length : key === "requests" ? state.visits.filter((visit) => visit.status === "requested").length + openCalls(state).length : 0);
