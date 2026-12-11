@@ -17,11 +17,11 @@ export function demoPartners(now: number): PartnersData {
     ownerId, status, properties, terms, result, createdAt: at(created), updatedAt: at(Math.max(0, created - 10)), clients: null,
   });
   const partners: Partner[] = [
-    partner("br-demo-a", "DEMO · Agenția Nord Imobil", 1, "s-m1", "active", ["moscova-20", "moscova-9"], "DEMO · Работа по договору о сотрудничестве. Комиссия — отдельным решением OWNER.", "Регулярно приводит клиентов на Moscova 20.", 60),
-    partner("br-demo-b", "DEMO · Casa Centru SRL", 2, "s-m2", "active", ["moscova-20"], "DEMO · Условия обсуждаются; договор о сотрудничестве не подписан.", null, 34),
-    partner("br-demo-c", "DEMO · Business Space Agency", 3, "s-m1", "prospect", ["dacia-31"], null, "Первая встреча проведена, ждём список клиентов.", 9),
-    partner("br-demo-d", "DEMO · Agenția Sud", 4, "s-admin", "paused", ["moscova-9"], "DEMO · Сотрудничество приостановлено до уточнения условий.", "Спорная атрибуция по одному клиенту.", 120),
-    partner("br-demo-e", "DEMO · Imobil Expert", 5, "s-m2", "closed", [], null, "Сотрудничество завершено.", 300),
+    partner("br-demo-a", "DEMO · Agenția parteneră A", 1, "s-m1", "active", ["moscova-20", "moscova-9"], "DEMO · Работа по договору о сотрудничестве. Комиссия — отдельным решением OWNER.", "Регулярно приводит клиентов на Moscova 20.", 60),
+    partner("br-demo-b", "DEMO · Agenția parteneră B", 2, "s-m2", "active", ["moscova-20"], "DEMO · Условия обсуждаются; договор о сотрудничестве не подписан.", null, 34),
+    partner("br-demo-c", "DEMO · Agenția parteneră C", 3, "s-m1", "prospect", ["dacia-31"], null, "Первая встреча проведена, ждём список клиентов.", 9),
+    partner("br-demo-d", "DEMO · Agenția parteneră D", 4, "s-admin", "paused", ["moscova-9"], "DEMO · Сотрудничество приостановлено до уточнения условий.", "Спорная атрибуция по одному клиенту.", 120),
+    partner("br-demo-e", "DEMO · Agenția parteneră E", 5, "s-m2", "closed", [], null, "Сотрудничество завершено.", 300),
   ];
   const referral = (id: string, partnerId: string, fields: Partial<Referral>, created: number): Referral => ({
     id, partnerId, clientId: null, matchedClientId: null, opportunityId: null, propertyId: "moscova-20", company: null, contactName: "ТЕСТ · Клиент партнёра",

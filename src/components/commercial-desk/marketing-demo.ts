@@ -48,7 +48,7 @@ export function marketingDemo(now: number): MktState | null {
     createdAt: at(created), updatedAt: at(Math.max(0, created - 2)), archivedAt: null,
   });
   const campaigns: Campaign[] = [
-    campaign("mc-demo-999", "999", "moscova-20", "DEMO · 999.md · Moscova 20 · 28 дней", "active", 20, -8, "DEMO-999-0001", 21),
+    campaign("mc-demo-999", "999", "moscova-20", "DEMO · 999.md · Moscova 20 · тестовая кампания", "active", 20, -8, "DEMO-999-0001", 21),
     campaign("mc-demo-li", "linkedin", "moscova-9", "DEMO · LinkedIn · Moscova 9 · публикации", "active", 14, -16, "demo-m9-posts", 15),
     campaign("mc-demo-site", "site", "dacia-31", "DEMO · Сайт · Dacia 31 · страница для офисов", "planned", -3, -33, null, 4),
     campaign("mc-demo-out", "outdoor", "moscova-20", "DEMO · Баннер на фасаде Moscova 20", "draft", null, null, null, 2),
@@ -111,10 +111,10 @@ export function marketingDemo(now: number): MktState | null {
     };
   };
   const budgets: Budget[] = [
-    budget("mb-demo-999", "DEMO · 999.md · Moscova 20 · лимит кампании", "999", "mc-demo-999", "moscova-20", "MDL", 150_000, 20, -8, "approved"),
+    budget("mb-demo-999", "DEMO · 999.md · Moscova 20 · лимит кампании", "999", "mc-demo-999", "moscova-20", "MDL", 120_000, 20, -8, "approved"),
     budget("mb-demo-site", "DEMO · Сайт · страница для офисов", "site", null, null, "MDL", 300_000, 10, -20, "approved"),
     budget("mb-demo-li", "DEMO · LinkedIn · Moscova 9", "linkedin", "mc-demo-li", "moscova-9", "EUR", 15_000, 14, -15, "approved"),
-    budget("mb-demo-turbo", "DEMO · 999.md · Turbo на первую неделю", "999", "mc-demo-999", "moscova-20", "MDL", 45_000, -9, -15, "proposed", { rules: { turboWeek1: true } }),
+    budget("mb-demo-turbo", "DEMO · 999.md · Turbo на первую неделю", "999", "mc-demo-999", "moscova-20", "MDL", 40_000, -9, -15, "proposed", { rules: { turboWeek1: true } }),
   ];
   const from = on(29);
   const planFactByCurrency: PlanFactRow[] = (["MDL", "EUR"] as Currency[]).flatMap((currency) => {
@@ -238,7 +238,7 @@ export function marketingDemo(now: number): MktState | null {
       { at: at(5, 12), action: "ledger.spend", detail: "DEMO · LinkedIn · расход 45,50 EUR", staffName: admin },
       { at: at(7, 12), action: "ledger.reversal", detail: "DEMO · Сайт · сторно 120 MDL", staffName: admin },
       { at: at(10, 9), action: "budget.approve", detail: "DEMO · Сайт · страница для офисов · 3 000 MDL", staffName: admin },
-      { at: at(20, 9), action: "campaign.create", detail: "DEMO · 999.md · Moscova 20 · 28 дней", staffName: admin },
+      { at: at(20, 9), action: "campaign.create", detail: "DEMO · 999.md · Moscova 20 · тестовая кампания", staffName: admin },
     ],
     finance: {
       channels: CHANNELS.map(channelMoney),
