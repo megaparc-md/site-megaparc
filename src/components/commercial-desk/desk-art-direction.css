@@ -334,3 +334,13 @@
   .cd-main.is-today .cd-ops__major .cd-ops__tile .cd-kcard__value { font-size: 1.75rem; }
 }
 .cd-main.is-today .cd-ops__major > .cd-ops__tile:last-child:nth-child(odd) { grid-column: auto; }
+
+/* ОБЪЕКТЫ — the buildings lead, the portfolio analysis follows in a lighter hand (RM takeover 11.12.2026) */
+.cd-main.is-properties .cd-objs-structure { margin-top: 1.5rem; }
+/* a word value in a figure cell («Ставки не опубликованы…», «Полностью сдан») reads as text, never broken inside a word */
+.cd-prop-card__commercial dd { overflow-wrap: normal; word-break: normal; }
+.cd-prop-card__commercial dd.is-text { font-family: inherit; font-size: .9375rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--cd-ink-2, #333); }
+
+/* ЗАДАЧИ → СОГЛАСОВАНИЯ — the bottleneck table gets the room it needs (it was cut at 1440); the reasons list beside it */
+.cd-apv-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+@media (max-width: 79.99rem) { .cd-apv-grid { grid-template-columns: minmax(0, 1fr); } }

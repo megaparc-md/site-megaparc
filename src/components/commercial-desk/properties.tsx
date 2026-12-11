@@ -106,8 +106,6 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
   return (
     <>
       <PageHead eyebrow={t.nav.properties} title={p.title} lead={p.lead} />
-      {/* the portfolio at a glance (PRODUCT EXCELLENCE, 11.12): occupied · offered now · vacant without an offer, per property — a row opens its card */}
-      <PortfolioStructure properties={properties} onOpen={openCard} />
       {properties.length ? (
         <div className="cd-props">
           {properties.map((item) => {
@@ -143,7 +141,7 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
                     <div className="is-lead"><dt>{pt.area}</dt><dd className="cd-mono">{item.size[lang]}</dd></div>
                     <div><dt>{commercial.occupancy}</dt><dd>{occupancy === null ? x.overview.noRecord : fmt.percent(occupancy)}</dd></div>
                     <div><dt>{commercial.free}</dt><dd>{free}</dd></div>
-                    <div><dt>{commercial.potential}</dt><dd className="cd-mono">{potentialText}<small>{potential > 0 ? commercial.potentialNote : null}</small></dd></div>
+                    <div><dt>{commercial.potential}</dt><dd className={`cd-mono${potential > 0 ? "" : " is-text"}`}>{potentialText}<small>{potential > 0 ? commercial.potentialNote : null}</small></dd></div>
                     <div><dt>{commercial.negotiations}</dt><dd>{deals}<small>{p.clients}: {clients}</small></dd></div>
                     <div><dt>{p.visits}</dt><dd>{visits}</dd></div>
                   </dl>
@@ -180,6 +178,9 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
           })}
         </div>
       ) : <Empty text={t.common.emptyHere} icon="building" />}
+      {/* the portfolio at a glance (PRODUCT EXCELLENCE, 11.12) — after the buildings (RM takeover: the architecture leads, the analysis follows):
+          occupied · offered now · vacant without an offer, per property — a row opens its card */}
+      <PortfolioStructure properties={properties} onOpen={openCard} />
       {/* the activity of each card is counted only within the employee's scope — the same set every other section shows */}
       <p className="cd-muted cd-muted--note"><Icon name="alert" size={14} />{p.deskOnly}</p>
       {opened ? <PropertyCard ctx={ctx} item={opened} tab={isPropertyTab(ptab) ? ptab : "overview"} /> : null}
