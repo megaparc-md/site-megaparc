@@ -323,6 +323,39 @@ const ORDER: Record<Status, number> = { review: 1, rework: 2, assigned: 3, in_pr
 /** the demonstration’s record for this page view: kept while the employee moves between the parts of «Задачи» or switches the demo role; a reload starts again from the test data (nothing is saved) */
 let kept: Assignment[] | null = null;
 
+/* ===== the assignment created in «Search & Market Intelligence» (OWNER 11.12.2026): one record for both screens of the demonstration ===== */
+const INTEL_ID = "asg-intel";
+const INTEL_FLOW: readonly Status[] = ["assigned", "accepted", "in_progress", "review", "done"];
+const INTEL_EVENT: Record<Status, EventKind> = { assigned: "created", accepted: "accepted", in_progress: "started", review: "submitted", rework: "returned", done: "approved", cancelled: "cancelled" };
+
+/** the stage (0 … 4 of INTEL_FLOW) of that assignment in this page view; null while it has not been created */
+export function intelAssignmentStage(): number | null {
+  const item = kept?.find((a) => a.id === INTEL_ID);
+  if (!item) return null;
+  return Math.max(0, INTEL_FLOW.indexOf(item.status));
+}
+
+/** creates the assignment (stage 0) or moves it to a stage — «Задачи → Поручения» then shows the same record with the same status */
+export function putIntelAssignment(input: { stage: number; now: number; title: L; text: L; criteria: L[]; personId: string; byId: string; propertyId: string | null; due: number }): void {
+  const base = kept ?? seedAssignments(input.now);
+  const status = INTEL_FLOW[Math.max(0, Math.min(INTEL_FLOW.length - 1, input.stage))];
+  const prev = base.find((a) => a.id === INTEL_ID);
+  if (prev) {
+    const by = status === "done" || status === "assigned" ? input.byId : input.personId;
+    const history: Event[] = [...prev.history, { id: `${INTEL_ID}-ev${prev.history.length + 1}`, at: input.now, by, kind: INTEL_EVENT[status], to: status }];
+    const next: Assignment = { ...prev, status, history, submittedAt: status === "review" ? input.now : prev.submittedAt, closedAt: status === "done" ? input.now : null };
+    kept = base.map((a) => (a.id === INTEL_ID ? next : a));
+    return;
+  }
+  const item: Assignment = {
+    id: INTEL_ID, code: "042", title: input.title, goal: input.text, description: input.text, dept: "commercial", personId: input.personId, byId: input.byId,
+    propertyId: input.propertyId, priority: "high", createdAt: input.now, due: input.due, status: "assigned",
+    criteria: input.criteria.map((text) => ({ text })), metrics: [], results: [], docs: [], companies: [], opportunityIds: [],
+    history: [{ id: `${INTEL_ID}-ev1`, at: input.now, by: input.byId, kind: "created", to: "assigned" }], submittedAt: null, closedAt: null, remark: null,
+  };
+  kept = [item, ...base];
+}
+
 type Filters = { view: string; person: string; dept: string; property: string; deadline: string; result: string };
 const NONE: Filters = { view: "", person: "", dept: "", property: "", deadline: "", result: "" };
 const VIEWS = ["active", "overdue", "done30", "plan"] as const;

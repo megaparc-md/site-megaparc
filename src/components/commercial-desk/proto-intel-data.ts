@@ -113,7 +113,7 @@ export const pages: PageRow[] = [
 ];
 
 /* ── the eleven sources of the brief ─────────────────────────────────────────────────────────────────────────────────────────── */
-export type SourceKey = "crm" | "searchConsole" | "ga4" | "keywordPlanner" | "trends" | "businessProfile" | "pageSpeed" | "listings999" | "social" | "competitorSites" | "finance";
+export type SourceKey = "crm" | "searchConsole" | "ga4" | "keywordPlanner" | "trends" | "businessProfile" | "pageSpeed" | "listings999" | "market999" | "social" | "competitorSites" | "finance";
 export type Source = { key: SourceKey; state: SourceState; auto: boolean; updated: string | null; period: string | null; completenessPct: number | null; link: DeskLink | null };
 /** «Работает» only for what works today (the Desk's own records); GA4 property 566753133 and sc-domain:megaparc.md wait for the Desk OAuth */
 export const sources: Source[] = [
@@ -124,7 +124,9 @@ export const sources: Source[] = [
   { key: "trends", state: "unchecked", auto: true, updated: null, period: null, completenessPct: null, link: null },
   { key: "businessProfile", state: "unchecked", auto: true, updated: null, period: null, completenessPct: null, link: null },
   { key: "pageSpeed", state: "off", auto: true, updated: null, period: null, completenessPct: null, link: null },
-  { key: "listings999", state: "prepared", auto: false, updated: null, period: null, completenessPct: null, link: { section: "channels", filters: { part: "ads" } } },
+  // 999.md in two roles (OWNER 11.12.2026): the working integration of the own adverts (sync every 15 minutes) ≠ the planned market statistics
+  { key: "listings999", state: "working", auto: true, updated: "2026-12-11", period: null, completenessPct: null, link: { section: "channels", filters: { part: "ads" } } },
+  { key: "market999", state: "unchecked", auto: false, updated: null, period: null, completenessPct: null, link: null },
   { key: "social", state: "off", auto: true, updated: null, period: null, completenessPct: null, link: null },
   { key: "competitorSites", state: "manual", auto: false, updated: "2026-12-09", period: "2026-12-09", completenessPct: 40, link: null },
   { key: "finance", state: "manual", auto: false, updated: "2026-12-10", period: "2026-12-01", completenessPct: 70, link: { section: "marketing" } },

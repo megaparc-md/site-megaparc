@@ -192,6 +192,15 @@ const RO: typeof RU = {
   lang: { ro: "RO", ru: "RU", en: "EN" },
 };
 
+/** the assignment in both interface languages — one record of «Задачи → Поручения» (RM 11.12.2026) */
+export function intelAssignmentWords(): { title: { ro: string; ru: string }; text: { ro: string; ru: string }; criteria: { ro: string; ru: string }[] } {
+  return {
+    title: { ru: "Сети пиццерий: поиск и первичный контакт", ro: "Rețele de pizzerii: identificare și prim contact" },
+    text: { ru: RU.actions.assignment.text, ro: RO.actions.assignment.text },
+    criteria: RU.actions.assignment.criteriaRows.map((ru, i) => ({ ru, ro: RO.actions.assignment.criteriaRows[i] ?? ru })),
+  };
+}
+
 export function useIntelActionsText(): typeof RU {
   return useDeskLang() === "ro" ? RO : RU;
 }

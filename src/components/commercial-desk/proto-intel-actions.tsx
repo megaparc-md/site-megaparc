@@ -5,8 +5,9 @@ import { useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
+import { intelAssignmentStage, putIntelAssignment } from "@/components/commercial-desk/proto-assignments";
 import { TrustTag } from "@/components/commercial-desk/proto-intel-common";
-import { useIntelActionsText, type Item } from "@/components/commercial-desk/proto-intel-actions-text";
+import { intelAssignmentWords, useIntelActionsText, type Item } from "@/components/commercial-desk/proto-intel-actions-text";
 import { Panel } from "@/components/commercial-desk/ui";
 import { setAddress } from "@/components/visit-planner/use-store";
 
@@ -103,8 +104,13 @@ export function IntelContentTab({ ctx }: { ctx: Ctx }) {
 export function IntelActionsTab({ ctx }: { ctx: Ctx }) {
   const W = useIntelActionsText().actions;
   const lang = useDeskLang();
-  const [created, setCreated] = useState(false);
-  const [stage, setStage] = useState(0);
+  // one record with «Задачи → Поручения» (RM 11.12.2026): created here, it is the same assignment there, with the same status
+  const [created, setCreated] = useState(() => intelAssignmentStage() !== null);
+  const [stage, setStage] = useState(() => intelAssignmentStage() ?? 0);
+  const put = (next: number) => {
+    const words = intelAssignmentWords();
+    putIntelAssignment({ stage: next, now: Date.now(), title: words.title, text: words.text, criteria: words.criteria, personId: "s-m1", byId: ctx.actor.id, propertyId: "moscova-20", due: ctx.now + 14 * 86_400_000 });
+  };
   const A = W.assignment;
   const due = new Date(ctx.now + 14 * 86_400_000).toLocaleDateString(lang === "ro" ? "ro-RO" : "ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Chisinau" });
   const last = stage >= A.statuses.length - 1;
@@ -148,7 +154,7 @@ export function IntelActionsTab({ ctx }: { ctx: Ctx }) {
           {!created ? (
             <div className="cd-ia-task__go">
               <p className="cd-muted">{A.notCreated}</p>
-              <button type="button" className="cd-btn is-primary" onClick={() => { setCreated(true); setStage(0); }}><Icon name="plus" size={16} />{A.create}</button>
+              <button type="button" className="cd-btn is-primary" onClick={() => { put(0); setCreated(true); setStage(0); }}><Icon name="plus" size={16} />{A.create}</button>
             </div>
           ) : (
             <>
@@ -157,7 +163,7 @@ export function IntelActionsTab({ ctx }: { ctx: Ctx }) {
               <ol className="cd-ia-task__status">
                 {A.statuses.map((label, i) => <li key={label} className={i < stage ? "is-done" : i === stage ? "is-now" : undefined}>{label}</li>)}
               </ol>
-              {!last ? <button type="button" className="cd-btn is-secondary" onClick={() => setStage((s) => Math.min(A.statuses.length - 1, s + 1))}><Icon name="arrowRight" size={16} />{A.advance}</button> : (
+              {!last ? <button type="button" className="cd-btn is-secondary" onClick={() => { const next = Math.min(A.statuses.length - 1, stage + 1); put(next); setStage(next); }}><Icon name="arrowRight" size={16} />{A.advance}</button> : (
                 <div className="cd-ia-task__result"><div className="cd-ia-item__head"><b>{A.result}</b><TrustTag kind="hypothesis" /></div><p>{A.resultText}</p></div>
               )}
             </>

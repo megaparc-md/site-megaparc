@@ -115,3 +115,14 @@
 .cd-ld-compare tbody th { width: 46%; min-width: 0; font-weight: 500; color: var(--cd-ink-2); }
 .cd-ld-compare td.is-num { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cd-ld-compare td.cd-ld-compare__text { text-align: right; overflow-wrap: anywhere; }
+
+/* ---------- premium pass 11.12 (OWNER «PREMIUM PRODUCT DESIGN & UX EXCELLENCE»): the facts a manager acts on read first ---------- */
+/* the board card: the company at once, then the money, the next action and its deadline; an overdue card is seen from across the board */
+.cd-main.is-deals .cd-oppcard__client { font-size: 1rem; line-height: 1.3; letter-spacing: -.005em; }
+.cd-main.is-deals .cd-oppcard__money { font-size: 1.0625rem; letter-spacing: -.005em; }
+.cd-main.is-deals .cd-oppcard__next { font-weight: 500; color: var(--cd-ink); }
+.cd-main.is-deals .cd-oppcard__due { font-size: .875rem; }
+.cd-main.is-deals .cd-oppcard.is-overdue { border-color: var(--cd-red); box-shadow: inset 4px 0 0 var(--cd-red), var(--cd-shadow-1); }
+/* figures in the commercial tables: one width per digit, so columns of sums, areas and dates line up */
+.cd-main:is(.is-requests, .is-chat, .is-clients, .is-search, .is-deals, .is-partners, .is-offers, .is-contracts) :is(.cd-dt td.is-num, .cd-cx-due, .cd-dtable__row .cd-mono, .cd-kcard__figure) { font-variant-numeric: tabular-nums; }
+.cd-main:is(.is-clients, .is-search, .is-deals, .is-contracts) .cd-dt td.is-num { font-weight: 600; color: var(--cd-ink); }
