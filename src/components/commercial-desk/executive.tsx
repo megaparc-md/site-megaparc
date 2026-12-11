@@ -397,7 +397,7 @@ export function Ops({ ctx, data = null, view = LOCAL, fig = localFig }: { ctx: C
           const f = figs[key] as Fig;
           const on = filter === key;
           return (
-            <div key={key} className={`cd-ops__tile${on ? " is-on" : ""}`}>
+            <div key={key} className={`cd-ops__tile${on ? " is-on" : ""}${f.value === 0 ? " is-zero" : ""}`}>
               <KpiCard label={label[key]} icon={icon[key]} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
                 note={on ? <span className="cd-visually-hidden">{x.ops.selected}</span> : undefined} loading={tileLoading(key)}
                 tone={(key === "request" || key === "overdue") && typeof f.value === "number" && f.value > 0 ? "attention" : undefined}
@@ -527,10 +527,18 @@ function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) 
                 photo={src ? { src, alt: item.name } : null}
                 meta={item.place[lang]}
                 status={status}
-                facts={[
+                // the large first figure is always a NUMBER (PRODUCT EXCELLENCE, 11.12): the free area when there is an offer, else the
+                // property area \u2014 \u00ab\u0421\u0434\u0430\u043d\u043e \u043f\u043e\u043b\u043d\u043e\u0441\u0442\u044c\u044e\u00bb / \u00ab\u041f\u043e \u0437\u0430\u043f\u0440\u043e\u0441\u0443\u00bb stay words (the status chip and a normal fact), never at figure size
+                facts={f && f.free.state === "offered" ? [
                   ...(freeText ? [{ label: x.r2.free, value: freeText }] : []),
                   { label: x.r2.talks, value: n.number(talks) },
+                  { label: x.r2.area, value: `${area.format(f.buildingArea)}\u00a0${x.m2}` },
+                  { label: x.r2.clients, value: n.number(clients) },
+                  { label: x.r2.visits, value: n.number(visits) },
+                ] : [
                   { label: x.r2.area, value: f ? `${area.format(f.buildingArea)}\u00a0${x.m2}` : x.r2.noFigures },
+                  { label: x.r2.talks, value: n.number(talks) },
+                  ...(freeText ? [{ label: x.r2.free, value: freeText }] : []),
                   { label: x.r2.clients, value: n.number(clients) },
                   { label: x.r2.visits, value: n.number(visits) },
                 ]}

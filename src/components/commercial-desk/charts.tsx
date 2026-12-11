@@ -6,6 +6,8 @@ import { useDeskText } from "@/components/commercial-desk/i18n";
 import { useKitText } from "@/components/commercial-desk/kit-text";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { DataStatusLabel, normalizeStatus, statusWords, useKitNumbers, type DataStatusView } from "@/components/commercial-desk/cards-v2";
+import { useChartsText } from "@/components/commercial-desk/charts-text";
+import "@/components/commercial-desk/charts-forms.css";
 
 /**
  * COMMERCIAL DESK — the kit's charts (OWNER R2, 10.12.2026; docs/DESK_DESIGN_SYSTEM.md §7). Every chart reads on an ABSOLUTE scale that
@@ -500,6 +502,302 @@ export function CompareBars({ title, subtitle, currency, rows, status, stamp, on
                   <span>{row.fact === null ? w.noValue : row.plan !== null ? w.factOfPlan(money(row.fact), money(row.plan)) : money(row.fact)}</span>
                   {over ? <span className="cd-bars__over">{w.over}</span> : null}
                   {row.status ? <DataStatusLabel status={row.status} compact /> : null}
+                  {open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}
+                </span>
+              </>
+            );
+            return <li key={row.id}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;
+          })}
+        </ul>
+      </div>
+    </ChartFrame>
+  );
+}
+
+/* ================================ 5 · plan and actual over time (combined: columns + the plan on ONE axis) ================================ */
+
+/** `forecast` — a bucket not closed yet: its figure is an expectation, drawn hatched and named «Прогноз», never as an actual */
+export type PlanFactPoint = { t: number; fact: number | null; plan: number | null; forecast?: boolean };
+
+/** a signed figure: «+12» · «−3» · «0» (the true minus sign) */
+function signed(value: number, format: (value: number) => string): string {
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
+}
+
+/**
+ * PlanFactChart — the actual of each bucket as a column and the plan of the same bucket as a mark across it, on one absolute scale from
+ * zero (one unit, never a second axis). The subtitle sums the closed buckets: «Итого: 46 из 60 по плану · 76,7 %». A bucket without a plan
+ * shows its column alone; without an actual, its plan alone — never a zero. Hover or focus a bucket for the actual, the plan, the
+ * deviation and the share of the plan; a bucket is a button with `onOpen`.
+ * @example <PlanFactChart title="Подписанная аренда по месяцам" bucket="month" points={points} format={(v) => n.number(v)} onOpen={(p) => linkTo(…)} />
+ */
+export function PlanFactChart({ title, subtitle, points, bucket, format, status, stamp, onOpen, action, height = 220 }: {
+  title: string; subtitle?: ReactNode; points: PlanFactPoint[]; bucket: "day" | "week" | "month"; format: (value: number) => string;
+  status?: DataStatusView | null; stamp?: (ms: number) => string; onOpen?: (point: PlanFactPoint) => void; action?: ReactNode; height?: number;
+}) {
+  const t = useChartsText();
+  const w = useKitR2Text().chart;
+  const n = useKitNumbers();
+  const intl = useDeskText().intl;
+  const integer = points.every((p) => (p.fact === null || Number.isInteger(p.fact)) && (p.plan === null || Number.isInteger(p.plan)));
+  const scale = niceScale(Math.max(0, ...points.flatMap((p) => [p.fact ?? 0, p.plan ?? 0])), { integer });
+  const pctOf = (value: number) => `${Math.max(0, Math.min(100, (value / scale.top) * 100))}%`;
+  const day = new Intl.DateTimeFormat(intl, { timeZone: "Europe/Chisinau", day: "2-digit", month: "2-digit" });
+  const month = new Intl.DateTimeFormat(intl, { timeZone: "Europe/Chisinau", month: "short" });
+  const monthFull = new Intl.DateTimeFormat(intl, { timeZone: "Europe/Chisinau", month: "long", year: "numeric" });
+  const axisDate = (ms: number) => (bucket === "month" ? month.format(new Date(ms)) : day.format(new Date(ms)));
+  const tipDate = (ms: number) => (bucket === "month" ? monthFull.format(new Date(ms)) : bucket === "week" ? w.week(day.format(new Date(ms))) : day.format(new Date(ms)));
+  // the total compares like with like: the closed buckets that have both an actual and a plan (a forecast is never summed as an actual)
+  const closed = points.filter((p) => !p.forecast && p.fact !== null);
+  const planned = closed.filter((p) => p.plan !== null);
+  const sumPlan = planned.reduce((sum, p) => sum + (p.plan as number), 0);
+  const sumMatched = planned.reduce((sum, p) => sum + (p.fact as number), 0);
+  const total = closed.length === 0 ? null
+    : planned.length && sumPlan > 0 ? t.totalLine(format(sumMatched), format(sumPlan), t.ofPlan(n.pct((sumMatched / sumPlan) * 100)))
+    : t.totalNoPlan(format(closed.reduce((sum, p) => sum + (p.fact as number), 0)));
+  const describe = (p: PlanFactPoint) => {
+    const parts = [tipDate(p.t), `${p.forecast ? t.forecast : t.fact}: ${p.fact === null ? w.noValue : format(p.fact)}`, `${t.plan}: ${p.plan === null ? w.noPlan : format(p.plan)}`];
+    if (p.fact !== null && p.plan !== null) parts.push(`${t.deviation}: ${signed(p.fact - p.plan, format)}`);
+    if (p.fact !== null && p.plan !== null && p.plan > 0) parts.push(t.ofPlan(n.pct((p.fact / p.plan) * 100)));
+    return parts.join(" · ");
+  };
+  const hasForecast = points.some((p) => p.forecast);
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{w.period}</th><th scope="col" className="is-num">{t.fact}</th><th scope="col" className="is-num">{t.plan}</th><th scope="col" className="is-num">{t.deviation}</th><th scope="col" className="is-num">%</th></tr></thead>
+      <tbody>{points.map((p) => (
+        <tr key={p.t}>
+          <th scope="row">{tipDate(p.t)}{p.forecast ? ` · ${t.forecast}` : ""}</th>
+          <td className="is-num">{p.fact === null ? w.noValue : format(p.fact)}</td>
+          <td className="is-num">{p.plan === null ? w.noPlan : format(p.plan)}</td>
+          <td className="is-num">{p.fact !== null && p.plan !== null ? signed(p.fact - p.plan, format) : "—"}</td>
+          <td className="is-num">{p.fact !== null && p.plan !== null && p.plan > 0 ? n.pct((p.fact / p.plan) * 100) : "—"}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  );
+  const legend = <><LegendItem role="main" kind="box" label={t.fact} />{hasForecast ? <span className="cd-chart__key"><i className="cd-chart__swatch is-forecast is-box" aria-hidden="true" />{t.forecast}</span> : null}<LegendItem role="plan" label={t.plan} /></>;
+  return (
+    <ChartFrame title={title} subtitle={subtitle ?? total ?? undefined} status={status} stamp={stamp} action={action} legend={legend} table={table} className="cd-chart--pf">
+      <div className="cd-pf" style={{ height }}>
+        <div className="cd-pf__y" aria-hidden="true">{scale.ticks.map((tick) => <span key={tick} style={{ bottom: pctOf(tick) }}>{format(tick)}</span>)}</div>
+        <div className="cd-pf__plot">
+          {scale.ticks.map((tick) => <i key={tick} className={`cd-pf__grid${tick === 0 ? " is-base" : ""}`} style={{ bottom: pctOf(tick) }} aria-hidden="true" />)}
+          <ol className="cd-pf__cols" style={{ gridTemplateColumns: `repeat(${Math.max(1, points.length)}, minmax(0, 1fr))` }}>
+            {points.map((p) => {
+              const open = onOpen ? () => onOpen(p) : undefined;
+              const under = p.fact !== null && p.plan !== null && p.fact < p.plan;
+              const marks = (
+                <>
+                  {p.fact !== null && p.fact > 0 ? <span className={`cd-pf__bar${p.forecast ? " is-forecast" : ""}`} style={{ height: pctOf(p.fact) }} /> : null}
+                  {p.plan !== null ? <span className="cd-pf__plan" style={{ bottom: pctOf(p.plan) }} /> : null}
+                </>
+              );
+              return (
+                <li key={p.t} className={`cd-pf__col${under ? " is-under" : ""}`}>
+                  {open ? <button type="button" className="cd-pf__hit" aria-label={describe(p)} onClick={open}>{marks}</button> : <span className="cd-pf__hit" role="img" aria-label={describe(p)}>{marks}</span>}
+                  <span className="cd-pf__tip" aria-hidden="true">
+                    <b>{tipDate(p.t)}</b>
+                    <span><i className={`cd-chart__swatch is-box ${p.forecast ? "is-forecast" : "is-main"}`} />{p.forecast ? t.forecast : t.fact}: <b>{p.fact === null ? w.noValue : format(p.fact)}</b></span>
+                    <span><i className="cd-chart__swatch is-plan" />{t.plan}: <b>{p.plan === null ? w.noPlan : format(p.plan)}</b></span>
+                    {p.fact !== null && p.plan !== null ? <span>{t.deviation}: <b>{signed(p.fact - p.plan, format)}</b>{p.plan > 0 ? ` · ${t.ofPlan(n.pct((p.fact / p.plan) * 100))}` : ""}</span> : null}
+                    {open ? <span className="cd-pf__hint">{t.open}</span> : null}
+                  </span>
+                  <span className="cd-pf__x" aria-hidden="true">{axisDate(p.t)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </ChartFrame>
+  );
+}
+
+/* ================================ 6 · deviations around a base (diverging) ================================ */
+
+export type VarianceRow = { id: string; label: string; sublabel?: string; value: number | null; note?: string; tone?: "attention"; onOpen?: () => void };
+
+/**
+ * VarianceBars — how far each category stands from its base (the plan, the previous period, the market): to the right above, to the left
+ * below, on one SYMMETRIC scale around zero, so a −10 and a +10 have the same length. Above is the main colour, below the same colour
+ * hatched and always with its minus sign — never green / red; red marks only a row the section flags (`tone`), with the icon. A row without
+ * data draws nothing and says so.
+ * @example <VarianceBars title="Факт против плана по объектам" rows={rows} format={(v) => n.number(v)} labels={{ above: "Выше плана", below: "Ниже плана" }} />
+ */
+export function VarianceBars({ title, subtitle, rows, format, labels, sort = "value", status, stamp, onOpen, action }: {
+  title: string; subtitle?: ReactNode; rows: VarianceRow[]; format: (value: number) => string; labels?: { above: string; below: string };
+  sort?: "value" | "given"; status?: DataStatusView | null; stamp?: (ms: number) => string; onOpen?: (row: VarianceRow) => void; action?: ReactNode;
+}) {
+  const t = useChartsText();
+  const w = useKitR2Text().chart;
+  const list = useMemo(() => (sort === "value" ? [...rows].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity)) : rows), [rows, sort]);
+  const integer = rows.every((row) => row.value === null || Number.isInteger(row.value));
+  const scale = niceScale(Math.max(0, ...rows.map((row) => Math.abs(row.value ?? 0))), { integer, ticks: 2 });
+  const half = (value: number) => `${Math.max(0, Math.min(50, (Math.abs(value) / scale.top) * 50))}%`;
+  const words = labels ?? { above: t.aboveBase, below: t.belowBase };
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{t.deviation}</th></tr></thead>
+      <tbody>{list.map((row) => <tr key={row.id}><th scope="row">{row.label}{row.sublabel ? ` · ${row.sublabel}` : ""}</th><td className="is-num">{row.value === null ? w.noValue : signed(row.value, format)}{row.note ? ` · ${row.note}` : ""}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <ChartFrame title={title} subtitle={subtitle ?? t.symNote(format(scale.top))} status={status} stamp={stamp} action={action} table={table}
+      legend={<><LegendItem role="main" kind="box" label={words.above} /><span className="cd-chart__key"><i className="cd-chart__swatch is-below is-box" aria-hidden="true" />{words.below}</span></>}>
+      <div className="cd-var">
+        <div className="cd-var__axis" aria-hidden="true"><span /><span className="cd-var__ticks"><span style={{ left: "0%" }}>−{format(scale.top)}</span><span style={{ left: "50%" }}>0</span><span style={{ left: "100%" }}>+{format(scale.top)}</span></span><span /></div>
+        <ul className="cd-var__list">
+          {list.map((row) => {
+            const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
+            const v = row.value;
+            const body = (
+              <>
+                <span className="cd-bars__label"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}</span>
+                <span className="cd-var__track">
+                  <i className="cd-var__zero" aria-hidden="true" />
+                  {v !== null && v !== 0 ? <span className={`cd-var__bar ${v > 0 ? "is-above" : "is-below"}${row.tone ? ` is-${row.tone}` : ""}`} style={v > 0 ? { left: "50%", width: half(v) } : { right: "50%", width: half(v) }} /> : null}
+                </span>
+                <span className={`cd-var__value${v === null ? " is-none" : ""}`}>
+                  {row.tone === "attention" ? <Icon name="alert" size={14} /> : null}
+                  <b>{v === null ? w.noValue : signed(v, format)}</b>
+                  {open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}
+                  {row.note ? <span className="cd-var__note">{row.note}</span> : null}
+                </span>
+              </>
+            );
+            return <li key={row.id}>{open ? <button type="button" className="cd-var__row is-open" onClick={open}>{body}</button> : <div className="cd-var__row">{body}</div>}</li>;
+          })}
+        </ul>
+      </div>
+    </ChartFrame>
+  );
+}
+
+/* ================================ 7 · structure (100 % stacked) ================================ */
+
+export type StructureSegment = { id: string; label: string };
+export type StructureRow = { id: string; label: string; sublabel?: string; values: Record<string, number | null>; onOpen?: () => void };
+
+/** whole per cents that add up to exactly 100 (the largest remainders get the rounding), of the known parts only */
+export function sharesOf(values: (number | null)[]): (number | null)[] {
+  const known = values.map((value) => (value !== null && value > 0 ? value : 0));
+  const sum = known.reduce((a, b) => a + b, 0);
+  if (!(sum > 0)) return values.map((value) => (value === null ? null : 0));
+  const raw = known.map((value) => (value / sum) * 100);
+  const floor = raw.map(Math.floor);
+  let rest = 100 - floor.reduce((a, b) => a + b, 0);
+  const order = raw.map((value, i) => ({ i, r: value - floor[i] })).sort((a, b) => b.r - a.r);
+  for (const { i } of order) { if (rest <= 0) break; if (known[i] > 0) { floor[i] += 1; rest -= 1; } }
+  return values.map((value, i) => (value === null ? null : floor[i]));
+}
+
+/**
+ * StructureBars — what a whole is made of: each row one bar of 100 %, its parts in a fixed achromatic order (at most four; the caller folds
+ * the rest into «Прочее»), separated by a 2 px gap, the share written inside when it fits and always in the legend, the table and the
+ * tooltip. Shares are whole per cents that add up to 100. A part without data is left out of the shares and the row says so.
+ * @example <StructureBars title="Площадь по статусу" segments={[{ id: "leased", label: "Сдано" }, …]} rows={[{ id: "m20", label: "Moscova 20", values: { leased: 78, free: 625.7 } }]} format={(v) => `${n.number(v)} м²`} />
+ */
+export function StructureBars({ title, subtitle, segments, rows, format, status, stamp, onOpen, action }: {
+  title: string; subtitle?: ReactNode; segments: StructureSegment[]; rows: StructureRow[]; format: (value: number) => string;
+  status?: DataStatusView | null; stamp?: (ms: number) => string; onOpen?: (row: StructureRow) => void; action?: ReactNode;
+}) {
+  const t = useChartsText();
+  const w = useKitR2Text().chart;
+  const parts = segments.slice(0, 4);
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{title}</th>{parts.map((segment) => <th key={segment.id} scope="col" className="is-num">{segment.label}</th>)}<th scope="col" className="is-num">{t.total}</th></tr></thead>
+      <tbody>{rows.map((row) => {
+        const values = parts.map((segment) => row.values[segment.id] ?? null);
+        const shares = sharesOf(values);
+        const sum = values.reduce<number>((a, b) => a + (b ?? 0), 0);
+        return <tr key={row.id}><th scope="row">{row.label}</th>{values.map((value, i) => <td key={parts[i].id} className="is-num">{value === null ? w.noValue : `${format(value)} · ${shares[i]} %`}</td>)}<td className="is-num">{values.every((value) => value === null) ? w.noValue : format(sum)}</td></tr>;
+      })}</tbody>
+    </table>
+  );
+  return (
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}
+      legend={<>{parts.map((segment, i) => <span key={segment.id} className="cd-chart__key"><i className={`cd-chart__swatch is-box is-s${i + 1}`} aria-hidden="true" />{segment.label}</span>)}</>}>
+      <ul className="cd-struct">
+        {rows.map((row) => {
+          const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
+          const values = parts.map((segment) => row.values[segment.id] ?? null);
+          const shares = sharesOf(values);
+          const none = values.every((value) => value === null) || values.every((value) => !value);
+          const partial = !none && values.some((value) => value === null);
+          const sum = values.reduce<number>((a, b) => a + (b ?? 0), 0);
+          const body = (
+            <>
+              <span className="cd-struct__head"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}<b className={`cd-struct__total${none ? " is-none" : ""}`}>{none ? w.noValue : format(sum)}</b>{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
+              <span className={`cd-struct__bar${none ? " is-none" : ""}`}>
+                {none ? <span className="cd-struct__empty">{t.none}</span> : values.map((value, i) => (value && value > 0 ? (
+                  <span key={parts[i].id} className={`cd-struct__seg is-s${i + 1}`} style={{ flexGrow: value }} title={`${parts[i].label}: ${format(value)} · ${shares[i]} %`}>
+                    {(shares[i] ?? 0) >= 12 ? <span className="cd-struct__pct">{shares[i]} %</span> : null}
+                  </span>
+                ) : null))}
+              </span>
+              {partial ? <span className="cd-struct__partial">{t.partial}</span> : null}
+            </>
+          );
+          return <li key={row.id}>{open ? <button type="button" className="cd-struct__row is-open" onClick={open}>{body}</button> : <div className="cd-struct__row">{body}</div>}</li>;
+        })}
+      </ul>
+    </ChartFrame>
+  );
+}
+
+/* ================================ 8 · two periods side by side (dumbbell) ================================ */
+
+export type PeriodRow = { id: string; label: string; sublabel?: string; now: number | null; before: number | null; onOpen?: () => void };
+
+/**
+ * PeriodDumbbell — the same figure in two periods for each category: the earlier one a hollow grey point, the current one a solid point,
+ * joined by a line, on one absolute scale from zero (`kind="share"`: 0–100 %). The value column gives the current figure and the change
+ * («+4 · было 9»). The quickest way to see what grew and what fell across many categories without two bars per row.
+ * @example <PeriodDumbbell title="Обращения по источникам · 30 дней к прошлым 30" rows={rows} format={(v) => n.number(v)} labels={{ now: "30 дней", before: "Прошлые 30" }} />
+ */
+export function PeriodDumbbell({ title, subtitle, rows, format, labels, kind = "count", sort = "value", status, stamp, onOpen, action }: {
+  title: string; subtitle?: ReactNode; rows: PeriodRow[]; format: (value: number) => string; labels?: { now: string; before: string };
+  kind?: "count" | "money" | "share"; sort?: "value" | "given"; status?: DataStatusView | null; stamp?: (ms: number) => string;
+  onOpen?: (row: PeriodRow) => void; action?: ReactNode;
+}) {
+  const t = useChartsText();
+  const w = useKitR2Text().chart;
+  const words = labels ?? { now: t.now, before: t.before };
+  const list = useMemo(() => (sort === "value" ? [...rows].sort((a, b) => (b.now ?? -1) - (a.now ?? -1)) : rows), [rows, sort]);
+  const scale = kind === "share" ? { top: 100, ticks: [0, 25, 50, 75, 100] }
+    : niceScale(Math.max(0, ...rows.flatMap((row) => [row.now ?? 0, row.before ?? 0])), { integer: rows.every((row) => (row.now === null || Number.isInteger(row.now)) && (row.before === null || Number.isInteger(row.before))) });
+  const at = (value: number) => Math.max(0, Math.min(100, (value / scale.top) * 100));
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{words.now}</th><th scope="col" className="is-num">{words.before}</th><th scope="col" className="is-num">{t.change}</th></tr></thead>
+      <tbody>{list.map((row) => <tr key={row.id}><th scope="row">{row.label}</th><td className="is-num">{row.now === null ? w.noValue : format(row.now)}</td><td className="is-num">{row.before === null ? w.noValue : format(row.before)}</td><td className="is-num">{row.now !== null && row.before !== null ? signed(row.now - row.before, format) : "—"}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}
+      legend={<><span className="cd-chart__key"><i className="cd-chart__swatch is-dot is-now" aria-hidden="true" />{words.now}</span><span className="cd-chart__key"><i className="cd-chart__swatch is-dot is-before" aria-hidden="true" />{words.before}</span></>}>
+      <div className="cd-bars cd-dumb">
+        <BarAxis ticks={scale.ticks} top={scale.top} format={format} />
+        <ul className="cd-bars__list">
+          {list.map((row) => {
+            const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
+            const both = row.now !== null && row.before !== null;
+            const from = both ? Math.min(at(row.now as number), at(row.before as number)) : 0;
+            const to = both ? Math.max(at(row.now as number), at(row.before as number)) : 0;
+            const body = (
+              <>
+                <span className="cd-bars__label"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}</span>
+                <span className="cd-bars__track cd-dumb__track">
+                  {scale.ticks.slice(1).map((tick) => <i key={tick} className="cd-bars__grid" style={{ left: `${(tick / scale.top) * 100}%` }} />)}
+                  {both ? <span className="cd-dumb__link" style={{ left: `${from}%`, width: `${to - from}%` }} /> : null}
+                  {row.before !== null ? <span className="cd-dumb__dot is-before" style={{ left: `${at(row.before)}%` }} title={`${words.before}: ${format(row.before)}`} /> : null}
+                  {row.now !== null ? <span className="cd-dumb__dot is-now" style={{ left: `${at(row.now)}%` }} title={`${words.now}: ${format(row.now)}`} /> : null}
+                </span>
+                <span className={`cd-bars__value${row.now === null ? " is-none" : ""}`}>
+                  {row.now === null ? w.noValue : format(row.now)}
+                  {both ? <span className="cd-bars__was">{signed((row.now as number) - (row.before as number), format)} · {w.was(format(row.before as number))}</span> : row.before !== null ? <span className="cd-bars__was">{w.was(format(row.before))}</span> : null}
                   {open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}
                 </span>
               </>

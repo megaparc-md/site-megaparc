@@ -3319,3 +3319,17 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-home .cd-exec-fig__label, .cd-main.is-today .cd-ops__tile .cd-kcard__label { min-height: 2lh; }
 @container cd-band (min-width: 60rem) { .cd-home .cd-exec-fig__label { min-height: 3lh; } }
 @container cd-ops (min-width: 54rem) { .cd-main.is-today .cd-ops__tile .cd-kcard__label { min-height: 3lh; } }
+/* =====================================================================================================================================
+   PRODUCT EXCELLENCE pass (OWNER «FINAL PREMIUM DESIGN», 11.12.2026, 6f) — «Главная» · «Объекты»
+   ===================================================================================================================================== */
+/* «Главная»: a decision tile at zero steps back (paper, no shadow, the figure in the quiet ink — still ≥ 4,5 : 1), so the tiles that
+   carry work stand out in the first five seconds; a chosen tile keeps its ring */
+.cd-ops__tile.is-zero:not(.is-on) > .cd-kcard { background: var(--cd-paper); box-shadow: none; }
+.cd-ops__tile.is-zero .cd-kcard__value { font-weight: 500; color: var(--cd-ink-3); }
+.cd-ops__tile.is-zero .cd-kcard__icon { opacity: .6; }
+/* «Объекты»: the portfolio structure above the cards; in a card the area is the key figure, the status a quiet line */
+.cd-objs-structure { margin: 0 0 1.25rem; }
+.cd-objs-structure__source { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--cd-ink-3); }
+.cd-main.is-properties .cd-prop-card__keys > div:first-child dd { font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cd-main.is-properties .cd-prop-card__keys > div:nth-child(2) dd { font-weight: 500; color: var(--cd-ink-2); }
+.cd-main.is-properties .cd-prop-card__stats dd { font-weight: 700; }

@@ -1,0 +1,112 @@
+/* COMMERCIAL DESK — the chart library's analytical forms (charts.tsx §5–§8, session 6f, OWNER «FINAL PREMIUM DESIGN — PRODUCT EXCELLENCE»,
+   11.12.2026): plan and actual over time, deviations around a base, structure of a whole, two periods side by side. The kit's chart colours
+   (--cd-chart-main / -compare / -grid / -base) and text inks; red only for a flagged row with its icon. Marks: 4 px rounded data ends on the
+   baseline, a 2 px surface gap between stacked parts, recessive grid, tabular figures; the forecast and the «below» side are the main colour
+   HATCHED (identity never by colour alone). */
+
+.cd-chart__swatch.is-forecast, .cd-chart__swatch.is-below { background: repeating-linear-gradient(135deg, var(--cd-chart-main) 0 2px, var(--cd-white) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-chart-main); }
+.cd-chart__swatch.is-s1 { background: var(--cd-chart-main); }
+.cd-chart__swatch.is-s2 { background: var(--cd-chart-compare); }
+.cd-chart__swatch.is-s3 { background: var(--cd-silver); }
+.cd-chart__swatch.is-s4 { background: repeating-linear-gradient(135deg, var(--cd-ink-2) 0 2px, var(--cd-white) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-ink-3); }
+.cd-chart__swatch.is-dot { width: .7rem; height: .7rem; border-radius: 50%; }
+.cd-chart__swatch.is-now { background: var(--cd-chart-main); }
+.cd-chart__swatch.is-before { background: var(--cd-white); box-shadow: inset 0 0 0 2px var(--cd-chart-compare); }
+
+/* ---- 5 · plan and actual over time ---- */
+.cd-pf { container: cd-pf / inline-size; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .6rem; min-width: 0; padding-bottom: 1.5rem; }
+.cd-pf__y { position: relative; min-width: 2rem; font-size: .75rem; color: var(--cd-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+.cd-pf__y > span { position: absolute; right: 0; transform: translateY(50%); white-space: nowrap; }
+.cd-pf__plot { position: relative; min-width: 0; }
+.cd-pf__grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--cd-chart-grid); }
+.cd-pf__grid.is-base { background: var(--cd-chart-base); }
+.cd-pf__cols { position: absolute; inset: 0; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.cd-pf__col { position: relative; min-width: 0; }
+.cd-pf__hit { position: absolute; inset: 0; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--cd-radius); background: none; font: inherit; color: inherit; }
+button.cd-pf__hit { cursor: pointer; }
+.cd-pf__hit:hover, .cd-pf__hit:focus-visible { background: rgba(34, 34, 34, .04); }
+.cd-pf__hit:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: -2px; }
+.cd-pf__bar { position: absolute; bottom: 0; left: 50%; width: min(2.25rem, 56%); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--cd-chart-main); }
+.cd-pf__bar.is-forecast { background: repeating-linear-gradient(135deg, var(--cd-chart-main) 0 2px, var(--cd-white) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-chart-main); }
+/* the plan: a dark mark wider than the column, ringed in white so it reads over the bar and over the grid */
+.cd-pf__plan { position: absolute; left: 50%; width: min(3.1rem, 78%); height: 3px; transform: translate(-50%, 50%); border-radius: 2px; background: var(--cd-ink); box-shadow: 0 0 0 2px var(--cd-white); }
+.cd-pf__x { position: absolute; left: 0; right: 0; bottom: -1.45rem; font-size: .75rem; color: var(--cd-ink-3); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.cd-pf__tip { position: absolute; bottom: calc(100% - 1rem); left: 50%; z-index: 4; display: none; gap: .2rem; min-width: 11rem; max-width: 16rem; padding: .55rem .7rem; transform: translateX(-50%); border: 1px solid var(--cd-line-strong); border-radius: var(--cd-radius); background: var(--cd-white); box-shadow: var(--cd-shadow-2); font-size: .8125rem; line-height: 1.35; color: var(--cd-ink-2); pointer-events: none; }
+.cd-pf__tip > span { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.cd-pf__tip b { font-weight: 700; color: var(--cd-ink); font-variant-numeric: tabular-nums; }
+.cd-pf__hint { font-size: .75rem; color: var(--cd-ink-3); }
+.cd-pf__col:hover > .cd-pf__tip, .cd-pf__col:focus-within > .cd-pf__tip { display: grid; }
+.cd-pf__col:first-child > .cd-pf__tip, .cd-pf__col:nth-child(2) > .cd-pf__tip { left: 0; transform: none; }
+.cd-pf__col:last-child > .cd-pf__tip, .cd-pf__col:nth-last-child(2) > .cd-pf__tip { left: auto; right: 0; transform: none; }
+/* narrow: every second date, the bars a little wider */
+@container cd-pf (max-width: 30rem) {
+  .cd-pf__col:nth-child(even) > .cd-pf__x { visibility: hidden; }
+  .cd-pf__bar { width: 64%; }
+}
+
+/* ---- 6 · deviations around a base ---- */
+.cd-var { --cd-var-cols: minmax(0, 13rem) minmax(0, 1fr) 9rem; container: cd-var / inline-size; display: grid; gap: .35rem; min-width: 0; }
+.cd-var__axis { display: grid; grid-template-columns: var(--cd-var-cols); gap: 0 1rem; padding: 0 .5rem; font-size: .75rem; color: var(--cd-ink-3); }
+.cd-var__ticks { position: relative; height: 1rem; font-variant-numeric: tabular-nums; }
+.cd-var__ticks > span { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.cd-var__ticks > span:first-child { transform: none; }
+.cd-var__ticks > span:last-child { transform: translateX(-100%); }
+.cd-var__list { display: grid; margin: 0; padding: 0; list-style: none; }
+.cd-var__row { display: grid; grid-template-columns: var(--cd-var-cols); gap: .25rem 1rem; align-items: center; width: 100%; min-height: 2.75rem; padding: .4rem .5rem; border: 0; border-radius: var(--cd-radius); background: none; font: inherit; color: var(--cd-ink); text-align: left; }
+.cd-var__row.is-open { cursor: pointer; transition: background-color .14s ease; }
+.cd-var__row.is-open:hover { background: var(--cd-warm-2); }
+.cd-var__row.is-open:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: -2px; }
+.cd-var__track { position: relative; height: 1.25rem; min-width: 0; border-radius: 4px; background: var(--cd-warm-2); }
+.cd-var__zero { position: absolute; left: 50%; top: -.25rem; bottom: -.25rem; width: 2px; margin-left: -1px; background: var(--cd-ink-3); }
+.cd-var__bar { position: absolute; top: .125rem; bottom: .125rem; }
+.cd-var__bar.is-above { border-radius: 0 4px 4px 0; background: var(--cd-chart-main); }
+.cd-var__bar.is-below { border-radius: 4px 0 0 4px; background: repeating-linear-gradient(135deg, var(--cd-chart-main) 0 2px, var(--cd-white) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-chart-main); }
+.cd-var__bar.is-attention { box-shadow: inset 0 0 0 1px var(--cd-red); }
+.cd-var__bar.is-above.is-attention { background: var(--cd-red); }
+.cd-var__value { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .15rem .4rem; text-align: right; font-size: .9375rem; color: var(--cd-ink); }
+.cd-var__value > b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-var__value.is-none > b { font-weight: 500; color: var(--cd-ink-3); }
+.cd-var__value > .cd-icon:not(.cd-bars__go) { color: var(--cd-red-ink); }
+.cd-var__note { flex-basis: 100%; font-size: .75rem; color: var(--cd-ink-3); }
+.cd-var__row.is-open:hover .cd-bars__go { color: var(--cd-ink); transform: translateX(2px); }
+@container cd-var (max-width: 36rem) {
+  .cd-var__axis { display: none; }
+  .cd-var__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cd-var__track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ---- 7 · structure (100 %) ---- */
+.cd-struct { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.cd-struct__row { display: grid; gap: .4rem; width: 100%; padding: .55rem .5rem .6rem; border: 0; border-radius: var(--cd-radius); background: none; font: inherit; color: var(--cd-ink); text-align: left; }
+.cd-struct__row.is-open { cursor: pointer; transition: background-color .14s ease; }
+.cd-struct__row.is-open:hover { background: var(--cd-warm-2); }
+.cd-struct__row.is-open:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: -2px; }
+.cd-struct__row.is-open:hover .cd-bars__go { color: var(--cd-ink); transform: translateX(2px); }
+.cd-struct__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; min-width: 0; }
+.cd-struct__head > .cd-bars__sub { flex: 1 1 auto; }
+.cd-struct__total { margin-left: auto; font-size: .9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-struct__total.is-none { font-weight: 500; color: var(--cd-ink-3); }
+.cd-struct__bar { display: flex; gap: 2px; height: 1.75rem; min-width: 0; overflow: hidden; border-radius: 4px; background: var(--cd-white); }
+.cd-struct__bar.is-none { align-items: center; padding: 0 .65rem; border: 1px dashed var(--cd-line-strong); }
+.cd-struct__empty { font-size: .8125rem; font-weight: 600; color: var(--cd-ink-3); }
+.cd-struct__seg { display: flex; align-items: center; justify-content: center; flex-basis: 0; min-width: 3px; overflow: hidden; }
+.cd-struct__seg:first-child { border-radius: 4px 0 0 4px; }
+.cd-struct__seg:last-child { border-radius: 0 4px 4px 0; }
+.cd-struct__seg:only-child { border-radius: 4px; }
+.cd-struct__seg.is-s1 { background: var(--cd-chart-main); color: var(--cd-white); }
+.cd-struct__seg.is-s2 { background: var(--cd-chart-compare); color: var(--cd-ink); }
+.cd-struct__seg.is-s3 { background: var(--cd-silver); color: var(--cd-ink); }
+.cd-struct__seg.is-s4 { background: repeating-linear-gradient(135deg, var(--cd-ink-2) 0 2px, var(--cd-white) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-ink-3); color: var(--cd-ink); }
+.cd-struct__pct { padding: 0 .35rem; font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-struct__seg.is-s4 > .cd-struct__pct { border-radius: 3px; background: var(--cd-white); }
+.cd-struct__partial { font-size: .75rem; color: var(--cd-ink-3); }
+
+/* ---- 8 · two periods side by side ---- */
+.cd-dumb__track { background: none; }
+.cd-dumb__track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--cd-chart-base); }
+.cd-dumb__link { position: absolute; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--cd-chart-compare); }
+.cd-dumb__dot { position: absolute; top: 50%; width: .85rem; height: .85rem; margin: -.425rem 0 0 -.425rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--cd-white); }
+.cd-dumb__dot.is-now { z-index: 1; background: var(--cd-chart-main); }
+.cd-dumb__dot.is-before { background: var(--cd-white); border: 2px solid var(--cd-chart-compare); }
+
+@media (prefers-reduced-motion: reduce) { .cd-var__row, .cd-struct__row { transition: none; } }

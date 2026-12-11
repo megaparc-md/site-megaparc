@@ -7,6 +7,7 @@ import { Icon } from "@/components/commercial-desk/icons";
 import { Chip, Empty, PageHead } from "@/components/commercial-desk/ui";
 import { useFmt } from "@/components/commercial-desk/labels";
 import { usePremiumText } from "@/components/commercial-desk/premium-text";
+import { PortfolioStructure } from "@/components/commercial-desk/objects-structure";
 import { isPropertyTab, nextStepOf, PropertyCard } from "@/components/commercial-desk/property-card";
 import { usePropertyText } from "@/components/commercial-desk/property-text";
 import { setAddress, useQuery } from "@/components/visit-planner/use-store";
@@ -105,6 +106,8 @@ export function Properties({ ctx, properties }: { ctx: Ctx; properties: DeskProp
   return (
     <>
       <PageHead eyebrow={t.nav.properties} title={p.title} lead={p.lead} />
+      {/* the portfolio at a glance (PRODUCT EXCELLENCE, 11.12): occupied · offered now · vacant without an offer, per property — a row opens its card */}
+      <PortfolioStructure properties={properties} onOpen={openCard} />
       {properties.length ? (
         <div className="cd-props">
           {properties.map((item) => {
