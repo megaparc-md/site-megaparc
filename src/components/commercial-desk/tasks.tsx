@@ -142,7 +142,10 @@ export function Tasks({ ctx }: { ctx: Ctx }) {
 function TaskList({ ctx }: { ctx: Ctx }) {
   const x = TEXT[useDeskLang()];
   const fmt = useFmt();
-  const [scope, setScope] = useQueryParam("scope", SCOPES, "me");
+  // (OWNER «NEXT LEVEL», 11.12.2026) the head of the team opens on the team's work — never on an empty «Мои» while colleagues have overdue
+  // items; an employee still opens on their own. Only the first view changes: «Мои / Команда» works as before.
+  const leads = ctx.actor.roles.includes("administrator") || ctx.actor.roles.includes("management");
+  const [scope, setScope] = useQueryParam("scope", SCOPES, leads ? "team" : "me");
   const [view, setKind] = useQueryParam("kind", VIEWS, "all");
   const terms = view === "deadline" && ctx.may("mkt.read");
   const kind = view === "deadline" ? "all" : view;
@@ -195,13 +198,9 @@ function TaskList({ ctx }: { ctx: Ctx }) {
           ? <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(overdueCount)} raw={overdueCount} note={x.kpiNote.overdue} delta={{ text: x.overdue, tone: "attention" }} onOpen={() => setOverdue("1")} />
           : <ZeroLine items={[{ key: "overdue", label: x.kpi.overdue, onOpen: () => setOverdue("1") }]} />}
       </div>}
-      {!nothing && !terms && bottlenecks.length ? (
-        <Panel title={x.bottlenecks.title} className="cd-task-bottlenecks">
-          <p className="cd-task-bottlenecks__lead">{x.bottlenecks.lead}</p>
-          <DataTable caption={x.bottlenecks.title} columns={bottleneckColumns} rows={bottlenecks} rowKey={(row) => row.kind}
-            onOpen={(row) => { setKind(row.kind); setOverdue("0"); }} rowTone={(row) => (row.overdue ? "attention" : null)} />
-        </Panel>
-      ) : null}
+      {/* (OWNER «NEXT LEVEL», 11.12.2026) the work itself leads: the list in the main column, the bottlenecks beside it — not above it */}
+      <div className={`cd-tasks-layout${!nothing && !terms && bottlenecks.length ? " has-aside" : ""}`}>
+      <div className="cd-tasks-main">
       <nav className="cd-tabs cd-tabs--scroll" aria-label={x.title}>
         {ALL.map((key) => <button key={key} type="button" aria-current={!terms && kind === key ? "page" : undefined} className={!terms && kind === key ? "is-current" : undefined} onClick={() => setKind(key)}>{key === "all" ? x.all : x.kind[key]}<span className="cd-count">{key === "all" ? all.length : count((task) => task.kind === key)}</span></button>)}
         {ctx.may("mkt.read") ? <button type="button" aria-current={terms ? "page" : undefined} className={terms ? "is-current" : undefined} onClick={() => setKind("deadline")}>{x.deadlineTab}</button> : null}
@@ -228,6 +227,15 @@ function TaskList({ ctx }: { ctx: Ctx }) {
         ) : <Empty text={all.length ? x.emptyFiltered : x.empty} icon="checkCircle" />}
       </Panel>
       </>}
+      </div>
+      {!nothing && !terms && bottlenecks.length ? (
+        <Panel title={x.bottlenecks.title} className="cd-task-bottlenecks cd-tasks-aside">
+          <p className="cd-task-bottlenecks__lead">{x.bottlenecks.lead}</p>
+          <DataTable caption={x.bottlenecks.title} columns={bottleneckColumns} rows={bottlenecks} rowKey={(row) => row.kind}
+            onOpen={(row) => { setKind(row.kind); setOverdue("0"); }} rowTone={(row) => (row.overdue ? "attention" : null)} />
+        </Panel>
+      ) : null}
+      </div>
       {ctx.may("mkt.read") && !terms ? (
         <p className="cd-band cd-band--quiet"><Icon name="flag" size={16} /><span>{x.deadlines}</span><button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setAddress({ hash: "marketing", push: true })}>{x.deadlinesLink}<Icon name="arrowRight" size={16} /></button></p>
       ) : null}

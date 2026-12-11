@@ -1,0 +1,83 @@
+/* ============================================================================================================================
+   MEGAPARC COMMERCIAL DESK — FUNCTIONAL PALETTE (experimental, demo only until the OWNER approves it · «NEXT LEVEL», 11.12.2026)
+   Brand (approved book): Megaparc Red #CB0102 · Ink #222222 · Graphite #545454 · Dark Grey #4D3F46 · Silver #C2C7C5 · Light Grey #D9D9D9.
+   Functional (NOT brand colours — analysis, statuses, risks, dynamics, charts): muted, warm-cool tones that sit beside the brand reds and
+   greys; never a rainbow. One role per colour:
+     --cd-fn-pos   teal      growth · on track · done · confirmed fact
+     --cd-fn-warn  ochre     due soon · attention · waiting
+     --cd-fn-neg   brand red overdue · critical · loss (red stays the action colour)
+     --cd-fn-info  slate     information · in progress · neutral series
+     --cd-fn-plum  dark grey (brand #4D3F46) the second series · contract
+   Series order for charts (categorical): plum · slate · teal · ochre · silver-dark · (red only for the one highlighted value).
+   Every colour has a 50-tint for quiet backgrounds and a strong tone for text (AA on white).
+   ============================================================================================================================ */
+.cd {
+  --cd-fn-pos: #2E7D6B;   --cd-fn-pos-ink: #1F5E50;  --cd-fn-pos-50: #E6F2EE;
+  --cd-fn-warn: #C08A2E;  --cd-fn-warn-ink: #8A5F14; --cd-fn-warn-50: #FBF2E2;
+  --cd-fn-neg: #CB0102;   --cd-fn-neg-ink: #A30102;  --cd-fn-neg-50: #FBEAEA;
+  --cd-fn-info: #3E5C76;  --cd-fn-info-ink: #2C4458; --cd-fn-info-50: #E9EEF3;
+  --cd-fn-plum: #4D3F46;  --cd-fn-plum-ink: #3A2F35; --cd-fn-plum-50: #EFEBED;
+  --cd-fn-silver: #8F9593; --cd-fn-silver-50: #F1F2F1;
+  --cd-series-1: var(--cd-fn-plum); --cd-series-2: var(--cd-fn-info); --cd-series-3: var(--cd-fn-pos);
+  --cd-series-4: var(--cd-fn-warn); --cd-series-5: var(--cd-fn-silver); --cd-series-hi: var(--cd-fn-neg);
+  --cd-surface-warm: #F7F6F4;   /* the page — a warm paper, not a flat grey */
+  --cd-text-body: 15px;         /* the working text (§8: 12 px is a floor, not the standard) */
+}
+
+/* ============================== ЗАДАЧИ — a live operations workspace (RM, OWNER «NEXT LEVEL») ============================== */
+.cd-tasks-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (min-width: 80rem) { .cd-tasks-layout.has-aside { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); } }
+.cd-tasks-main { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.cd-tasks-aside { position: sticky; top: 5.5rem; }
+.cd-tasks-aside .cd-task-bottlenecks__lead { font-size: .875rem; }
+/* the status strip: overdue alarms, today warns, answers inform */
+.cd-tasks-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: stretch; }
+.cd-tasks-summary > .cd-kcard { min-width: 13rem; background: var(--cd-fn-neg-50); border-color: rgba(203, 1, 2, .28); }
+.cd-tasks-summary > .cd-kcard .cd-kcard__value { color: var(--cd-fn-neg-ink); font-size: 2.5rem; font-weight: 700; }
+.cd-tasks-summary > .cd-kcard .cd-kcard__icon { color: var(--cd-fn-neg); background: transparent; }
+@media (max-width: 47.99rem) { .cd-tasks-summary { grid-template-columns: minmax(0, 1fr); } }
+/* the queue: one task a row, the status as a coloured edge + word, the title strong */
+.cd-queue { display: flex; flex-direction: column; gap: .4rem; }
+.cd-queue__item > .cd-queue__open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .85rem; width: 100%; padding: .65rem .95rem; border: 1px solid var(--cd-line, #e4e4e4); border-left: 4px solid var(--cd-fn-silver); border-radius: 10px; background: #fff; text-align: left; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.cd-queue__item > .cd-queue__open:hover { background: var(--cd-surface-warm); }
+.cd-queue__item.is-overdue > .cd-queue__open { border-left-color: var(--cd-fn-neg); background: linear-gradient(90deg, var(--cd-fn-neg-50), #fff 38%); }
+.cd-queue__item.is-talk > .cd-queue__open { border-left-color: var(--cd-fn-info); }
+.cd-queue__item.is-next > .cd-queue__open { border-left-color: var(--cd-fn-warn); }
+.cd-queue__icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--cd-fn-silver-50); color: var(--cd-ink, #222); }
+.cd-queue__item.is-overdue .cd-queue__icon { background: var(--cd-fn-neg-50); color: var(--cd-fn-neg); }
+.cd-queue__item.is-talk .cd-queue__icon { background: var(--cd-fn-info-50); color: var(--cd-fn-info-ink); }
+.cd-queue__item.is-next .cd-queue__icon { background: var(--cd-fn-warn-50); color: var(--cd-fn-warn-ink); }
+.cd-queue__body { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.cd-queue__kind { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-3, #6b6b6b); }
+.cd-queue__item.is-overdue .cd-queue__kind { color: var(--cd-fn-neg-ink); }
+.cd-queue__item.is-next .cd-queue__kind { color: var(--cd-fn-warn-ink); }
+.cd-queue__item.is-talk .cd-queue__kind { color: var(--cd-fn-info-ink); }
+.cd-queue__title { font-size: 1rem; font-weight: 650; color: var(--cd-ink, #222); line-height: 1.3; }
+.cd-queue__meta { font-size: .875rem; color: var(--cd-ink-2, #444); }
+
+/* ============================== ПОРУЧЕНИЯ — five figures in one row, each with its meaning (RM, OWNER «NEXT LEVEL») ============================== */
+@media (min-width: 64rem) {
+  .cd-asg-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .cd-asg-kpis > *, .cd-asg-kpis > :nth-child(n + 4), .cd-asg-kpis > :last-child:nth-child(odd) { grid-column: auto !important; }
+}
+.cd-asg-kpis > .cd-kcard.is-attention { background: var(--cd-fn-neg-50); }
+.cd-asg-kpis > .cd-kcard.is-attention .cd-kcard__value { color: var(--cd-fn-neg-ink); }
+.cd-asg-kpis > .cd-kcard:nth-child(4) .cd-kcard__value { color: var(--cd-fn-pos-ink); }
+.cd-asg-kpis > .cd-kcard:nth-child(5) .cd-kcard__value { color: var(--cd-fn-info-ink); }
+
+/* ============================== KIT — statuses on the functional palette, a stronger working text (RM, OWNER «NEXT LEVEL» §6 · §8) ============================== */
+/* statuses: a tint + the word in its strong tone — success teal · pending ochre · info slate · attention red; «done» stays quiet graphite */
+.cd .cd-chip.is-success:not(.x), .cd .cd-chip.is-success:where(:not(.cd-main.is-today *)) { padding: .15rem .55rem .15rem .45rem; background: var(--cd-fn-pos-50); border-color: rgba(46, 125, 107, .28); color: var(--cd-fn-pos-ink); }
+.cd .cd-chip.is-pending { background: var(--cd-fn-warn-50); border-color: rgba(192, 138, 46, .32); color: var(--cd-fn-warn-ink); }
+.cd .cd-chip.is-info { background: var(--cd-fn-info-50); border-color: rgba(62, 92, 118, .28); color: var(--cd-fn-info-ink); }
+.cd .cd-chip.is-attention { background: var(--cd-fn-neg-50); border-color: rgba(203, 1, 2, .28); color: var(--cd-fn-neg-ink); }
+.cd .cd-chip { font-size: .8125rem; font-weight: 600; }
+/* the working text: tables, lists, cards — 15 px, names and money stronger; the 12 px floor stays only for captions */
+.cd .cd-main { font-size: var(--cd-text-body); }
+.cd .cd-table td { font-size: .9375rem; }
+.cd .cd-table tbody td:first-child, .cd .cd-table tbody th[scope="row"] { font-weight: 650; color: var(--cd-ink, #222); }
+.cd .cd-table td.is-num, .cd .cd-table td .cd-money { font-variant-numeric: tabular-nums; font-weight: 600; }
+.cd .cd-main { background: var(--cd-surface-warm); }
+/* a signal card (KpiCard tone attention, value > 0) reads as an alarm everywhere: red tint, red-ink figure */
+.cd .cd-kcard.is-attention { background: var(--cd-fn-neg-50); border-color: rgba(203, 1, 2, .3); }
+.cd .cd-kcard.is-attention .cd-kcard__value { color: var(--cd-fn-neg-ink); }
