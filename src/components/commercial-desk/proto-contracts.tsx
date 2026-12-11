@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiStrip, useKitNumbers, type KpiStripItem } from "@/components/commercial-desk/cards-v2";
 import { DrillList, DrillPanel, type DrillItem } from "@/components/commercial-desk/drill";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
@@ -167,9 +167,10 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
     <>
       <PageHead eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
       <PrototypeMark variant="band" />
-      <div className="cd-kgrid">
-        <KpiCard icon="note" label={c.kpi.count} value={k.number(shown.length)} raw={shown.length} note={c.kpiNote.count} onOpen={() => showDrill("contracts-all")} />
-        {currencies.map((sum) => {
+      {/* kit A1: one strip — the count (a fact), the monthly rent per currency (kind «по договору»: ■) */}
+      <KpiStrip label={c.kpi.label} items={[
+        { key: "count", label: c.kpi.count, value: k.number(shown.length), raw: shown.length, note: c.kpiNote.count, onOpen: () => showDrill("contracts-all") },
+        ...currencies.map((sum): KpiStripItem => {
           const count = shown.filter((row) => row.monthly?.currency === sum.currency).length;
           const year = finRead ? years.find((item) => item.currency === sum.currency) : undefined;
           // the currency once — as the unit of the figure (never «3 671,25 EUR» under «· EUR»); the VAT basis of the sum in the note: one
@@ -178,13 +179,13 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
           const basis = bases.length > 1 ? c.kpiNote.vatMixed : bases[0] ? c.vat[bases[0]] ?? bases[0] : c.kpiNote.vatNone;
           const text = k.money(sum.minor, sum.currency);
           const tail = `\u00a0${sum.currency}`;
-          return (
-            <KpiCard key={sum.currency} icon="wallet" label={c.kpi.monthly} value={text.endsWith(tail) ? text.slice(0, -tail.length) : text} unit={sum.currency} raw={sum.minor}
-              note={[basis, c.kpiNote.monthly(k.number(count)), year ? c.kpiNote.year(k.money(year.minor, year.currency)) : null].filter(Boolean).join(" · ")}
-              onOpen={() => showDrill(`contracts-${sum.currency}`)} />
-          );
-        })}
-      </div>
+          return {
+            key: sum.currency, label: c.kpi.monthly, value: text.endsWith(tail) ? text.slice(0, -tail.length) : text, unit: sum.currency, raw: sum.minor, kind: "contract",
+            note: [basis, c.kpiNote.monthly(k.number(count)), year ? c.kpiNote.year(k.money(year.minor, year.currency)) : null].filter(Boolean).join(" · "),
+            onOpen: () => showDrill(`contracts-${sum.currency}`),
+          };
+        }),
+      ]} />
       <div className="cd-toolbar" role="group" aria-label={c.filters.label}>
         <label className="cd-ld-filter"><span>{c.filters.period}</span>
           <select className="cd-select cd-select--sm" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>

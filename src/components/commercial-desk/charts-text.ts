@@ -32,6 +32,7 @@ const RU = {
   open: "Открыть подробности",
   scaleNote: (top: string) => `Шкала от 0 до ${top}`,
   symNote: (top: string) => `Шкала от −${top} до +${top}`,
+  rangeFrom: "От", rangeTo: "До",
   logNote: "Шкала логарифмическая — иначе малые этапы не видны; цифры — фактические",
 } as const;
 
@@ -61,6 +62,7 @@ const RO: ChartsText = {
   open: "Deschideți detaliile",
   scaleNote: (top) => `Scala de la 0 la ${top}`,
   symNote: (top) => `Scala de la −${top} la +${top}`,
+  rangeFrom: "De la", rangeTo: "Până la",
   logNote: "Scală logaritmică — altfel etapele mici nu se văd; cifrele sunt reale",
 };
 
@@ -88,6 +90,7 @@ const EN: ChartsText = {
   open: "Open the details",
   scaleNote: (top) => `Scale 0 to ${top}`,
   symNote: (top) => `Scale −${top} to +${top}`,
+  rangeFrom: "From", rangeTo: "To",
   logNote: "Logarithmic scale — otherwise the small stages vanish; the figures are the real counts",
 };
 

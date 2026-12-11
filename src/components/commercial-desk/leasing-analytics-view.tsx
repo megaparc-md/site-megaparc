@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers, type DataStatusView, type KpiDelta } from "@/components/commercial-desk/cards-v2";
+import { KpiStrip, useKitNumbers, type DataStatusView, type KpiDelta, type KpiStripItem } from "@/components/commercial-desk/cards-v2";
 import { BarList, FunnelChart, TimeSeriesChart, type BarRow, type TimeSeries } from "@/components/commercial-desk/charts";
 import { DrillList, DrillPanel, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
 import { laneOf } from "@/components/commercial-desk/funnel";
@@ -12,7 +12,7 @@ import { Icon } from "@/components/commercial-desk/icons";
 import { DataTable, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { leasingAnalyticsDemo } from "@/components/commercial-desk/leasing-analytics-demo";
-import { useLeasingAnalytics, type LaDrill, type LaRent, type LaSlice, type LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
+import { useLeasingAnalytics, type LaDrill, type LaPoint, type LaRent, type LaSlice, type LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
 import { useLaText, type LaText } from "@/components/commercial-desk/leasing-analytics-text";
 import { useCodeNames } from "@/components/commercial-desk/lost-deals-text";
 import type { DeskLink } from "@/components/commercial-desk/nav-state";
@@ -35,14 +35,38 @@ const PREFIX = "la:";
 
 type Target = { title: string; kicker: string; drill: LaDrill | null; total: number | null; status?: DataStatusView | null; full?: { link: DeskLink; section: string } | null; actions?: { label: string; link: DeskLink }[] };
 
+export type LeasingAnalyticsSlots = {
+  flow?: ReactNode;
+  viewings?: ReactNode;
+  now?: ReactNode;
+  properties?: ReactNode;
+  propertiesTitle?: string;
+  staff?: ReactNode;
+  staffTitle?: string;
+  sources?: ReactNode;
+  sourcesTitle?: string;
+  losses?: ReactNode;
+};
+
 const sumRent = (rows: LaRent[] | null | undefined) => (rows ?? []).reduce((total, row) => total + row.pairs, 0);
+
+/** Seven-day sums from the first day of the selected period. A week with no tracked value stays unknown, never zero. */
+function weekly(points: LaPoint[]): LaPoint[] {
+  const rows: LaPoint[] = [];
+  for (let i = 0; i < points.length; i += 7) {
+    const part = points.slice(i, i + 7);
+    const known = part.filter((point) => point.value !== null);
+    rows.push({ t: part[0].t, value: known.length ? known.reduce((sum, point) => sum + (point.value ?? 0), 0) : null, reason: known.length ? undefined : part.find((point) => point.reason)?.reason });
+  }
+  return rows;
+}
 
 /** a card that holds a figure (confirmed / zero / stale): its qualifier is worth a line; a missing one is worded by the card itself */
 const hasValue = (status: DataStatusView) => status.status !== "no_data" && status.status !== "off";
 
-function Block({ title, kind, lead, children, wide }: { title: string; kind: string; lead?: string; children: ReactNode; wide?: boolean }) {
+function Block({ id, title, kind, lead, children, wide }: { id?: string; title: string; kind: string; lead?: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className={`cd-la__block${wide ? " is-wide" : ""}`} aria-label={title}>
+    <section id={id} className={`cd-la__block${wide ? " is-wide" : ""}`} aria-label={title}>
       <header className="cd-la__head">
         <span className="cd-la__kind">{kind}</span>
         <h2 className="cd-la__title">{title}</h2>
@@ -60,7 +84,7 @@ function Reason({ x, status }: { x: LaText; status: DataStatusView | null | unde
   return word ? <p className="cd-la__reason"><Icon name="note" size={14} /><span>{word}</span></p> : null;
 }
 
-export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; days: number; slice: LaSlice; from: string }) {
+export function LeasingAnalyticsSection({ ctx, days, slice, from, slots }: { ctx: Ctx; days: number; slice: LaSlice; from: string; slots?: LeasingAnalyticsSlots }) {
   const x = useLaText();
   const F = useFunnelText();
   const names = useCodeNames();
@@ -72,6 +96,7 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
   // the demonstration reads finance's records only with the server's rights (mkt.read and fin.read)
   const financeRead = ctx.may("mkt.read") && ctx.may("fin.read");
   const remote = useLeasingAnalytics(days, slice, allowed, Math.floor(ctx.now / 300_000));
+  const [funnelView, setFunnelView] = useState<"flow" | "cohort">("flow");
   const demo = useMemo(() => (serverMode ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, slice, { money: financeRead })), [ctx.state, ctx.now, days, slice, financeRead]);
   const data: LeasingAnalytics | null = remote.data ?? demo;
 
@@ -154,19 +179,25 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
   /* ---------- dynamics: small multiples on one shared scale ---------- */
   const series = new Map(d.dynamics.series.map((s) => [s.id, s]));
   const multiples = ["enquiries", "created", "qualified", "viewings", "offers", "contracts", "lost"].filter((id) => series.has(id));
-  const sharedMax = Math.max(0, ...multiples.flatMap((id) => [...series.get(id)!.points, ...series.get(id)!.previous].map((p) => p.value ?? 0)));
+  // More than two weeks of sparse daily counts read as noise. Aggregate from the period's first day; an untracked week remains null.
+  const toWeeks = d.dynamics.unit === "day" && (d.dynamics.series[0]?.points.length ?? 0) > 14;
+  const bucketOf = toWeeks ? "week" : d.dynamics.unit;
+  const shaped = new Map(multiples.map((id) => {
+    const s = series.get(id)!;
+    return [id, toWeeks ? { points: weekly(s.points), previous: weekly(s.previous) } : { points: s.points, previous: s.previous }] as const;
+  }));
+  const sharedMax = Math.max(0, ...[...shaped.values()].flatMap((s) => [...s.points, ...s.previous].map((p) => p.value ?? 0)));
   const sectionOf: Record<string, DeskLink> = {
     enquiries: { section: "chat" }, created: { section: "deals" }, qualified: { section: "deals", filters: { stage: "qualification" } }, viewings: { section: "visits" },
     offers: { section: "deals", filters: { stage: "offer" } }, contracts: { section: "deals", filters: { stage: "won" } }, lost: d.lost.link,
   };
   const timeline = (id: string): TimeSeries[] => {
-    const s = series.get(id)!;
+    const s = shaped.get(id)!;
     return [
       { id: "now", label: x.current, points: s.points.map((p) => ({ t: p.t, value: p.value })) },
       { id: "before", label: x.previous, role: "compare", points: s.previous.map((p, i) => ({ t: s.points[i]?.t ?? p.t, value: p.value })) },
     ];
   };
-  const kind = d.dynamics.unit === "day" ? "line" : "columns";
   const asOf = x.asOf(stamp(d.asOf));
 
   /* ---------- rows ---------- */
@@ -219,54 +250,37 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
   ];
 
   const m = d.money;
+  const groups: (keyof typeof x.toc.groups)[] = ["funnel", "dynamics", "staff", "channels", "losses", ...(m ? ["money" as const] : [])];
+  const jump = (id: string) => document.getElementById(`cd-la-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const funnelFigures: KpiStripItem[] = [
+    { key: "enquiries", label: x.enquiries.enquiries, value: count(d.enquiries.total), raw: d.enquiries.total, status: d.enquiries.dataStatus, note: `${x.enquiries.dialogues}: ${count(d.enquiries.dialogues)}`, delta: deltaOf(d.enquiries.total, d.enquiries.previousTotal), onOpen: () => go(sectionOf.enquiries) },
+    { key: "opportunities", label: x.enquiries.opportunities, value: count(d.enquiries.inboundOpportunities), raw: d.enquiries.inboundOpportunities, status: d.enquiries.dataStatus, onOpen: () => go({ section: "deals" }) },
+    { key: "toFunnel", label: x.enquiries.toFunnel, value: d.enquiries.toFunnel.value === null ? null : count(d.enquiries.toFunnel.value), raw: d.enquiries.toFunnel.value, status: d.enquiries.toFunnel.value === null ? { status: "no_data", reason: d.enquiries.toFunnel.reason, asOf: d.asOf } : d.enquiries.dataStatus },
+    { key: "potential", label: x.funnel.potential, value: count(d.funnel.potential), raw: d.funnel.potential, status: d.funnel.dataStatus, note: d.funnel.cycleDays === null ? undefined : x.funnel.cycle(dayWord(d.funnel.cycleDays)), onOpen: () => go({ section: "deals" }) },
+  ];
+  const moneyNote = (base: string, extra: (ReactNode | null)[]) => <>{base}{extra.filter(Boolean).map((line, i) => <span key={i} className="cd-la__sublead">{line}</span>)}</>;
   return (
     <div className="cd-la">
       {!serverMode ? <p className="cd-la__demo" role="note"><Icon name="note" size={16} /><b>{x.demo}</b><span>{x.demoNote}</span></p> : null}
 
-      <Block title={x.enquiries.title} kind={x.kinds.events} lead={x.enquiries.lead} wide>
-        <div className="cd-la__kpis">
-          <KpiCard label={x.enquiries.enquiries} icon="inbox" value={count(d.enquiries.total)} raw={d.enquiries.total} status={d.enquiries.dataStatus} stamp={stamp} note={`${x.enquiries.dialogues}: ${count(d.enquiries.dialogues)}`} delta={deltaOf(d.enquiries.total, d.enquiries.previousTotal)} onOpen={() => go(sectionOf.enquiries)} />
-          <KpiCard label={x.enquiries.opportunities} icon="deals" value={count(d.enquiries.inboundOpportunities)} raw={d.enquiries.inboundOpportunities} status={d.enquiries.dataStatus} stamp={stamp} onOpen={() => go({ section: "deals" })} />
-          <KpiCard label={x.enquiries.toFunnel} icon="arrowRight" value={d.enquiries.toFunnel.value === null ? null : count(d.enquiries.toFunnel.value)} raw={d.enquiries.toFunnel.value} status={d.enquiries.toFunnel.value === null ? { status: "no_data", reason: d.enquiries.toFunnel.reason, asOf: d.asOf } : d.enquiries.dataStatus} stamp={stamp} />
-          <KpiCard label={x.funnel.potential} icon="users" value={count(d.funnel.potential)} raw={d.funnel.potential} status={d.funnel.dataStatus} stamp={stamp} note={d.funnel.cycleDays === null ? undefined : x.funnel.cycle(dayWord(d.funnel.cycleDays))} onOpen={() => go({ section: "deals" })} />
-        </div>
-      </Block>
+      <nav className="cd-la__toc" aria-label={x.toc.label}>
+        {groups.map((id) => <button key={id} type="button" className="cd-la__tocitem" onClick={() => jump(id)}>{x.toc.groups[id]}</button>)}
+      </nav>
 
-      <Block title={x.dynamics.title} kind={x.kinds.events} lead={x.dynamics.lead} wide>
-        <div className="cd-la__multiples">
-          {multiples.map((id) => {
-            const s = series.get(id)!;
-            return (
-              <TimeSeriesChart
-                key={id}
-                title={x.dynamics.series[id] ?? id}
-                subtitle={s.total === null ? x.reason.not_tracked : `${count(s.total)}${s.previousTotal === null ? "" : ` · ${x.enquiries.was(count(s.previousTotal))}`}`}
-                series={timeline(id)} bucket={d.dynamics.unit} kind={kind} format={count} max={sharedMax} status={s.dataStatus} stamp={stamp} height={180}
-                onOpen={() => go(sectionOf[id])}
-                action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => go(sectionOf[id])}><span>{x.dynamics.open}</span><Icon name="arrowRight" size={14} /></button>}
-              />
-            );
-          })}
-        </div>
-        <TimeSeriesChart
-          title={x.dynamics.onTime}
-          subtitle={onTime.total.value === null ? x.reason[onTime.total.reason ?? "no_data"] : x.dynamics.onTimeLead(pct(onTime.total.value) ?? "—")}
-          series={[
-            { id: "now", label: x.current, points: onTime.points.map((p) => ({ t: p.t, value: p.value === null ? null : p.value * 100 })) },
-            { id: "before", label: x.previous, role: "compare", points: onTime.previous.map((p, i) => ({ t: onTime.points[i]?.t ?? p.t, value: p.value === null ? null : p.value * 100 })) },
-          ]}
-          bucket={d.dynamics.unit} kind={kind} format={(v) => n.pct(v)} max={100} stamp={stamp} height={200}
-          status={onTime.total.value === null ? { status: "no_data", reason: onTime.total.reason, asOf: d.dynamics.asOf } : { status: "confirmed", reason: null, asOf: d.dynamics.asOf }}
-          onOpen={() => go({ section: "tasks", filters: { scope: "team" } })}
-        />
+      <Block id="cd-la-funnel" title={x.enquiries.title} kind={x.kinds.events} lead={x.enquiries.lead} wide>
+        <KpiStrip label={x.enquiries.title} items={funnelFigures} stamp={stamp} />
       </Block>
 
       <div className="cd-la__pair">
         <Block title={x.funnel.title} kind={x.kinds.cohort} lead={x.funnel.lead}>
-          <FunnelChart
-            title={x.funnel.title} subtitle={asOf} status={d.funnel.dataStatus} stamp={stamp} format={count}
-            stages={[{ id: "potential", label: x.funnel.potential, value: d.funnel.potential, onOpen: () => go({ section: "deals" }) }, ...d.funnel.stages.map((s) => ({ id: s.stage, label: stage(s.stage), value: s.count, onOpen: () => go(s.link) }))]}
-          />
+          {slots?.flow ? <div className="cd-segment cd-segment--sm cd-la__switch" role="group" aria-label={x.flow.label}>
+            <button type="button" className="cd-segment__item" aria-pressed={funnelView === "flow"} onClick={() => setFunnelView("flow")}>{x.flow.flow}</button>
+            <button type="button" className="cd-segment__item" aria-pressed={funnelView === "cohort"} onClick={() => setFunnelView("cohort")}>{x.flow.cohort}</button>
+          </div> : null}
+          {funnelView === "flow" && slots?.flow ? slots.flow : <FunnelChart
+              title={x.funnel.title} subtitle={asOf} status={d.funnel.dataStatus} stamp={stamp} format={count}
+              stages={[{ id: "potential", label: x.funnel.potential, value: d.funnel.potential, onOpen: () => go({ section: "deals" }) }, ...d.funnel.stages.map((s) => ({ id: s.stage, label: stage(s.stage), value: s.count, onOpen: () => go(s.link) }))]}
+            />}
         </Block>
         <Block title={x.pipeline.title} kind={x.kinds.now} lead={x.pipeline.lead}>
           <BarList title={x.pipeline.open(count(d.pipeline.open))} subtitle={asOf} rows={pipelineRows} sort="given" format={count} status={d.pipeline.dataStatus} stamp={stamp} onOpen={open} />
@@ -281,24 +295,42 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
           <BarList title={x.employees.onTimeChart} subtitle={asOf} rows={onTimeRows} kind="share" format={(v) => n.pct(v)} stamp={stamp} onOpen={open} />
         </Block>
       </div>
+      {slots?.viewings ? <div className="cd-la__reference">{slots.viewings}</div> : null}
+      {slots?.now ? <div className="cd-la__reference">{slots.now}</div> : null}
+      {slots?.properties ? <details className="cd-disclosure cd-la__more"><summary>{x.toc.more} · {slots.propertiesTitle}</summary>{slots.properties}</details> : null}
 
-      <div className="cd-la__pair">
-        <Block title={x.lost.title} kind={x.kinds.events} lead={x.lost.lead(count(d.lost.total))}>
-          <BarList title={x.lost.title} subtitle={asOf} rows={lostRows} kind="share" format={(v) => n.pct(v)} status={d.lost.dataStatus} stamp={stamp} onOpen={open}
-            action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => go(d.lost.link)}><span>{x.lost.open}</span><Icon name="arrowRight" size={14} /></button>} />
-        </Block>
-        <Block title={x.lost.byStage} kind={x.kinds.events} lead={x.lost.byStageLead}>
-          <BarList title={x.lost.byStage} subtitle={asOf} rows={lostStageRows} kind="share" sort="given" format={(v) => n.pct(v)} status={d.lost.dataStatus} stamp={stamp} onOpen={open} />
-        </Block>
-      </div>
+      <Block id="cd-la-dynamics" title={x.dynamics.title} kind={x.kinds.events} lead={x.dynamics.lead} wide>
+        <div className="cd-la__multiples">
+          {multiples.map((id) => {
+            const s = series.get(id)!;
+            return (
+              <TimeSeriesChart key={id} title={x.dynamics.series[id] ?? id}
+                subtitle={s.total === null ? x.reason.not_tracked : `${count(s.total)}${s.previousTotal === null ? "" : ` · ${x.enquiries.was(count(s.previousTotal))}`}`}
+                series={timeline(id)} bucket={bucketOf} kind="columns" format={count} max={sharedMax} status={s.dataStatus} stamp={stamp} height={160}
+                onOpen={() => go(sectionOf[id])}
+                action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => go(sectionOf[id])}><span>{x.dynamics.open}</span><Icon name="arrowRight" size={14} /></button>} />
+            );
+          })}
+        </div>
+        <TimeSeriesChart title={x.dynamics.onTime}
+          subtitle={onTime.total.value === null ? x.reason[onTime.total.reason ?? "no_data"] : x.dynamics.onTimeLead(pct(onTime.total.value) ?? "—")}
+          series={[
+            { id: "now", label: x.current, points: onTime.points.map((p) => ({ t: p.t, value: p.value === null ? null : p.value * 100 })) },
+            { id: "before", label: x.previous, role: "compare", points: onTime.previous.map((p, i) => ({ t: onTime.points[i]?.t ?? p.t, value: p.value === null ? null : p.value * 100 })) },
+          ]}
+          bucket={d.dynamics.unit} kind="line" format={(v) => n.pct(v)} max={100} stamp={stamp} height={200} nullWord={x.dynamics.noEvents}
+          status={onTime.total.value === null ? { status: "no_data", reason: onTime.total.reason, asOf: d.dynamics.asOf } : { status: "confirmed", reason: null, asOf: d.dynamics.asOf }}
+          onOpen={() => go({ section: "tasks", filters: { scope: "team" } })} />
+      </Block>
 
-      <Block title={x.employees.title} kind={x.kinds.events} lead={x.employees.lead} wide>
+      <Block id="cd-la-staff" title={x.employees.title} kind={x.kinds.events} lead={x.employees.lead} wide>
         {d.scope === "own" ? <p className="cd-muted cd-muted--note">{x.employees.own}</p> : null}
         <DataTable caption={x.employees.title} columns={employeeColumns} rows={d.employees} rowKey={(e) => e.staffId} onOpen={(e) => show(`emp:${e.staffId}`)}
           rowTone={(e) => (e.negotiation.overdue ? "attention" : null)} />
       </Block>
+      {slots?.staff ? <details className="cd-disclosure cd-la__more"><summary>{x.toc.more} · {slots.staffTitle}</summary>{slots.staff}</details> : null}
 
-      <div className="cd-la__pair">
+      <div id="cd-la-channels" className="cd-la__pair cd-la__anchor">
         <Block title={x.sources.title} kind={x.kinds.cohort} lead={x.sources.lead}>
           <BarList title={x.sources.title} subtitle={x.asOf(stamp(d.sourcesAsOf))} rows={sourceRows} format={count} stamp={stamp} onOpen={open} />
         </Block>
@@ -311,6 +343,7 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
           ) : <Reason x={x} status={{ status: "no_data", reason: "not_in_model", asOf: null }} />}
         </Block>
       </div>
+      {slots?.sources ? <details className="cd-disclosure cd-la__more"><summary>{x.toc.more} · {slots.sourcesTitle}</summary>{slots.sources}</details> : null}
 
       <div className="cd-la__pair">
         <Block title={x.origins.title} kind={x.kinds.cohort} lead={x.origins.lead}>
@@ -349,17 +382,28 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from }: { ctx: Ctx; 
         </Block>
       </div>
 
+      <div id="cd-la-losses" className="cd-la__pair cd-la__anchor">
+        <Block title={x.lost.title} kind={x.kinds.events} lead={x.lost.lead(count(d.lost.total))}>
+          <BarList title={x.lost.title} subtitle={asOf} rows={lostRows} kind="share" format={(v) => n.pct(v)} status={d.lost.dataStatus} stamp={stamp} onOpen={open}
+            action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => go(d.lost.link)}><span>{x.lost.open}</span><Icon name="arrowRight" size={14} /></button>} />
+        </Block>
+        <Block title={x.lost.byStage} kind={x.kinds.events} lead={x.lost.byStageLead}>
+          <BarList title={x.lost.byStage} subtitle={asOf} rows={lostStageRows} kind="share" sort="given" format={(v) => n.pct(v)} status={d.lost.dataStatus} stamp={stamp} onOpen={open} />
+        </Block>
+      </div>
+      {slots?.losses ? <div className="cd-la__reference">{slots.losses}</div> : null}
+
       {m ? (
-        <Block title={x.money.title} kind={x.kinds.cohort} lead={x.money.lead} wide>
-          <div className="cd-la__money">
-            <KpiCard label={x.money.forecast} icon="wallet" value={money(m.forecast.byCurrency)} raw={sumRent(m.forecast.byCurrency)} status={m.forecast.dataStatus} stamp={stamp} note={x.money.forecastNote} onOpen={() => go(m.forecast.link)} />
-            <KpiCard label={x.money.contract} icon="checkCircle" value={money(m.contract.byCurrency)} raw={m.contract.byCurrency ? sumRent(m.contract.byCurrency) : null} status={m.contract.dataStatus} stamp={stamp}
-              note={<>{x.money.contractNote}{m.contract.won !== null && m.contract.recorded !== null && m.contract.won > 0 ? <><br />{x.money.recorded(count(m.contract.recorded), count(m.contract.won))}</> : null}{hasValue(m.contract.dataStatus) && m.contract.dataStatus.reason && x.reason[m.contract.dataStatus.reason] ? <><br />{x.reason[m.contract.dataStatus.reason]}</> : null}</>}
-              onOpen={m.contract.drill ? () => show("money:contract") : undefined} />
-            <KpiCard label={x.money.actual} icon="chart" value={money(m.actual.byCurrency)} raw={m.actual.byCurrency ? sumRent(m.actual.byCurrency) : null} status={m.actual.dataStatus} stamp={stamp}
-              note={<>{x.money.actualNote}{m.actual.lastAsOf ? <><br />{x.money.lastAsOf(m.actual.lastAsOf.split("-").reverse().join("."))}</> : null}{hasValue(m.actual.dataStatus) && m.actual.dataStatus.reason && x.reason[m.actual.dataStatus.reason] ? <><br />{x.reason[m.actual.dataStatus.reason]}</> : null}</>}
-              onOpen={m.actual.drill ? () => show("money:actual") : undefined} />
-          </div>
+        <Block id="cd-la-money" title={x.money.title} kind={x.kinds.cohort} lead={x.money.lead} wide>
+          <KpiStrip label={x.money.title} stamp={stamp} items={[
+            { key: "forecast", label: x.money.forecast, value: money(m.forecast.byCurrency), raw: sumRent(m.forecast.byCurrency), status: m.forecast.dataStatus, kind: "forecast", note: x.money.forecastNote, onOpen: () => go(m.forecast.link) },
+            { key: "contract", label: x.money.contract, value: money(m.contract.byCurrency), raw: m.contract.byCurrency ? sumRent(m.contract.byCurrency) : null, status: m.contract.dataStatus, kind: "contract",
+              note: moneyNote(x.money.contractNote, [m.contract.won !== null && m.contract.recorded !== null && m.contract.won > 0 ? x.money.recorded(count(m.contract.recorded), count(m.contract.won)) : null, hasValue(m.contract.dataStatus) && m.contract.dataStatus.reason && x.reason[m.contract.dataStatus.reason] ? x.reason[m.contract.dataStatus.reason] : null]),
+              onOpen: m.contract.drill ? () => show("money:contract") : undefined },
+            { key: "actual", label: x.money.actual, value: money(m.actual.byCurrency), raw: m.actual.byCurrency ? sumRent(m.actual.byCurrency) : null, status: m.actual.dataStatus, kind: "fact",
+              note: moneyNote(x.money.actualNote, [m.actual.lastAsOf ? x.money.lastAsOf(m.actual.lastAsOf.split("-").reverse().join(".")) : null, hasValue(m.actual.dataStatus) && m.actual.dataStatus.reason && x.reason[m.actual.dataStatus.reason] ? x.reason[m.actual.dataStatus.reason] : null]),
+              onOpen: m.actual.drill ? () => show("money:actual") : undefined },
+          ]} />
         </Block>
       ) : null}
 

@@ -555,6 +555,61 @@ function useLostFilters(): [LostFilters, (key: keyof LostFilters, value: string)
   return [filters, set, reset];
 }
 
+/** the findings of the lost-deals analysis in words — one place for the panel at the top of «Аналитика» */
+function useInsightText() {
+  const L = useLostText();
+  const t = useDeskText();
+  const names = useCodeNames();
+  const n = useNumbers();
+  return (item: Insight): string => {
+    const I = L.insight;
+    switch (item.kind) {
+      case "insufficient": return I.insufficient(item.closed, item.need);
+      case "topReason": return I.topReason(names.reason(item.reason), item.n, item.of, n.share(item.share));
+      case "topGroup": return I.topGroup(names.group(item.group), n.share(item.share));
+      case "assumed": return I.assumed(n.share(item.share));
+      case "unknown": return I.unknown(n.share(item.share));
+      case "stage": return I.stage(t.stage[item.stage as DealStage] ?? item.stage, item.n, item.of);
+      case "gap": return I.gap(n.signedPct(item.gap.medianPct), `${item.gap.currency} · ${item.gap.vat === "included" ? L.vatIncluded : L.vatExcluded} · ${item.gap.kind === "monthly" || item.gap.basis === "month" ? L.perMonth : L.perM2}`, item.gap.n);
+      case "gapFew": return I.gapFew(item.n, item.need);
+      case "competitor": return I.competitor(item.n, item.of);
+      case "compare": return I.compare(propertyName(item.a.propertyId), n.share(item.a.winRate), propertyName(item.b.propertyId), n.share(item.b.winRate));
+      case "compareFew": return I.compareFew(propertyName(item.a), propertyName(item.b), item.need);
+    }
+  };
+}
+
+/**
+ * «Выводы для руководства» — PRODUCT EXCELLENCE (OWNER 11.12, audit 2.18; 6f): the conclusion first, the evidence below. The findings of the
+ * lost-deals analysis stand at the top of «Аналитика», counted from the same opportunities with the same filters as the analysis further
+ * down (useLostFilters) — one count, never a second one; the period of the count is said beside the title.
+ */
+export function LostDealsInsights({ ctx, onMore }: { ctx: Ctx; onMore?: () => void }) {
+  const L = useLostText();
+  const A = L.a;
+  const { state } = ctx;
+  const [filters] = useLostFilters();
+  const words = useInsightText();
+  const all = opportunitiesOf(state);
+  const list = useMemo(() => filterOpportunities(all, state.clients, filters, ctx.now), [all, state.clients, filters, ctx.now]);
+  const insights = useMemo(() => insightsOf(lostStats(list)), [list]);
+  if (!list.length || !insights.length) return null;
+  const warn = (item: Insight) => item.kind === "insufficient" || item.kind === "gapFew" || item.kind === "compareFew";
+  return (
+    <section className="cd-ca__insights" aria-label={A.insights}>
+      <header className="cd-ca__insights-head">
+        <h2>{A.insights}</h2>
+        <span>{A.period}: {A.periods[filters.days]}</span>
+      </header>
+      <ul className="cd-insights">{insights.map((item, index) => <li key={index} className={warn(item) ? "is-warn" : ""}><Icon name={warn(item) ? "alert" : "arrowRight"} size={15} /><span>{words(item)}</span></li>)}</ul>
+      <footer className="cd-ca__insights-foot">
+        <p className="cd-muted cd-muted--note"><Icon name="shield" size={14} /> {A.noRateAdvice}</p>
+        {onMore ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={onMore}><span>{A.title}</span><Icon name="arrowRight" size={14} /></button> : null}
+      </footer>
+    </section>
+  );
+}
+
 export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
   const L = useLostText();
   const A = L.a;
@@ -571,7 +626,6 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
   const all = opportunitiesOf(state);
   const list = useMemo(() => filterOpportunities(all, state.clients, filters, ctx.now), [all, state.clients, filters, ctx.now]);
   const stats = useMemo(() => lostStats(list), [list]);
-  const insights = useMemo(() => insightsOf(stats), [stats]);
   const set = (key: keyof LostFilters) => (value: string) => setFilter(key, value);
   const uniq = (values: (string | null | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
   const options = {
@@ -598,22 +652,6 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
     link.download = `MEGAPARC-lost-deals${serverMode ? "" : "-DEMO"}-${fmt.dayNumeric(dayOf(state, ctx.now))}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-  const insightText = (item: Insight): string => {
-    const I = L.insight;
-    switch (item.kind) {
-      case "insufficient": return I.insufficient(item.closed, item.need);
-      case "topReason": return I.topReason(names.reason(item.reason), item.n, item.of, n.share(item.share));
-      case "topGroup": return I.topGroup(names.group(item.group), n.share(item.share));
-      case "assumed": return I.assumed(n.share(item.share));
-      case "unknown": return I.unknown(n.share(item.share));
-      case "stage": return I.stage(t.stage[item.stage as DealStage] ?? item.stage, item.n, item.of);
-      case "gap": return I.gap(n.signedPct(item.gap.medianPct), `${item.gap.currency} · ${item.gap.vat === "included" ? L.vatIncluded : L.vatExcluded} · ${item.gap.kind === "monthly" || item.gap.basis === "month" ? L.perMonth : L.perM2}`, item.gap.n);
-      case "gapFew": return I.gapFew(item.n, item.need);
-      case "competitor": return I.competitor(item.n, item.of);
-      case "compare": return I.compare(propertyName(item.a.propertyId), n.share(item.a.winRate), propertyName(item.b.propertyId), n.share(item.b.winRate));
-      case "compareFew": return I.compareFew(propertyName(item.a), propertyName(item.b), item.need);
-    }
   };
   const compareRows = ["moscova-9", "moscova-20"].map((id) => stats.byProperty.find((row) => row.propertyId === id) ?? { propertyId: id, qualified: 0, open: 0, postponed: 0, won: 0, lost: 0, winRate: null, topReason: null, gap: null });
   const filtered = Object.entries(filters).some(([key, value]) => (key === "days" ? value !== NO_FILTERS.days : Boolean(value)));
@@ -710,10 +748,6 @@ export function LostDealsIntelligence({ ctx }: { ctx: Ctx }) {
                 </tbody>
               </table>
             </div>
-          </Panel>
-          <Panel title={A.insights}>
-            <ul className="cd-insights">{insights.map((item, index) => <li key={index} className={item.kind === "insufficient" || item.kind === "gapFew" || item.kind === "compareFew" ? "is-warn" : ""}><Icon name={item.kind === "insufficient" || item.kind === "gapFew" || item.kind === "compareFew" ? "alert" : "arrowRight"} size={15} /><span>{insightText(item)}</span></li>)}</ul>
-            <p className="cd-muted cd-muted--note"><Icon name="shield" size={14} /> {A.noRateAdvice}</p>
           </Panel>
         </>
       )}

@@ -6,7 +6,6 @@
 .cd-intel__note { flex-basis: 100%; font-size: .8125rem; color: var(--cd-ink-3); }
 .cd-intel__lead { margin: .35rem 0 .75rem; max-width: 70ch; }
 .cd-intel__chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.cd-intel__money { margin-bottom: 0; }
 .cd-intel__trio { display: grid; gap: 1rem; }
 .cd-intel__pair { display: grid; gap: 1rem; }
 .cd-intel__list { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
@@ -16,15 +15,9 @@
 .cd-intel__facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-weight: 600; }
 @media (min-width: 768px) {
   .cd-intel__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cd-intel__money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
   .cd-intel__trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cd-intel__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 1440px) {
-  .cd-intel__kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .cd-intel__kpis:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* PRODUCT EXCELLENCE (6f, 11.12 · RM audit «≈ 520 px шапки и дисклеймеров до контента»): the header once — title + prototype tag, the tabs
    straight under it, one quiet row of filters (label beside its select, the period at the end) and no framed band; on a phone the four
@@ -41,7 +34,6 @@
 .cd-intel__filters[data-open] .cd-intel__more .cd-icon { transform: rotate(180deg); }
 .cd-intel > .cd-proto--band { margin: 1rem 0 0; }
 .cd-intel .cd-kcard__label { hyphens: auto; }
-@media (max-width: 767px) { .cd-intel__money { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 559px) {
   .cd-intel__more { display: inline-flex; gap: .35rem; }
   .cd-intel__selects { display: none; order: 3; flex-basis: 100%; }
@@ -52,7 +44,7 @@
 
 /* PRODUCT EXCELLENCE (6f, 11.12): money one amount a line (currencies never in one string); the source state after a value kind is quiet
    text, not a second pill — one tag a figure */
-.cd-intel__amount { display: block; white-space: nowrap; }
+.cd-intel__amount { white-space: nowrap; }
 .cd-intel__kind > .cd-vkind + .cd-chip { padding: 0; border: 0; background: none; box-shadow: none; color: var(--cd-ink-3); }
 
 /* «Обзор» (PRODUCT EXCELLENCE, 6f): the chain from search to contract in two zones of origin — search and site (external estimates; a dashed
@@ -64,23 +56,16 @@
 .cd-intel-chain__ztitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; margin: 0; padding-top: .55rem; border-top: 2px solid var(--cd-ink); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink); }
 .cd-intel-chain__ztitle span { font-size: .8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--cd-ink-3); }
 .cd-intel-chain__zone[data-zone="market"] .cd-intel-chain__ztitle { border-top: 2px dashed var(--cd-line-strong); }
-.cd-intel-chain__steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.cd-intel-chain__steps > li { position: relative; display: grid; min-width: 0; }
-@media (min-width: 1024px) {
-  .cd-intel-chain__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cd-intel-chain__steps > li + li::before { content: ""; position: absolute; z-index: 1; top: calc(50% - .21rem); left: -.72rem; width: .42rem; height: .42rem; border-top: 2px solid var(--cd-ink-3); border-right: 2px solid var(--cd-ink-3); transform: rotate(45deg); }
+.cd-intel-chain .cd-kstrip { margin: 0; }
+.cd-intel-chain__zone[data-zone="market"] .cd-kstrip { background: var(--cd-paper); }
+@media (min-width: 560px) {
+  /* a quiet chevron on the hairline between two steps of a zone */
+  .cd-intel-chain .cd-kstrip__cell { position: relative; }
+  .cd-intel-chain .cd-kstrip__cell + .cd-kstrip__cell::before { content: ""; position: absolute; z-index: 1; top: calc(50% - .3rem); left: -.32rem; width: .6rem; height: .6rem; border-top: 1.5px solid var(--cd-ink-3); border-right: 1.5px solid var(--cd-ink-3); background: var(--cd-white); transform: rotate(45deg); }
+  .cd-intel-chain__zone[data-zone="market"] .cd-kstrip__cell + .cd-kstrip__cell::before { background: var(--cd-paper); }
 }
-@media (max-width: 559px) {
-  /* a phone: the step reads as one compact row — icon and name beside each other, the figure on the right, the kind and the note under it */
-  .cd-intel-chain__steps { gap: .5rem; }
-  .cd-intel-chain__steps .cd-kcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; row-gap: .3rem; padding: .75rem .85rem; }
-  .cd-intel-chain__steps .cd-kcard__top { display: flex; flex-direction: row; align-items: center; gap: .55rem; grid-column: 1; grid-row: 1; }
-  .cd-intel-chain__steps .cd-kcard__figure, .cd-intel-chain__steps .cd-kcard__skeleton, .cd-intel-chain__steps .cd-kcard__absent { grid-column: 2; grid-row: 1; margin: 0; container-type: normal; }
-  .cd-intel-chain__steps .cd-kcard > :not(.cd-kcard__top):not(.cd-kcard__figure):not(.cd-kcard__skeleton):not(.cd-kcard__absent) { grid-column: 1 / -1; }
-  .cd-intel-chain__steps .cd-kcard__value { font-size: 1.5rem; }
-  .cd-intel-chain__steps .cd-kcard__icon { width: 1.75rem; height: 1.75rem; }
-  .cd-intel-chain__steps .cd-kcard__label { min-height: 0; }
-}
+@media (max-width: 559px) { .cd-intel-chain .cd-kstrip { grid-template-columns: minmax(0, 1fr); } }
+.cd-intel-money .cd-kstrip { margin: 0; }
 
 /* «Рыночный спрос» (PRODUCT EXCELLENCE, 6f): the claim beside its evidence, then where and in which language, then the core as the detail */
 .cd-intel-claim, .cd-intel-where { display: grid; gap: 1rem; align-items: start; }
@@ -111,3 +96,34 @@
 /* a phone: the table's cards keep the row's name and its main fields; the secondary columns (season, segment, intent …) stay in the wide
    table and in the drill-down — fifteen cards of nine fields were 7 600 px (RM audit: «Таблицы → карточки … скрывать») */
 @media (max-width: 1023px) { .cd-intel .cd-dt--stack > tbody > tr > td.is-wide { display: none; } }
+
+/* «Конкуренты» (PRODUCT EXCELLENCE, 6f): position first (visibility · rate ranges), MEGAPARC against the market in two columns, offers last */
+.cd-intel-pos { display: grid; gap: 1rem; align-items: stretch; }
+.cd-intel-pos > * { min-width: 0; }
+@media (min-width: 1024px) { .cd-intel-pos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cd-intel-vs__cols { display: grid; gap: 1.25rem 2rem; margin-top: .85rem; }
+@media (min-width: 768px) { .cd-intel-vs__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cd-intel-vs__cols h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 .5rem; font-size: .8125rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink); }
+.cd-intel-vs__cols h3 > span { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 1.5px solid var(--cd-ink); border-radius: 50%; font-size: .9375rem; line-height: 1; letter-spacing: 0; }
+.cd-intel-vs__cols ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--cd-line); }
+.cd-intel-vs__cols li { padding: .6rem 0; border-bottom: 1px solid var(--cd-line); font-size: .9375rem; line-height: 1.45; color: var(--cd-ink); }
+
+/* «SEO и AI Search» (PRODUCT EXCELLENCE, 6f): the sources' state once at the top; importance as a mark + word */
+.cd-intel-src { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; margin: 0; font-size: .8125rem; color: var(--cd-ink-2); }
+.cd-intel-src__label { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-3); }
+.cd-intel-src__item { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; color: var(--cd-ink); }
+.cd-intel-src__after { margin: .75rem 0 0; font-size: .8125rem; }
+.cd-intel-sev { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; white-space: nowrap; }
+.cd-intel-sev > i { width: .625rem; height: .625rem; border-radius: 50%; border: 2px solid var(--cd-ink); }
+.cd-intel-sev.is-high > i { border-color: var(--cd-red); background: var(--cd-red); }
+.cd-intel-sev.is-medium > i { background: var(--cd-ink-2); border-color: var(--cd-ink-2); }
+.cd-intel-sev.is-low { font-weight: 500; color: var(--cd-ink-2); }
+.cd-intel-sev.is-low > i { border-color: var(--cd-ink-3); }
+.cd-intel-vitals .cd-kstrip { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.cd-intel-vitals .cd-kstrip__cell { padding: .85rem .9rem .95rem; }
+@media (min-width: 1024px) { .cd-intel-pos:has(> .cd-intel-vitals) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; } }
+.cd-intel-issues { display: grid; margin: 0; padding: 0; list-style: none; }
+.cd-intel-issues li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: baseline; gap: .35rem 1rem; padding: .7rem 0; border-bottom: 1px solid var(--cd-line); }
+.cd-intel-issues__name { min-width: 0; font-weight: 600; color: var(--cd-ink); }
+.cd-intel-issues__pages { font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--cd-ink-2); white-space: nowrap; }
+@media (max-width: 559px) { .cd-intel-issues li { grid-template-columns: minmax(0, 1fr) auto; } .cd-intel-issues__name { grid-column: 1 / -1; grid-row: 2; } }

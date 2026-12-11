@@ -2186,7 +2186,7 @@ button.cd-kcard:hover .cd-kcard__go { color: var(--cd-ink); transform: translate
 .cd-exec__note.is-demo { border-style: solid; border-color: var(--cd-sand-line); background: var(--cd-sand); color: var(--cd-warn); }
 
 /* the brand band */
-.cd-exec-band { position: relative; display: grid; gap: 1.1rem; min-width: 0; padding: 1.4rem 1.5rem 1.25rem; border-radius: var(--cd-radius-xl); background: linear-gradient(120deg, var(--cd-graphite) 0%, var(--cd-graphite) 52%, var(--cd-darkgrey) 100%); color: var(--cd-white); box-shadow: var(--cd-shadow-2); overflow: hidden; }
+.cd-exec-band { position: relative; display: grid; gap: 1.1rem; min-width: 0; padding: 1.4rem 1.5rem 1.25rem; border-radius: var(--cd-radius-xl); background: var(--cd-graphite); color: var(--cd-white); box-shadow: var(--cd-shadow-2); overflow: hidden; }
 .cd-exec-band::before { content: ""; position: absolute; top: 0; left: 1.5rem; width: 3rem; height: 3px; background: var(--cd-red); }
 .cd-exec-band__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.25rem; }
 .cd-exec-band__eyebrow { margin: 0 0 .3rem; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cd-silver); }
@@ -2723,7 +2723,7 @@ button.cd-objcard:focus-visible, .cd-objcard__stretch:focus-visible { outline: 2
 .cd-objcard.is-sm .cd-objcard__photo { aspect-ratio: 3 / 2; }
 .cd-objcard__photo > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
 .cd-objcard.is-open:hover .cd-objcard__photo > img, button.cd-objcard:hover .cd-objcard__photo > img { transform: scale(1.02); }
-.cd-objcard__field { display: flex; align-items: flex-end; width: 100%; height: 100%; padding: 1rem; background: linear-gradient(160deg, var(--cd-graphite-3), var(--cd-graphite)); }
+.cd-objcard__field { display: flex; align-items: flex-end; width: 100%; height: 100%; padding: 1rem; background: var(--cd-graphite); }
 .cd-objcard__field > span { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; color: #fff; }
 .cd-objcard__status { position: absolute; left: .75rem; top: .75rem; display: inline-flex; max-width: calc(100% - 1.5rem); }
 .cd-objcard__status > * { box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
@@ -3201,6 +3201,28 @@ button.cd-kstrip__cell:focus-visible { outline: 2px solid var(--cd-ink); outline
 }
 
 /* =====================================================================================================================================
+   EXCELLENCE · B — «Журнал» (d5; the audit of 11.12.2026, 2.31): days as headings, one entry a line — time · the mark of its kind ·
+   what happened · whose card (a link without underline until hover) · who; an internal entry with a lock in graphite.
+   ===================================================================================================================================== */
+.cd-journal { display: grid; gap: 1.5rem; }
+.cd-journal__day { min-width: 0; }
+.cd-journal__dayhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .35rem; margin: 0; padding: 0 0 .55rem; border-bottom: 1px solid var(--cd-line-strong); font-size: .9375rem; font-weight: 700; letter-spacing: -.005em; color: var(--cd-ink); }
+.cd-journal__dayhead span { font-weight: 500; color: var(--cd-ink-2); }
+.cd-journal__list { margin: 0; padding: 0; list-style: none; }
+.cd-journal__row { display: grid; grid-template-columns: 3.1rem 1.75rem minmax(0, 1fr); align-items: start; gap: 0 .65rem; padding: .7rem 0; border-bottom: 1px solid var(--cd-line); }
+.cd-journal__row:last-child { border-bottom: 0; padding-bottom: 0; }
+.cd-journal__time { padding-top: .2rem; font-size: .875rem; font-weight: 600; color: var(--cd-ink); }
+.cd-journal__icon { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--cd-warm-2); color: var(--cd-ink-2); }
+.cd-journal__row.is-client .cd-journal__icon { background: var(--cd-graphite); color: #fff; }
+.cd-journal__body { min-width: 0; }
+.cd-journal__text { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--cd-ink); overflow-wrap: break-word; }
+.cd-journal__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; margin: .2rem 0 0; font-size: .8125rem; line-height: 1.35; color: var(--cd-ink-2); }
+.cd-journal__internal { display: inline-flex; align-items: center; gap: .25rem; font-weight: 600; color: var(--cd-ink-2); }
+.cd-journal__link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; color: var(--cd-ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .2em; cursor: pointer; transition: text-decoration-color .14s ease; }
+.cd-journal__link:hover, .cd-journal__link:focus-visible { text-decoration-color: currentColor; }
+@media (max-width: 559px) { .cd-journal__row { grid-template-columns: 2.8rem 1.5rem minmax(0, 1fr); gap: 0 .5rem; } .cd-journal__icon { width: 1.5rem; height: 1.5rem; } .cd-journal__time { padding-top: .1rem; } }
+
+/* =====================================================================================================================================
    «ГЛАВНАЯ» — the OWNER final design pass (11.12.2026 «CONDITIONAL APPROVAL & DESIGN FREEZE», 6f). The grids follow the width of the panel
    (container queries, not the window): the six figures of the band 6 / 3 / 2, the operational tiles 6 / 3 / 2, the four properties 4 / 2 / 1,
    the paired charts in equal halves; ONE operational block (tiles = filters · list · «Сегодня»); the key figures bold; no amber on every
@@ -3512,6 +3534,37 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-exec-fig.is-forecast .cd-exec-fig__figure { align-self: flex-start; padding-bottom: .2rem; border-bottom: 1px dashed rgba(255, 255, 255, .4); }
 .cd-exec-fig.is-forecast .cd-exec-fig__value { font-weight: 600; color: var(--cd-silver); }
 .cd-exec-fig__approx { flex: none; padding-top: .1rem; font-size: 1.25rem; font-weight: 600; line-height: 1; color: var(--cd-silver); }
+
+/* Release completion · Tasks: one editorial summary, one true signal and a compact management table at 1440. */
+.cd-tasks-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin: 0 0 1.25rem; }
+.cd-tasks-summary > .cd-kstrip { margin: 0; }
+.cd-tasks-summary > .cd-kcard { max-width: 24rem; }
+.cd-task-bottlenecks { margin-bottom: 1.25rem; }
+.cd-task-bottlenecks__lead { margin: -.35rem 0 .9rem; max-width: 60ch; font-size: .875rem; line-height: 1.45; color: var(--cd-ink-2); }
+.cd-task-bottlenecks__late { font-weight: 750; color: var(--cd-red-ink); }
+@media (min-width: 1024px) {
+  .cd-tasks-summary { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); align-items: stretch; }
+  .cd-tasks-summary > .cd-kcard { min-height: 100%; }
+  .cd-main.is-tasks .cd-task-bottlenecks .cd-dt--stack { min-width: 0; }
+}
+
+/* Commercial analytics: the primary six figures remain one comparable band; secondary counters explicitly step back. */
+.cd-main.is-analytics > .cd-kstrip { margin-bottom: 1rem; }
+.cd-ca__reference { margin: 0 0 1.5rem; padding: .85rem 1rem 1rem; border-top: 1px solid var(--cd-line); border-bottom: 1px solid var(--cd-line); }
+.cd-ca__reference-title { margin: 0 0 .65rem; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--cd-ink-3); }
+.cd-ca__reference-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1.25rem; }
+.cd-ca__reference .cd-ca__kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.cd-ca__reference .cd-ca__value { font-size: 1.375rem; }
+.cd-ca__reference .cd-ca__note { font-size: .75rem; }
+
+/* Properties: make the photograph the identity of the asset and keep the four-object composition at a calm 2 × 2 until cinema width. */
+.cd-main.is-properties .cd-prop-card { border-color: rgba(34, 34, 34, .12); box-shadow: 0 12px 34px rgba(34, 34, 34, .07); }
+.cd-main.is-properties .cd-prop-card__media { aspect-ratio: 3 / 2; }
+.cd-main.is-properties .cd-prop-card__media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(34, 34, 34, 0) 58%, rgba(34, 34, 34, .18)); }
+.cd-main.is-properties .cd-prop-card__media img { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.cd-main.is-properties .cd-prop-card:hover .cd-prop-card__media img { transform: scale(1.025); }
+.cd-main.is-properties .cd-prop-card__badge { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .cd-main.is-properties .cd-prop-card__media img { transition: none; } .cd-main.is-properties .cd-prop-card:hover .cd-prop-card__media img { transform: none; } }
 
 /* «Требует решения»: two tiers — what someone is waiting on at figure size, the planned work as compact rows beside it */
 .cd-ops__tiles[data-count] { grid-template-columns: minmax(0, 1fr); gap: .6rem; }

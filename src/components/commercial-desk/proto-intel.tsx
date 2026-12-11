@@ -3,8 +3,8 @@
 import "@/components/commercial-desk/proto-intel.css";
 import { useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers, ValueKindTag, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
-import { BarList, StructureBars, TimeSeriesChart, type BarRow, type StructureRow } from "@/components/commercial-desk/charts";
+import { KpiStrip, useKitNumbers, ValueKindTag, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
+import { BarList, RangeBars, StructureBars, TimeSeriesChart, type BarRow, type StructureRow } from "@/components/commercial-desk/charts";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { contractedRent } from "@/components/commercial-desk/demo-metrics";
 import { DrillPanel, linkTo } from "@/components/commercial-desk/drill";
@@ -15,7 +15,7 @@ import { IntelActionsTab, IntelContentTab } from "@/components/commercial-desk/p
 import { INTEL_TABS, SourceStateTag, TrustTag, useIntelCommonText, type IntelTab, type Trust } from "@/components/commercial-desk/proto-intel-common";
 import {
   competitors, GEOS, horecaMonthly, indexing, issues, LANGS, megaparcVisibility, OBJECTS, overview, pages, periodScale, PERIODS, queries,
-  SEGMENTS, sources, vitals, weekly, type Competitor, type Geo, type Issue, type Lang, type ObjectSlug, type PageRow, type Period, type Query,
+  SEGMENTS, sources, vitals, weekly, type Competitor, type Geo, type Lang, type ObjectSlug, type PageRow, type Period, type Query,
   type OverviewKey, type Segment, type Source, type SourceKey,
 } from "@/components/commercial-desk/proto-intel-data";
 import { useIntelText, type IntelText } from "@/components/commercial-desk/proto-intel-text";
@@ -188,10 +188,25 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
   const rising: BarRow[] = queries.filter((q) => queryShown(q, filters) && q.growthPct > 0).sort((a, b) => b.growthPct - a.growthPct).slice(0, 5)
     .map((q) => ({ id: q.id, label: q.text, sublabel: t.overview.risingVolume(n.number(Math.round(q.volume * scale))), value: q.growthPct }));
   const drillQuery = (id: string) => setAddress({ query: { tab: "demand", drill: `intel:q:${id}` }, push: true });
-  const icon = { searchDemand: "search", visibility: "eye", organic: "globe", enquiries: "inbox", qualified: "checklist", contracts: "deals" } as const;
   const period = t.overview.periodOf(filters.period);
+  // a step of the chain as a cell of the kit's KpiStrip (A1: the figures a page is about in one band; cards only for signals): an external
+  // estimate carries its kind («≈ · Внешняя оценка»), a fact of a source not yet connected the pending tag, a Desk fact nothing — fact unmarked
+  const stripItem = (o: (typeof figures)[number]) => {
+    const state = sources.find((s) => s.key === o.source)?.state ?? null;
+    const pending = state !== null && state !== "working" && state !== "manual";
+    const kind = pending && o.trust === "fact" ? undefined : VALUE_KIND[o.trust];
+    return {
+      key: o.key, label: t.overview.figures[o.key], raw: o.value, kind,
+      value: o.value === null ? null : o.unit === "pct" ? n.pct(o.value) : n.number(o.value),
+      delta: o.value === null || o.previous === null ? null : deltaOf(n, t, o.value, o.previous),
+      note: <Kind trust={kind ? undefined : o.trust} source={o.source}>{t.overview.notes[o.key]}</Kind>,
+      onOpen: o.source === "crm" ? () => linkTo({ section: "analytics", filters: { days: String(filters.period) } }, { from: t.overview.figures[o.key] }) : undefined,
+    };
+  };
   // money: one amount a line, currencies never added; a real zero (no contract in the period) is «0», a missing figure «нет данных»
-  const amounts = (rows: { currency: string; minor: number }[]) => <>{rows.map((row) => <span key={row.currency} className="cd-intel__amount">{n.money(row.minor, row.currency)}</span>)}</>;
+  // one currency → plain text (the strip fits it to its cell); several → one a line, the «≈» of a forecast stays beside the first
+  const amounts = (rows: { currency: string; minor: number }[]) => (rows.length === 1 ? n.money(rows[0].minor, rows[0].currency)
+    : <>{rows.map((row, i) => <span key={row.currency}>{i ? <br /> : null}<span className="cd-intel__amount">{n.money(row.minor, row.currency)}</span></span>)}</>);
   const contractsNone = crm.figures.contracts?.value === 0;
   return (
     <>
@@ -203,32 +218,19 @@ function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
         {zones.map((zone) => (
           <div key={zone.id} className="cd-intel-chain__zone" data-zone={zone.id} role="group" aria-label={t.overview.zones[zone.id]}>
             <p className="cd-intel-chain__ztitle">{t.overview.zones[zone.id]}<span>{t.overview.zoneNotes[zone.id]}</span></p>
-            <ol className="cd-intel-chain__steps">
-              {figures.filter((o) => zone.keys.includes(o.key)).map((o) => {
-                const shown = o.value === null ? null : o.unit === "pct" ? n.pct(o.value) : n.number(o.value);
-                return (
-                  <li key={o.key}>
-                    <KpiCard icon={icon[o.key]} label={t.overview.figures[o.key]} value={shown} raw={o.value}
-                      delta={o.value === null || o.previous === null ? null : deltaOf(n, t, o.value, o.previous)}
-                      note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]}</Kind>}
-                      onOpen={o.source === "crm" ? () => linkTo({ section: "analytics", filters: { days: String(filters.period) } }, { from: t.overview.figures[o.key] }) : undefined} />
-                  </li>
-                );
-              })}
-            </ol>
+            <KpiStrip label={t.overview.zones[zone.id]} items={figures.filter((o) => zone.keys.includes(o.key)).map(stripItem)} />
           </div>
         ))}
       </section>
-      <Panel title={t.overview.money}>
+      <Panel title={t.overview.money} className="cd-intel-money">
         <p className="cd-muted cd-intel__lead">{t.overview.moneyLead}</p>
-        <div className="cd-kgrid cd-intel__money">
-          <KpiCard icon="offer" label={t.overview.potential} kind="forecast" value={crm.potential?.length ? amounts(crm.potential) : null} raw={crm.potential?.length ? 1 : null}
-            note={<Kind source="crm">{t.overview.potentialNote}</Kind>} onOpen={() => linkTo({ section: "deals" }, { from: t.overview.potential })} />
-          <KpiCard icon="check" label={t.overview.contracted} kind="contract" value={crm.contracted.length ? amounts(crm.contracted) : contractsNone ? n.number(0) : null}
-            raw={crm.contracted.length ? 1 : contractsNone ? 0 : null} note={<Kind source="crm">{t.overview.contractedNote} · {period}</Kind>}
-            onOpen={() => linkTo({ section: "contracts" }, { from: t.overview.contracted })} />
-          <KpiCard icon="wallet" label={t.overview.received} value={null} raw={null} note={<Kind source="finance">{t.overview.receivedNote}</Kind>} />
-        </div>
+        <KpiStrip label={t.overview.money} items={[
+          { key: "potential", label: t.overview.potential, kind: "forecast", value: crm.potential?.length ? amounts(crm.potential) : null, raw: crm.potential?.length ? 1 : null,
+            note: t.overview.potentialNote, onOpen: () => linkTo({ section: "deals" }, { from: t.overview.potential }) },
+          { key: "contracted", label: t.overview.contracted, kind: "contract", value: crm.contracted.length ? amounts(crm.contracted) : contractsNone ? n.number(0) : null,
+            raw: crm.contracted.length ? 1 : contractsNone ? 0 : null, note: `${t.overview.contractedNote} · ${period}`, onOpen: () => linkTo({ section: "contracts" }, { from: t.overview.contracted }) },
+          { key: "received", label: t.overview.received, value: null, raw: null, note: <Kind source="finance">{t.overview.receivedNote}</Kind> },
+        ]} />
       </Panel>
       <div className="cd-cardgrid">
         <div className="cd-cardgrid__main">
@@ -377,35 +379,39 @@ function CompetitorsTab({ filters }: { filters: Filters }) {
   const openId = drill.open?.startsWith("c:") ? drill.open.slice(2) : null;
   const open = openId ? competitors.find((c) => c.id === openId) ?? null : null;
   const visibilityRows: BarRow[] = [
-    { id: "megaparc", label: "MEGAPARC", value: megaparcVisibility, tone: "attention" },
+    { id: "megaparc", label: "MEGAPARC", value: megaparcVisibility, tone: "self" },
     ...shown.map((c): BarRow => ({ id: c.id, label: name(c), value: c.visibility, onOpen: () => drill.show(`c:${c.id}`) })),
   ];
   return (
     <>
+      {/* the composition of «Конкуренты» (PRODUCT EXCELLENCE, 6f · RM audit §2.21): where MEGAPARC stands — the visibility with MEGAPARC
+          as the subject (#222, bold — never red, red read as «плохо») beside the rate ranges (min–max, never the upper bound alone) → MEGAPARC
+          against the market in two columns → the offers as the detail */}
+      <div className="cd-intel-pos">
+        <BarList title={t.competitors.visibility} subtitle={<Kind trust="estimate" source="searchConsole">{t.competitors.visibilitySub}</Kind>} format={(v) => n.pct(v)} rows={visibilityRows} />
+        {shown.length ? (
+          <RangeBars title={t.competitors.rates} subtitle={<Kind trust="estimate">{t.competitors.ratesSub}</Kind>} format={(v) => n.number(v)} sort="to"
+            rows={shown.map((c) => ({ id: c.id, label: name(c), from: c.rateFrom, to: c.rateTo, onOpen: () => drill.show(`c:${c.id}`) }))} />
+        ) : <EmptyState icon="building" title={t.competitors.rates} text={t.noData} />}
+      </div>
+      <Panel title={t.competitors.versus} className="cd-intel-vs">
+        <Kind trust="hypothesis" />
+        <div className="cd-intel-vs__cols">
+          <section aria-labelledby="cd-intel-vs-plus">
+            <h3 id="cd-intel-vs-plus"><span aria-hidden="true">+</span>{t.competitors.strengths}</h3>
+            <ul>{t.competitors.strengthList.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+          <section aria-labelledby="cd-intel-vs-minus">
+            <h3 id="cd-intel-vs-minus"><span aria-hidden="true">−</span>{t.competitors.weaknesses}</h3>
+            <ul>{t.competitors.weaknessList.map((line) => <li key={line}>{line}</li>)}</ul>
+          </section>
+        </div>
+      </Panel>
       <Panel title={t.competitors.title} count={shown.length}>
         <p className="cd-muted cd-intel__lead"><Kind trust="estimate" source="competitorSites">{t.competitors.lead}</Kind></p>
         {shown.length ? <DataTable caption={t.competitors.title} columns={columns} rows={shown} rowKey={(c) => c.id} onOpen={(c) => drill.show(`c:${c.id}`)} defaultSort={{ key: "visibility", dir: "desc" }} />
           : <EmptyState icon="building" title={t.noData} />}
       </Panel>
-      <div className="cd-cardgrid">
-        <div className="cd-cardgrid__main">
-          <BarList title={t.competitors.visibility} subtitle={<Kind trust="estimate" source="searchConsole">{t.competitors.visibilitySub}</Kind>} format={(v) => n.pct(v)} rows={visibilityRows} />
-        </div>
-        <div className="cd-cardgrid__side">
-          <BarList title={t.competitors.rates} subtitle={<Kind trust="estimate">{t.competitors.ratesSub}</Kind>} format={(v) => n.number(v)}
-            rows={shown.map((c): BarRow => ({ id: c.id, label: name(c), value: c.rateTo, onOpen: () => drill.show(`c:${c.id}`) }))} />
-        </div>
-      </div>
-      <div className="cd-intel__pair">
-        <Panel title={t.competitors.strengths}>
-          <Kind trust="hypothesis" />
-          <ul className="cd-intel__list">{t.competitors.strengthList.map((line) => <li key={line}>{line}</li>)}</ul>
-        </Panel>
-        <Panel title={t.competitors.weaknesses}>
-          <Kind trust="hypothesis" />
-          <ul className="cd-intel__list">{t.competitors.weaknessList.map((line) => <li key={line}>{line}</li>)}</ul>
-        </Panel>
-      </div>
       {open ? (
         <DrillPanel title={name(open)} kicker={t.competitors.title} count={open.offers} onClose={drill.hide}>
           <dl className="cd-intel__facts">
@@ -430,11 +436,12 @@ function SeoTab({ filters }: { filters: Filters }) {
   const scale = periodScale(filters.period);
   const object = filters.object;
   const shownPages = object ? pages.filter((p) => p.path.includes(object)) : pages;
-  const issueColumns: DataColumn<Issue>[] = [
-    { key: "issue", label: t.seo.col.issue, primary: true, render: (i) => t.seo.issue[i.kind] },
-    { key: "pages", label: t.seo.col.pages, num: true, render: (i) => n.number(i.pages), sortValue: (i) => i.pages },
-    { key: "severity", label: t.seo.col.severity, render: (i) => t.seo.severity[i.severity], sortValue: (i) => RANK[i.severity] },
-  ];
+  // the problems by importance, then by pages; the importance as a mark + word (RM audit §2.22: «важность-иконка · проблема · страниц, по
+  // убыванию») — one list that reads the same at every width
+  const issueList = [...issues].sort((a, b) => RANK[a.severity] - RANK[b.severity] || b.pages - a.pages);
+  // the state of the tab's sources once, at the top — never a pair of pills on every card (RM audit §2.22)
+  const sourceState = (key: SourceKey) => sources.find((s) => s.key === key)?.state ?? null;
+  const vital = (id: "lcp" | "inp" | "cls", pct: number) => ({ key: id, label: t.seo.vital[id], value: n.number(pct), unit: "%", raw: pct, note: pct >= 75 ? t.seo.good : t.seo.below });
   const pageColumns: DataColumn<PageRow>[] = [
     { key: "path", label: t.seo.col.path, primary: true, render: (p) => p.path, sortValue: (p) => p.path },
     { key: "impressions", label: t.seo.col.impressions, num: true, render: (p) => n.number(Math.round(p.impressions * scale)), sortValue: (p) => p.impressions },
@@ -445,45 +452,57 @@ function SeoTab({ filters }: { filters: Filters }) {
   ];
   return (
     <>
-      <div className="cd-kgrid cd-intel__kpis">
-        <KpiCard icon="checkCircle" label={t.seo.indexed} value={n.number(indexing.indexed)} raw={indexing.indexed} note={<Kind trust="fact" source="searchConsole" />} />
-        <KpiCard icon="search" label={t.seo.discovered} value={n.number(indexing.discovered)} raw={indexing.discovered} note={<Kind trust="fact" source="searchConsole" />} />
-        <KpiCard icon="ban" label={t.seo.excluded} value={n.number(indexing.excluded)} raw={indexing.excluded} note={<Kind trust="fact" source="searchConsole" />} />
-        <KpiCard icon="alert" label={t.seo.errors} value={n.number(indexing.errors)} raw={indexing.errors} tone={indexing.errors ? "attention" : undefined} note={<Kind trust="fact" source="searchConsole" />} />
+      {/* the composition of «SEO и AI Search» (PRODUCT EXCELLENCE, 6f · RM audit §2.22): the sources' state once → the index as one strip →
+          what to fix beside the field speed → which pages bring the visits → the two open questions (markup · AI search) side by side */}
+      <p className="cd-intel-src">
+        <span className="cd-intel-src__label">{t.seo.sourcesLine}</span>
+        {(["searchConsole", "pageSpeed"] as const).map((key) => {
+          const state = sourceState(key);
+          return <span key={key} className="cd-intel-src__item">{t.sources.names[key]}{state ? <SourceStateTag state={state} /> : null}</span>;
+        })}
+      </p>
+      <KpiStrip label={t.seo.indexing} items={[
+        { key: "indexed", label: t.seo.indexed, value: n.number(indexing.indexed), raw: indexing.indexed },
+        { key: "discovered", label: t.seo.discovered, value: n.number(indexing.discovered), raw: indexing.discovered },
+        { key: "excluded", label: t.seo.excluded, value: n.number(indexing.excluded), raw: indexing.excluded },
+        { key: "errors", label: t.seo.errors, value: n.number(indexing.errors), raw: indexing.errors, note: indexing.errors ? t.seo.errorsNote : undefined },
+      ]} />
+      <div className="cd-intel-pos">
+        <Panel title={t.seo.issues} count={issues.length}>
+          <ol className="cd-intel-issues">
+            {issueList.map((i) => (
+              <li key={i.id}>
+                <span className={`cd-intel-sev is-${i.severity}`}><i aria-hidden="true" />{t.seo.severity[i.severity]}</span>
+                <span className="cd-intel-issues__name">{t.seo.issue[i.kind]}</span>
+                <span className="cd-intel-issues__pages">{t.seo.pagesOf(i.pages, n.number(i.pages))}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+        <Panel title={t.seo.vitals} className="cd-intel-vitals">
+          <p className="cd-muted cd-intel__lead">{t.seo.vitalsSub}</p>
+          <KpiStrip label={t.seo.vitals} items={[vital("lcp", vitals.lcpGoodPct), vital("inp", vitals.inpGoodPct), vital("cls", vitals.clsGoodPct)]} />
+          <p className="cd-muted cd-intel-src__after">{t.seo.speedNote}</p>
+        </Panel>
       </div>
-      <div className="cd-cardgrid">
-        <div className="cd-cardgrid__main">
-          <Panel title={t.seo.issues} count={issues.length}>
-            <p className="cd-muted cd-intel__lead"><Kind trust="fact" source="searchConsole" /></p>
-            <DataTable caption={t.seo.issues} columns={issueColumns} rows={issues} rowKey={(i) => i.id} defaultSort={{ key: "severity", dir: "asc" }} />
-          </Panel>
-        </div>
-        <div className="cd-cardgrid__side">
-          <BarList title={t.seo.vitals} subtitle={<Kind trust="fact" source="searchConsole">{t.seo.vitalsSub}</Kind>} format={(v) => n.pct(v)} max={100} sort="given"
-            rows={[{ id: "lcp", label: t.seo.vital.lcp, value: vitals.lcpGoodPct }, { id: "inp", label: t.seo.vital.inp, value: vitals.inpGoodPct }, { id: "cls", label: t.seo.vital.cls, value: vitals.clsGoodPct }]} />
-          <Panel title={t.seo.speed}>
-            <Kind trust="fact" source="pageSpeed" />
-            <EmptyState icon="pulse" title={t.noData} text={t.seo.speedNote} />
-          </Panel>
-        </div>
-      </div>
-      <Panel title={t.seo.meta}>
-        <Kind trust="fact" source="searchConsole" />
-        <p className="cd-intel__lead">{t.seo.metaLead}</p>
-      </Panel>
       <Panel title={t.seo.pages} count={shownPages.length}>
-        <p className="cd-muted cd-intel__lead"><Kind trust="fact" source="searchConsole">{t.seo.pagesSub}</Kind></p>
+        <p className="cd-muted cd-intel__lead">{t.seo.pagesSub}</p>
         <DataTable caption={t.seo.pages} columns={pageColumns} rows={shownPages} rowKey={(p) => p.id} defaultSort={{ key: "impressions", dir: "desc" }} />
       </Panel>
-      <Panel title={t.seo.ai}>
-        <EmptyState icon="eye" title={t.seo.aiTitle} text={t.seo.aiText} />
-      </Panel>
+      <div className="cd-intel__pair">
+        <Panel title={t.seo.meta}>
+          <p className="cd-intel__lead">{t.seo.metaLead}</p>
+        </Panel>
+        <Panel title={t.seo.ai}>
+          <EmptyState icon="eye" title={t.seo.aiTitle} text={t.seo.aiText} />
+        </Panel>
+      </div>
     </>
   );
 }
 
 /* ── Источники данных ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
-const STATE_ORDER = ["working", "manual", "prepared", "unchecked", "off"];
+const STATE_ORDER = ["working", "manual", "prepared", "unchecked", "off"] as const;
 
 function SourcesTab() {
   const t = useIntelText();
@@ -497,15 +516,20 @@ function SourcesTab() {
     { key: "mode", label: t.sources.col.mode, render: (s) => (s.auto ? t.sources.auto : t.sources.manual) },
     { key: "updated", label: t.sources.col.updated, num: true, render: (s) => date(s.updated), sortValue: (s) => s.updated },
     { key: "period", label: t.sources.col.period, num: true, render: (s) => date(s.period), sortValue: (s) => s.period, wideOnly: true },
-    { key: "completeness", label: t.sources.col.completeness, num: true, render: (s) => (s.completenessPct === null ? "—" : n.pct(s.completenessPct)), sortValue: (s) => s.completenessPct },
+    { key: "completeness", label: t.sources.col.completeness, num: true, render: (s) => (s.completenessPct === null ? "—" : <Volume value={s.completenessPct} top={100} shown={n.pct(s.completenessPct)} />), sortValue: (s) => s.completenessPct },
   ];
+  // the composition of «Источники данных» (PRODUCT EXCELLENCE, 6f · RM audit §2.25): how many sources stand in each state — one strip —
+  // then the register, the working ones first, the completeness with a quiet 56 px bar
+  const w = useIntelCommonText();
+  const counts = STATE_ORDER.map((state) => ({ state, count: sources.filter((s) => s.state === state).length })).filter((c) => c.count > 0);
   const openKey = drill.open?.startsWith("s:") ? drill.open.slice(2) : null;
   const open = openKey ? sources.find((s) => s.key === openKey) ?? null : null;
   return (
     <>
+      <KpiStrip label={t.sources.summary} items={counts.map((c) => ({ key: c.state, label: w.state[c.state], value: n.number(c.count), raw: c.count }))} />
       <Panel title={t.sources.title} count={sources.length}>
         <p className="cd-muted cd-intel__lead">{t.sources.lead}</p>
-        <DataTable caption={t.sources.title} columns={columns} rows={sources} rowKey={(s) => s.key} onOpen={(s) => drill.show(`s:${s.key}`)} />
+        <DataTable caption={t.sources.title} columns={columns} rows={sources} rowKey={(s) => s.key} onOpen={(s) => drill.show(`s:${s.key}`)} defaultSort={{ key: "state", dir: "asc" }} />
       </Panel>
       {open ? (
         <DrillPanel title={t.sources.names[open.key]} kicker={t.sources.title} count={1} onClose={drill.hide}

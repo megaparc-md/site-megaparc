@@ -33,7 +33,7 @@ const ru = {
   },
   dynamics: {
     title: "Динамика коммерческой активности",
-    lead: "События за период по дням, неделям или месяцам; серая линия — тот же отрезок перед ним. Пустой отрезок — учёт ещё не вёлся, не ноль.",
+    lead: "Столбцы по неделям (за 7\u00a0дней — по дням), светлые — тот же отрезок перед ним. Пустой отрезок — учёт ещё не вёлся, не ноль.",
     series: {
       enquiries: "Обращения", created: "Новые возможности", qualified: "Квалифицированы", viewings: "Показы проведены",
       offers: "Коммерческие предложения", contracts: "Договоры", lost: "Потеряны", actionsOnTime: "Действия в срок",
@@ -41,6 +41,7 @@ const ru = {
     open: "Открыть раздел",
     onTime: "Действия выполнены в срок",
     onTimeLead: (value: string) => `за период: ${value}`,
+    noEvents: "нет событий",
   },
   funnel: {
     title: "Конверсия по этапам",
@@ -162,6 +163,12 @@ const ru = {
     board: "доска «Сделки»",
     analytics: "Аналитика",
   },
+  toc: {
+    label: "Разделы аналитики",
+    groups: { funnel: "Воронка", dynamics: "Динамика", staff: "Сотрудники", channels: "Каналы", losses: "Потери", money: "Деньги" } as Record<string, string>,
+    more: "Подробнее",
+  },
+  flow: { label: "Вид воронки", flow: "Поток периода", cohort: "Когорта периода" },
   tiles: {
     title: "Каналы привлечения",
     lead: "строка открывает подробности в\u00a0«Аналитике».",
@@ -210,7 +217,7 @@ const ro: typeof ru = {
   },
   dynamics: {
     title: "Dinamica activității comerciale",
-    lead: "Evenimentele perioadei pe zile, săptămâni sau luni; linia gri — același interval de dinainte. Un interval gol înseamnă că evidența nu se ținea, nu zero.",
+    lead: "Coloane pe săptămâni (pentru 7\u00a0zile — pe zile), cele deschise — același interval de dinainte. Un interval gol înseamnă că evidența nu se ținea, nu zero.",
     series: {
       enquiries: "Solicitări", created: "Oportunități noi", qualified: "Calificate", viewings: "Vizionări efectuate",
       offers: "Oferte comerciale", contracts: "Contracte", lost: "Pierdute", actionsOnTime: "Acțiuni la termen",
@@ -218,6 +225,7 @@ const ro: typeof ru = {
     open: "Deschideți secțiunea",
     onTime: "Acțiuni îndeplinite la termen",
     onTimeLead: (value) => `pe perioadă: ${value}`,
+    noEvents: "fără evenimente",
   },
   funnel: {
     title: "Conversia pe etape",
@@ -339,6 +347,12 @@ const ro: typeof ru = {
     board: "panoul «Negocieri»",
     analytics: "Analiză",
   },
+  toc: {
+    label: "Secțiunile analizei",
+    groups: { funnel: "Pâlnia", dynamics: "Dinamica", staff: "Angajați", channels: "Canale", losses: "Pierderi", money: "Bani" },
+    more: "Detalii",
+  },
+  flow: { label: "Vizualizarea pâlniei", flow: "Fluxul perioadei", cohort: "Cohorta perioadei" },
   tiles: {
     title: "Canalele de atragere",
     lead: "rândul deschide detaliile în\u00a0«Analiză».",

@@ -118,8 +118,10 @@ export type TimeSeries = { id: string; label: string; points: TimePoint[]; role?
  * the change; every bucket is a button when `onOpen` is given (arrows move between buckets).
  * @example <TimeSeriesChart title="Обращения по неделям" bucket="week" series={[{ id: "now", label: "12 недель", points }, { id: "prev", label: "Прошлые 12 недель", points: prev, role: "compare" }]} format={(v) => n.number(v)} unit="обращения" onOpen={(p) => linkTo(…)} />
  */
-export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line", format, unit, status, stamp, onOpen, height = 240, max, action }: {
+export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line", format, unit, status, stamp, onOpen, height = 240, max, action, nullWord }: {
   title: string; subtitle?: ReactNode; series: TimeSeries[]; bucket: "day" | "week" | "month"; kind?: "line" | "columns";
+  /** how an empty point reads (a share with no events that day: «нет событий», never 0 %) — «нет данных» by default */
+  nullWord?: string;
   format: (value: number) => string; unit?: string; status?: DataStatusView | null; stamp?: (ms: number) => string;
   onOpen?: (point: { t: number; seriesId: string; value: number | null }) => void; height?: number; max?: number; action?: ReactNode;
 }) {
@@ -189,7 +191,7 @@ export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line"
     return runs.join("");
   };
 
-  const valueText = (value: number | null) => (value === null ? w.noValue : format(value));
+  const valueText = (value: number | null) => (value === null ? nullWord ?? w.noValue : format(value));
   const describe = (i: number) => {
     const now = points[i]?.value ?? null;
     const before = compare?.points[i]?.value ?? null;
@@ -323,7 +325,9 @@ export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line"
 /* ================================ 2 · bars by category ================================ */
 
 /** `previous` — the same figure in the previous period: a grey mark on the track, «было N» under the value (period comparison) */
-export type BarRow = { id: string; label: string; sublabel?: string; value: number | null; previous?: number | null; status?: DataStatusView | null; tone?: "attention"; onOpen?: () => void };
+/** `tone`: «attention» — a flagged row (red bar + alert icon, never alone); «self» — the subject among its peers (MEGAPARC among the market:
+ *  a #222 bar and a bold name, the others in graphite) — never red, red would read as «плохо» (RM audit 11.12) */
+export type BarRow = { id: string; label: string; sublabel?: string; value: number | null; previous?: number | null; status?: DataStatusView | null; tone?: "attention" | "self"; onOpen?: () => void };
 
 /** the axis row of a bar chart: the ticks of the scale over the track column */
 function BarAxis({ ticks, top, format, caption }: { ticks: number[]; top: number; format: (value: number) => string; caption?: string }) {
@@ -378,7 +382,7 @@ export function BarList({ title, subtitle, rows, kind = "count", format, max, so
                 <span className={`cd-bars__value${row.value === null ? " is-none" : ""}`}>{row.tone === "attention" ? <Icon name="alert" size={14} /> : null}{row.value === null ? w.noValue : format(row.value)}{typeof row.previous === "number" ? <span className="cd-bars__was">{w.was(format(row.previous))}</span> : null}{row.status ? <DataStatusLabel status={row.status} compact /> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
               </>
             );
-            return <li key={row.id}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;
+            return <li key={row.id} className={row.tone === "self" ? "is-self" : undefined}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;
           })}
         </ul>
       </div>
@@ -809,6 +813,60 @@ export function PeriodDumbbell({ title, subtitle, rows, format, labels, kind = "
                   {both ? <span className="cd-bars__was">{signed((row.now as number) - (row.before as number), format)} · {w.was(format(row.before as number))}</span> : row.before !== null ? <span className="cd-bars__was">{w.was(format(row.before))}</span> : null}
                   {open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}
                 </span>
+              </>
+            );
+            return <li key={row.id}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;
+          })}
+        </ul>
+      </div>
+    </ChartFrame>
+  );
+}
+
+/* ================================ 9 · ranges (from – to) ================================ */
+
+export type RangeRow = { id: string; label: string; sublabel?: string; from: number | null; to: number | null; onOpen?: () => void };
+
+/**
+ * RangeBars — a span from the lowest to the highest value of each category on one absolute scale from zero: a rate range, an area range.
+ * The bar runs from `from` to `to` with a cap at each end; the value column writes the range («9–14»). Never the upper bound alone as a
+ * bar (RM audit 11.12, «Диапазон ставок»). A row without both ends says «нет данных».
+ * @example <RangeBars title="Диапазон ставок" rows={[{ id: "a", label: "Объект A", from: 14, to: 22 }]} format={(v) => n.number(v)} unit="€/м²" />
+ */
+export function RangeBars({ title, subtitle, rows, format, unit, sort = "given", status, stamp, onOpen, action }: {
+  title: string; subtitle?: ReactNode; rows: RangeRow[]; format: (value: number) => string; unit?: string; sort?: "to" | "given";
+  status?: DataStatusView | null; stamp?: (ms: number) => string; onOpen?: (row: RangeRow) => void; action?: ReactNode;
+}) {
+  const t = useChartsText();
+  const w = useKitR2Text().chart;
+  const list = useMemo(() => (sort === "to" ? [...rows].sort((a, b) => (b.to ?? -1) - (a.to ?? -1)) : rows), [rows, sort]);
+  const scale = niceScale(Math.max(0, ...rows.map((row) => row.to ?? 0)), { integer: rows.every((row) => (row.from === null || Number.isInteger(row.from)) && (row.to === null || Number.isInteger(row.to))) });
+  const at = (value: number) => Math.max(0, Math.min(100, (value / scale.top) * 100));
+  const range = (row: RangeRow) => (row.from === null || row.to === null ? w.noValue : `${format(row.from)}–${format(row.to)}${unit ? ` ${unit}` : ""}`);
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{t.rangeFrom}</th><th scope="col" className="is-num">{t.rangeTo}</th></tr></thead>
+      <tbody>{list.map((row) => <tr key={row.id}><th scope="row">{row.label}</th><td className="is-num">{row.from === null ? w.noValue : format(row.from)}</td><td className="is-num">{row.to === null ? w.noValue : format(row.to)}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}>
+      <div className="cd-bars cd-range">
+        <BarAxis ticks={scale.ticks} top={scale.top} format={format} caption={unit} />
+        <ul className="cd-bars__list">
+          {list.map((row) => {
+            const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
+            const both = row.from !== null && row.to !== null;
+            const from = both ? at(Math.min(row.from as number, row.to as number)) : 0;
+            const to = both ? at(Math.max(row.from as number, row.to as number)) : 0;
+            const body = (
+              <>
+                <span className="cd-bars__label"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}</span>
+                <span className="cd-bars__track cd-range__track">
+                  {scale.ticks.slice(1).map((tick) => <i key={tick} className="cd-bars__grid" style={{ left: `${(tick / scale.top) * 100}%` }} />)}
+                  {both ? <span className="cd-range__bar" style={{ left: `${from}%`, width: `${Math.max(1.5, to - from)}%` }} title={range(row)} /> : null}
+                </span>
+                <span className={`cd-bars__value${both ? "" : " is-none"}`}>{range(row)}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
               </>
             );
             return <li key={row.id}>{open ? <button type="button" className="cd-bars__row is-open" onClick={open}>{body}</button> : <div className="cd-bars__row">{body}</div>}</li>;

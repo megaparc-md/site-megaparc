@@ -29,6 +29,11 @@ const RU = {
   },
   /** the signals at zero, folded into one line (ZeroLine) */
   zeros: { title: "В порядке:" },
+  /** «Журнал»: the days and the kinds of entries (audit 2.31) */
+  journal: {
+    today: "Сегодня", yesterday: "Вчера", allKinds: "Все события", kindLabel: "Тип события",
+    kinds: { visits: "Просмотры", deals: "Переговоры и предложения", messages: "Сообщения", team: "Назначения и команда", notes: "Заметки и карточки" },
+  },
   /** the reason codes of the server modules (snake_case); a qualifier marks a real but incomplete value */
   reason: {
     not_connected: "Источник не подключён",
@@ -117,6 +122,10 @@ const RO: KitText = {
     legend: "Tipul valorii",
   },
   zeros: { title: "Fără abateri:" },
+  journal: {
+    today: "Astăzi", yesterday: "Ieri", allKinds: "Toate evenimentele", kindLabel: "Tipul evenimentului",
+    kinds: { visits: "Vizionări", deals: "Negocieri și oferte", messages: "Mesaje", team: "Atribuiri și echipă", notes: "Note și fișe" },
+  },
   reason: {
     not_connected: "Sursa nu este conectată",
     not_available: "Platforma nu oferă acest indicator",
@@ -201,6 +210,10 @@ const EN: KitText = {
     legend: "Kind of value",
   },
   zeros: { title: "All clear:" },
+  journal: {
+    today: "Today", yesterday: "Yesterday", allKinds: "All events", kindLabel: "Kind of event",
+    kinds: { visits: "Visits", deals: "Negotiations and offers", messages: "Messages", team: "Assignments and team", notes: "Notes and cards" },
+  },
   reason: {
     not_connected: "The source is not connected",
     not_available: "The platform does not provide this figure",

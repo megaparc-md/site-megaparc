@@ -714,7 +714,8 @@ export function useTabRails() {
           row.addEventListener("scroll", () => mark(row), { passive: true });
         }
         const active = row.querySelector('[aria-selected="true"], [aria-current="page"], [aria-current="true"]');
-        if (active && lastActive.get(row) !== active) { lastActive.set(row, active); reveal(row, active); }
+        // remembered only once the row really overflows: a row scanned before its layout settles is revealed on the next scan
+        if (active && lastActive.get(row) !== active && row.scrollWidth - row.clientWidth > 1) { lastActive.set(row, active); reveal(row, active); }
         mark(row);
       });
     };
@@ -724,6 +725,9 @@ export function useTabRails() {
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected", "aria-current"] });
     window.addEventListener("resize", later);
     scan();
-    return () => { observer.disconnect(); window.removeEventListener("resize", later); if (frame) window.cancelAnimationFrame(frame); };
+    // fonts and late styles change the widths after the first paint
+    const settle = window.setTimeout(later, 600);
+    document.fonts?.ready.then(later).catch(() => undefined);
+    return () => { window.clearTimeout(settle); observer.disconnect(); window.removeEventListener("resize", later); if (frame) window.cancelAnimationFrame(frame); };
   }, []);
 }

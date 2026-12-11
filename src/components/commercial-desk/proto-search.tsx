@@ -6,7 +6,7 @@ import { propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
 import { PageHead, Panel } from "@/components/commercial-desk/ui";
-import { KpiCard, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine, ownStatus, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { DataTable, EmptyState, PrototypeMark, type DataColumn, type DataSort } from "@/components/commercial-desk/kit-v2";
 import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
 import { LaneChip, OpportunityDrawer, ProspectDrawer, placeOf, useDue, useSaid } from "@/components/commercial-desk/opportunities";
@@ -169,11 +169,14 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
       <PrototypeMark variant="band" />
       {all.length ? (
         <>
-          <div className="cd-kgrid cd-search__kpis">
-            {KPIS.map((key) => (
-              <KpiCard key={key} label={S.kpi[key]} icon={key === "won" ? "checkCircle" : key === "overdue" ? "alert" : key === "reached" ? "visits" : key === "live" ? "deals" : "search"}
-                value={n.number(count(key))} raw={count(key)} status={ownStatus(count(key))} note={S.kpi[`${key}Note`]} tone={key === "overdue" && count(key) ? "attention" : undefined} onOpen={drills[key].show} />
-            ))}
+          {/* kit A1: the figures as one strip; «Просрочено в поиске» a card only above zero, at zero the quiet line (leasing-summary.tsx) */}
+          <div className={`cd-summary${count("overdue") ? " has-signal" : ""}`}>
+            <KpiStrip label={S.kpi.label} items={KPIS.filter((key) => key !== "overdue").map((key) => ({
+              key, label: S.kpi[key], value: n.number(count(key)), raw: count(key), status: ownStatus(count(key)), note: S.kpi[`${key}Note`], onOpen: drills[key].show,
+            }))} />
+            {count("overdue")
+              ? <KpiCard icon="alert" label={S.kpi.overdue} value={n.number(count("overdue"))} raw={count("overdue")} note={S.kpi.overdueNote} tone="attention" onOpen={drills.overdue.show} />
+              : <ZeroLine items={[{ key: "overdue", label: S.kpi.overdue, onOpen: drills.overdue.show }]} />}
           </div>
           <div className="cd-toolbar">
             <div className="cd-ld-filters" role="group" aria-label={S.filters.label}>

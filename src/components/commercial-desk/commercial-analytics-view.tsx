@@ -7,11 +7,12 @@ import { useAnalyticsText } from "@/components/commercial-desk/commercial-analyt
 import { fromServer, useCommercialReport, type CommercialReport } from "@/components/commercial-desk/commercial-report";
 import { linkTo } from "@/components/commercial-desk/drill";
 import { LeasingAnalyticsSection } from "@/components/commercial-desk/leasing-analytics-view";
+import { KpiStrip, type KpiDelta } from "@/components/commercial-desk/cards-v2";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { sourceName, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
-import { LostDealsIntelligence, opportunitiesReady } from "@/components/commercial-desk/opportunities";
+import { LostDealsInsights, LostDealsIntelligence, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { FunnelChart } from "@/components/commercial-desk/charts";
 import { DataTable } from "@/components/commercial-desk/kit-v2";
@@ -32,18 +33,6 @@ const NO_FILTER: Slice = { property: null, staff: null, source: null };
 /** the period of the page in the address (`days`, shared with «Главная» and the sections a figure opens) */
 const PERIODS = ["7", "30", "90"] as const;
 const LOADERS: Partial<Record<Kind, () => Promise<void>>> = { dialogues: () => deskPages.moreConversations(), clients: () => deskPages.moreClients(), visits: () => deskPages.moreVisits(), offers: () => deskPages.moreOffers() };
-
-function Delta({ now, before, off }: { now: number; before: number; off: boolean }) {
-  const a = useAnalyticsText();
-  const fmt = useFmt();
-  if (off) return null;
-  const diff = now - before;
-  return (
-    <span className={`cd-ca__delta${diff > 0 ? " is-up" : diff < 0 ? " is-down" : ""}`} title={a.compare.label}>
-      {diff === 0 ? a.compare.same : <><b>{diff > 0 ? `+${fmt.number(diff)}` : `−${fmt.number(-diff)}`}</b> {a.compare.was(fmt.number(before))}</>}
-    </span>
-  );
-}
 
 function Figure({ icon, label, value, note, delta, lead }: { icon: IconName; label: string; value: string | null; note?: ReactNode; delta?: ReactNode; lead?: boolean }) {
   return (
@@ -122,6 +111,11 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
   const count = (value: number) => fmt.number(value);
   const minutes = (value: number | null) => (value === null ? null : fmt.minutes(value));
   const figure = (value: number) => (value ? fmt.number(value) : <span className="cd-ca__zero">—</span>);
+  const change = (now: number, before: number): KpiDelta | null => {
+    if (off) return null;
+    const diff = now - before;
+    return { text: diff === 0 ? a.compare.same : `${diff > 0 ? "+" : "−"}${fmt.number(Math.abs(diff))} · ${a.compare.was(fmt.number(before))}`, tone: diff > 0 ? "up" : diff < 0 ? "down" : "flat" };
+  };
 
   const funnel: [string, number][] = [
     [a.funnel.steps.enquiries, c.enquiries], [a.funnel.steps.dialogues, c.dialogues], [a.funnel.steps.clients, c.uniqueClients],
@@ -214,6 +208,9 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
         </div>
       ) : null}
 
+      {/* PRODUCT EXCELLENCE (audit 2.18): the conclusion first — «Выводы для руководства» at the top, the evidence below */}
+      {opportunitiesReady(state) ? <LostDealsInsights ctx={ctx} /> : null}
+
       {counting ? (
         <section className="cd-ca__empty" aria-live="polite" aria-busy="true">
           <span className="cd-spinner" aria-hidden="true" />
@@ -227,51 +224,49 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
           <p>{filtered ? a.empty.filteredText : a.empty.periodText}</p>
           {filtered ? <button type="button" className="cd-btn is-secondary is-sm" onClick={() => setSlice(NO_FILTER)}>{a.reset}</button> : null}
         </section>
-        <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} />
+        <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics}
+          slots={{ losses: opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null }} />
         </>
       ) : (
         <>
-          <section className="cd-ca__lead" aria-label={a.title}>
-            <Figure lead icon="inbox" label={a.kpi.enquiries} value={count(c.enquiries)} note={a.kpi.enquiriesNote} delta={<Delta now={c.enquiries} before={p.enquiries} off={off} />} />
-            <Figure lead icon="requests" label={a.kpi.dialogues} value={count(c.dialogues)} note={c.unanswered ? <span className="cd-ca__warn">{a.kpi.unanswered(count(c.unanswered))}</span> : a.kpi.dialoguesNote} delta={<Delta now={c.dialogues} before={p.dialogues} off={off} />} />
-            <Figure lead icon="users" label={a.kpi.clients} value={count(c.uniqueClients)} note={a.kpi.clientsNote} delta={<Delta now={c.uniqueClients} before={p.uniqueClients} off={off} />} />
-            <Figure lead icon="eye" label={a.kpi.held} value={count(c.held)} note={a.kpi.planned(count(c.planned))} delta={<Delta now={c.held} before={p.held} off={off} />} />
-            <Figure lead icon="offer" label={a.kpi.offers} value={count(c.offers)} delta={<Delta now={c.offers} before={p.offers} off={off} />} />
-            <Figure lead icon="checkCircle" label={a.kpi.leases} value={count(c.leases)} note={data.leaseBasis === "opportunities" ? a.kpi.leasesWon : a.kpi.leasesCards} delta={<Delta now={c.leases} before={p.leases} off={off} />} />
-          </section>
-          <section className="cd-ca__more" aria-label={a.compare.label}>
-            <Figure icon="note" label={a.kpi.messages} value={c.messages === null ? null : count(c.messages)} note={c.messages === null ? a.kpi.messagesUnknown : a.kpi.messagesNote} />
-            <Figure icon="deals" label={a.kpi.opportunities} value={c.opportunities ? count(c.opportunities.created) : null} note={c.opportunities ? a.kpi.qualified(count(c.opportunities.qualified)) : a.kpi.opportunitiesUnknown} />
-            <Figure icon="clock" label={a.kpi.reply} value={minutes(c.reply)} note={c.reply === null ? a.kpi.replyUnknown : a.kpi.replyNote} />
-            <Figure icon="hourglass" label={a.kpi.reaction} value={minutes(c.reaction)} note={c.reaction === null ? a.kpi.reactionUnknown : a.kpi.reactionNote} />
+          <KpiStrip label={a.title} items={[
+            { key: "enquiries", label: a.kpi.enquiries, value: count(c.enquiries), raw: c.enquiries, note: a.kpi.enquiriesNote, delta: change(c.enquiries, p.enquiries) },
+            { key: "dialogues", label: a.kpi.dialogues, value: count(c.dialogues), raw: c.dialogues, note: c.unanswered ? <span className="cd-ca__warn">{a.kpi.unanswered(count(c.unanswered))}</span> : a.kpi.dialoguesNote, delta: change(c.dialogues, p.dialogues) },
+            { key: "clients", label: a.kpi.clients, value: count(c.uniqueClients), raw: c.uniqueClients, note: a.kpi.clientsNote, delta: change(c.uniqueClients, p.uniqueClients) },
+            { key: "held", label: a.kpi.held, value: count(c.held), raw: c.held, note: a.kpi.planned(count(c.planned)), delta: change(c.held, p.held) },
+            { key: "offers", label: a.kpi.offers, value: count(c.offers), raw: c.offers, delta: change(c.offers, p.offers) },
+            { key: "leases", label: a.kpi.leases, value: count(c.leases), raw: c.leases, note: data.leaseBasis === "opportunities" ? a.kpi.leasesWon : a.kpi.leasesCards, delta: change(c.leases, p.leases) },
+          ]} />
+          <section className="cd-ca__reference" aria-label={a.reference}>
+            <p className="cd-ca__reference-title">{a.reference}</p>
+            <div className="cd-ca__reference-grid">
+              <Figure icon="note" label={a.kpi.messages} value={c.messages === null ? null : count(c.messages)} note={c.messages === null ? a.kpi.messagesUnknown : a.kpi.messagesNote} />
+              <Figure icon="deals" label={a.kpi.opportunities} value={c.opportunities ? count(c.opportunities.created) : null} note={c.opportunities ? a.kpi.qualified(count(c.opportunities.qualified)) : a.kpi.opportunitiesUnknown} />
+              <Figure icon="clock" label={a.kpi.reply} value={minutes(c.reply)} note={c.reply === null ? a.kpi.replyUnknown : a.kpi.replyNote} />
+              <Figure icon="hourglass" label={a.kpi.reaction} value={minutes(c.reaction)} note={c.reaction === null ? a.kpi.reactionUnknown : a.kpi.reactionNote} />
+            </div>
           </section>
           {off ? <p className="cd-muted cd-muted--note cd-ca__off">{a.compare.off}</p> : null}
 
-          <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} />
-
-          <FunnelChart
-            title={a.funnel.title} subtitle={a.funnel.note} format={count}
-            stages={funnel.map(([label, value], index) => ({ id: String(index), label, value, onOpen: () => linkTo(funnelLinks[index], { from: t.nav.analytics }) }))}
-          />
-
-          <div className="cd-grid-half">
-            <Panel title={a.viewings.title}>
+          <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} slots={{
+            flow: <FunnelChart title={a.funnel.title} subtitle={a.funnel.note} format={count}
+              stages={funnel.map(([label, value], index) => ({ id: String(index), label, value, onOpen: () => linkTo(funnelLinks[index], { from: t.nav.analytics }) }))} />,
+            viewings: <Panel title={a.viewings.title}>
               <dl className="cd-ca__pairs">
                 {([["planned", c.planned], ["held", c.held], ["cancelled", c.cancelled], ["noShow", c.noShow]] as const).map(([key, value]) => (
                   <div key={key}><dt>{a.viewings[key]}</dt><dd className={value ? undefined : "is-zero"}>{value ? fmt.number(value) : "—"}</dd></div>
                 ))}
               </dl>
-            </Panel>
-            {table(a.sources, a.cols.source, data.bySource, (id) => <SourceTag source={id} label={sourceName(t, id)} />)}
-          </div>
-          {table(a.properties, a.cols.property, data.byProperty, (id) => propertyName(id))}
-          {staffHidden ? null : table(a.staff, a.cols.person, data.byStaff, (id) => <span className="cd-person"><Avatar name={fmt.staffName(state, id)} size="sm" />{fmt.staffName(state, id)}</span>)}
+            </Panel>,
+            now: remote.data ? <NowPanel report={remote.data} /> : null,
+            properties: table(a.properties, a.cols.property, data.byProperty, (id) => propertyName(id)), propertiesTitle: a.properties,
+            staff: staffHidden ? null : table(a.staff, a.cols.person, data.byStaff, (id) => <span className="cd-person"><Avatar name={fmt.staffName(state, id)} size="sm" />{fmt.staffName(state, id)}</span>), staffTitle: a.staff,
+            sources: table(a.sources, a.cols.source, data.bySource, (id) => <SourceTag source={id} label={sourceName(t, id)} />), sourcesTitle: a.sources,
+            losses: opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null,
+          }} />
         </>
       )}
-      {remote.data && !counting ? <NowPanel report={remote.data} /> : null}
-
       {/* the site · Google lives in «Каналы привлечения» (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026 — desk.tsx) */}
-      {opportunitiesReady(state) ? <LostDealsIntelligence ctx={ctx} /> : null}
     </>
   );
 }

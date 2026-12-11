@@ -43,6 +43,7 @@ const RU = {
     reactionUnknown: "Запросов с ответом за период нет",
     unanswered: (n: string) => `Ждут ответа: ${n}`,
   },
+  reference: "Справочно",
   compare: {
     label: "К прошлому периоду",
     was: (value: string) => `было ${value}`,
@@ -145,6 +146,7 @@ const RO: AnalyticsText = {
     reactionUnknown: "Nicio cerere cu răspuns în perioadă",
     unanswered: (n: string) => `Așteaptă răspuns: ${n}`,
   },
+  reference: "Pentru referință",
   compare: {
     label: "Față de perioada anterioară",
     was: (value: string) => `înainte ${value}`,
@@ -245,6 +247,7 @@ const EN: AnalyticsText = {
     reactionUnknown: "No answered requests in the period",
     unanswered: (n: string) => `Awaiting a reply: ${n}`,
   },
+  reference: "For reference",
   compare: {
     label: "Against the previous period",
     was: (value: string) => `was ${value}`,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { LeasingSummary } from "@/components/commercial-desk/leasing-summary";
 import { useClientsText } from "@/components/commercial-desk/clients-text";
 import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
@@ -220,7 +220,7 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       {/* the summary (OWNER «PRODUCT EXCELLENCE», RM 11.12 «одно понятие — одно число»): the table count, then THE figures of «Главная» —
           same answer, same period, same words (leasing-summary.tsx); a figure opens the same list as there */}
       <LeasingSummary ctx={ctx} from={t.nav.clients} label={x.kpi.label} keys={["negotiations", "overdue", "rent"]} className="cd-clients__kpis"
-        lead={<KpiCard icon="users" label={x.kpi.total} value={fmt.number(rows.length)} raw={rows.length} note={x.kpi.totalNote} onOpen={() => { setQuery(""); reset(); }} />} />
+        lead={{ key: "total", label: x.kpi.total, value: fmt.number(rows.length), raw: rows.length, note: x.kpi.totalNote, onOpen: () => { setQuery(""); reset(); } }} />
       <div className="cd-toolbar">
         <label className="cd-search">
           <span className="cd-visually-hidden">{t.clients.search}</span>

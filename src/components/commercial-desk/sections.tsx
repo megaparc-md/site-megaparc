@@ -5,7 +5,9 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { clientTitle, propertyLabel, propertyName, useFmt, whenOf, type Fmt } from "@/components/commercial-desk/labels";
 import { visitProperties } from "@/data/visit-planner";
 import { sourceName, useDeskText, type DeskText } from "@/components/commercial-desk/i18n";
-import { Icon } from "@/components/commercial-desk/icons";
+import { Icon, type IconName } from "@/components/commercial-desk/icons";
+import { useKitText } from "@/components/commercial-desk/kit-text";
+import type { EventKind } from "@/components/visit-planner/store";
 import { Avatar, BoardEmpty, ChatStatusChip, Empty, Kpi, PageHead, Panel, SourceTag, StageChip, StatusChip } from "@/components/commercial-desk/ui";
 import { FunnelSection, InquiryFunnelAction, LaneChip, OpportunityBoard, ReactivationPanel, negotiates, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import { clientRows } from "@/components/commercial-desk/clients";
@@ -18,7 +20,7 @@ import { AttentionSlot } from "@/components/commercial-desk/deadlines";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { deskPages, deskStore, serverMode } from "@/components/visit-planner/remote";
 import { addBlock, clock, confirmVisit, removeBlock, resetState, snapshotOf, updateConfig, updateStaff, waitingConversations, type DemoVisit, type DeskState } from "@/components/visit-planner/actions";
-import { commit, setAddress } from "@/components/visit-planner/use-store";
+import { commit, setAddress, useNow } from "@/components/visit-planner/use-store";
 import { addDays, confirmsAnyVisit, fromMinutes, icsCalendar, isHoliday, onTimeOff, slotsForDate, toMinutes, toZoned, weekdayOf, type DealStage, type Interval, type LocalDate, type Staff, type Weekday, type WeekHours } from "@/lib/visits/engine";
 
 /**
@@ -441,11 +443,14 @@ export function History({ ctx }: { ctx: Ctx }) {
   const fmt = useFmt();
   const [only, setOnly] = useState<"all" | "client" | "staff">("all");
   const [who, setWho] = useState("");
+  const [group, setGroup] = useState<JournalGroup | "">("");
+  const j = useKitText().journal;
   const full = ctx.may("audit.read");
-  const events = [...state.events].sort((a, b) => b.at - a.at).filter((event) => (only === "all" || (only === "client" ? event.actor === "client" : event.actor !== "client" && event.actor !== "system")) && (!who || event.actor === who || event.fromStaff === who || event.toStaff === who)).slice(0, serverMode ? 3000 : full ? 400 : 120);
+  const events = [...state.events].sort((a, b) => b.at - a.at).filter((event) => (!group || JOURNAL_GROUP[event.kind] === group)).filter((event) => (only === "all" || (only === "client" ? event.actor === "client" : event.actor !== "client" && event.actor !== "system")) && (!who || event.actor === who || event.fromStaff === who || event.toStaff === who)).slice(0, serverMode ? 3000 : full ? 400 : 120);
   return (
     <>
       <PageHead eyebrow={t.nav.history} title={full ? t.history.titleFull : t.history.titleShort} lead={full ? t.history.leadFull : t.history.leadShort}>
+        <select className="cd-select cd-select--auto" value={group} onChange={(event) => setGroup(event.target.value as JournalGroup | "")} aria-label={j.kindLabel}><option value="">{j.allKinds}</option>{JOURNAL_GROUPS.map((key) => <option key={key} value={key}>{j.kinds[key]}</option>)}</select>
         <select className="cd-select cd-select--auto" value={who} onChange={(event) => setWho(event.target.value)} aria-label={t.calendar.staff}><option value="">{t.common.allStaff}</option>{state.staff.filter((person) => !person.roles.every((role) => role === "management")).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
       </PageHead>
       <div className="cd-tabs" role="tablist">{(["all", "client", "staff"] as const).map((key) => <button key={key} type="button" role="tab" aria-selected={only === key} onClick={() => setOnly(key)}>{t.history.tabs[key]}</button>)}</div>
@@ -457,19 +462,77 @@ export function History({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/* «Журнал» (the audit of 11.12.2026, 2.31): the entries grouped by day («Сегодня» · «Вчера» · «9 декабря»), one line an entry —
+   time · the mark of its kind · what happened · whose card · who; an internal entry says so with a lock in graphite (no sand, no amber);
+   a filter by the kind of event. Presentation only: the same events, in the same order. */
+const JOURNAL_GROUPS = ["visits", "deals", "messages", "team", "notes"] as const;
+type JournalGroup = (typeof JOURNAL_GROUPS)[number];
+const JOURNAL_GROUP: Record<EventKind, JournalGroup> = {
+  request: "visits", confirm: "visits", decline: "visits", move: "visits", cancel: "visits", no_show: "visits", result: "visits", schedule: "visits",
+  stage: "deals", offer: "deals", next: "deals", accept: "deals",
+  message: "messages", reply: "messages",
+  assign: "team", transfer: "team", staff: "team", status: "team",
+  note: "notes", client: "notes", link: "notes", ads: "notes",
+};
+const KIND_ICON: Record<EventKind, IconName> = {
+  request: "inbox", confirm: "checkCircle", decline: "xCircle", move: "calendar", cancel: "ban", no_show: "alert", result: "check", schedule: "clock",
+  stage: "deals", offer: "offer", next: "arrowRight", accept: "check",
+  message: "mail", reply: "mail",
+  assign: "user", transfer: "users", staff: "team", status: "flag",
+  note: "note", client: "user", link: "external", ads: "megaphone",
+};
+const CHISINAU = "Europe/Chisinau";
+
 function Timeline({ fmt, t, state, events, ctx }: { fmt: Fmt; t: DeskText; state: DeskState; events: DeskState["events"]; ctx: Ctx }) {
+  const j = useKitText().journal;
+  const now = useNow();
+  const formats = useMemo(() => ({
+    key: new Intl.DateTimeFormat("en-CA", { timeZone: CHISINAU, year: "numeric", month: "2-digit", day: "2-digit" }),
+    day: new Intl.DateTimeFormat(t.intl, { timeZone: CHISINAU, day: "numeric", month: "long" }),
+    dayYear: new Intl.DateTimeFormat(t.intl, { timeZone: CHISINAU, day: "numeric", month: "long", year: "numeric" }),
+    time: new Intl.DateTimeFormat(t.intl, { timeZone: CHISINAU, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  }), [t.intl]);
+  const today = formats.key.format(now);
+  const yesterday = formats.key.format(now - 86_400_000);
+  const days: { key: string; at: number; items: DeskState["events"] }[] = [];
+  for (const event of events) {
+    const key = formats.key.format(event.at);
+    const last = days[days.length - 1];
+    if (last && last.key === key) last.items.push(event); else days.push({ key, at: event.at, items: [event] });
+  }
+  const dayName = (key: string, at: number) => {
+    const date = (key.slice(0, 4) === today.slice(0, 4) ? formats.day : formats.dayYear).format(at);
+    return key === today ? <>{j.today}<span> · {date}</span></> : key === yesterday ? <>{j.yesterday}<span> · {date}</span></> : date;
+  };
   return (
-    <ol className="cd-timeline cd-timeline--wide">
-      {events.map((event) => {
-        const client = state.clients.find((item) => item.id === event.clientId);
-        return (
-          <li key={event.id} className={event.internal ? "is-internal" : event.actor === "client" ? "is-client" : ""}>
-            <p className="cd-timeline__meta"><span className="cd-mono">{fmt.stamp(state, event.at)}</span> · {fmt.staffName(state, event.actor)}{event.internal ? <span className="cd-internal"><Icon name="lock" size={12} />{t.common.internalShort}</span> : null}</p>
-            <p className="cd-timeline__text">{fmt.server(event.text)}{client ? <> — <button type="button" className="cd-link" onClick={() => ctx.open(event.visitId ? { visit: event.visitId } : { client: client.id })}>{clientTitle(client)}</button></> : event.conversationId ? <> — <button type="button" className="cd-link" onClick={() => ctx.open({ chat: event.conversationId as string })}>{t.history.dialogue}</button></> : null}</p>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="cd-journal">
+      {days.map((day) => (
+        <section key={day.key} className="cd-journal__day" aria-label={formats.dayYear.format(day.at)}>
+          <h3 className="cd-journal__dayhead">{dayName(day.key, day.at)}</h3>
+          <ol className="cd-journal__list">
+            {day.items.map((event) => {
+              const client = state.clients.find((item) => item.id === event.clientId);
+              return (
+                <li key={event.id} className={`cd-journal__row${event.internal ? " is-internal" : ""}${event.actor === "client" ? " is-client" : ""}`}>
+                  <span className="cd-journal__time cd-mono">{formats.time.format(event.at)}</span>
+                  <span className="cd-journal__icon" aria-hidden="true"><Icon name={KIND_ICON[event.kind] ?? "dot"} size={16} /></span>
+                  <div className="cd-journal__body">
+                    <p className="cd-journal__text">
+                      {fmt.server(event.text)}
+                      {client ? <> — <button type="button" className="cd-journal__link" onClick={() => ctx.open(event.visitId ? { visit: event.visitId } : { client: client.id })}>{clientTitle(client)}</button></> : event.conversationId ? <> — <button type="button" className="cd-journal__link" onClick={() => ctx.open({ chat: event.conversationId as string })}>{t.history.dialogue}</button></> : null}
+                    </p>
+                    <p className="cd-journal__meta">
+                      <span>{fmt.staffName(state, event.actor)}</span>
+                      {event.internal ? <span className="cd-journal__internal"><Icon name="lock" size={12} />{t.common.internalShort}</span> : null}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
   );
 }
 

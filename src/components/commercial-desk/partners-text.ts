@@ -24,6 +24,7 @@ const RU = {
   tabs: { partners: "Партнёры", referrals: "Приведённые клиенты", sources: "Источники" },
   reviewBadge: (count: string) => `на проверке: ${count}`,
   kpi: {
+    label: "Сводка партнёров",
     active: "Активные партнёры", activeNote: (total: string) => `из ${total} в реестре`,
     brought: "Приведено клиентов", broughtNote: "все регистрации от партнёров",
     review: "На проверке", reviewNote: "ждут решения о закреплении",
@@ -154,6 +155,7 @@ const RO: PartnersText = {
   tabs: { partners: "Parteneri", referrals: "Clienți aduși", sources: "Surse" },
   reviewBadge: (count) => `în verificare: ${count}`,
   kpi: {
+    label: "Rezumatul partenerilor",
     active: "Parteneri activi", activeNote: (total) => `din ${total} în registru`,
     brought: "Clienți aduși", broughtNote: "toate înregistrările partenerilor",
     review: "În verificare", reviewNote: "așteaptă decizia de atribuire",

@@ -11,6 +11,7 @@ const ru = {
   lead: "Компании, которые сотрудники нашли сами: кого ищем, по каким спискам, для каких объектов, кто нашёл и что дальше. Это вид над воронкой — те же возможности, без отдельной базы.",
   add: "Добавить найденную компанию",
   kpi: {
+    label: "Сводка поиска",
     found: "Найдено сотрудниками", foundNote: "все найденные компании",
     live: "В работе", liveNote: "открытые и отложенные",
     overdue: "Просрочено в\u00a0поиске", overdueNote: "следующее действие не выполнено в\u00a0срок",
@@ -52,6 +53,7 @@ const ro: SearchText = {
   lead: "Companiile găsite chiar de angajați: pe cine căutăm, din ce liste, pentru ce proprietăți, cine le-a găsit și ce urmează. Este o vizualizare peste pâlnie — aceleași oportunități, fără o bază separată.",
   add: "Adăugați o companie găsită",
   kpi: {
+    label: "Rezumatul căutării",
     found: "Găsite de angajați", foundNote: "toate companiile găsite",
     live: "În lucru", liveNote: "deschise și amânate",
     overdue: "Întârziate în\u00a0căutare", overdueNote: "următoarea acțiune nu a fost făcută la\u00a0termen",

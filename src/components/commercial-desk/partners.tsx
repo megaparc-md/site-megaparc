@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { FunnelChart, type FunnelStage } from "@/components/commercial-desk/charts";
 import { DrillList, linkHref, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
@@ -175,12 +175,20 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       {notice ? (
         <p className="cd-band cd-band--ok cd-band--inline" role="status"><Icon name="checkCircle" size={16} /><span>{notice}</span></p>
       ) : null}
-      {tab === "recommendations" ? null : <div className="cd-kgrid">
-        <KpiCard icon="briefcase" label={p.kpi.active} value={n.number(active)} raw={active} note={p.kpi.activeNote(n.number(data.partners.length))} onOpen={() => goTab("partners", { status: "active" }, true)} />
-        <KpiCard icon="users" label={p.kpi.brought} value={figure(all.brought)} status={all.brought.status} note={p.kpi.broughtNote} onOpen={() => goTab("referrals", {}, true)} />
-        <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => goTab("referrals", { attribution: "review" }, true)} />
-        <KpiCard icon="checkCircle" label={p.kpi.contracts} value={figure(all.contracts)} status={all.contracts.status} note={p.kpi.contractsNote} onOpen={() => goTab("referrals", { attribution: "contracts" }, true)} />
-      </div>}
+      {/* kit A1: the figures as one strip; «На проверке» (a decision is waited for) a card only above zero, at zero the quiet line */}
+      {tab === "recommendations" ? null : (
+        <div className={`cd-summary${all.review.value ? " has-signal" : ""}`}>
+          <KpiStrip label={p.kpi.label} items={[
+            { key: "active", label: p.kpi.active, value: n.number(active), raw: active, note: p.kpi.activeNote(n.number(data.partners.length)), onOpen: () => goTab("partners", { status: "active" }, true) },
+            { key: "brought", label: p.kpi.brought, value: figure(all.brought), status: all.brought.status, note: p.kpi.broughtNote, onOpen: () => goTab("referrals", {}, true) },
+            ...(all.review.value === null ? [{ key: "review", label: p.kpi.review, value: null, status: all.review.status, note: p.kpi.reviewNote, onOpen: () => goTab("referrals", { attribution: "review" }, true) }] : []),
+            { key: "contracts", label: p.kpi.contracts, value: figure(all.contracts), status: all.contracts.status, note: p.kpi.contractsNote, onOpen: () => goTab("referrals", { attribution: "contracts" }, true) },
+          ]} />
+          {all.review.value
+            ? <KpiCard icon="hourglass" label={p.kpi.review} value={figure(all.review)} status={all.review.status} note={p.kpi.reviewNote} onOpen={() => goTab("referrals", { attribution: "review" }, true)} />
+            : all.review.value === 0 ? <ZeroLine items={[{ key: "review", label: p.kpi.review, onOpen: () => goTab("referrals", { attribution: "review" }, true) }]} /> : null}
+        </div>
+      )}
       <div className="cd-tabs" role="tablist" aria-label={p.title}>
         {TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => goTab(key)}>
@@ -519,15 +527,13 @@ function PartnerCard({ ctx, data, partner, api, write, marketing, onClose, onEdi
 
       <Panel title={p.card.analytics}>
         <p className="cd-muted">{p.card.analyticsNote}</p>
-        <div className="cd-kgrid">
-          {FIGURES.map(([key, icon]) => {
-            const value = a[key] as Figure;
-            return <KpiCard key={key} icon={icon} label={p.figures[key as keyof PartnersText["figures"]]} value={value.value === null ? null : n.number(value.value)} status={value.status} />;
-          })}
-          {a.result.lines.length
-            ? a.result.lines.map((line) => <KpiCard key={line.currency} icon="wallet" label={p.figures.result} value={n.money(line.minor, line.currency)} status={a.result.status} note={p.figures.resultNote} />)
-            : <KpiCard icon="wallet" label={p.figures.result} value={null} status={a.result.status} note={p.figures.resultNote} />}
-        </div>
+        {/* kit A1: the partner's figures as one strip; the rent of its contracts is «по договору» (■) */}
+        <KpiStrip label={p.card.analytics} items={[
+          ...FIGURES.map(([key]) => { const value = a[key] as Figure; return { key, label: p.figures[key as keyof PartnersText["figures"]], value: value.value === null ? null : n.number(value.value), status: value.status }; }),
+          ...(a.result.lines.length
+            ? a.result.lines.map((line) => ({ key: `result-${line.currency}`, label: p.figures.result, value: n.money(line.minor, line.currency).replace(new RegExp(`[\\s\\u00a0]${line.currency}$`), ""), unit: line.currency, status: a.result.status, note: p.figures.resultNote, kind: "contract" as const }))
+            : [{ key: "result", label: p.figures.result, value: null, status: a.result.status, note: p.figures.resultNote }]),
+        ]} />
       </Panel>
 
       <Panel title={p.commission.title} action={<Chip tone="pending" icon="lock" label={p.commission.chip} />}>

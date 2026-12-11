@@ -404,6 +404,15 @@ type Rule = { re: RegExp; ro: (m: RegExpMatchArray) => string; en: (m: RegExpMat
 const both = (fn: (m: RegExpMatchArray, lang: Lx) => string) => ({ ro: (m: RegExpMatchArray) => fn(m, "ro"), en: (m: RegExpMatchArray) => fn(m, "en") });
 
 const RULES: Rule[] = [
+  // the funnel's journal lines (funnel.ts, the demo seed): the outcome code becomes its name in every language, Russian included —
+  // never «duplicate» / «won» in a sentence (the audit of 11.12.2026, «Журнал»)
+  {
+    re: /^Действие завершено; результат переговоров: ([a-z_]+)\.$/,
+    ...both((m, l) => `${L(l, "Acțiune finalizată; rezultatul negocierilor", "Action completed; negotiation outcome")}: ${OUTCOME_NAME[m[1]]?.[l] ?? m[1]}.`),
+    ru: (m) => `Действие завершено; итог переговоров: ${OUTCOME_NAME[m[1]]?.ru ?? m[1]}.`,
+  },
+  { re: /^Действие завершено; переговоры отложены с датой возврата\.$/, ...both((_m, l) => L(l, "Acțiune finalizată; negocierile sunt amânate, cu data revenirii.", "Action completed; negotiations postponed with a return date.")) },
+  { re: /^Действие завершено; следующее действие назначено\.$/, ...both((_m, l) => L(l, "Acțiune finalizată; următoarea acțiune este stabilită.", "Action completed; the next action is set.")) },
   // the commercial opportunities' journal lines (desk.ts / opportunities.ts): the codes become names in every language, Russian included;
   // the employee's own note after « — » is kept as written
   {

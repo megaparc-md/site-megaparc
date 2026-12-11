@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { DrillList, DrillPanel, type DrillItem } from "@/components/commercial-desk/drill";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { DataTable, EmptyState, Field, FormActions, PrototypeMark, type DataColumn } from "@/components/commercial-desk/kit-v2";
@@ -104,12 +104,14 @@ export function RecommendationsPrototype({ ctx }: { ctx: Ctx }) {
     <div className="cd-stack">
       <p className="cd-band cd-band--quiet" role="note"><Icon name="flag" size={16} /><span>{r.rule}</span></p>
       {notice ? <p className="cd-band cd-band--ok cd-band--inline" role="status"><Icon name="checkCircle" size={16} /><span>{notice}</span></p> : null}
-      <div className="cd-kgrid">
-        <KpiCard icon="users" label={r.kpi.total} value={n.number(kpi.total.length)} raw={kpi.total.length} note={r.kpi.totalNote} onOpen={() => look("total")} />
-        <KpiCard icon="deals" label={r.kpi.work} value={n.number(kpi.work.length)} raw={kpi.work.length} note={r.kpi.workNote} onOpen={() => look("work")} />
-        <KpiCard icon="checkCircle" label={r.kpi.deals} value={n.number(kpi.deals.length)} raw={kpi.deals.length} note={r.kpi.dealsNote} onOpen={() => look("deals")} />
-        <KpiCard icon="hourglass" label={r.kpi.thanks} value={n.number(kpi.thanks.length)} raw={kpi.thanks.length} note={r.kpi.thanksNote}
-          tone={kpi.thanks.length ? "attention" : undefined} onOpen={() => look("thanks")} />
+      {/* kit A1: the figures as one strip; «ждут решения о благодарности» a card only above zero, at zero the quiet line */}
+      <div className={`cd-summary${kpi.thanks.length ? " has-signal" : ""}`}>
+        <KpiStrip label={r.title} items={(["total", "work", "deals"] as const).map((key) => ({
+          key, label: r.kpi[key], value: n.number(kpi[key].length), raw: kpi[key].length, note: r.kpi[`${key}Note`], onOpen: () => look(key),
+        }))} />
+        {kpi.thanks.length
+          ? <KpiCard icon="hourglass" label={r.kpi.thanks} value={n.number(kpi.thanks.length)} raw={kpi.thanks.length} note={r.kpi.thanksNote} tone="attention" onOpen={() => look("thanks")} />
+          : <ZeroLine items={[{ key: "thanks", label: r.kpi.thanks, onOpen: () => look("thanks") }]} />}
       </div>
 
       <div className="cd-toolbar" role="group" aria-label={r.kinds.label}>

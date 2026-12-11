@@ -31,6 +31,30 @@
 .cd-la__late { color: var(--cd-red-ink); font-weight: 600; white-space: nowrap; }
 .cd-la__late svg { vertical-align: -.15em; margin-right: .2rem; }
 
+/* Product-excellence completion (11.12): the long report reads as six navigable editorial chapters, not as an endless dashboard. */
+.cd-la__toc { position: sticky; top: calc(var(--cd-bar) + .5rem); z-index: 5; display: flex; gap: .25rem; max-width: 100%; margin: 0 0 .5rem; padding: .35rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border: 1px solid var(--cd-line); border-radius: 999px; background: color-mix(in srgb, var(--cd-limestone) 94%, transparent); box-shadow: 0 4px 16px rgba(34, 34, 34, .06); backdrop-filter: blur(12px); }
+.cd-la__toc::-webkit-scrollbar { display: none; }
+.cd-la__tocitem { flex: 0 0 auto; min-height: 2.25rem; padding: .45rem .75rem; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: .8125rem; font-weight: 650; color: var(--cd-ink-2); white-space: nowrap; cursor: pointer; }
+.cd-la__tocitem:hover { background: var(--cd-white); color: var(--cd-ink); }
+.cd-la__tocitem:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 1px; }
+.cd-la__block[id], .cd-la__anchor { scroll-margin-top: calc(var(--cd-bar) + 4.75rem); }
+.cd-la__switch { align-self: flex-start; margin: 0 0 .75rem; }
+.cd-la__reference { min-width: 0; }
+.cd-la__more { margin: 0; border-color: var(--cd-line); background: var(--cd-limestone); }
+.cd-la__more > summary { font-weight: 650; color: var(--cd-ink-2); }
+.cd-la__more[open] > summary { color: var(--cd-ink); }
+.cd-la__more > :not(summary) { margin-top: 1rem; }
+.cd-la__sublead { display: block; margin-top: .25rem; font-size: .8125rem; line-height: 1.4; color: var(--cd-ink-2); }
+.cd-la > .cd-kstrip, .cd-la__block > .cd-kstrip { margin-bottom: 0; }
+
+@media (max-width: 767px) {
+  .cd-la__toc { top: calc(var(--cd-bar) + .25rem); margin-right: -.75rem; border-radius: 10px 0 0 10px; }
+}
+@media (max-width: 559px) {
+  /* Multi-currency finance rows need the full phone width; fitting two columns made the confirmed amount smaller than body copy. */
+  #cd-la-money .cd-kstrip { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* «Главная» — the §7 / §8 tiles (leasing-analytics-tiles.tsx) */
 .cd-la-tiles__grid { display: grid; gap: 1.25rem; min-width: 0; }
 .cd-la-tiles__sources { display: grid; align-content: start; gap: .6rem; min-width: 0; }

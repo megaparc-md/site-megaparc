@@ -4,7 +4,8 @@ import type { Ctx } from "@/components/commercial-desk/cards";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { clientTitle, propertyName, useFmt } from "@/components/commercial-desk/labels";
-import { KpiCard } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine } from "@/components/commercial-desk/cards-v2";
+import { DataTable, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { useQueryParam } from "@/components/commercial-desk/nav-state";
 import { Empty, PageHead, Panel } from "@/components/commercial-desk/ui";
 import { AttentionSlot } from "@/components/commercial-desk/deadlines";
@@ -39,6 +40,7 @@ const TEXT = {
     kind: { next: "Следующее действие", result: "Итог показа", reply: "Ответ клиенту", request: "Подтвердить запрос" },
     kpi: { total: "Всего задач", overdue: "Просрочено", today: "На сегодня", reply: "Ждут ответа" },
     kpiNote: { total: "в выбранном круге", overdue: "срок прошёл", today: "срок сегодня", reply: "клиент написал последним" },
+    bottlenecks: { title: "Узкие места", lead: "Где работа накапливается и требует внимания.", kind: "Тип задачи", open: "Открыто", overdue: "Просрочено", oldest: "Самая ранняя" },
     empty: "Задач нет — всё сделано.", emptyFiltered: "По этому фильтру задач нет.",
     calmTitle: "Задач нет — всё сделано", calmMe: "В вашем круге ничего не ждёт действия. Задачи отдела — в режиме «Команда».",
     calmTeam: "У отдела ничего не ждёт действия: следующие шаги, итоги показов, ответы клиентам и подтверждения выполнены.", showTeam: "Показать задачи команды",
@@ -51,6 +53,7 @@ const TEXT = {
     kind: { next: "Acțiunea următoare", result: "Rezultatul vizionării", reply: "Răspuns clientului", request: "Confirmați cererea" },
     kpi: { total: "Total sarcini", overdue: "Întârziate", today: "Pentru azi", reply: "Așteaptă răspuns" },
     kpiNote: { total: "în cercul ales", overdue: "termenul a trecut", today: "termen azi", reply: "clientul a scris ultimul" },
+    bottlenecks: { title: "Blocaje", lead: "Unde se acumulează lucrul și este nevoie de atenție.", kind: "Tipul sarcinii", open: "Deschise", overdue: "Întârziate", oldest: "Cea mai veche" },
     empty: "Nu sunt sarcini — totul este făcut.", emptyFiltered: "Nu sunt sarcini pentru acest filtru.",
     calmTitle: "Nu sunt sarcini — totul este făcut", calmMe: "În aria dumneavoastră nimic nu așteaptă o acțiune. Sarcinile departamentului — în modul «Echipa».",
     calmTeam: "Nimic nu așteaptă o acțiune în departament: pașii următori, rezultatele vizionărilor, răspunsurile și confirmările sunt făcute.", showTeam: "Afișați sarcinile echipei",
@@ -63,6 +66,7 @@ const TEXT = {
     kind: { next: "Next action", result: "Viewing result", reply: "Reply to the client", request: "Confirm the request" },
     kpi: { total: "All tasks", overdue: "Overdue", today: "Due today", reply: "Awaiting reply" },
     kpiNote: { total: "in the chosen scope", overdue: "past the due date", today: "due today", reply: "the client wrote last" },
+    bottlenecks: { title: "Bottlenecks", lead: "Where work is accumulating and needs attention.", kind: "Task type", open: "Open", overdue: "Overdue", oldest: "Earliest" },
     empty: "No tasks — everything is done.", emptyFiltered: "No tasks for this filter.",
     calmTitle: "No tasks — everything is done", calmMe: "Nothing in your scope waits for an action. The department's tasks — in «Team».",
     calmTeam: "Nothing in the department waits for an action: next steps, viewing results, replies and confirmations are done.", showTeam: "Show the team's tasks",
@@ -146,6 +150,18 @@ function TaskList({ ctx }: { ctx: Ctx }) {
   const all = tasksOf(ctx, scope);
   const shown = all.filter((task) => (kind === "all" || task.kind === kind) && (overdue === "0" || task.overdue));
   const count = (pick: (task: Task) => boolean) => all.filter(pick).length;
+  const overdueCount = count((task) => task.overdue);
+  type Bottleneck = { kind: Kind; open: number; overdue: number; oldest: number };
+  const bottlenecks: Bottleneck[] = KINDS.map((key) => {
+    const rows = all.filter((task) => task.kind === key);
+    return { kind: key, open: rows.length, overdue: rows.filter((task) => task.overdue).length, oldest: Math.min(...rows.map((task) => task.at)) };
+  }).filter((row) => row.open > 0);
+  const bottleneckColumns: DataColumn<Bottleneck>[] = [
+    { key: "kind", label: x.bottlenecks.kind, primary: true, render: (row) => x.kind[row.kind] },
+    { key: "open", label: x.bottlenecks.open, num: true, render: (row) => fmt.number(row.open), sortValue: (row) => row.open },
+    { key: "overdue", label: x.bottlenecks.overdue, num: true, render: (row) => <span className={row.overdue ? "cd-task-bottlenecks__late" : undefined}>{fmt.number(row.overdue)}</span>, sortValue: (row) => row.overdue },
+    { key: "oldest", label: x.bottlenecks.oldest, render: (row) => fmt.stamp(ctx.state, row.oldest), sortValue: (row) => row.oldest },
+  ];
   // nothing waits (PRODUCT EXCELLENCE, 11.12): one calm statement instead of four zero cards, zero counters and an empty list — the
   // first thing a manager sees is that the work is done (and, in «Мои», where the department's work is)
   const nothing = all.length === 0 && !terms;
@@ -169,12 +185,23 @@ function TaskList({ ctx }: { ctx: Ctx }) {
           </div>
           {scope === "me" ? <button type="button" className="cd-btn is-secondary" onClick={() => setScope("team")}>{x.showTeam}<Icon name="arrowRight" size={16} /></button> : null}
         </section>
-      ) : <div className="cd-kgrid">
-        <KpiCard icon="checklist" label={x.kpi.total} value={fmt.number(all.length)} note={x.kpiNote.total} onOpen={() => { setKind("all"); setOverdue("0"); }} />
-        <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(count((task) => task.overdue))} note={x.kpiNote.overdue} delta={count((task) => task.overdue) ? { text: x.overdue, tone: "attention" } : null} onOpen={() => setOverdue("1")} />
-        <KpiCard icon="clock" label={x.kpi.today} value={fmt.number(count((task) => task.today && !task.overdue))} note={x.kpiNote.today} />
-        <KpiCard icon="inbox" label={x.kpi.reply} value={fmt.number(count((task) => task.kind === "reply"))} note={x.kpiNote.reply} onOpen={() => setKind("reply")} />
+      ) : <div className="cd-tasks-summary">
+        <KpiStrip label={x.title} items={[
+          { key: "total", label: x.kpi.total, value: fmt.number(all.length), raw: all.length, note: x.kpiNote.total, onOpen: () => { setKind("all"); setOverdue("0"); } },
+          { key: "today", label: x.kpi.today, value: fmt.number(count((task) => task.today && !task.overdue)), raw: count((task) => task.today && !task.overdue), note: x.kpiNote.today },
+          { key: "reply", label: x.kpi.reply, value: fmt.number(count((task) => task.kind === "reply")), raw: count((task) => task.kind === "reply"), note: x.kpiNote.reply, onOpen: () => setKind("reply") },
+        ]} />
+        {overdueCount > 0
+          ? <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(overdueCount)} raw={overdueCount} note={x.kpiNote.overdue} delta={{ text: x.overdue, tone: "attention" }} onOpen={() => setOverdue("1")} />
+          : <ZeroLine items={[{ key: "overdue", label: x.kpi.overdue, onOpen: () => setOverdue("1") }]} />}
       </div>}
+      {!nothing && !terms && bottlenecks.length ? (
+        <Panel title={x.bottlenecks.title} className="cd-task-bottlenecks">
+          <p className="cd-task-bottlenecks__lead">{x.bottlenecks.lead}</p>
+          <DataTable caption={x.bottlenecks.title} columns={bottleneckColumns} rows={bottlenecks} rowKey={(row) => row.kind}
+            onOpen={(row) => { setKind(row.kind); setOverdue("0"); }} rowTone={(row) => (row.overdue ? "attention" : null)} />
+        </Panel>
+      ) : null}
       <nav className="cd-tabs cd-tabs--scroll" aria-label={x.title}>
         {ALL.map((key) => <button key={key} type="button" aria-current={!terms && kind === key ? "page" : undefined} className={!terms && kind === key ? "is-current" : undefined} onClick={() => setKind(key)}>{key === "all" ? x.all : x.kind[key]}<span className="cd-count">{key === "all" ? all.length : count((task) => task.kind === key)}</span></button>)}
         {ctx.may("mkt.read") ? <button type="button" aria-current={terms ? "page" : undefined} className={terms ? "is-current" : undefined} onClick={() => setKind("deadline")}>{x.deadlineTab}</button> : null}

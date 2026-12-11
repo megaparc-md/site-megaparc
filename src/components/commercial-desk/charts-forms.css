@@ -113,3 +113,13 @@ button.cd-pf__hit { cursor: pointer; }
 
 /* FunnelChart on a logarithmic scale (a range of 100× and more): the frame says so in words */
 .cd-chart__lognote { margin: 0; font-size: .75rem; line-height: 1.4; color: var(--cd-ink-3); }
+
+/* BarRow tone «self» — the subject among its peers (MEGAPARC among the market): #222 bar and a bold name, the peers in graphite; never red */
+.cd-bars:has(li.is-self) .cd-bars__bar { background: var(--cd-chart-compare); }
+.cd-bars li.is-self .cd-bars__bar { background: var(--cd-ink); }
+.cd-bars li.is-self .cd-bars__name, .cd-bars li.is-self .cd-bars__value { font-weight: 800; color: var(--cd-ink); }
+
+/* ---- 9 · ranges (from – to): a span with a cap at each end on one scale from zero ---- */
+.cd-range__track { background: none; }
+.cd-range__track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--cd-chart-base); }
+.cd-range__bar { position: absolute; top: .25rem; bottom: .25rem; min-width: .5rem; border-radius: 4px; background: var(--cd-chart-main); box-shadow: inset 2px 0 0 var(--cd-ink), inset -2px 0 0 var(--cd-ink); }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { ApprovalChip, LangTabs, type ApprovalState } from "@/components/commercial-desk/editor-kit";
 import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
@@ -130,17 +130,16 @@ export function VacanciesPrototype({ ctx }: { ctx: Ctx }) {
         ) : null}
       </PageHead>
       <PrototypeMark variant="band" />
-      {/* the open vacancies always a figure; the other states a figure only when they hold something — the zeros fold into one quiet line
-          of the same doors (audit 11.12: a zero takes no tile) */}
-      <div className="cd-kgrid cd-vac__kpis">
-        <KpiCard icon="checkCircle" label={v.kpi.open} value={n.number(counts.open)} raw={counts.open} note={v.kpiNote.open} onOpen={() => setAddress({ query: { vstatus: "open", approval: null } })} />
-        {states.filter((item) => item.count > 0).map((item) => <KpiCard key={item.key} icon={item.icon} label={item.label} value={n.number(item.count)} raw={item.count} note={item.note} onOpen={item.open} />)}
+      {/* kit A1: the open vacancies always a figure of the strip, the other states only when they hold something; «На согласовании»
+          above zero is the signal card (a decision is waited for); the zeros fold into ZeroLine — the same doors (audit 11.12) */}
+      <div className={`cd-summary cd-vac__summary${counts.review ? " has-signal" : ""}`}>
+        <KpiStrip label={v.kpi.label} items={[
+          { key: "open", label: v.kpi.open, value: n.number(counts.open), raw: counts.open, note: v.kpiNote.open, onOpen: () => setAddress({ query: { vstatus: "open", approval: null } }) },
+          ...states.filter((item) => item.count > 0 && item.key !== "review").map((item) => ({ key: item.key, label: item.label, value: n.number(item.count), raw: item.count, note: item.note, onOpen: item.open })),
+        ]} />
+        {states.filter((item) => item.key === "review" && item.count > 0).map((item) => <KpiCard key={item.key} icon={item.icon} label={item.label} value={n.number(item.count)} raw={item.count} note={item.note} onOpen={item.open} />)}
+        {states.some((item) => item.count === 0) ? <ZeroLine title={v.zeros} items={states.filter((item) => item.count === 0).map((item) => ({ key: item.key, label: item.label, onOpen: item.open }))} /> : null}
       </div>
-      {states.some((item) => item.count === 0) ? (
-        <p className="cd-vac__zeros">{v.zeros}{states.filter((item) => item.count === 0).map((item) => (
-          <button key={item.key} type="button" className="cd-btn is-tertiary is-sm" onClick={item.open}>{item.label} — {n.number(0)}</button>
-        ))}</p>
-      ) : null}
       <div className="cd-toolbar" role="group" aria-label={v.filters.label}>
         <span className="cd-segment" role="group" aria-label={v.filters.status}>
           {(["all", "open", "closed"] as const).map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={status === key} onClick={() => setStatus(key)}>{v.filters[key]}</button>)}

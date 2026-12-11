@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { KpiStrip, useKitNumbers } from "@/components/commercial-desk/cards-v2";
 import { EditorCard, LangTabs, StickyActions } from "@/components/commercial-desk/editor-kit";
 import { useDeskLang, type DeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
@@ -35,8 +35,6 @@ const KINDS: MediaKind[] = ["photo", "render", "plan", "map", "film", "poster", 
 const PLACEMENTS: Placement[] = ["hero", "scene", "gallery", "card", "print", "share", "film", "cms"];
 const RIGHTS: MediaRights[] = ["owner-supplied", "owner-document", "derived", "osm"];
 /** a drawing or a map is read whole: the frame fits it instead of cropping it */
-/** one icon a kind — the figures of the property card's «Медиа» */
-const KIND_ICON: Record<MediaKind, IconName> = { photo: "image", render: "building", plan: "note", map: "map", poster: "image", film: "eye", "share-card": "globe" };
 const fitOf = (kind: MediaKind): "cover" | "contain" => (kind === "plan" || kind === "map" ? "contain" : "cover");
 
 type Status = "approved" | "retired" | "rejected" | "pending";
@@ -165,12 +163,13 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
         <button type="button" className="cd-btn is-primary" onClick={() => setUpload(true)}><Icon name="plus" size={16} />{m.add}</button>
       </PageHead>
       <PrototypeMark variant="band" />
-      <div className="cd-kgrid">
-        <KpiCard icon="image" label={m.kpi.entries} value={n.number(mediaLibrary.length)} raw={mediaLibrary.length} note={m.kpiNote.entries} />
-        <KpiCard icon="checkCircle" label={m.kpi.approved} value={n.number(approved)} raw={approved} note={m.kpiNote.approved} onOpen={() => setScope("active")} />
-        <KpiCard icon="ban" label={m.kpi.retired} value={n.number(mediaLibrary.length - approved)} raw={mediaLibrary.length - approved} note={m.kpiNote.retired} onOpen={() => setScope("all")} />
-        <KpiCard icon="download" label={m.kpi.files} value={n.number(files)} raw={files} note={m.kpiNote.files} />
-      </div>
+      {/* kit A1: the catalogue's figures as one strip */}
+      <KpiStrip label={m.kpi.label} items={[
+        { key: "entries", label: m.kpi.entries, value: n.number(mediaLibrary.length), raw: mediaLibrary.length, note: m.kpiNote.entries },
+        { key: "approved", label: m.kpi.approved, value: n.number(approved), raw: approved, note: m.kpiNote.approved, onOpen: () => setScope("active") },
+        { key: "retired", label: m.kpi.retired, value: n.number(mediaLibrary.length - approved), raw: mediaLibrary.length - approved, note: m.kpiNote.retired, onOpen: () => setScope("all") },
+        { key: "files", label: m.kpi.files, value: n.number(files), raw: files, note: m.kpiNote.files },
+      ]} />
       {/* R2: the property is chosen on its card — the real main frame (objectFrames), the name, what the library holds for it */}
       <ObjectPicker label={m.filters.object}>
         {(["all", ...OBJECTS] as const).map((key) => {
@@ -420,9 +419,7 @@ export function PropertyMediaTab({ slug }: { slug: string }) {
         </div>
       ) : <EmptyState icon="image" title={p.none} />}
       {kinds.length ? (
-        <div className="cd-kgrid">
-          {kinds.map((row) => <KpiCard key={row.kind} icon={KIND_ICON[row.kind]} label={m.kinds[row.kind]} value={n.number(row.count)} raw={row.count} note={p.kpiNote} onOpen={() => toLibrary(row.kind)} />)}
-        </div>
+        <KpiStrip label={p.title} items={kinds.map((row) => ({ key: row.kind, label: m.kinds[row.kind], value: n.number(row.count), raw: row.count, note: p.kpiNote, onOpen: () => toLibrary(row.kind) }))} />
       ) : null}
       <div className="cd-pcard__links">
         <button type="button" className="cd-btn is-secondary is-sm" onClick={() => toLibrary()}><Icon name="image" size={16} /><span>{p.open}</span></button>

@@ -94,7 +94,7 @@
 
 /* ---------- the page rhythm: a block without its own bottom margin never touches the next one ---------- */
 /* the notice band, the cards, the filters and the view switch sit 1,25rem apart, as everywhere else in the kit */
-.cd-main:is(.is-clients, .is-search, .is-deals, .is-partners, .is-site) > :is(.cd-band, .cd-kgrid, .cd-toolbar) + :is(.cd-kgrid, .cd-toolbar, .cd-grid-half, .cd-panelbox, .cd-disclosure) { margin-top: 1.25rem; }
+.cd-main:is(.is-clients, .is-search, .is-deals, .is-partners, .is-site) > :is(.cd-band, .cd-kgrid, .cd-toolbar, .cd-summary, .cd-kstrip) + :is(.cd-kgrid, .cd-toolbar, .cd-grid-half, .cd-panelbox, .cd-disclosure, .cd-summary, .cd-kstrip) { margin-top: 1.25rem; }
 /* ---------- «Медиатека»: the filters breathe between the property cards and the files ---------- */
 .cd-main.is-media .cd-toolbar { margin-block: 1.25rem 1rem; gap: .75rem 1.25rem; }
 /* the files: two tiles a row on a phone (one tile a row made 46 files a 15 000 px page); from 11rem a tile the grid is the kit's */
@@ -147,19 +147,23 @@
 .cd-main.is-chat .cd-inbox__next .cd-talk:hover { border-color: var(--cd-line-strong); }
 .cd-main.is-chat .cd-inbox__next .cd-talk > .cd-icon { flex: none; color: var(--cd-ink-2); }
 
-/* ===== «Активный поиск» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.9) — five figures without an orphan; the table first; one slice
-   panel instead of four equal lists: a row = the group, one bar on an absolute scale split into signed · in work · closed without a
-   contract (neutral greys only — red stays «действие нужно сейчас»), the figures in words beside it */
-@media (max-width: 1023px) { .cd-main.is-search .cd-search__kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* ===== the summary of a section (kit A1, RM 11.12): d5's KpiStrip carries the figures, a signal above zero is ONE KpiCard beside the strip
+   (its own column from 1024 px, under it on a phone), the zeros are d5's ZeroLine under both — leasing-summary.tsx, «Активный поиск»,
+   «Партнёры», «Вакансии», «Рекомендации». Only the arrangement lives here: every look is the kit's */
+.cd-main .cd-summary { display: grid; gap: .75rem; margin: 0 0 1.5rem; }
+.cd-main .cd-summary > :is(.cd-kstrip, .cd-zeros, .cd-kcard) { margin: 0; }
 @media (min-width: 1024px) {
-  .cd-main.is-search .cd-search__kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .cd-main.is-search .cd-search__kpis > * { grid-column: span 2; }
-  .cd-main.is-search .cd-search__kpis > :nth-child(n + 4) { grid-column: span 3; }
+  .cd-main .cd-summary.has-signal { grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); align-items: stretch; }
+  .cd-main .cd-summary.has-signal > .cd-zeros { grid-column: 1 / -1; }
 }
-@media (min-width: 1280px) {
-  .cd-main.is-search .cd-search__kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cd-main.is-search .cd-search__kpis > :is(*, :nth-child(n + 4)) { grid-column: auto; }
-}
+/* on a phone the strip has two columns (kit): an odd last figure takes the whole row instead of leaving an empty half */
+@media (max-width: 559px) { .cd-main:is(.is-clients, .is-deals, .is-search, .is-contracts, .is-partners, .is-media, .is-vacancies) .cd-kstrip > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* a strip of one or two figures keeps the width of its cells (never one figure stretched across the page) */
+.cd-main.is-vacancies .cd-vac__summary > .cd-kstrip { max-width: calc(var(--cd-kstrip-n, 4) * 18rem); }
+
+/* ===== «Активный поиск» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.9) — the table first; one slice panel instead of four equal lists: a
+   row = the group, one bar on an absolute scale split into signed · in work · closed without a contract (neutral greys only — red stays
+   «действие нужно сейчас»), the figures in words beside it */
 .cd-main.is-search .cd-panelbox + .cd-slices { margin-top: 1.25rem; }
 .cd-main.is-search .cd-slices__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: .6rem; }
 .cd-main.is-search .cd-slices__legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0; font-size: .8125rem; color: var(--cd-ink-2); }
@@ -202,7 +206,6 @@
   .cd-main.is-contracts .cd-dt td[data-col="owner"] { min-width: 13.5rem; }
   .cd-main.is-contracts .cd-dt td[data-col="owner"] .cd-cx-one { display: block; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (max-width: 1023px) { .cd-main.is-contracts .cd-kgrid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* ===== «Партнёры» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.12) — «Приведено» carries its own bar in the register (the second chart
    of the same figures is gone); the most brought = the full bar; neutral greys */
@@ -219,10 +222,8 @@
 }
 .cd-main.is-media .cd-objcard.is-sm .cd-objcard__lead .cd-objcard__icon { width: 3rem; height: 3rem; border: 1px solid var(--cd-line); background: var(--cd-white); color: var(--cd-ink); }
 
-/* ===== «Вакансии» (OWNER «PRODUCT EXCELLENCE», 11.12 audit) — a zero takes no tile: the empty states fold into one quiet line of the same
-   doors; the approval filter keeps its own width; a vacancy's title gets two lines before the ellipsis */
-.cd-main.is-vacancies .cd-vac__zeros { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: -.4rem 0 1.25rem; font-size: .875rem; color: var(--cd-ink-2); }
-.cd-main.is-vacancies .cd-vac__zeros .cd-btn { font-weight: 500; }
+/* ===== «Вакансии» (OWNER «PRODUCT EXCELLENCE», 11.12 audit) — the approval filter keeps its own width; a vacancy's title gets two lines
+   before the ellipsis (the zeros: the kit's ZeroLine in the summary above) */
 @media (min-width: 768px) {
   .cd-main.is-vacancies .cd-toolbar > .cd-ld-filter { flex: 0 1 17rem; min-width: 13rem; }
   .cd-main.is-vacancies .cd-dt > tbody > tr > th.is-primary { white-space: normal; }

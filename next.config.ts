@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
   // Three locale root layouts (RO / RU / EN) need a global 404 for unmatched URLs.
   experimental: {
     globalNotFound: true,
+    // Release work is performed on the OWNER's 16 GB workstation. Next 16 otherwise used every logical CPU (19 static workers here),
+    // which exhausted memory during export after a successful compile. Four workers keep the build deterministic and within the limit.
+    cpus: 4,
   },
   ...(isGitHubPages
     ? {

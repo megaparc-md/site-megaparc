@@ -9,7 +9,7 @@ const RU = {
   title: "Договоры",
   lead: "Подписанные договоры аренды — возможности с результатом «Договор подписан»: объект, помещение, ставка, срок, ответственный и источник. Суммы — в валюте договора; разные валюты не складываются.",
   demo: "Тестовые сделки демонстрации. Дата начала и окончания аренды и номер договора не ведутся — решение OWNER.",
-  kpi: { count: "Подписано договоров", monthly: "Аренда по\u00a0договорам / мес" },
+  kpi: { label: "Сводка договоров", count: "Подписано договоров", monthly: "Аренда по\u00a0договорам / мес" },
   kpiNote: {
     count: "За выбранный период",
     monthly: (n: string) => `договоров: ${n}`,
@@ -55,7 +55,7 @@ const RO: ContractsText = {
   title: "Contracte",
   lead: "Contractele de închiriere semnate — oportunitățile cu rezultatul «Contract semnat»: proprietatea, spațiul, chiria, termenul, responsabilul și sursa. Sumele — în moneda contractului; monedele diferite nu se adună.",
   demo: "Tranzacții de test ale demonstrației. Data de început și de sfârșit a închirierii și numărul contractului nu se țin — decizia OWNER.",
-  kpi: { count: "Contracte semnate", monthly: "Chirie din\u00a0contracte / lună" },
+  kpi: { label: "Rezumatul contractelor", count: "Contracte semnate", monthly: "Chirie din\u00a0contracte / lună" },
   kpiNote: {
     count: "În perioada aleasă",
     monthly: (n: string) => `contracte: ${n}`,

@@ -1,13 +1,15 @@
 "use client";
 import { useMemo, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers, type DataStatusView } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, KpiStrip, ZeroLine, useKitNumbers, type DataStatusView, type KpiStripItem } from "@/components/commercial-desk/cards-v2";
+import type { IconName } from "@/components/commercial-desk/icons";
 import { linkTo } from "@/components/commercial-desk/drill";
 import type { DeskLink } from "@/components/commercial-desk/nav-state";
 import { useExecutive, type ExecKpi, type ExecReport } from "@/components/commercial-desk/executive-data";
 import { executiveDemo } from "@/components/commercial-desk/executive-demo";
 import { useExecText } from "@/components/commercial-desk/executive-text";
 import { useFunnelText } from "@/components/commercial-desk/funnel-text";
+import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { tasksOf } from "@/components/commercial-desk/tasks";
 import { serverMode } from "@/components/visit-planner/remote";
@@ -27,6 +29,8 @@ import { serverMode } from "@/components/visit-planner/remote";
 export const SUMMARY_DAYS = 30;
 const ALL = { property: null, staff: null, source: null };
 const OFF: DataStatusView = { status: "off", reason: "not_connected", asOf: null };
+/** the circle of «Просрочено» when it is the actor's own (no team circle): said in the note, since the list beside it may show the team's */
+const MINE = { ru: "мои задачи", ro: "sarcinile mele" } as const;
 
 export type SummaryKey = "negotiations" | "overdue" | "overdueDeals" | "rent" | "contracts";
 
@@ -41,10 +45,15 @@ function demoAnswer(ctx: Ctx, days: number): ExecReport | null {
   return executiveDemo({ now: ctx.now, days, all: ctx.may("audit.read"), current: report.current, previous: report.previous, bySource: report.bySource, mine: counts("me"), team: counts("team"), marketing: ctx.may("mkt.read") ? { money: ctx.may("fin.read") } : null });
 }
 
+/** a figure of the summary: its strip cell, and whether it is a signal (a card above zero, the zero line at zero) */
+type Figure = { item: KpiStripItem; signal?: { icon: IconName; value: number | null } };
+
 /**
- * @example <LeasingSummary ctx={ctx} from={t.nav.clients} label="Сводка" keys={["negotiations", "overdue", "rent"]} lead={<KpiCard … />} />
+ * The page's key figures as ONE strip (d5 kit A1 «KpiStrip»: no cards; the forecast «≈ · Прогноз»), the overdue signal as a card only
+ * above zero (tone attention), at zero in the quiet line «В порядке: … 0» (ZeroLine). A signal without data stays in the strip and says so.
+ * @example <LeasingSummary ctx={ctx} from={t.nav.clients} label="Сводка" keys={["negotiations", "overdue", "rent"]} lead={{ label: "Клиенты", value: "23", raw: 23 }} />
  */
-export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ctx: Ctx; from: string; label: string; keys: readonly SummaryKey[]; lead?: ReactNode; className?: string }) {
+export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ctx: Ctx; from: string; label: string; keys: readonly SummaryKey[]; lead?: KpiStripItem; className?: string }) {
   const x = useExecText();
   const n = useKitNumbers();
   const allowed = ctx.may("analytics.read");
@@ -55,18 +64,24 @@ export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ct
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx.state, ctx.actor.id, minute, allowed]);
   const F = useFunnelText();
+  const lang = useDeskLang() === "ru" ? "ru" : "ro";
   if (!allowed || remote.hidden) return null;
   const data = serverMode ? remote.data : demo;
   if (!serverMode && !data) return null;
-  const loading = serverMode && remote.state === "loading" && !remote.data;
+  const box = `cd-summary${className ? ` ${className}` : ""}`;
+  // the server is answering: the kit's skeleton cards, one a figure (never «нет данных» for a figure that is on its way)
+  if (serverMode && remote.state === "loading" && !remote.data) {
+    return <div className={`cd-kgrid ${box}`} role="group" aria-label={label} aria-busy="true">{keys.map((key) => <KpiCard key={key} icon="pulse" label="" value={null} loading />)}</div>;
+  }
   const fallback: DataStatusView = remote.state === "disabled" ? OFF : { status: "no_data", reason: null, asOf: null };
   const go = (link: DeskLink | null | undefined) => (link ? () => linkTo(link, { from }) : undefined);
   const count = (kpi: ExecKpi | null | undefined) => (kpi && typeof kpi.value === "number" ? n.number(kpi.value) : null);
+  const numberOf = (kpi: ExecKpi | null | undefined) => (kpi && typeof kpi.value === "number" ? kpi.value : null);
 
   const rent = data?.funnel.potentialRent;
   const parts = rent?.value?.byCurrency ?? [];
   // one currency: the amount is the figure and the currency its unit (as on «Главная»); several: one amount a line
-  const amountOf = (m: (typeof parts)[number]) => { const text = n.money(m.amountMinor, m.currency); const tail = ` ${m.currency}`; return text.endsWith(tail) ? text.slice(0, -tail.length) : text; };
+  const amountOf = (m: (typeof parts)[number]) => { const text = n.money(m.amountMinor, m.currency); const cut = text.length - m.currency.length - 1; return text.endsWith(m.currency) && /[\s\u00a0]/.test(text.charAt(cut)) ? text.slice(0, cut) : text; };
   const rentValue: ReactNode = parts.length === 1 ? amountOf(parts[0]) : parts.length ? <>{parts.map((m) => <span key={m.currency} className="cd-exec-fig__amount">{n.money(m.amountMinor, m.currency)}</span>)}</> : null;
 
   const talks = data?.funnel.negotiations;
@@ -75,25 +90,34 @@ export function LeasingSummary({ ctx, from, label, keys, lead, className }: { ct
   const set = data ? data.tasks.team ?? data.tasks.mine : null;
   const lateLink: DeskLink = { section: "tasks", filters: { scope: data?.tasks.team ? "team" : "me", kind: "next", overdue: "1" } };
   const late: ExecKpi | null = set ? { value: set.next.overdue, dataStatus: set.next.dataStatus, link: lateLink } : null;
+  const lateNote = data && !data.tasks.team ? `${x.r2.overdueNote} · ${MINE[lang]}` : x.r2.overdueNote;
   const lateDeals = data?.funnel.overdue;
   const contracts = data?.metrics.contracts;
-  const card: Record<SummaryKey, ReactNode> = {
-    negotiations: <KpiCard key="negotiations" icon="deals" label={x.r2.negotiations} value={count(talks)} raw={talks?.value ?? null} status={talks?.dataStatus ?? fallback}
-      note={x.r2.negotiationsNote} loading={loading} onOpen={go(talks?.link)} />,
-    overdue: <KpiCard key="overdue" icon="alert" label={x.r2.overdue} value={count(late)} raw={late?.value ?? null} status={late?.dataStatus ?? fallback}
-      note={x.r2.overdueNote} loading={loading} onOpen={go(lateLink)} tone={late && typeof late.value === "number" && late.value > 0 ? "attention" : undefined} />,
-    overdueDeals: <KpiCard key="overdueDeals" icon="alert" label={F.summary.overdue} value={count(lateDeals)} raw={lateDeals?.value ?? null} status={lateDeals?.dataStatus ?? fallback}
-      note={F.summary.overdueNote} loading={loading} onOpen={go({ section: "deals", filters: { view: "table", sort: "due" } })}
-      tone={lateDeals && typeof lateDeals.value === "number" && lateDeals.value > 0 ? "attention" : undefined} />,
-    rent: <KpiCard key="rent" icon="offer" label={x.band.rent} value={rentValue} unit={parts.length === 1 ? parts[0].currency : undefined} raw={rentValue ? undefined : null}
-      status={rent ? rent.dataStatus : fallback} note={x.band.rentNote} loading={loading} onOpen={go(rent?.link ?? { section: "deals" })} />,
-    contracts: <KpiCard key="contracts" icon="checkCircle" label={x.band.contracts} value={count(contracts)} raw={contracts?.value ?? null} status={contracts?.dataStatus ?? fallback}
-      note={`${x.period}: ${x.days(SUMMARY_DAYS)}`} loading={loading} onOpen={go(contracts?.link)} />,
+  const figure: Record<SummaryKey, Figure> = {
+    negotiations: { item: { key: "negotiations", label: x.r2.negotiations, value: count(talks), raw: numberOf(talks), status: talks?.dataStatus ?? fallback, note: x.r2.negotiationsNote, onOpen: go(talks?.link) } },
+    overdue: {
+      item: { key: "overdue", label: x.r2.overdue, value: count(late), raw: numberOf(late), status: late?.dataStatus ?? fallback, note: lateNote, onOpen: go(lateLink) },
+      signal: { icon: "alert", value: numberOf(late) },
+    },
+    overdueDeals: {
+      item: { key: "overdueDeals", label: F.summary.overdue, value: count(lateDeals), raw: numberOf(lateDeals), status: lateDeals?.dataStatus ?? fallback, note: F.summary.overdueNote, onOpen: go({ section: "deals", filters: { view: "table", sort: "due" } }) },
+      signal: { icon: "alert", value: numberOf(lateDeals) },
+    },
+    rent: { item: { key: "rent", label: x.band.rent, value: rentValue, unit: parts.length === 1 ? parts[0].currency : undefined, raw: rentValue ? undefined : null, status: rent ? rent.dataStatus : fallback, kind: "forecast", note: x.band.rentNote, onOpen: go(rent?.link ?? { section: "deals" }) } },
+    contracts: { item: { key: "contracts", label: x.band.contracts, value: count(contracts), raw: numberOf(contracts), status: contracts?.dataStatus ?? fallback, note: `${x.period}: ${x.days(SUMMARY_DAYS)}`, onOpen: go(contracts?.link) } },
   };
+  const chosen = keys.map((key) => figure[key]);
+  const hot = chosen.filter((f) => f.signal && f.signal.value !== null && f.signal.value > 0);
+  const calm = chosen.filter((f) => f.signal && f.signal.value === 0);
+  // the strip: the lead, the figures, and a signal without data (it still says «нет данных» in its place)
+  const strip = [...(lead ? [lead] : []), ...chosen.filter((f) => !f.signal || f.signal.value === null).map((f) => f.item)];
   return (
-    <div className={`cd-kgrid${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
-      {lead}
-      {keys.map((key) => card[key])}
+    <div className={`${box}${hot.length ? " has-signal" : ""}`}>
+      <KpiStrip label={label} items={strip} />
+      {hot.map(({ item, signal }) => (
+        <KpiCard key={item.key} icon={signal!.icon} label={item.label} value={item.value} raw={item.raw} status={item.status} note={item.note} onOpen={item.onOpen} tone="attention" />
+      ))}
+      {calm.length ? <ZeroLine items={calm.map(({ item }) => ({ key: item.key, label: item.label, onOpen: item.onOpen }))} /> : null}
     </div>
   );
 }

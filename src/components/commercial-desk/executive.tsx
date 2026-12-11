@@ -6,7 +6,7 @@ import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { sourceName, useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { clientTitle, propertyName, useFmt, whenOf } from "@/components/commercial-desk/labels";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, useKitNumbers, ValueKindTag, type DataStatusView, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
+import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, useKitNumbers, ValueKindTag, ZeroLine, type DataStatusView, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
 import { useKitText } from "@/components/commercial-desk/kit-text";
 import { useQueryParam, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { DrillList, DrillPanel, linkTo, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
@@ -504,6 +504,8 @@ function Risks({ data, view, fig, mark }: Common) {
   const shown = items.filter((item) => item.f);
   const hot = view.loading ? shown : shown.filter((item) => typeof item.f?.value === "number" && item.f.value > 0);
   const calm = view.loading ? [] : shown.filter((item) => !hot.includes(item));
+  const zero = calm.filter((item) => item.f?.value === 0);
+  const unknown = calm.filter((item) => item.f?.value !== 0);
   return (
     <section className={`cd-exec-panel cd-exec-risks${hot.length ? "" : " is-calm"}`} aria-label={x.risks.title}>
       <Head title={x.risks.title} lead={hot.length ? x.risks.lead : undefined} mark={mark} />
@@ -516,9 +518,10 @@ function Risks({ data, view, fig, mark }: Common) {
           })}
         </div>
       ) : <p className="cd-exec-risks__calm"><Icon name="checkCircle" size={18} />{x.risks.calm}</p>}
-      {calm.length ? (
+      {zero.length ? <ZeroLine items={zero.map((item) => ({ key: item.key, label: item.label, onOpen: go(item.f?.link) }))} /> : null}
+      {unknown.length ? (
         <ul className="cd-ops__more cd-exec-risks__rest" aria-label={x.risks.rest}>
-          {calm.map((item) => { const f = item.f as Fig; return <li key={item.key}><MoreFigure label={item.label} f={f} loading={false} onOpen={go(f.link)} /></li>; })}
+          {unknown.map((item) => { const f = item.f as Fig; return <li key={item.key}><MoreFigure label={item.label} f={f} loading={false} onOpen={go(f.link)} /></li>; })}
         </ul>
       ) : null}
     </section>
