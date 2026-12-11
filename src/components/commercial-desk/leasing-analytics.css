@@ -41,3 +41,6 @@
 @container cd-la-tiles (min-width: 80rem) {
   .cd-la-tiles__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
 }
+/* PREMIUM PRODUCT DESIGN pass (OWNER 11.12, 6f): the figures of a KPI row stand on one line — a two-line label no longer pushes its figure
+   down beside a one-line neighbour («Аналитика» and «Search & Market Intelligence») */
+.cd-main.is-analytics .cd-la__kpis .cd-kcard__label, .cd-main.is-analytics .cd-intel .cd-kcard__label { min-height: 2lh; }

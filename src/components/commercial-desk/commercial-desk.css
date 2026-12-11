@@ -120,7 +120,7 @@ html.cd-locked { overflow: hidden; }
 .cd-field input:focus, .cd-field textarea:focus, .cd-search input:focus, .cd-inline input:focus, .cd-next input:focus, .cd-note textarea:focus, .cd-hours input:focus, .cd-param input:focus, .cd-select:focus, .cd-composer textarea:focus { outline: none; border-color: var(--cd-ink); box-shadow: 0 0 0 3px rgba(34, 34, 34, .12); }
 .cd-field textarea, .cd-note textarea { min-height: 4.4rem; resize: vertical; line-height: 1.45; }
 .cd-field input[readonly] { background: var(--cd-warm-2); color: var(--cd-ink-2); }
-.cd input::placeholder, .cd textarea::placeholder { color: var(--cd-ink-4); }
+.cd input::placeholder, .cd textarea::placeholder { color: var(--cd-ink-3); }
 .cd-param input:disabled, .cd-hours input:disabled { background: var(--cd-warm-2); color: var(--cd-ink-2); cursor: not-allowed; }
 .cd-search { position: relative; display: flex; align-items: center; max-width: 32rem; margin: 0 0 1rem; }
 .cd-search .cd-icon { position: absolute; left: .85rem; color: var(--cd-ink-3); pointer-events: none; }
@@ -385,7 +385,7 @@ button.cd-kpi:hover { border-color: var(--cd-line-strong); box-shadow: var(--cd-
 
 /* tables */
 .cd-table { width: 100%; border-collapse: collapse; font-size: var(--cd-fs-table); }
-.cd-table th, .cd-table td { padding: .6rem .65rem; border-bottom: 1px solid var(--cd-line); text-align: left; font-weight: 400; vertical-align: middle; }
+.cd-table th, .cd-table td { padding: .6rem .65rem; border-bottom: 1px solid var(--cd-line); text-align: left; font-weight: 400; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .cd-table tr:last-child > * { border-bottom: 0; }
 .cd-table thead th { position: sticky; top: 0; background: var(--cd-white); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--cd-ink-3); border-bottom-color: var(--cd-line-strong); white-space: nowrap; }
 .cd-table tbody th { font-weight: 600; }
@@ -472,7 +472,7 @@ button.cd-event:hover { box-shadow: var(--cd-shadow-2); transform: translateY(-1
 .cd-event.is-confirmed .cd-event__status { color: var(--cd-green); }
 .cd-event.is-completed, .cd-event.is-no_show { border-left-color: var(--cd-graphite); background: var(--cd-warm-2); }
 .cd-event.is-block { cursor: default; border-left-color: var(--cd-line-strong); background: repeating-linear-gradient(135deg, var(--cd-warm-2) 0 6px, var(--cd-paper) 6px 12px); }
-.cd-free { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; width: 100%; min-height: 2.5rem; border: 1px dashed transparent; border-radius: 5px; background: transparent; font-size: .75rem; font-weight: 600; color: var(--cd-ink-4); cursor: pointer; transition: border-color .14s ease, color .14s ease, background-color .14s ease; }
+.cd-free { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; width: 100%; min-height: 2.5rem; border: 1px dashed transparent; border-radius: 5px; background: transparent; font-size: .75rem; font-weight: 600; color: var(--cd-ink-3); cursor: pointer; transition: border-color .14s ease, color .14s ease, background-color .14s ease; }
 .cd-free .cd-icon { opacity: 0; transition: opacity .14s ease; }
 .cd-free:hover, .cd-free:focus-visible { border-color: var(--cd-line-strong); background: var(--cd-paper); color: var(--cd-ink); }
 .cd-free:hover .cd-icon, .cd-free:focus-visible .cd-icon { opacity: 1; }
@@ -2249,7 +2249,7 @@ button.cd-exec-fig.is-accent:focus-visible { outline-color: var(--cd-white); }
 button.cd-exec-funnel__row { cursor: pointer; transition: background-color .16s ease; }
 button.cd-exec-funnel__row:hover { background: var(--cd-limestone); }
 button.cd-exec-funnel__row:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 1px; }
-.cd-exec-funnel__step { grid-area: step; align-self: start; padding-top: .15rem; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink-4); }
+.cd-exec-funnel__step { grid-area: step; align-self: start; padding-top: .15rem; font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink-3); }
 .cd-exec-funnel__label { grid-area: label; min-width: 0; font-size: .9375rem; font-weight: 600; line-height: 1.3; }
 .cd-exec-funnel__track { grid-area: track; display: block; height: .7rem; border-radius: 999px; background: var(--cd-warm-2); overflow: hidden; }
 .cd-exec-funnel__track > i { display: block; height: 100%; border-radius: inherit; background: var(--cd-darkgrey); transition: width .45s var(--cd-ease); }
@@ -3314,3 +3314,8 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-main.is-today .cd-kcard__label { grid-column: 1 / -1; grid-row: 2; overflow-wrap: normal; word-break: normal; hyphens: none; }
 /* «Главная»: the visit code («TEST-V-0003») stays whole — it broke at its hyphen in the list and the drill panels at 390 (22 / RM 11.12) */
 .cd-ops__ref { white-space: nowrap; }
+/* «Главная» — PREMIUM PRODUCT DESIGN pass (OWNER 11.12, 6f): the figures of one row stand on one line, so they can be compared at a glance —
+   the labels keep the room of their longest neighbour (three lines where the band and the tiles stand six in a row, two on a phone) */
+.cd-home .cd-exec-fig__label, .cd-main.is-today .cd-ops__tile .cd-kcard__label { min-height: 2lh; }
+@container cd-band (min-width: 60rem) { .cd-home .cd-exec-fig__label { min-height: 3lh; } }
+@container cd-ops (min-width: 54rem) { .cd-main.is-today .cd-ops__tile .cd-kcard__label { min-height: 3lh; } }

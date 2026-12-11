@@ -26,3 +26,14 @@
   .cd-intel__kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .cd-intel__kpis:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* PREMIUM PRODUCT DESIGN pass (OWNER 11.12, 6f): the filters read as one quiet control band, not as content — the figures below stay the
+   first thing the eye meets; on a phone the four selects stand two by two and the period takes the whole line (no ragged wrap) */
+.cd-intel__filters { padding: .75rem .9rem .8rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); background: var(--cd-paper); }
+.cd-intel__filter { letter-spacing: .02em; }
+@media (max-width: 559px) {
+  .cd-intel__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .6rem; padding: .7rem .7rem .75rem; }
+  .cd-intel__filter { min-width: 0; }
+  .cd-intel__filter select, .cd-intel__filter .cd-select { width: 100%; min-width: 0; }
+  .cd-intel__filters > :last-child:not(.cd-intel__filter) { grid-column: 1 / -1; justify-self: stretch; }
+  .cd-intel__filters > :last-child:not(.cd-intel__filter) > * { flex: 1 1 0; }
+}
