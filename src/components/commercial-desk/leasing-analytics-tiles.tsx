@@ -7,8 +7,6 @@ import { BarList, type BarRow } from "@/components/commercial-desk/charts";
 import { linkTo } from "@/components/commercial-desk/drill";
 import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { Icon } from "@/components/commercial-desk/icons";
-import { DataTable, type DataColumn } from "@/components/commercial-desk/kit-v2";
-import { useFmt } from "@/components/commercial-desk/labels";
 import { leasingAnalyticsDemo } from "@/components/commercial-desk/leasing-analytics-demo";
 import { useLeasingAnalytics, type LaSlice, type LeasingAnalytics } from "@/components/commercial-desk/leasing-analytics-data";
 import { useLaText } from "@/components/commercial-desk/leasing-analytics-text";
@@ -16,22 +14,21 @@ import { serverMode } from "@/components/visit-planner/remote";
 import { ACQUISITION_LABEL } from "@/lib/visits/sources";
 
 /**
- * «ГЛАВНАЯ» — the §7 / §8 tiles of «Аналитика» R2 (RM R2 assignment, 10.12.2026; session 6f): the team (who found the clients and who
- * brought them to a lease — events of the period) and the acquisition channels A–D (the cohort of the period), read from the SAME
+ * «ГЛАВНАЯ» — the §7 / §8 tiles of «Аналитика» R2 (RM R2 assignment, 10.12.2026; session 6f): the acquisition channels A–D (the cohort of the period), read from the SAME
  * contract as «Аналитика» — GET /v1/desk/leasing/analytics, the whole portfolio, the period of «Главная» (the 60-second cache of the hook
  * makes the section open at once on the same answer). No figure is counted here. Every row opens «Аналитика» with its drill-down panel
  * already open (`drill=la:emp:<id>` · `drill=la:acq:<code>`), the period kept and «Назад: Главная». The demonstration draws the same
  * contract from its own records, marked as test data (the production edition stubs it out).
+ * PRODUCT EXCELLENCE (OWNER 11.12, 6f): the team table left «Главная» — it repeated «Аналитика» (the same table, the same drill) and the block
+ * «Команда» below (TeamPanel: now and 30 days); the panel keeps the channels A–D.
  */
 const ALL: LaSlice = { property: null, staff: null, source: null };
-const TEAM_ROWS = 5;
 
 export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number }) {
   const x = useLaText();
   const t = useDeskText();
   const lang = useDeskLang() === "ru" ? "ru" : "ro";
   const n = useKitNumbers();
-  const fmt = useFmt();
   const allowed = ctx.may("analytics.read");
   const remote = useLeasingAnalytics(days, ALL, allowed, Math.floor(ctx.now / 300_000));
   const demo = useMemo(() => (serverMode || !allowed ? null : leasingAnalyticsDemo(ctx.state, ctx.now, days, ALL, { money: false })), [ctx.state, ctx.now, days, allowed]);
@@ -46,7 +43,6 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
       <div className="cd-exec__heading">
         <h2 className="cd-exec__title">{x.tiles.title}</h2>
       </div>
-      <p className="cd-exec__lead">{x.tiles.lead}</p>
       <div className="cd-exec__action">
         <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => open(null)}>{x.tiles.all}<Icon name="arrowRight" size={14} /></button>
       </div>
@@ -65,47 +61,26 @@ export function LeasingAnalyticsTiles({ ctx, days }: { ctx: Ctx; days: number })
   }
 
   const d = data;
-  const pct = (value: number | null) => (value === null ? "—" : n.pct(value * 100));
-  const team = [...d.employees].sort((a, b) =>
-    b.negotiation.contracts - a.negotiation.contracts || b.acquisition.found - a.acquisition.found || b.negotiation.open - a.negotiation.open);
-  const shown = team.slice(0, TEAM_ROWS);
-  type Row = (typeof team)[number];
-  // the kit table: the name opens the employee's drill; below 768 px each row is a card (pass8: the raw table scrolled sideways — 2 of 6 columns at 390)
-  const teamColumns: DataColumn<Row>[] = [
-    { key: "person", label: x.employees.person, primary: true, render: (e) => fmt.staffName(ctx.state, e.staffId) },
-    { key: "found", label: x.employees.found, num: true, render: (e) => count(e.acquisition.found) },
-    { key: "contracts", label: x.employees.contracts, num: true, render: (e) => count(e.negotiation.contracts) },
-    { key: "open", label: x.employees.open, num: true, render: (e) => count(e.negotiation.open) },
-    { key: "overdue", label: x.employees.overdue, num: true, render: (e) => <span className={e.negotiation.overdue ? "cd-la__late" : undefined}>{e.negotiation.overdue ? <Icon name="alert" size={14} /> : null}{count(e.negotiation.overdue)}</span> },
-    { key: "onTime", label: x.employees.onTime, num: true, render: (e) => pct(e.actions.onTimeShare.value) },
-  ];
   const acqRows: BarRow[] = (d.acquisition?.rows ?? []).map((r) => ({
     id: r.acquisition ?? "none", label: r.acquisition ? `${r.letter} · ${ACQUISITION_LABEL[r.acquisition][lang]}` : x.sources.undetermined,
     sublabel: x.sources.acqSub(count(r.enquiries), count(r.opportunities)), value: r.potential,
   }));
 
+  // PRODUCT EXCELLENCE (6f, 11.12): one frame, one title — the panel no longer wraps the chart card in a second card with a second heading;
+  // «Вся аналитика» is the chart's own action, the note on recommenders its subtitle
+  if (!d.acquisition) {
+    return (
+      <section className="cd-exec-panel cd-la-tiles" aria-label={x.tiles.title}>
+        {head}
+        <p className="cd-la__reason"><Icon name="note" size={14} /><span>{x.reason.not_in_model}</span></p>
+      </section>
+    );
+  }
   return (
-    <section className="cd-exec-panel cd-la-tiles" aria-label={x.tiles.title}>
-      {head}
-      <div className="cd-la-tiles__grid">
-        <div className="cd-la-tiles__team">
-          <h3 className="cd-la-tiles__title">{x.tiles.team}<span className="cd-la__stamp">{x.asOf(n.stamp(d.asOf))}</span></h3>
-          {d.scope === "own" ? <p className="cd-muted cd-muted--note">{x.employees.own}</p> : null}
-          {shown.length ? (
-            <DataTable caption={x.tiles.team} columns={teamColumns} rows={shown} rowKey={(e) => e.staffId} onOpen={(e) => open(`emp:${e.staffId}`)}
-              rowTone={(e) => (e.negotiation.overdue ? "attention" : null)} />
-          ) : <p className="cd-muted">{x.tiles.none}</p>}
-          {team.length > shown.length ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => open(null)}>{x.tiles.more(count(team.length - shown.length), t.nav.analytics)}</button> : null}
-        </div>
-        <div className="cd-la-tiles__sources">
-          {d.acquisition ? (
-            <>
-              <BarList title={x.tiles.acquisition} subtitle={x.asOf(n.stamp(d.acquisition.asOf))} rows={acqRows} sort="given" format={count} status={d.acquisition.dataStatus} stamp={n.stamp} onOpen={(row) => open(`acq:${row.id}`)} />
-              <p className="cd-la__reason"><Icon name="dot" size={14} /><b>{x.sources.recommenders}</b><span>{x.sources.recommendersNone}</span></p>
-            </>
-          ) : <p className="cd-la__reason"><Icon name="note" size={14} /><span>{x.reason.not_in_model}</span></p>}
-        </div>
-      </div>
+    <section className="cd-exec-chart cd-la-tiles" aria-label={x.tiles.title}>
+      <BarList title={x.tiles.acquisition} rows={acqRows} sort="given" format={count} status={d.acquisition.dataStatus} stamp={n.stamp} onOpen={(row) => open(`acq:${row.id}`)}
+        subtitle={<>{x.asOf(n.stamp(d.acquisition.asOf))} · {x.tiles.lead}<span className="cd-la-tiles__note"><b>{x.sources.recommenders}</b>{" "}{x.sources.recommendersNone}</span></>}
+        action={<button type="button" className="cd-btn is-tertiary is-sm" onClick={() => open(null)}>{x.tiles.all}<Icon name="arrowRight" size={14} /></button>} />
     </section>
   );
 }

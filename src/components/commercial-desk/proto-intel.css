@@ -37,3 +37,8 @@
   .cd-intel__filters > :last-child:not(.cd-intel__filter) { grid-column: 1 / -1; justify-self: stretch; }
   .cd-intel__filters > :last-child:not(.cd-intel__filter) > * { flex: 1 1 0; }
 }
+
+/* PRODUCT EXCELLENCE (6f, 11.12): money one amount a line (currencies never in one string); the source state after a value kind is quiet
+   text, not a second pill — one tag a figure */
+.cd-intel__amount { display: block; white-space: nowrap; }
+.cd-intel__kind > .cd-vkind + .cd-chip { padding: 0; border: 0; background: none; box-shadow: none; color: var(--cd-ink-3); }

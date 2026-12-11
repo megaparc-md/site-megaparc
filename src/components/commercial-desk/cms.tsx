@@ -9,7 +9,10 @@ import { Icon } from "@/components/commercial-desk/icons";
 import { useFmt, type Fmt } from "@/components/commercial-desk/labels";
 import { ObjectCard } from "@/components/commercial-desk/object-card";
 import { objectFrames } from "@/components/commercial-desk/object-frames";
-import { Empty, PageHead, Panel } from "@/components/commercial-desk/ui";
+import { PageHead, Panel } from "@/components/commercial-desk/ui";
+import { EmptyState } from "@/components/commercial-desk/kit-v2";
+import { linkTo } from "@/components/commercial-desk/drill";
+import { useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { serverMode, type DeskAnswer } from "@/components/visit-planner/remote";
 import { setAddress, useDeskRemote, useQuery } from "@/components/visit-planner/use-store";
 import { can, type Permission } from "@/lib/visits/engine";
@@ -260,8 +263,20 @@ function ObjectTile({ ctx, item, c, fmt, canEdit, isOwner, primary }: { ctx: Ctx
   );
 }
 
+/**
+ * the empty list says why (RM 11.12, OWNER «PRODUCT EXCELLENCE»: the access model and the assignments stay as they are): who sees a page
+ * of an object here and where the objects are — Desk service words, RO / RU only (OWNER «LANGUAGE POLICY»), Romanian otherwise
+ */
+const SITE_EMPTY = {
+  ru: { text: "Здесь видны страницы объектов на\u00a0сайте — тем, кто за\u00a0них отвечает: сотрудникам, назначенным на\u00a0объект, и\u00a0администратору (он видит все объекты). В\u00a0вашей роли объекты не\u00a0назначены.", action: "Открыть «Объекты»" },
+  ro: { text: "Aici se văd paginile proprietăților de\u00a0pe site — pentru cei care răspund de\u00a0ele: angajații desemnați pe\u00a0proprietate și administratorul (el vede toate proprietățile). Rolului dumneavoastră nu\u00a0i s-au desemnat proprietăți.", action: "Deschideți «Proprietăți»" },
+};
+
 export function SiteContent({ ctx, data, previewHref }: { ctx: Ctx; data: CmsEditorData; previewHref: string }) {
   const c = useCmsText();
+  const lang = useDeskLang();
+  const t = useDeskText();
+  const why = SITE_EMPTY[lang === "ru" ? "ru" : "ro"];
   const fmt = useFmt();
   const api = useCmsApi(ctx);
   const query = useQuery();
@@ -299,7 +314,10 @@ export function SiteContent({ ctx, data, previewHref }: { ctx: Ctx; data: CmsEdi
       {!list && error ? null : (
         <Panel>
           {!list ? <p className="cd-loading" role="status"><span className="cd-spinner" aria-hidden="true" />{c.loading}</p>
-            : !items.length ? <Empty text={c.noObjects} icon="building" />
+            : !items.length ? (
+              <EmptyState icon="building" title={c.noObjects} text={why.text}
+                action={<button type="button" className="cd-btn is-secondary is-sm" onClick={() => linkTo({ section: "properties" }, { from: t.nav.site })}><Icon name="building" size={16} /><span>{why.action}</span></button>} />
+            )
             : (
               <ul className="cd-objgrid">
                 {items.map((item) => <li key={item.object}><ObjectTile ctx={ctx} item={item} c={c} fmt={fmt} canEdit={list.canEdit} isOwner={list.isOwner} primary={item.object === mine} /></li>)}

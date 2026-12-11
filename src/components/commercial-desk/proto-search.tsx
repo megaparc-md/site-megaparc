@@ -12,7 +12,7 @@ import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/co
 import { LaneChip, OpportunityDrawer, ProspectDrawer, placeOf, useDue, useSaid } from "@/components/commercial-desk/opportunities";
 import { funnelRows, type FunnelView } from "@/components/commercial-desk/funnel";
 import { useSearchText } from "@/components/commercial-desk/search-text";
-import { useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
+import { useQueryParam, useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { serverIdOf } from "@/components/visit-planner/actions";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { sourceLabel } from "@/lib/visits/sources";
@@ -36,6 +36,9 @@ const PICK: Record<KpiKey, (row: FunnelView) => boolean> = { found: () => true, 
 /** the board behind a figure: the own search, and the stage when the figure is one */
 const BOARD: Record<KpiKey, Record<string, string>> = { found: { origin: "outbound" }, live: { origin: "outbound" }, overdue: { origin: "outbound" }, reached: { origin: "outbound" }, won: { origin: "outbound", stage: "contract_signed" } };
 
+/** the slices of the own search (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.9): one panel with a switch instead of four equal lists */
+const SLICES = ["segment", "list", "object", "initiator"] as const;
+type Slice = (typeof SLICES)[number];
 type Group = { key: string; label: string; found: number; live: number; won: number };
 function groupsOf(rows: FunnelView[], keyOf: (row: FunnelView) => string, labelOf: (key: string) => string): Group[] {
   const map = new Map<string, Group>();
@@ -89,17 +92,45 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
   const open = openId ? all.find((row) => row.id === openId || row.id === serverIdOf(openId)) ?? null : null;
   const openKpi = KPIS.find((key) => drills[key].open) ?? null;
 
-  const panel = (title: string, lead: string, filter: FilterKey, groups: Group[]) => (
-    <Panel title={title} count={groups.length}>
-      <p className="cd-muted">{lead}</p>
-      <ul className="cd-rows cd-rows--tight">
+  // the slice panel: one group a row, one bar on an absolute scale (the most found = the full track) split into signed · in work · closed
+  // without a contract (the rest of the found); the figures in words beside it; a row switches the filter of its slice, as before
+  const [slice, setSlice] = useQueryParam<Slice>("slice", SLICES, "segment");
+  const sliceGroups: Record<Slice, () => Group[]> = {
+    segment: () => groupsOf(rows, segmentOf, (key) => key || S.panels.noSegment),
+    list: () => groupsOf(rows, listOf, (key) => key || S.panels.noList),
+    object: () => groupsOf(rows, (row) => row.propertyId, propertyName),
+    initiator: () => groupsOf(rows, (row) => row.initiatorId ?? "", (id) => staffName(id || null)),
+  };
+  const groups = sliceGroups[slice]();
+  const most = Math.max(1, ...groups.map((group) => group.found));
+  const slicePanel = (
+    <Panel title={S.slices.title} count={groups.length} className="cd-slices">
+      <div className="cd-slices__head">
+        <span className="cd-segment" role="group" aria-label={S.slices.label}>{SLICES.map((key) => (
+          <button key={key} type="button" className="cd-segment__item" aria-pressed={slice === key} onClick={() => setSlice(key)}>{S.slices[key]}</button>
+        ))}</span>
+        <p className="cd-slices__legend" aria-hidden="true">
+          <span><i className="is-won" />{S.slices.legend.won}</span><span><i className="is-live" />{S.slices.legend.live}</span><span><i className="is-closed" />{S.slices.legend.closed}</span>
+        </p>
+      </div>
+      <p className="cd-muted">{S.slices.lead[slice]}</p>
+      <ul className="cd-slices__list">
         {groups.map((group) => {
-          const on = values[filter] === group.key && group.key !== "";
+          const on = values[slice] === group.key && group.key !== "";
+          const closed = Math.max(0, group.found - group.live - group.won);
           return (
-            <li key={group.key || "—"} className="cd-line">
-              <button type="button" className="cd-row" aria-pressed={on} title={on ? S.panels.picked : S.panels.pick} disabled={!group.key} onClick={() => setFilter(filter, on ? "" : group.key)}>
-                <span className="cd-row__body"><span className="cd-row__main">{group.label}</span><span className="cd-row__meta"><span>{S.panels.line(group.found, group.live, group.won)}</span></span></span>
-                {on ? <Icon name="check" size={16} /> : <Icon name="arrowRight" size={16} />}
+            <li key={group.key || "—"}>
+              <button type="button" className="cd-slices__row" aria-pressed={on} title={on ? S.panels.picked : S.panels.pick} disabled={!group.key} onClick={() => setFilter(slice, on ? "" : group.key)}>
+                <span className="cd-slices__name">{group.label}</span>
+                <span className="cd-slices__track" role="img" aria-label={S.panels.line(group.found, group.live, group.won)}>
+                  <span className="cd-slices__fill" style={{ width: `${(group.found / most) * 100}%` }}>
+                    {group.won ? <span className="is-won" style={{ flexGrow: group.won }} /> : null}
+                    {group.live ? <span className="is-live" style={{ flexGrow: group.live }} /> : null}
+                    {closed ? <span className="is-closed" style={{ flexGrow: closed }} /> : null}
+                  </span>
+                </span>
+                <span className="cd-slices__nums"><b>{n.number(group.found)}</b><span>{S.slices.nums(n.number(group.live), n.number(group.won))}</span></span>
+                <Icon name={on ? "check" : "arrowRight"} size={16} />
               </button>
             </li>
           );
@@ -128,15 +159,17 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
   }));
   const boardLink = (key: KpiKey): DeskLink => ({ section: "deals", filters: { ...BOARD[key], ...(values.owner ? { owner: values.owner } : {}), ...(values.object ? { object: values.object } : {}) } });
 
+  // «Добавить найденную компанию» — the existing registration form of «Переговоры» (ProspectDrawer), nothing new (RM 11.12)
+  const addButton = ctx.may("offer.send") ? <button type="button" className="cd-btn is-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /><span>{S.add}</span></button> : null;
   return (
     <>
       <PageHead title={S.title} lead={S.lead}>
-        {ctx.may("offer.send") ? <button type="button" className="cd-btn is-primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /><span>{S.add}</span></button> : null}
+        {addButton}
       </PageHead>
       <PrototypeMark variant="band" />
       {all.length ? (
         <>
-          <div className="cd-kgrid cd-exec__cards">
+          <div className="cd-kgrid cd-search__kpis">
             {KPIS.map((key) => (
               <KpiCard key={key} label={S.kpi[key]} icon={key === "won" ? "checkCircle" : key === "overdue" ? "alert" : key === "reached" ? "visits" : key === "live" ? "deals" : "search"}
                 value={n.number(count(key))} raw={count(key)} status={ownStatus(count(key))} note={S.kpi[`${key}Note`]} tone={key === "overdue" && count(key) ? "attention" : undefined} onOpen={drills[key].show} />
@@ -156,17 +189,12 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
             </div>
           </div>
           {filtered ? <p className="cd-muted" role="status">{S.filters.shown(rows.length, all.length)}</p> : null}
-          <div className="cd-grid-half">
-            {panel(S.panels.segments, S.panels.segmentsLead, "segment", groupsOf(rows, segmentOf, (key) => key || S.panels.noSegment))}
-            {panel(S.panels.lists, S.panels.listsLead, "list", groupsOf(rows, listOf, (key) => key || S.panels.noList))}
-            {panel(S.panels.objects, S.panels.objectsLead, "object", groupsOf(rows, (row) => row.propertyId, propertyName))}
-            {panel(S.panels.finders, S.panels.findersLead, "initiator", groupsOf(rows, (row) => row.initiatorId ?? "", (id) => staffName(id || null)))}
-          </div>
           <Panel title={S.table.caption} count={rows.length}>
             <DataTable caption={S.table.caption} columns={columns} rows={rows} rowKey={(row) => row.id} sort={sort} onSort={setSort} onOpen={(row) => setOpenId(row.id)} empty={<p className="cd-muted">{S.table.empty}</p>} rowTone={(row) => (row.overdue ? "attention" : undefined)} />
           </Panel>
+          {slicePanel}
         </>
-      ) : <EmptyState icon="search" title={S.empty} text={S.emptyLead} />}
+      ) : <EmptyState icon="search" title={S.empty} text={S.emptyLead} action={addButton} />}
       {openKpi ? (
         <DrillPanel title={S.kpi[openKpi]} kicker={S.title} count={count(openKpi)} onClose={drills[openKpi].hide} full={{ link: boardLink(openKpi), section: t.nav.deals, from: S.title }}>
           <DrillList items={drillItems(openKpi)} label={S.kpi[openKpi]} />

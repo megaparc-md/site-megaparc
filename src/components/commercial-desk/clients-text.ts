@@ -19,9 +19,7 @@ const RU = {
   emptyAction: "Сбросить фильтры",
   quick: { kicker: "Клиент", list: "Возможности клиента", openCard: "Открыть карточку клиента", openRow: "Быстрый просмотр" },
   kpi: {
-    label: "Сводка по\u00a0клиентам", total: "Клиенты", totalNote: (n: number) => `${n} в\u00a0работе`,
-    overdue: "Просроченные действия", overdueNote: "Показать только просроченные", today: "Действия на\u00a0сегодня", todayNote: "Таблица — по\u00a0сроку",
-    potential: "Потенциал в\u00a0работе / мес", potentialNote: "Предложенная аренда — прогноз, не\u00a0доход",
+    label: "Сводка по\u00a0клиентам", total: "Клиенты", totalNote: "Все карточки, без\u00a0фильтров",
   },
   history: {
     title: "История взаимодействия",
@@ -62,9 +60,7 @@ const RO: ClientsText = {
   emptyAction: "Resetați filtrele",
   quick: { kicker: "Client", list: "Oportunitățile clientului", openCard: "Deschideți fișa clientului", openRow: "Vizualizare rapidă" },
   kpi: {
-    label: "Rezumatul clienților", total: "Clienți", totalNote: (n: number) => `${n} în\u00a0lucru`,
-    overdue: "Acțiuni întârziate", overdueNote: "Afișați doar cele întârziate", today: "Acțiuni pentru azi", todayNote: "Tabelul — după termen",
-    potential: "Potențial în\u00a0lucru / lună", potentialNote: "Chiria propusă — prognoză, nu\u00a0venit",
+    label: "Rezumatul clienților", total: "Clienți", totalNote: "Toate fișele, fără filtre",
   },
   history: {
     title: "Istoricul interacțiunii",

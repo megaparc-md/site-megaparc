@@ -3063,63 +3063,117 @@ button.cd-kcard:hover, button.cd-kpi:hover { border-color: transparent; box-shad
 }
 
 /* =====================================================================================================================================
-   EXCELLENCE · A1 — the shared base of the OWNER «FINAL PREMIUM DESIGN — PRODUCT EXCELLENCE PASS» (11.12.2026, d5). The character of
-   MEGAPARC inside the brand book: a light working ground, white surfaces drawn by a hairline (no soft decorative shadows), graphite as
-   the solid accent, Megaparc Red only as a rule or the primary action (never text on dark). The page opens with a title block (red
-   rule · eyebrow · large title · lead · a hairline), figures lead their cards (value → unit → label), a value says what it is (fact ·
-   contract · forecast · plan · external · no data — a mark and a word), tab rows scroll on a phone with the selected tab in view.
-   «Главная» keeps its own figures (6f's block below): the KPI rules here skip `.cd-main.is-today`.
+   EXCELLENCE · A1 — the shared base of the OWNER «FINAL PREMIUM DESIGN — PRODUCT EXCELLENCE PASS» (11.12.2026, d5), with the independent
+   audit of the «before» screens (AUDIT_BEFORE_RU §1). The character of MEGAPARC inside the brand book: a light working ground, white
+   surfaces drawn by a hairline (no soft decorative shadows, two levels at most), graphite as the solid accent, Megaparc Red only for the
+   primary action and what needs an action now (never text on dark, never a status colour of its own). Statuses are shape + icon + a
+   neutral tone — the earlier green / blue / amber / sand and the Dark Grey accent fold into the neutrals. A normal state is implicit (no
+   pill); a value says what it is (fact · contract · forecast · plan · external · no data); the page opens with one title block; tab rows
+   scroll on a phone with the selected tab in view. «Главная» keeps its own figures and chips (6f's block below): those rules skip
+   `.cd-main.is-today`.
    ===================================================================================================================================== */
 
-/* ---- the title block of a page ---- */
-.cd-head { margin: .25rem 0 1.75rem; padding: 0 0 1.35rem; border-bottom: 1px solid var(--cd-line-strong); }
+/* ---- the palette by role: the brand book's neutrals only (status hues and the Dark Grey accent retired) ---- */
+.cd {
+  --cd-accent: #545454; --cd-accent-soft: #f0f0f0; --cd-accent-line: #c2c7c5; --cd-darkgrey: #545454;
+  --cd-green: #222222; --cd-green-hover: #000000; --cd-green-soft: #f0f0f0; --cd-green-line: #c2c7c5;
+  --cd-blue: #545454; --cd-blue-soft: #f4f4f4; --cd-blue-line: #d9d9d9;
+  --cd-warn: #222222; --cd-sand: #fafafa; --cd-sand-line: #d9d9d9;
+}
+
+/* ---- the title block of a page: the breadcrumbs carry the section, so no eyebrow; H1 32 / 700; one lead; a hairline ---- */
+.cd-head { margin: 0 0 1.5rem; padding: 0 0 1.1rem; border-bottom: 1px solid var(--cd-line); }
 .cd-head:has(+ .cd-tabs) { margin-bottom: .75rem; padding-bottom: 0; border-bottom: 0; }
-.cd-head .cd-eyebrow { margin-bottom: .6rem; color: var(--cd-ink-2); letter-spacing: .14em; }
-.cd-head .cd-eyebrow::before { width: 1.5rem; height: 2px; background: var(--cd-red); }
+.cd-head .cd-eyebrow { display: none; }
 .cd-head .cd-title { letter-spacing: -.025em; text-wrap: balance; }
-.cd-head .cd-lead { max-width: 62ch; margin-top: .65rem; font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
-@media (min-width: 1280px) { .cd-head .cd-title { font-size: 2.25rem; line-height: 1.1; } }
+.cd-head .cd-lead { max-width: 75ch; margin-top: .4rem; font-size: .9375rem; line-height: 1.55; text-wrap: pretty; }
+@media (min-width: 1024px) { .cd-head .cd-title { font-size: 2rem; line-height: 1.15; } }
+
+/* ---- the prototype mark: one quiet form ---- */
+.cd-proto { border: 1px dashed var(--cd-ink-3); background: var(--cd-white); color: var(--cd-ink-2); }
+.cd-proto--band { margin: 0 0 1rem; padding: .5rem .85rem; border: 1px solid var(--cd-line); border-left: 3px solid var(--cd-ink-2); border-radius: 8px; background: var(--cd-white); font-size: .8125rem; line-height: 1.45; color: var(--cd-ink-2); }
+.cd-proto--band > .cd-icon, .cd-proto--band b { color: var(--cd-ink); }
 
 /* ---- surfaces: a hairline, never a soft shadow ---- */
 .cd-panelbox { border: 1px solid var(--cd-line); box-shadow: none; }
 .cd-panelbox__title { letter-spacing: -.02em; }
 
-/* ---- key figures: the value leads, the unit follows on its baseline, the label is quieter (Главная keeps its own) ---- */
+/* ---- statuses: shape + icon + a neutral tone; the normal state is implicit (no pill); red = needs an action now ---- */
+.cd-chip.is-success:where(:not(.cd-main.is-today *)), .cd-chip.is-done:where(:not(.cd-main.is-today *)) { padding-inline: 0; background: none; border-color: transparent; color: var(--cd-ink-2); }
+.cd-chip.is-info:where(:not(.cd-main.is-today *)) { background: var(--cd-white); border-color: var(--cd-line-strong); color: var(--cd-ink); }
+.cd-chip.is-pending:where(:not(.cd-main.is-today *)) { background: var(--cd-white); border: 1px dashed var(--cd-ink-3); color: var(--cd-ink); }
+.cd-chip.is-neutral:where(:not(.cd-main.is-today *)) { background: var(--cd-warm-2); border-color: transparent; color: var(--cd-ink-2); }
+.cd-chip.is-attention:where(:not(.cd-main.is-today *)) { background: var(--cd-white); border-color: var(--cd-red-line); color: var(--cd-red-ink); }
+
+/* ---- key figures (KpiCard): the value leads, the unit follows on its baseline, the label is quieter, a quiet outline icon, the whole
+        card is the way to the details (no arrow); «Главная» keeps its own ---- */
 .cd-kcard:where(:not(.cd-main.is-today *)), .cd-kpi:where(:not(.cd-main.is-today *)) { border: 1px solid var(--cd-line); box-shadow: none; }
 .cd-kcard.is-attention:where(:not(.cd-main.is-today *)), .cd-kpi.is-attention:where(:not(.cd-main.is-today *)) { border-color: var(--cd-line); box-shadow: inset 0 3px 0 var(--cd-red); }
-button.cd-kcard:where(:not(.cd-main.is-today *)):hover, button.cd-kpi:where(:not(.cd-main.is-today *)):hover { border-color: var(--cd-line-strong); }
+button.cd-kcard:where(:not(.cd-main.is-today *)):hover, button.cd-kpi:where(:not(.cd-main.is-today *)):hover { border-color: var(--cd-ink-3); background: var(--cd-paper); }
+.cd-kcard__icon:where(:not(.cd-main.is-today *)), .cd-kpi__icon:where(:not(.cd-main.is-today *)) { width: auto; height: auto; border-radius: 0; background: none; color: var(--cd-ink-3); }
+.cd-kcard.is-attention .cd-kcard__icon:where(:not(.cd-main.is-today *)), .cd-kpi.is-attention .cd-kpi__icon:where(:not(.cd-main.is-today *)) { background: none; color: var(--cd-red-ink); }
+.cd-kcard__go:where(:not(.cd-main.is-today *)) { display: none; }
 .cd-kcard__label:where(:not(.cd-main.is-today *)), .cd-kpi__label:where(:not(.cd-main.is-today *)) { font-size: .875rem; font-weight: 600; color: var(--cd-ink-2); }
 .cd-kcard__figure { align-items: baseline; gap: .35rem; }
 .cd-kcard__value:where(:not(.cd-main.is-today *)) { font-weight: 600; letter-spacing: -.03em; }
 .cd-kcard__unit { padding-top: 0; font-size: 1rem; font-weight: 600; color: var(--cd-ink-2); }
+.cd-kcard:is(.is-kind-forecast, .is-kind-external, .is-kind-plan) .cd-kcard__value { color: var(--cd-ink-2); }
 @media (min-width: 1024px) { .cd-kcard:where(:not(.cd-main.is-today *)) { --cd-fs-kpi: 2rem; } .cd-kcard.is-lead:where(:not(.cd-main.is-today *)) { --cd-fs-kpi: 2.5rem; } }
 
-/* ---- tables: a chosen row ---- */
-.cd-table tbody tr:is([aria-selected="true"], .is-selected) > * { background: var(--cd-warm-2); }
-.cd-table tbody tr:is([aria-selected="true"], .is-selected) > :first-child { box-shadow: inset 3px 0 0 var(--cd-ink); }
+/* ---- KpiStrip: the key figures of a page in one band, without cards; 40 px figures divided by hairlines ---- */
+.cd-kstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); margin: 0 0 1.5rem; overflow: hidden; background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: 12px; }
+.cd-kstrip__cell { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; min-width: 0; padding: 1rem 1.25rem 1.1rem; border: 0; background: none; box-shadow: -1px 0 0 var(--cd-line), 0 -1px 0 var(--cd-line); font: inherit; text-align: left; color: inherit; container-type: inline-size; }
+button.cd-kstrip__cell { cursor: pointer; transition: background-color .16s ease; }
+button.cd-kstrip__cell:hover { background: var(--cd-paper); }
+button.cd-kstrip__cell:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: -2px; }
+.cd-kstrip__label { font-size: .8125rem; font-weight: 500; line-height: 1.3; color: var(--cd-ink-2); }
+.cd-kstrip__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .35rem; min-width: 0; max-width: 100%; }
+.cd-kstrip__value { font-size: 2.5rem; font-weight: 600; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cd-ink); }
+.cd-kstrip__value.is-fit { font-size: min(2.5rem, calc((100cqi - var(--cd-fit-unit, 0rem)) / (var(--cd-fit) * .6))); }
+.cd-kstrip__unit { font-size: 1rem; font-weight: 600; color: var(--cd-ink-2); }
+.cd-kstrip__cell:is(.is-forecast, .is-external, .is-plan) .cd-kstrip__value { color: var(--cd-ink-2); }
+.cd-kstrip__absent { display: inline-flex; align-items: baseline; gap: .45rem; min-height: 2.65rem; font-size: 1rem; font-weight: 600; color: var(--cd-ink-3); }
+.cd-kstrip__note, .cd-kstrip__delta { font-size: .8125rem; line-height: 1.35; color: var(--cd-ink-2); }
+.cd-kstrip__delta { font-weight: 600; }
+.cd-kstrip__delta.is-attention { color: var(--cd-red-ink); }
+@media (max-width: 559px) { .cd-kstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cd-kstrip__cell { padding: .85rem .9rem .95rem; } .cd-kstrip__value { font-size: 2rem; } .cd-kstrip__value.is-fit { font-size: min(2rem, calc((100cqi - var(--cd-fit-unit, 0rem)) / (var(--cd-fit) * .6))); } }
 
-/* ---- the kind of a value (ValueKindTag · KindValue · ValueKindLegend, cards-v2.tsx): a mark of its own shape + a word ---- */
-.cd-vkind { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .15rem .55rem .15rem .45rem; border: 1px solid var(--cd-line-strong); border-radius: 999px; background: var(--cd-white); font-size: .75rem; font-weight: 600; line-height: 1.3; letter-spacing: .01em; color: var(--cd-ink-2); white-space: nowrap; vertical-align: middle; }
-.cd-vkind.is-forecast, .cd-vkind.is-plan { border-style: dashed; border-color: var(--cd-ink-3); }
-.cd-vkind.is-external { border-style: dotted; border-color: var(--cd-ink-3); }
-.cd-vkind.is-none { border-color: transparent; background: var(--cd-warm-2); }
-.cd-vkind.is-compact { padding: .2rem; border: 0; background: none; }
-.cd-vkind__mark { flex: none; display: inline-block; box-sizing: border-box; width: .625rem; height: .625rem; }
+/* ---- ZeroLine: the signals at zero in one quiet line ---- */
+.cd-zeros { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; margin: 0 0 1.25rem; padding: .6rem .9rem; border: 1px solid var(--cd-line); border-radius: 10px; background: var(--cd-white); font-size: .875rem; line-height: 1.4; color: var(--cd-ink-2); }
+.cd-zeros > .cd-icon { color: var(--cd-ink-2); }
+.cd-zeros__title { font-weight: 700; color: var(--cd-ink); }
+.cd-zeros__item { display: inline-flex; align-items: baseline; gap: .35rem; }
+.cd-zeros__item b { font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-zeros__link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--cd-line-strong); text-underline-offset: .2em; cursor: pointer; }
+.cd-zeros__link:hover { color: var(--cd-ink); text-decoration-color: var(--cd-ink); }
+
+/* ---- the kind of a value (ValueKindTag · KindValue · ValueKindLegend): a mark of its own shape + a word, no pill ---- */
+.cd-vkind { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; padding: 0; border: 0; border-radius: 0; background: none; font-size: .75rem; font-weight: 600; line-height: 1.3; letter-spacing: .01em; color: var(--cd-ink-2); white-space: nowrap; vertical-align: middle; }
+.cd-vkind.is-compact { gap: 0; padding: .2rem; }
+.cd-vkind__mark { flex: none; display: inline-block; box-sizing: border-box; width: .625rem; height: .625rem; color: var(--cd-ink); }
 .cd-vkind.is-fact .cd-vkind__mark { border-radius: 50%; background: var(--cd-ink); }
 .cd-vkind.is-contract .cd-vkind__mark { border-radius: 1px; background: var(--cd-ink); }
 .cd-vkind.is-forecast .cd-vkind__mark { border: 1.5px solid var(--cd-ink); border-radius: 50%; background: linear-gradient(90deg, var(--cd-ink) 50%, transparent 50%); }
-.cd-vkind.is-plan .cd-vkind__mark { border: 1.5px solid var(--cd-ink); border-radius: 1px; }
-.cd-vkind.is-external .cd-vkind__mark { width: .5rem; height: .5rem; margin: 0 .07rem; border: 1.5px solid var(--cd-ink); transform: rotate(45deg); }
-.cd-vkind.is-none .cd-vkind__mark { width: .7rem; height: 0; border-top: 2px solid var(--cd-ink-2); }
+.cd-vkind.is-plan .cd-vkind__mark { border: 1.5px solid var(--cd-ink); border-radius: 50%; background: radial-gradient(circle, var(--cd-ink) 0 28%, transparent 32%); }
+.cd-vkind.is-external .cd-vkind__mark { width: .75rem; height: .75rem; }
+.cd-vkind.is-none .cd-vkind__mark { width: .7rem; height: 0; border-top: 2px solid var(--cd-ink-3); }
 .cd-kvalue { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; min-width: 0; }
 .cd-kvalue__figure { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-kvalue:is(.is-forecast, .is-external, .is-plan) .cd-kvalue__figure { font-weight: 600; color: var(--cd-ink-2); }
 .cd-kvalue__unit { font-size: .875em; font-weight: 600; color: var(--cd-ink-2); }
 .cd-kvalue > .cd-vkind { align-self: center; }
+.cd-kvalue.is-none { gap: .35rem; font-weight: 500; color: var(--cd-ink-3); }
 .cd-table .is-num .cd-kvalue { justify-content: flex-end; }
-.cd-kcard > .cd-vkind { align-self: flex-start; }
-.cd-vlegend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin: 0 0 .75rem; }
-.cd-vlegend__title { margin-right: .25rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cd-ink-2); }
+.cd-approx { margin-right: .12em; font-weight: 500; }
+.cd-kcard > .cd-vkind, .cd-kstrip__cell > .cd-vkind { align-self: flex-start; }
+.cd-vlegend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin: 0 0 .75rem; }
+.cd-vlegend__title { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cd-ink-2); }
 @media (forced-colors: active) { .cd-vkind__mark { forced-color-adjust: none; } }
+
+/* ---- tables: one header style (sentence case on the light band), a chosen row ---- */
+.cd-dtable__head { background: var(--cd-limestone); border-bottom: 0; border-radius: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--cd-ink-2); }
+.cd-table tbody tr:is([aria-selected="true"], .is-selected) > * { background: var(--cd-warm-2); }
+.cd-table tbody tr:is([aria-selected="true"], .is-selected) > :first-child { box-shadow: inset 3px 0 0 var(--cd-ink); }
 
 /* ---- the demo role in the header: the person as text, the native list over it (never cut) ---- */
 .cd-me--demo { position: relative; gap: .5rem; padding: .2rem .65rem .2rem .2rem; border: 1px solid var(--cd-line); background: var(--cd-white); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
@@ -3421,3 +3475,75 @@ button.cd-ops__mfig:focus-visible { outline: 2px solid var(--cd-ink); outline-of
 .cd-tasks-calm__text { margin: 0; max-width: 62ch; font-size: .9375rem; line-height: 1.5; color: var(--cd-ink-2); }
 .cd-tasks-calm > .cd-btn { grid-column: 2; justify-self: start; }
 @media (min-width: 768px) { .cd-tasks-calm { grid-template-columns: auto minmax(0, 1fr) auto; } .cd-tasks-calm > .cd-btn { grid-column: 3; } }
+/* PRODUCT EXCELLENCE · «Главная» hierarchy (6f, 11.12) ---------------------------------------------------------------------------------
+   the band: two groups — the space (what is free now leads, larger, a red rule; the white inversion that read as a selected tab is gone)
+   and the leasing in work (facts first; the forecast last, «≈» and its word, quieter, a dashed rule — never colour alone) */
+.cd-home .cd-exec-band__figures { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.cd-exec-band__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: .6rem; min-width: 0; }
+.cd-exec-band__gtitle { grid-column: 1 / -1; margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cd-silver); }
+.cd-exec-band__group > .cd-exec-fig.is-accent, .cd-exec-band__group > .cd-exec-fig.is-forecast { grid-column: 1 / -1; }
+@container cd-band (min-width: 30rem) {
+  .cd-exec-band__group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-exec-band__group > .cd-exec-fig.is-accent, .cd-exec-band__group > .cd-exec-fig.is-forecast { grid-column: auto; }
+  .cd-exec-band__group:first-of-type { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
+  .cd-exec-band__group:last-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr); }
+}
+@container cd-band (min-width: 60rem) {
+  .cd-home .cd-exec-band__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .cd-exec-band__group + .cd-exec-band__group { margin-left: 1.25rem; padding-left: 1.25rem; border-left: 1px solid rgba(255, 255, 255, .16); }
+}
+.cd-home .cd-exec-fig.is-accent { border-color: rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .07); color: inherit; box-shadow: inset 3px 0 0 var(--cd-red); }
+.cd-home button.cd-exec-fig.is-accent:hover { border-color: rgba(255, 255, 255, .34); background: rgba(255, 255, 255, .11); }
+.cd-home .cd-exec-fig.is-accent .cd-exec-fig__label, .cd-home .cd-exec-fig.is-accent .cd-dstatus { color: var(--cd-lightgrey); }
+.cd-home .cd-exec-fig.is-accent .cd-exec-fig__value { font-size: clamp(2rem, 4.2cqi, 2.875rem); color: var(--cd-white); }
+.cd-home .cd-exec-fig.is-accent .cd-exec-fig__unit, .cd-home .cd-exec-fig.is-accent .cd-exec-fig__note, .cd-home .cd-exec-fig.is-accent .cd-exec-fig__absent { color: var(--cd-silver); }
+.cd-exec-fig__label > span { min-width: 0; }
+/* d5's value kind on the dark band: the same mark and word, light on dark (the tag sits under the figure) */
+.cd-exec-band .cd-vkind { align-self: flex-start; border-color: rgba(255, 255, 255, .45); background: transparent; color: var(--cd-lightgrey); }
+.cd-exec-band .cd-vkind.is-forecast .cd-vkind__mark { border-color: var(--cd-white); background: linear-gradient(90deg, var(--cd-white) 50%, transparent 50%); }
+.cd-exec-band .cd-vkind.is-fact .cd-vkind__mark, .cd-exec-band .cd-vkind.is-contract .cd-vkind__mark { background: var(--cd-white); }
+.cd-exec-mkt__kinds { display: flex; flex-wrap: wrap; gap: .35rem; }
+.cd-exec-mkt__figures { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .3rem; }
+.cd-exec-mkt__spend .cd-exec-fig__amount { display: block; white-space: nowrap; }
+.cd-exec-fig.is-forecast .cd-exec-fig__figure { align-self: flex-start; padding-bottom: .2rem; border-bottom: 1px dashed rgba(255, 255, 255, .4); }
+.cd-exec-fig.is-forecast .cd-exec-fig__value { font-weight: 600; color: var(--cd-silver); }
+.cd-exec-fig__approx { flex: none; padding-top: .1rem; font-size: 1.25rem; font-weight: 600; line-height: 1; color: var(--cd-silver); }
+
+/* «Требует решения»: two tiers — what someone is waiting on at figure size, the planned work as compact rows beside it */
+.cd-ops__tiles[data-count] { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.cd-ops__major { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; min-width: 0; }
+.cd-ops__major > .cd-ops__tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cd-ops__minor { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .4rem; min-width: 0; }
+@container cd-ops (min-width: 30rem) {
+  .cd-ops__major { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-ops__major[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-ops__major > .cd-ops__tile:last-child:nth-child(odd) { grid-column: auto; }
+  .cd-ops__minor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cd-ops__minor[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container cd-ops (min-width: 54rem) {
+  .cd-ops__tiles[data-count] { grid-template-columns: minmax(0, 3fr) minmax(15rem, 2fr); gap: .75rem; }
+  .cd-ops__minor, .cd-ops__minor[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
+  .cd-ops__major .cd-ops__tile > .cd-kcard { --cd-fs-kpi: 2.25rem; }
+}
+.cd-ops__minor .cd-ops__tile > .cd-kcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; row-gap: .1rem; min-height: 3rem; padding: .5rem .75rem; }
+.cd-ops__minor .cd-kcard__top, .cd-main.is-today .cd-ops__minor .cd-kcard__top { display: flex; flex-direction: row; align-items: center; gap: .6rem; grid-column: 1; grid-row: 1; }
+.cd-ops__minor .cd-kcard__figure, .cd-ops__minor .cd-kcard__skeleton, .cd-ops__minor .cd-kcard__absent { grid-column: 2; grid-row: 1; margin: 0; container-type: normal; }
+.cd-ops__minor .cd-kcard > :not(.cd-kcard__top):not(.cd-kcard__figure):not(.cd-kcard__skeleton):not(.cd-kcard__absent) { grid-column: 1 / -1; }
+.cd-ops__minor .cd-kcard__value { font-size: 1.25rem; }
+.cd-ops__minor .cd-kcard__icon { width: 1.6rem; height: 1.6rem; }
+.cd-ops__minor .cd-kcard__go, .cd-ops__minor .cd-dstatus.is-zero { display: none; }
+.cd-main.is-today .cd-ops__minor .cd-ops__tile .cd-kcard__label { min-height: 0; font-size: .875rem; }
+
+/* «Риски»: a tile only for an exceeded threshold; otherwise one calm line and the checks as quiet figures */
+.cd-home .cd-exec-risks .cd-exec__cards[data-count] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); }
+.cd-exec-risks.is-calm { gap: .65rem; border-top-width: 1px; }
+.cd-exec-risks__calm { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1rem; font-weight: 600; color: var(--cd-ink); }
+.cd-exec-risks__calm > svg { flex: none; color: var(--cd-ink-2); }
+
+/* the funnel of «Главная»: the period steps above, what is open NOW under a dashed line inside the same frame (6f, PRODUCT EXCELLENCE) */
+.cd-exec-funnel__now { display: flex; align-items: center; gap: .6rem; width: 100%; margin-top: .25rem; padding: .7rem .15rem .2rem; border: 0; border-top: 1px dashed var(--cd-line-strong); background: none; font: inherit; text-align: left; color: var(--cd-ink-2); cursor: pointer; }
+.cd-exec-funnel__nowlabel { min-width: 0; font-size: .875rem; font-weight: 600; }
+.cd-exec-funnel__nowvalue { margin-left: auto; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-exec-funnel__now:hover { color: var(--cd-ink); }
+.cd-exec-funnel__now:focus-visible { outline: 2px solid var(--cd-ink); outline-offset: 2px; border-radius: var(--cd-radius); }

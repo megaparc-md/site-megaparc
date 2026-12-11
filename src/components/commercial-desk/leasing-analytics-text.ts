@@ -163,13 +163,10 @@ const ru = {
     analytics: "Аналитика",
   },
   tiles: {
-    title: "Команда и каналы привлечения",
-    lead: "Кто нашёл клиентов и довёл их до договора и откуда пришли клиенты. Каждая строка открывает подробности.",
-    team: "Команда · события периода",
+    title: "Каналы привлечения",
+    lead: "строка открывает подробности в\u00a0«Аналитике».",
     acquisition: "Каналы привлечения A\u2060–\u2060D · когорта периода",
     all: "Вся аналитика",
-    more: (rest: string, section: string) => `Ещё ${rest} — в разделе «${section}»`,
-    none: "За период у сотрудников нет результатов.",
   },
   reason: {
     not_tracked: "Учёт ещё не вёлся",
@@ -343,13 +340,10 @@ const ro: typeof ru = {
     analytics: "Analiză",
   },
   tiles: {
-    title: "Echipa și canalele de atragere",
-    lead: "Cine a găsit clienții și i-a adus la contract și de unde au venit clienții. Fiecare rând deschide detaliile.",
-    team: "Echipa · evenimentele perioadei",
+    title: "Canalele de atragere",
+    lead: "rândul deschide detaliile în\u00a0«Analiză».",
     acquisition: "Canalele de atragere A\u2060–\u2060D · cohorta perioadei",
     all: "Toată analiza",
-    more: (rest: string, section: string) => `Încă ${rest} — în secțiunea «${section}»`,
-    none: "În această perioadă angajații nu au rezultate.",
   },
   reason: {
     not_tracked: "Evidența nu se ținea încă",

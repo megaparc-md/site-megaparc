@@ -178,6 +178,8 @@ export function MediaLibraryPrototype({ ctx }: { ctx: Ctx }) {
           const entries = key === "all" ? mediaLibrary : mediaLibrary.filter((entry) => entry.object === key);
           return (
             <ObjectCard key={key} size="sm" name={key === "all" ? m.filters.allObjects : NAMES[key]} photo={frame ? { src: frame.thumb, alt: NAMES[key as MediaObject] } : null}
+              // «Все объекты» is not a property: an icon tile, never an empty graphite cover (audit 11.12)
+              icon={key === "all" ? "image" : undefined}
               facts={[{ label: m.pick.entries, value: n.number(entries.length) }, { label: m.pick.approved, value: n.number(entries.filter((entry) => entry.status === "approved").length) }]}
               selected={object === key} onOpen={() => setObject(key)} />
           );

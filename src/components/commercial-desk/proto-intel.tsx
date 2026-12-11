@@ -3,17 +3,19 @@
 import "@/components/commercial-desk/proto-intel.css";
 import { useMemo, useState, type ReactNode } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
-import { KpiCard, useKitNumbers, type KpiDelta } from "@/components/commercial-desk/cards-v2";
+import { KpiCard, useKitNumbers, ValueKindTag, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
 import { BarList, FunnelChart, TimeSeriesChart, type BarRow } from "@/components/commercial-desk/charts";
+import { commercialAnalytics } from "@/components/commercial-desk/commercial-analytics";
 import { DrillPanel, linkTo } from "@/components/commercial-desk/drill";
+import { funnelRows } from "@/components/commercial-desk/funnel";
 import { DataTable, EmptyState, PrototypeMark, type DataColumn } from "@/components/commercial-desk/kit-v2";
 import { useQueryParam, useQueryValue } from "@/components/commercial-desk/nav-state";
 import { IntelActionsTab, IntelContentTab } from "@/components/commercial-desk/proto-intel-actions";
 import { INTEL_TABS, SourceStateTag, TrustTag, useIntelCommonText, type IntelTab, type Trust } from "@/components/commercial-desk/proto-intel-common";
 import {
-  competitors, GEOS, horecaMonthly, indexing, issues, LANGS, megaparcVisibility, OBJECTS, overview, pages, periodScale, PERIODS, queries, rent,
+  competitors, GEOS, horecaMonthly, indexing, issues, LANGS, megaparcVisibility, OBJECTS, overview, pages, periodScale, PERIODS, queries,
   SEGMENTS, sources, vitals, weekly, type Competitor, type Geo, type Issue, type Lang, type ObjectSlug, type PageRow, type Period, type Query,
-  type Segment, type Source, type SourceKey,
+  type OverviewKey, type Segment, type Source, type SourceKey,
 } from "@/components/commercial-desk/proto-intel-data";
 import { useIntelText, type IntelText } from "@/components/commercial-desk/proto-intel-text";
 import { PageHead, Panel } from "@/components/commercial-desk/ui";
@@ -46,7 +48,7 @@ export function SearchIntelPrototype({ ctx }: { ctx: Ctx }) {
       {mine ? <FilterBar filters={filters} onChange={setFilters} /> : null}
       {tab === "content" ? <IntelContentTab ctx={ctx} />
         : tab === "actions" ? <IntelActionsTab ctx={ctx} />
-        : tab === "overview" ? <OverviewTab filters={filters} />
+        : tab === "overview" ? <OverviewTab filters={filters} ctx={ctx} />
         : tab === "demand" ? <DemandTab filters={filters} />
         : tab === "competitors" ? <CompetitorsTab filters={filters} />
         : tab === "seo" ? <SeoTab filters={filters} />
@@ -93,10 +95,16 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: F
 }
 
 /** the kind of the figure and, when given, the state of its source — under every figure */
-function Kind({ trust, source, children }: { trust: Trust; source?: SourceKey; children?: ReactNode }) {
+/** d5's value kind (OWNER «PRODUCT EXCELLENCE» §5) for what has one — fact · external estimate · forecast; the intel tag for a hypothesis or
+ *  an AI suggestion; the source's state only when it does not work — one tag a figure, never a pair of pills (RM audit 11.12) */
+const VALUE_KIND: Partial<Record<Trust, ValueKind>> = { fact: "fact", estimate: "external", forecast: "forecast" };
+function Kind({ trust, source, children }: { trust?: Trust; source?: SourceKey; children?: ReactNode }) {
   const state = source ? sources.find((s) => s.key === source)?.state ?? null : null;
-  // a figure of a source that does not work yet is never a «Факт» (RM 11.12.2026)
-  return <span className="cd-intel__kind"><TrustTag kind={trust} pending={state !== null && state !== "working" && state !== "manual"} />{state ? <SourceStateTag state={state} /> : null}{children ? <span className="cd-intel__note">{children}</span> : null}</span>;
+  const pending = state !== null && state !== "working" && state !== "manual";
+  const kind = trust ? VALUE_KIND[trust] : undefined;
+  // a figure of a source that does not work yet is never a «Факт» (RM 11.12.2026): the pending tag says both the kind and the state
+  const tag = !trust ? null : pending && trust === "fact" ? <TrustTag kind="fact" pending /> : kind ? <ValueKindTag kind={kind} /> : <TrustTag kind={trust} />;
+  return <span className="cd-intel__kind">{tag}{pending && state && trust !== "fact" ? <SourceStateTag state={state} /> : null}{children ? <span className="cd-intel__note">{children}</span> : null}</span>;
 }
 
 function deltaOf(n: N, t: IntelText, value: number, previous: number): KpiDelta | null {
@@ -110,53 +118,93 @@ function queryShown(q: Query, f: Filters): boolean {
   return (!f.lang || q.lang === f.lang) && (!f.segment || q.segment === f.segment) && (!f.geo || q.geo === f.geo) && (!f.object || q.fits.includes(f.object));
 }
 
-const WEEK = 7 * 24 * 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
+const WEEK = 7 * DAY;
 const LAST_WEEK = Date.UTC(2026, 11, 7);
 const RANK = { high: 0, medium: 1, low: 2 } as const;
 
 /* ── Обзор ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-function OverviewTab({ filters }: { filters: Filters }) {
+function OverviewTab({ filters, ctx }: { filters: Filters; ctx: Ctx }) {
   const t = useIntelText();
   const n = useKitNumbers();
   const scale = periodScale(filters.period);
   const scaled = (value: number, unit?: "pct") => (unit === "pct" ? value : Math.round(value * scale));
+  // ONE CONCEPT — ONE NUMBER (PRODUCT EXCELLENCE, RM audit 11.12): the Desk's own figures — enquiries, qualified opportunities, contracts, the
+  // potential and the contracted rent — are read from the record exactly as «Главная», «Аналитика» and «Договоры» read them (commercialAnalytics
+  // → demo-metrics; the won opportunities of funnelRows), for the chosen period and object. Only the search and site figures are estimates of
+  // this prototype. The published offer of Moscova 20 is never «договорная аренда».
+  const minute = Math.floor(ctx.now / 60_000);
+  const crm = useMemo(() => {
+    const report = commercialAnalytics(ctx.state, ctx.now, filters.period, { property: filters.object, staff: null, source: null });
+    const al = report.current.activeLeasing ?? null;
+    const from = ctx.now - filters.period * DAY;
+    const clients = new Map(ctx.state.clients.map((client) => [client.id, client as { excludedFromReports?: boolean }]));
+    const sums = new Map<string, number>();
+    for (const view of funnelRows(ctx.state, ctx.now)) {
+      if (view.outcome !== "won" || view.closedAt === null || view.closedAt < from || !view.potential) continue;
+      if (clients.get(view.clientId)?.excludedFromReports || (filters.object !== null && view.propertyId !== filters.object)) continue;
+      sums.set(view.potential.currency, (sums.get(view.potential.currency) ?? 0) + view.potential.minor);
+    }
+    return {
+      figures: {
+        enquiries: { value: report.current.enquiries, previous: report.previous.enquiries },
+        qualified: { value: al ? al.qualified : null, previous: null },
+        contracts: { value: report.current.leases, previous: report.previous.leases },
+      } as Partial<Record<OverviewKey, { value: number | null; previous: number | null }>>,
+      potential: al ? al.potentialRent.map((row) => ({ currency: row.currency, minor: row.amountMinor })) : null,
+      contracted: [...sums].map(([currency, minor]) => ({ currency, minor })),
+    };
+    // counted again when the record changes, once a minute, and for another period or object
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx.state, minute, filters.period, filters.object]);
+  const figures = overview.map((o) => {
+    const own = crm.figures[o.key];
+    return { ...o, value: own ? own.value : scaled(o.value ?? 0, o.unit), previous: own ? own.previous : scaled(o.previous ?? 0, o.unit) };
+  });
   const series = [
     { id: "current", label: t.overview.current, role: "main" as const, points: weekly.current.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
     { id: "previous", label: t.overview.previous, role: "compare" as const, points: weekly.previous.map((value, i) => ({ t: LAST_WEEK - (11 - i) * WEEK, value })) },
   ];
-  const valueOf = (key: (typeof overview)[number]["key"]) => scaled(overview.find((o) => o.key === key)?.value ?? 0);
+  const valueOf = (key: OverviewKey) => figures.find((o) => o.key === key)?.value ?? null;
   const path = (["search", "visits", "enquiries", "qualified", "contracts"] as const).map((id) => ({
     id, label: t.overview.pathStages[id],
     value: valueOf(id === "search" ? "searchDemand" : id === "visits" ? "organic" : id),
   }));
   const icon = { searchDemand: "search", visibility: "eye", organic: "globe", enquiries: "inbox", qualified: "checklist", contracts: "deals" } as const;
+  const period = t.overview.periodOf(filters.period);
+  // money: one amount a line, currencies never added; a real zero (no contract in the period) is «0», a missing figure «нет данных»
+  const amounts = (rows: { currency: string; minor: number }[]) => <>{rows.map((row) => <span key={row.currency} className="cd-intel__amount">{n.money(row.minor, row.currency)}</span>)}</>;
+  const contractsNone = crm.figures.contracts?.value === 0;
   return (
     <>
       <div className="cd-kgrid cd-intel__kpis">
-        {overview.map((o) => {
-          const value = scaled(o.value, o.unit);
-          const previous = scaled(o.previous, o.unit);
+        {figures.map((o) => {
+          const shown = o.value === null ? null : o.unit === "pct" ? n.pct(o.value) : n.number(o.value);
           return (
-            <KpiCard key={o.key} icon={icon[o.key]} label={t.overview.figures[o.key]} value={o.unit === "pct" ? n.pct(value) : n.number(value)} raw={value}
-              delta={deltaOf(n, t, value, previous)} note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]}</Kind>}
-              onOpen={o.source === "crm" ? () => linkTo({ section: "deals" }, { from: t.overview.figures[o.key] }) : undefined} />
+            <KpiCard key={o.key} icon={icon[o.key]} label={t.overview.figures[o.key]} value={shown} raw={o.value}
+              delta={o.value === null || o.previous === null ? null : deltaOf(n, t, o.value, o.previous)}
+              note={<Kind trust={o.trust} source={o.source}>{t.overview.notes[o.key]} · {period}</Kind>}
+              onOpen={o.source === "crm" ? () => linkTo({ section: "analytics", filters: { days: String(filters.period) } }, { from: t.overview.figures[o.key] }) : undefined} />
           );
         })}
       </div>
       <Panel title={t.overview.money}>
         <p className="cd-muted cd-intel__lead">{t.overview.moneyLead}</p>
         <div className="cd-kgrid cd-intel__money">
-          <KpiCard icon="offer" label={t.overview.potential} value={n.money(rent.potentialMinor, "EUR")} raw={rent.potentialMinor} note={<Kind trust={rent.potentialTrust} source="crm">{t.overview.potentialNote}</Kind>} />
-          <KpiCard icon="check" label={t.overview.contracted} value={n.money(rent.contractedMinor, "EUR")} raw={rent.contractedMinor} note={<Kind trust={rent.contractedTrust} source="crm">{t.overview.contractedNote}</Kind>} />
-          <KpiCard icon="wallet" label={t.overview.received} value={rent.receivedMinor === null ? null : n.money(rent.receivedMinor, "EUR")} raw={rent.receivedMinor} note={<Kind trust="fact" source="finance">{t.overview.receivedNote}</Kind>} />
+          <KpiCard icon="offer" label={t.overview.potential} kind="forecast" value={crm.potential?.length ? amounts(crm.potential) : null} raw={crm.potential?.length ? 1 : null}
+            note={<Kind source="crm">{t.overview.potentialNote}</Kind>} onOpen={() => linkTo({ section: "deals" }, { from: t.overview.potential })} />
+          <KpiCard icon="check" label={t.overview.contracted} kind="contract" value={crm.contracted.length ? amounts(crm.contracted) : contractsNone ? n.number(0) : null}
+            raw={crm.contracted.length ? 1 : contractsNone ? 0 : null} note={<Kind source="crm">{t.overview.contractedNote} · {period}</Kind>}
+            onOpen={() => linkTo({ section: "contracts" }, { from: t.overview.contracted })} />
+          <KpiCard icon="wallet" label={t.overview.received} value={null} raw={null} note={<Kind source="finance">{t.overview.receivedNote}</Kind>} />
         </div>
       </Panel>
       <div className="cd-cardgrid">
         <div className="cd-cardgrid__main">
-          <TimeSeriesChart title={t.overview.dynamics} subtitle={<Kind trust="estimate" source="keywordPlanner">{t.overview.dynamicsSub}</Kind>} series={series} bucket="week" format={(v) => n.number(v)} />
+          <TimeSeriesChart title={t.overview.dynamics} subtitle={<Kind trust="estimate" source="keywordPlanner">{t.overview.dynamicsSub}</Kind>} series={series} bucket="week" kind="columns" format={(v) => n.number(v)} />
         </div>
         <div className="cd-cardgrid__side">
-          <FunnelChart title={t.overview.path} subtitle={t.overview.pathSub} steps={false} format={(v) => n.number(v)} stages={path} />
+          <FunnelChart title={t.overview.path} subtitle={<>{t.overview.pathSub} · {period}</>} steps={false} format={(v) => n.number(v)} stages={path} />
         </div>
       </div>
     </>

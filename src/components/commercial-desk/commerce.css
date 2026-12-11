@@ -146,3 +146,85 @@
 .cd-main.is-chat .cd-inbox__next .cd-talk { align-items: center; border: 1px solid var(--cd-line); border-radius: var(--cd-radius); background: var(--cd-white); box-shadow: var(--cd-shadow-1); }
 .cd-main.is-chat .cd-inbox__next .cd-talk:hover { border-color: var(--cd-line-strong); }
 .cd-main.is-chat .cd-inbox__next .cd-talk > .cd-icon { flex: none; color: var(--cd-ink-2); }
+
+/* ===== «Активный поиск» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.9) — five figures without an orphan; the table first; one slice
+   panel instead of four equal lists: a row = the group, one bar on an absolute scale split into signed · in work · closed without a
+   contract (neutral greys only — red stays «действие нужно сейчас»), the figures in words beside it */
+@media (max-width: 1023px) { .cd-main.is-search .cd-search__kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 1024px) {
+  .cd-main.is-search .cd-search__kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cd-main.is-search .cd-search__kpis > * { grid-column: span 2; }
+  .cd-main.is-search .cd-search__kpis > :nth-child(n + 4) { grid-column: span 3; }
+}
+@media (min-width: 1280px) {
+  .cd-main.is-search .cd-search__kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cd-main.is-search .cd-search__kpis > :is(*, :nth-child(n + 4)) { grid-column: auto; }
+}
+.cd-main.is-search .cd-panelbox + .cd-slices { margin-top: 1.25rem; }
+.cd-main.is-search .cd-slices__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: .6rem; }
+.cd-main.is-search .cd-slices__legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0; font-size: .8125rem; color: var(--cd-ink-2); }
+.cd-main.is-search .cd-slices__legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.cd-main.is-search .cd-slices__legend i { width: .75rem; height: .75rem; border-radius: 2px; }
+.cd-main.is-search :is(.cd-slices__legend i, .cd-slices__fill > span).is-won { background: var(--cd-ink); }
+.cd-main.is-search :is(.cd-slices__legend i, .cd-slices__fill > span).is-live { background: var(--cd-ink-4); }
+.cd-main.is-search :is(.cd-slices__legend i, .cd-slices__fill > span).is-closed { background: var(--cd-line); }
+.cd-main.is-search .cd-slices__list { display: grid; margin: .5rem 0 0; padding: 0; list-style: none; }
+.cd-main.is-search .cd-slices__list > li + li { border-top: 1px solid var(--cd-line); }
+.cd-main.is-search .cd-slices__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 1rem; grid-template-areas: "name go" "nums nums" "track track"; align-items: center; gap: .35rem .75rem;
+  width: 100%; padding: .8rem .5rem; border: 0; border-radius: var(--cd-radius); background: none; color: var(--cd-ink); font: inherit; text-align: left; cursor: pointer;
+}
+.cd-main.is-search .cd-slices__row:hover:not(:disabled) { background: var(--cd-warm-2); }
+.cd-main.is-search .cd-slices__row[aria-pressed="true"] { background: var(--cd-warm-2); box-shadow: inset 3px 0 0 var(--cd-ink); }
+.cd-main.is-search .cd-slices__row:disabled { cursor: default; }
+.cd-main.is-search .cd-slices__name { grid-area: name; min-width: 0; font-size: .9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: break-word; hyphens: auto; }
+.cd-main.is-search .cd-slices__nums { grid-area: nums; display: inline-flex; align-items: baseline; gap: .55rem; font-size: .8125rem; color: var(--cd-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cd-main.is-search .cd-slices__nums b { font-size: 1.125rem; font-weight: 600; color: var(--cd-ink); }
+.cd-main.is-search .cd-slices__row > .cd-icon { grid-area: go; color: var(--cd-ink-3); }
+.cd-main.is-search .cd-slices__track { grid-area: track; display: block; height: .625rem; overflow: hidden; border-radius: 999px; background: var(--cd-warm-2); }
+.cd-main.is-search .cd-slices__row:is(:hover, [aria-pressed="true"]) .cd-slices__track { background: var(--cd-white); }
+.cd-main.is-search .cd-slices__fill { display: flex; gap: 2px; height: 100%; min-width: .625rem; }
+.cd-main.is-search .cd-slices__fill > span { height: 100%; }
+@media (min-width: 1024px) {
+  .cd-main.is-search .cd-slices__row { grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr) 13rem 1rem; grid-template-areas: "name track nums go"; gap: .75rem 1.25rem; }
+}
+
+/* ===== «Договоры» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.14) — the VAT basis a quiet tag of its own under the amount; a missing
+   value says so in a quieter tone than a value (never bold like a figure); the employee on one line, the source under it */
+.cd-main.is-contracts .cd-dt td[data-col="monthly"] .cd-mono { display: block; }
+.cd-main.is-contracts .cd-ct-vat {
+  display: inline-block; margin-top: .3rem; padding: .05rem .4rem; border: 1px solid var(--cd-line); border-radius: 4px;
+  font-size: .75rem; font-weight: 500; line-height: 1.4; color: var(--cd-ink-2); white-space: nowrap;
+}
+.cd-main.is-contracts .cd-ct-none { font-weight: 400; font-style: normal; color: var(--cd-ink-3); }
+.cd-main.is-contracts .cd-dt td.is-num .cd-ct-none { font-size: .875rem; }
+@media (min-width: 1280px) {
+  .cd-main.is-contracts .cd-dt td[data-col="owner"] { min-width: 13.5rem; }
+  .cd-main.is-contracts .cd-dt td[data-col="owner"] .cd-cx-one { display: block; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1023px) { .cd-main.is-contracts .cd-kgrid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* ===== «Партнёры» (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.12) — «Приведено» carries its own bar in the register (the second chart
+   of the same figures is gone); the most brought = the full bar; neutral greys */
+.cd-main.is-partners .cd-pt-brought { display: inline-flex; align-items: center; justify-content: flex-end; gap: .6rem; width: 100%; }
+.cd-main.is-partners .cd-pt-brought__bar { display: block; flex: 0 1 5.5rem; min-width: 3rem; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--cd-warm-2); }
+.cd-main.is-partners .cd-pt-brought__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--cd-ink-2); }
+.cd-main.is-partners .cd-pt-brought > b { min-width: 1.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== «Медиатека» (OWNER «PRODUCT EXCELLENCE», 11.12) — «Все объекты» is not a property: its card keeps the height of the photo cards
+   with a quiet neutral field and the icon, never an empty graphite cover */
+.cd-main.is-media .cd-objcard.is-sm .cd-objcard__lead {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 2; margin: 0; padding: 0;
+  border-bottom: 1px solid var(--cd-line); background: var(--cd-warm-2);
+}
+.cd-main.is-media .cd-objcard.is-sm .cd-objcard__lead .cd-objcard__icon { width: 3rem; height: 3rem; border: 1px solid var(--cd-line); background: var(--cd-white); color: var(--cd-ink); }
+
+/* ===== «Вакансии» (OWNER «PRODUCT EXCELLENCE», 11.12 audit) — a zero takes no tile: the empty states fold into one quiet line of the same
+   doors; the approval filter keeps its own width; a vacancy's title gets two lines before the ellipsis */
+.cd-main.is-vacancies .cd-vac__zeros { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: -.4rem 0 1.25rem; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-main.is-vacancies .cd-vac__zeros .cd-btn { font-weight: 500; }
+@media (min-width: 768px) {
+  .cd-main.is-vacancies .cd-toolbar > .cd-ld-filter { flex: 0 1 17rem; min-width: 13rem; }
+  .cd-main.is-vacancies .cd-dt > tbody > tr > th.is-primary { white-space: normal; }
+  .cd-main.is-vacancies .cd-dt > tbody > tr > th.is-primary .cd-cx-one { display: -webkit-box; max-width: 24rem; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}

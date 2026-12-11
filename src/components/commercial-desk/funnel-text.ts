@@ -28,10 +28,7 @@ const ru = {
     submit: "Добавить возможность", save: "Сохранить",
     nextLead: "Задаётся результатом действия в коммерческой возможности.",
   },
-  summary: {
-    label: "Сводка воронки", open: "В\u00a0работе", openNote: "Открыть таблицей по\u00a0сроку", overdue: "Просроченные действия", overdueNote: "Сначала самые давние",
-    potential: "Потенциал / мес", potentialNote: "Предложенная аренда — прогноз, не\u00a0доход", signed: "Договоры подписаны", signedNote: "Показать только подписанные",
-  },
+  summary: { label: "Сводка воронки" },
   queue: {
     title: "Требуют уточнения",
     lead: "Записи без ответственного, следующего действия или срока. Их нельзя вести дальше, пока обязательные поля не заполнены.",
@@ -168,10 +165,7 @@ const ro: FunnelText = {
     submit: "Adăugați oportunitatea", save: "Salvați",
     nextLead: "Se stabilește prin rezultatul acțiunii în oportunitatea comercială.",
   },
-  summary: {
-    label: "Rezumatul pâlniei", open: "În\u00a0lucru", openNote: "Deschideți tabelul după termen", overdue: "Acțiuni întârziate", overdueNote: "Întâi cele mai vechi",
-    potential: "Potențial / lună", potentialNote: "Chiria propusă — prognoză, nu\u00a0venit", signed: "Contracte semnate", signedNote: "Afișați doar cele semnate",
-  },
+  summary: { label: "Rezumatul pâlniei" },
   queue: {
     title: "Necesită clarificare",
     lead: "Înregistrări fără responsabil, următoarea acțiune sau termen. Nu pot fi continuate până nu se completează câmpurile obligatorii.",

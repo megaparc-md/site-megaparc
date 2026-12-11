@@ -32,6 +32,7 @@ const RU = {
   open: "Открыть подробности",
   scaleNote: (top: string) => `Шкала от 0 до ${top}`,
   symNote: (top: string) => `Шкала от −${top} до +${top}`,
+  logNote: "Шкала логарифмическая — иначе малые этапы не видны; цифры — фактические",
 } as const;
 
 export type ChartsText = { [K in keyof typeof RU]: (typeof RU)[K] extends (...args: infer A) => string ? (...args: A) => string : string };
@@ -60,6 +61,7 @@ const RO: ChartsText = {
   open: "Deschideți detaliile",
   scaleNote: (top) => `Scala de la 0 la ${top}`,
   symNote: (top) => `Scala de la −${top} la +${top}`,
+  logNote: "Scală logaritmică — altfel etapele mici nu se văd; cifrele sunt reale",
 };
 
 const EN: ChartsText = {
@@ -86,6 +88,7 @@ const EN: ChartsText = {
   open: "Open the details",
   scaleNote: (top) => `Scale 0 to ${top}`,
   symNote: (top) => `Scale −${top} to +${top}`,
+  logNote: "Logarithmic scale — otherwise the small stages vanish; the figures are the real counts",
 };
 
 const TEXT = { ru: RU as ChartsText, ro: RO, en: EN };

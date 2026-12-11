@@ -397,14 +397,22 @@ export type FunnelStage = { id: string; label: string; value: number | null; onO
  * counted on its own) — or any stage above the one before it or above the first — leaves the stages on one scale with their values, never
  * «→ 157 %» (pass7 r2, «Главная»).
  */
-export function FunnelChart({ title, subtitle, stages, format, status, stamp, onOpen, action, steps = true }: {
+export function FunnelChart({ title, subtitle, stages, format, status, stamp, onOpen, action, steps = true, after }: {
   title: string; subtitle?: ReactNode; stages: FunnelStage[]; format: (value: number) => string; status?: DataStatusView | null;
   stamp?: (ms: number) => string; onOpen?: (stage: FunnelStage) => void; action?: ReactNode; steps?: boolean;
+  /** a line under the stages inside the frame (e.g. a figure that is «now», not an event of the period) */
+  after?: ReactNode;
 }) {
   const w = useKitR2Text().chart;
   const n = useKitNumbers();
   const first = stages[0]?.value ?? null;
   const top = useMemo(() => Math.max(1, ...stages.map((stage) => stage.value ?? 0)), [stages]);
+  // PRODUCT EXCELLENCE (6f, 11.12): a range of 100× and more («4 860 → 3») left the small stages invisible on a linear scale — the bars then
+  // follow a logarithmic scale and the frame says so in words; the figures beside the bars are always the real counts
+  const low = Math.min(...stages.map((stage) => (stage.value && stage.value > 0 ? stage.value : Infinity)));
+  const log = Number.isFinite(low) && top / low >= 100;
+  const widthOf = (value: number) => Math.max(0.5, (log ? Math.log10(value + 1) / Math.log10(top + 1) : value / top) * 100);
+  const c = useChartsText();
   const pctOf = (part: number | null, whole: number | null) => (part === null || whole === null || whole <= 0 ? null : (part / whole) * 100);
   // a conversion exists only when no stage holds more than the one before it and than the first
   const conversion = steps && stages.every((stage, i) => !i || stage.value === null
@@ -420,7 +428,7 @@ export function FunnelChart({ title, subtitle, stages, format, status, stamp, on
     </table>
   );
   return (
-    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}>
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table} legend={log ? <p className="cd-chart__lognote">{c.logNote}</p> : undefined}>
       <ol className="cd-funnel">
         {stages.map((stage, i) => {
           const open = stage.onOpen ?? (onOpen ? () => onOpen(stage) : undefined);
@@ -429,7 +437,7 @@ export function FunnelChart({ title, subtitle, stages, format, status, stamp, on
           const body = (
             <>
               <span className="cd-funnel__label"><span className="cd-funnel__no">{i + 1}</span><span className="cd-funnel__name">{stage.label}</span></span>
-              <span className="cd-funnel__track">{stage.value !== null && stage.value > 0 ? <span className="cd-funnel__bar" style={{ width: `${Math.max(0.5, (stage.value / top) * 100)}%` }} /> : null}</span>
+              <span className="cd-funnel__track">{stage.value !== null && stage.value > 0 ? <span className="cd-funnel__bar" style={{ width: `${widthOf(stage.value)}%` }} /> : null}</span>
               <span className="cd-funnel__value"><b>{stage.value === null ? w.noValue : format(stage.value)}</b>{conversion && share !== null && i ? <span>{w.ofFirst(n.pct(share))}</span> : null}{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
             </>
           );
@@ -441,6 +449,7 @@ export function FunnelChart({ title, subtitle, stages, format, status, stamp, on
           );
         })}
       </ol>
+      {after}
     </ChartFrame>
   );
 }

@@ -6,7 +6,7 @@ import type { DeskProperty } from "@/components/commercial-desk/properties";
 import { sourceName, useDeskLang, useDeskText } from "@/components/commercial-desk/i18n";
 import { clientTitle, propertyName, useFmt, whenOf } from "@/components/commercial-desk/labels";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
-import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, useKitNumbers, type DataStatusView, type KpiDelta } from "@/components/commercial-desk/cards-v2";
+import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, useKitNumbers, ValueKindTag, type DataStatusView, type KpiDelta, type ValueKind } from "@/components/commercial-desk/cards-v2";
 import { useKitText } from "@/components/commercial-desk/kit-text";
 import { useQueryParam, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { DrillList, DrillPanel, linkTo, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
@@ -185,28 +185,38 @@ function Band({ properties, data, view, fig, mark, days, period }: Common & { pr
         </div>
         {period}
       </header>
+      {/* PRODUCT EXCELLENCE (6f, 11.12): two groups instead of six equal tiles — the space (what is free now leads, at the largest size; no
+          white inversion that read as a selected tab) and the leasing in work (the facts first, the forecast last, marked «≈» and d5's value kind «Прогноз») */}
       <div className="cd-exec-band__figures">
-        <BandFigure label={x.band.area} value={all ? area.format(total) : null} unit={x.m2} status={own} note={all ? x.band.objects(rows.length) : null} onOpen={go(toProperties)} />
-        <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit={x.m2} status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} meter={all && total > 0 ? occupied / total : null} />
-        <BandFigure label={x.band.free} value={all ? area.format(free) : null} unit={x.m2} status={own} accent
-          note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(upcoming.name, fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : `${area.format(upcoming.area)}\u00a0${x.m2}`)}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
-          onOpen={go(toProperties)} />
-        <BandFigure label={x.band.rent} value={rentValue} unit={rentUnit} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money />
-        {talks ? (
-          <BandFigure label={x.r2.negotiations} value={typeof talks.value === "number" ? n.number(talks.value) : null} raw={talks.value}
-            status={talks.status} note={x.r2.negotiationsNote} onOpen={go(talks.link)} loading={view.loading} />
-        ) : null}
-        <BandFigure label={x.band.contracts} value={contractsFig && typeof contractsFig.value === "number" ? n.number(contractsFig.value) : null} raw={contractsFig?.value ?? null}
-          status={contractsFig?.status ?? view.fallback} note={contracts ? deltaOf(x, n, contracts, days)?.text ?? null : null} onOpen={go(contractsFig?.link)} loading={view.loading} />
+        <div className="cd-exec-band__group" role="group" aria-label={x.band.groupSpace}>
+          <p className="cd-exec-band__gtitle" aria-hidden="true">{x.band.groupSpace}</p>
+          <BandFigure label={x.band.free} value={all ? area.format(free) : null} unit={x.m2} status={own} accent
+            note={<>{onRequest.length ? <span>{x.band.onRequest(onRequest.join(", "))}</span> : null}{upcoming ? <span>{x.band.upcoming(upcoming.name, fmt.dayNumeric(upcoming.from), upcoming.area === null ? "" : `${area.format(upcoming.area)} ${x.m2}`)}{upcoming.provisional ? ` · ${x.band.provisional}` : ""}</span> : null}</>}
+            onOpen={go(toProperties)} />
+          <BandFigure label={x.band.occupied} value={all ? area.format(occupied) : null} unit={x.m2} status={own} note={pct ? x.band.ofArea(pct) : null} onOpen={go(toProperties)} meter={all && total > 0 ? occupied / total : null} />
+          <BandFigure label={x.band.area} value={all ? area.format(total) : null} unit={x.m2} status={own} note={all ? x.band.objects(rows.length) : null} onOpen={go(toProperties)} />
+        </div>
+        <div className="cd-exec-band__group" role="group" aria-label={x.band.groupLeasing}>
+          <p className="cd-exec-band__gtitle" aria-hidden="true">{x.band.groupLeasing}</p>
+          <BandFigure label={x.band.contracts} value={contractsFig && typeof contractsFig.value === "number" ? n.number(contractsFig.value) : null} raw={contractsFig?.value ?? null}
+            status={contractsFig?.status ?? view.fallback} note={contracts ? deltaOf(x, n, contracts, days)?.text ?? null : null} onOpen={go(contractsFig?.link)} loading={view.loading} />
+          {talks ? (
+            <BandFigure label={x.r2.negotiations} value={typeof talks.value === "number" ? n.number(talks.value) : null} raw={talks.value}
+              status={talks.status} note={x.r2.negotiationsNote} onOpen={go(talks.link)} loading={view.loading} />
+          ) : null}
+          <BandFigure label={x.band.rent} value={rentValue} unit={rentUnit} status={rentStatus} raw={rentValue ? 1 : null} note={x.band.rentNote} onOpen={go(rent?.link ?? { section: "deals" })} loading={view.loading} money kind="forecast" />
+        </div>
       </div>
       {asOf ? <p className="cd-exec-band__source">{x.band.source(fmt.dayNumeric(asOf))}</p> : null}
     </div>
   );
 }
 
-function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, accent, money, meter }: {
+function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, accent, money, meter, kind }: {
   label: string; value: ReactNode | null; unit?: string; raw?: number | null; status: DataStatusView; note?: ReactNode; onOpen?: () => void;
   loading?: boolean; accent?: boolean; money?: boolean; meter?: number | null;
+  /** what the figure IS (d5's ValueKind) when it is not a plain fact: a forecast reads «≈», quieter, with its mark and word — never colour alone */
+  kind?: ValueKind;
 }) {
   const k = useKitText();
   const n = useKitNumbers();
@@ -215,16 +225,17 @@ function BandFigure({ label, value, unit, raw, status, note, onOpen, loading, ac
   const drawn = !loading && shown !== null;
   const body = (
     <>
-      <span className="cd-exec-fig__label">{label}{onOpen ? <Icon name="arrowRight" size={16} className="cd-exec-fig__go" /> : null}</span>
+      <span className="cd-exec-fig__label"><span>{label}</span>{onOpen ? <Icon name="arrowRight" size={16} className="cd-exec-fig__go" /> : null}</span>
       {loading ? <span className="cd-exec-fig__skeleton"><span className="cd-visually-hidden">{k.status.no_data}</span></span>
-        : drawn ? <span className={`cd-exec-fig__figure${money ? " is-money" : ""}`}><b className="cd-exec-fig__value">{shown}</b>{unit ? <span className="cd-exec-fig__unit">{unit}</span> : null}</span>
+        : drawn ? <span className={`cd-exec-fig__figure${money ? " is-money" : ""}`}>{kind === "forecast" ? <span className="cd-exec-fig__approx" aria-hidden="true">≈</span> : null}<b className="cd-exec-fig__value">{shown}</b>{unit ? <span className="cd-exec-fig__unit">{unit}</span> : null}</span>
         : <span className="cd-exec-fig__absent"><Icon name={w.icon} size={16} />{w.word}</span>}
       {meter !== null && meter !== undefined && drawn ? <span className="cd-exec-fig__meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, meter * 100))}%` }} /></span> : null}
+      {drawn && kind ? <ValueKindTag kind={kind} /> : null}
       {drawn ? <DataStatusLabel status={s} /> : null}
       {note ? <span className="cd-exec-fig__note">{note}</span> : null}
     </>
   );
-  const className = `cd-exec-fig${accent ? " is-accent" : ""}${drawn ? "" : ` is-${w.kind === "off" ? "off" : "absent"}`}`;
+  const className = `cd-exec-fig${accent ? " is-accent" : ""}${kind === "forecast" ? " is-forecast" : ""}${drawn ? "" : ` is-${w.kind === "off" ? "off" : "absent"}`}`;
   return onOpen ? <button type="button" className={className} onClick={onOpen}>{body}</button> : <div className={className}>{body}</div>;
 }
 
@@ -237,6 +248,8 @@ type Enquiry = Ctx["state"]["enquiries"][number];
 type Row = { key: string; kind: Exclude<OpsKey, "overdue">; overdue: boolean; at: number; task: Task | null; enquiry: Enquiry | null };
 /** the rows the block shows before «Весь список» (the panel holds every row — its count is the tile's figure) */
 const SHOWN = 6;
+/** the tiles a client or a colleague is waiting on — at figure size; the planned work is the compact second tier (PRODUCT EXCELLENCE, 6f) */
+const MAJOR: readonly OpsKey[] = ["request", "overdue", "reply"];
 const LOCAL: View = { loading: false, fallback: NONE };
 const localFig = (kpi: ExecKpi | null | undefined): Fig | null => (kpi === null ? null : kpi ? { value: kpi.value, status: kpi.dataStatus, link: kpi.link } : { value: null, status: NONE, link: null });
 const DAY_STATUSES = ["requested", "confirmed", "completed", "no_show"];
@@ -392,19 +405,25 @@ export function Ops({ ctx, data = null, view = LOCAL, fig = localFig }: { ctx: C
   return (
     <section className="cd-exec-panel cd-ops" aria-label={x.r2.decide}>
       <Head title={x.r2.decide} lead={x.ops.lead} action={action} />
+      {/* PRODUCT EXCELLENCE (6f, 11.12): two tiers instead of six equal tiles — what a client or a colleague is waiting for (to confirm · overdue ·
+          to answer) at figure size; the planned work (next actions · results · calls) as compact rows beside them. Same filters, same figures. */}
       <div className="cd-ops__tiles" role="group" aria-label={x.ops.filters} data-count={tiles.length}>
-        {tiles.map((key) => {
-          const f = figs[key] as Fig;
-          const on = filter === key;
-          return (
-            <div key={key} className={`cd-ops__tile${on ? " is-on" : ""}${f.value === 0 ? " is-zero" : ""}`}>
-              <KpiCard label={label[key]} icon={icon[key]} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
-                note={on ? <span className="cd-visually-hidden">{x.ops.selected}</span> : undefined} loading={tileLoading(key)}
-                tone={(key === "request" || key === "overdue") && typeof f.value === "number" && f.value > 0 ? "attention" : undefined}
-                onOpen={() => setFilter(on ? "all" : key)} />
-            </div>
-          );
-        })}
+        {[tiles.filter((key) => MAJOR.includes(key)), tiles.filter((key) => !MAJOR.includes(key))].map((keys, tier) => (keys.length ? (
+          <div key={tier} className={tier ? "cd-ops__minor" : "cd-ops__major"} data-count={keys.length}>
+            {keys.map((key) => {
+              const f = figs[key] as Fig;
+              const on = filter === key;
+              return (
+                <div key={key} className={`cd-ops__tile${on ? " is-on" : ""}${f.value === 0 ? " is-zero" : ""}`}>
+                  <KpiCard label={label[key]} icon={icon[key]} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
+                    note={on ? <span className="cd-visually-hidden">{x.ops.selected}</span> : undefined} loading={tileLoading(key)}
+                    tone={(key === "request" || key === "overdue") && typeof f.value === "number" && f.value > 0 ? "attention" : undefined}
+                    onOpen={() => setFilter(on ? "all" : key)} />
+                </div>
+              );
+            })}
+          </div>
+        ) : null))}
       </div>
       {more.some((item) => item.f) ? (
         <ul className="cd-ops__more" aria-label={x.ops.more}>
@@ -480,19 +499,31 @@ function Risks({ data, view, fig, mark }: Common) {
     { key: "publication", label: x.risks.publication, icon: "megaphone", f: r ? fig(r.publication) : fig(undefined), note: x.risks.publicationNote },
     { key: "integrations", label: x.risks.integrations, icon: "pulse", f: fig(r?.integrations), note: r ? x.risks.integrationsNote(keys.map((key) => x.marketing.keys[key] ?? key).join(", ")) : null },
   ];
+  // PRODUCT EXCELLENCE (6f, 11.12): a tile only for a threshold that is exceeded; the zeros and the checks without data are one quiet line of
+  // figures (each still opens its list and says its state in words) — «Риски» no longer spends six tiles to say «всё в порядке»
+  const shown = items.filter((item) => item.f);
+  const hot = view.loading ? shown : shown.filter((item) => typeof item.f?.value === "number" && item.f.value > 0);
+  const calm = view.loading ? [] : shown.filter((item) => !hot.includes(item));
   return (
-    <section className="cd-exec-panel cd-exec-risks" aria-label={x.risks.title}>
-      <Head title={x.risks.title} lead={x.risks.lead} mark={mark} />
-      <div className="cd-kgrid cd-exec__cards">
-        {items.map((item) => (item.f ? (
-          <KpiCard key={item.key} label={item.label} icon={item.icon} value={typeof item.f.value === "number" ? n.number(item.f.value) : null} raw={item.f.value} status={item.f.status}
-            note={item.note} loading={view.loading} onOpen={go(item.f.link)} tone={typeof item.f.value === "number" && item.f.value > 0 ? "attention" : undefined} />
-        ) : null))}
-      </div>
+    <section className={`cd-exec-panel cd-exec-risks${hot.length ? "" : " is-calm"}`} aria-label={x.risks.title}>
+      <Head title={x.risks.title} lead={hot.length ? x.risks.lead : undefined} mark={mark} />
+      {hot.length ? (
+        <div className="cd-kgrid cd-exec__cards" data-count={hot.length}>
+          {hot.map((item) => {
+            const f = item.f as Fig;
+            return <KpiCard key={item.key} label={item.label} icon={item.icon} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
+              note={item.note} loading={view.loading} onOpen={go(f.link)} tone={typeof f.value === "number" && f.value > 0 ? "attention" : undefined} />;
+          })}
+        </div>
+      ) : <p className="cd-exec-risks__calm"><Icon name="checkCircle" size={18} />{x.risks.calm}</p>}
+      {calm.length ? (
+        <ul className="cd-ops__more cd-exec-risks__rest" aria-label={x.risks.rest}>
+          {calm.map((item) => { const f = item.f as Fig; return <li key={item.key}><MoreFigure label={item.label} f={f} loading={false} onOpen={go(f.link)} /></li>; })}
+        </ul>
+      ) : null}
     </section>
   );
 }
-
 /* ------------------------------------------------------------------ the properties as visual cards */
 function Objects({ ctx, properties }: { ctx: Ctx; properties: DeskProperty[] }) {
   const x = useExecText();
@@ -568,11 +599,22 @@ function Funnel({ data, view, fig, mark, days }: Common & { days: number }) {
     { key: "contracts", kpi: data?.funnel.contracts },
   ];
   // the stages are separate server figures (a snapshot, events of the period, open counts): never a conversion between them — steps off
+  // the steps are events of the period; «Переговоры» is the count open NOW (active_negotiations): PRODUCT EXCELLENCE (6f, 11.12) — it leaves the
+  // row of period steps and stands under a line inside the frame, so «за 30 дней» and «сейчас» never read as one sequence
   const list: FunnelStage[] = stages.flatMap((stage) => {
+    if (stage.key === "negotiations") return [];
     const f = fig(stage.kpi);
-    // the steps are events of the period; «Переговоры» is the count open NOW (active_negotiations) — said so on the label (RM 11.12)
-    return f ? [{ id: stage.key, label: stage.key === "negotiations" ? x.funnel.negotiationsNow : x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
+    return f ? [{ id: stage.key, label: x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
   });
+  const nowFig = fig(data?.funnel.negotiations);
+  const nowValue = nowFig ? known(nowFig) : null;
+  const now = nowFig ? (
+    <button type="button" className="cd-exec-funnel__now" onClick={go(nowFig.link)}>
+      <span className="cd-exec-funnel__nowlabel">{x.funnel.negotiationsNow}</span>
+      <b className="cd-exec-funnel__nowvalue">{nowValue === null ? <DataStatusLabel status={nowFig.status} always compact /> : n.number(nowValue)}</b>
+      <Icon name="arrowRight" size={14} />
+    </button>
+  ) : null;
   if (view.loading) {
     return (
       <section className="cd-exec-panel cd-exec-chart" aria-label={x.funnel.title} aria-busy="true">
@@ -583,7 +625,7 @@ function Funnel({ data, view, fig, mark, days }: Common & { days: number }) {
   }
   return (
     <div className="cd-exec-chart">
-      <FunnelChart title={x.funnel.title} subtitle={x.funnel.lead(days)} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} />
+      <FunnelChart title={x.funnel.title} subtitle={x.funnel.leadPeriod(days)} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} after={now} />
     </div>
   );
 }
@@ -623,7 +665,8 @@ function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
   const x = useExecText();
   const n = useKitNumbers();
   const minute = Math.floor(ctx.now / 60_000);
-  const bucket: "day" | "week" = days <= 30 ? "day" : "week";
+  // PRODUCT EXCELLENCE (6f, 11.12): columns, never a daily line — small daily counts drew a saw of triangles; 7 days by day, 30 and 90 by week
+  const bucket: "day" | "week" = days <= 7 ? "day" : "week";
   const report = useMemo(() => {
     const { state, now } = ctx;
     const tz = state.config.timezone;
@@ -638,7 +681,8 @@ function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
       return fromZoned(date, "00:00", tz) ?? Date.parse(date);
     };
     const flags = commercialAnalytics(state, now, days, ALL);
-    const wide = commercialAnalytics(state, now, days * 2 + step, ALL).inbound;
+    // whole weeks: the chart covers count × step days (30 → 5 weeks), says so in its subtitle, and the record read covers both spans
+    const wide = commercialAnalytics(state, now, count * step * 2 + 1, ALL).inbound;
     const fill = (shift: number): TimePoint[] => {
       const values = Array.from({ length: count }, () => 0);
       for (const item of wide) {
@@ -650,14 +694,14 @@ function Dynamics({ ctx, days }: { ctx: Ctx; days: number }) {
       return values.map((value, i) => ({ t: startOf(i, 0), value }));
     };
     const partial = flags.partial.includes("dialogues") || flags.partial.includes("clients");
-    return { main: fill(0), before: flags.previousPartial ? null : fill(count * step), partial };
+    return { main: fill(0), before: flags.previousPartial ? null : fill(count * step), partial, weeks: bucket === "week" ? count : 0 };
     // the record changes, the minute turns, the period changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.state, minute, days, bucket]);
   const status: DataStatusView = report.partial ? { status: "stale", reason: "partial_record", asOf: ctx.now } : { status: "confirmed", reason: null, asOf: ctx.now };
   return (
     <div className="cd-exec-chart">
-      <TimeSeriesChart title={bucket === "day" ? x.r2.dynamicsDay : x.r2.dynamicsWeek} subtitle={x.r2.dynamicsSub(days)} bucket={bucket} kind={bucket === "day" ? "line" : "columns"}
+      <TimeSeriesChart title={bucket === "day" ? x.r2.dynamicsDay : x.r2.dynamicsWeek} subtitle={report.weeks ? x.r2.dynamicsSubWeeks(report.weeks) : x.r2.dynamicsSub(days)} bucket={bucket} kind="columns"
         series={[
           { id: "current", label: x.r2.enquiries, points: report.main, role: "main" },
           ...(report.before ? [{ id: "previous", label: x.r2.compare, points: report.before, role: "compare" as const }] : []),
@@ -703,9 +747,10 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
         {m?.budgets ? (
           <button type="button" className="cd-exec-mkt__budgets" onClick={go(m.budgets.link)}>
             <span className="cd-exec-mkt__label">{x.marketing.budgets}<Icon name="arrowRight" size={16} /></span>
+            <span className="cd-exec-mkt__kinds"><ValueKindTag kind="fact" /><ValueKindTag kind="plan" /></span>
             {m.budgets.value?.length ? m.budgets.value.map((b) => (
               <span key={b.currency} className="cd-exec-mkt__budget">
-                <span className="cd-exec-mkt__figures"><b>{b.fact === null ? "—" : n.money(b.fact, b.currency)}</b><span> / {n.money(b.plan, b.currency)}</span></span>
+                <span className="cd-exec-mkt__figures">{b.fact === null ? <ValueKindTag kind="none" /> : <><b>{n.money(b.fact, b.currency)}</b><ValueKindTag kind="fact" compact /></>}<span> / {n.money(b.plan, b.currency)}</span><ValueKindTag kind="plan" compact /></span>
                 <ExecutionBar plan={b.plan} fact={b.fact} committed={b.committed} pct={b.executionPct} money={(minor) => n.money(minor, b.currency)} />
               </span>
             )) : <DataStatusLabel status={m.budgets.dataStatus} always />}
@@ -713,7 +758,7 @@ function Marketing({ data, view, mark }: Omit<Common, "fig">) {
         ) : null}
         {m?.spend ? (
           <div className="cd-exec-mkt__spend">
-            <KpiCard label={x.marketing.spend} icon="wallet" value={m.spend.value?.byCurrency.length ? m.spend.value.byCurrency.map((item) => n.money(item.amountMinor, item.currency)).join(" · ") : null}
+            <KpiCard label={x.marketing.spend} icon="wallet" value={m.spend.value?.byCurrency.length ? <>{m.spend.value.byCurrency.map((item) => <span key={item.currency} className="cd-exec-fig__amount">{n.money(item.amountMinor, item.currency)}</span>)}</> : null} kind="fact"
               raw={m.spend.value?.byCurrency.length ? 1 : null} status={m.spend.dataStatus} onOpen={go(m.spend.link)} />
           </div>
         ) : null}

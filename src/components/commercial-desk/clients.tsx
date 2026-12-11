@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
+import { LeasingSummary } from "@/components/commercial-desk/leasing-summary";
 import { useClientsText } from "@/components/commercial-desk/clients-text";
 import { DrillList, DrillPanel, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
 import { FUNNEL_STAGES, LANES, funnelRows, sourceKey, type FunnelView, type Lane } from "@/components/commercial-desk/funnel";
@@ -210,26 +211,16 @@ export function Clients({ ctx }: { ctx: Ctx }) {
   const limits = deskStore.get().state?.limits;
   const more = serverMode && !text && (limits?.clients?.total ?? 0) > state.clients.length && deskPages.more("clients");
   const [loading, setLoading] = useState(false);
-  // the summary over the table (OWNER «PRODUCT EXCELLENCE», 11.12): what needs attention first — every figure opens its rows (drill-down)
-  const live = rows.filter((row) => (funnelOn ? row.open > 0 : row.stage !== "won" && row.stage !== "lost")).length;
-  const late = rows.filter((row) => row.overdue).length;
-  const dueToday = rows.filter((row) => row.next && !row.overdue && toZoned(row.next.due, tz).date === today).length;
-  const potential = new Map<string, number>();
-  for (const row of rows) for (const sum of row.potential) potential.set(sum.currency, (potential.get(sum.currency) ?? 0) + sum.minor);
-  const potentialText = [...potential.entries()].map(([currency, minor]) => k.money(minor, currency)).join(" · ");
-  const sortBy = (key: (typeof SORTS)[number]) => setAddress({ query: { ...Object.fromEntries(FILTER_KEYS.map((name) => [name, null])), overdue: null, sort: key } });
 
   return (
     <>
       <PageHead eyebrow={t.nav.clients} title={t.clients.title} lead={x.lead}>
         {ctx.may("visit.create") ? <button type="button" className="cd-btn is-primary" onClick={() => ctx.open({ create: "new" })}><Icon name="plus" size={16} /><span>{t.clients.newClient}</span></button> : null}
       </PageHead>
-      <div className="cd-kgrid cd-clients__kpis" role="group" aria-label={x.kpi.label}>
-        <KpiCard icon="users" label={x.kpi.total} value={fmt.number(rows.length)} raw={rows.length} note={x.kpi.totalNote(live)} onOpen={() => { setQuery(""); reset(); }} />
-        <KpiCard icon="alert" label={x.kpi.overdue} value={fmt.number(late)} raw={late} note={x.kpi.overdueNote} tone={late ? "attention" : undefined} onOpen={() => setAddress({ query: { overdue: "yes" } })} />
-        <KpiCard icon="clock" label={x.kpi.today} value={fmt.number(dueToday)} raw={dueToday} note={x.kpi.todayNote} onOpen={() => sortBy("next-asc")} />
-        <KpiCard icon="deals" label={x.kpi.potential} value={potentialText || null} raw={potential.size ? undefined : 0} note={x.kpi.potentialNote} onOpen={() => sortBy("potential-desc")} />
-      </div>
+      {/* the summary (OWNER «PRODUCT EXCELLENCE», RM 11.12 «одно понятие — одно число»): the table count, then THE figures of «Главная» —
+          same answer, same period, same words (leasing-summary.tsx); a figure opens the same list as there */}
+      <LeasingSummary ctx={ctx} from={t.nav.clients} label={x.kpi.label} keys={["negotiations", "overdue", "rent"]} className="cd-clients__kpis"
+        lead={<KpiCard icon="users" label={x.kpi.total} value={fmt.number(rows.length)} raw={rows.length} note={x.kpi.totalNote} onOpen={() => { setQuery(""); reset(); }} />} />
       <div className="cd-toolbar">
         <label className="cd-search">
           <span className="cd-visually-hidden">{t.clients.search}</span>

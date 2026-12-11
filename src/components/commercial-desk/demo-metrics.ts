@@ -1,4 +1,4 @@
-import { FUNNEL_OPEN, SIGNED, laneOf, normalize, type StageRow } from "@/components/commercial-desk/funnel";
+import { FUNNEL_OPEN, SIGNED, funnelRows, laneOf, normalize, type StageRow } from "@/components/commercial-desk/funnel";
 import { UNQUALIFIED, type Opportunity } from "@/components/commercial-desk/lost-deals";
 import { opportunitiesOf, waitingConversations, type DeskState } from "@/components/visit-planner/store";
 import { normalizeSource } from "@/lib/visits/sources";
@@ -196,4 +196,22 @@ export function demoMetrics(state: DeskState, now: number, days: number, slice: 
     potentialRent: rentForecast(list),
     leads: { current: leads(from, to), previous: leads(from - span, from) },
   };
+}
+
+/**
+ * ONE CONCEPT — ONE NUMBER (OWNER «PRODUCT EXCELLENCE», 11.12.2026): the contracted monthly rent — the opportunities won (outcome «won») and
+ * closed since `from`, their monthly rent, one amount per currency (currencies are never added), the clients excluded from reports left out,
+ * optionally one object. The one rule for every screen that shows «договорная аренда» (Search Intelligence «Обзор», «Договоры», …). A published
+ * offer is never contracted rent. An empty list = no contract in the period (a real zero), never «no data».
+ */
+export function contractedRent(state: DeskState, now: number, from: number, property: string | null = null): { currency: string; minor: number }[] {
+  const clients = new Map(state.clients.map((client) => [client.id, client]));
+  const sums = new Map<string, number>();
+  for (const view of funnelRows(state, now)) {
+    if (view.outcome !== "won" || view.closedAt === null || view.closedAt < from || !view.potential) continue;
+    const client = clients.get(view.clientId);
+    if ((client && excluded(client)) || (property !== null && view.propertyId !== property)) continue;
+    sums.set(view.potential.currency, (sums.get(view.potential.currency) ?? 0) + view.potential.minor);
+  }
+  return [...sums].map(([currency, minor]) => ({ currency, minor }));
 }

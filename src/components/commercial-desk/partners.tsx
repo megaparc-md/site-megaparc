@@ -3,12 +3,13 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Drawer, type Ctx } from "@/components/commercial-desk/cards";
 import { KpiCard, useKitNumbers } from "@/components/commercial-desk/cards-v2";
-import { BarList, FunnelChart, type BarRow, type FunnelStage } from "@/components/commercial-desk/charts";
+import { FunnelChart, type FunnelStage } from "@/components/commercial-desk/charts";
 import { DrillList, linkHref, linkTo, type DrillItem } from "@/components/commercial-desk/drill";
 import { useDeskLang } from "@/components/commercial-desk/i18n";
 import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { DataTable, DueField, EmptyState, Field, FormActions, useUnsavedGuard, type DataColumn } from "@/components/commercial-desk/kit-v2";
+import { useKitV2Text } from "@/components/commercial-desk/kit-v2-text";
 import { useKitR2Text } from "@/components/commercial-desk/kit-r2-text";
 import { useMktText } from "@/components/commercial-desk/marketing-text";
 import { openLink, useQueryParam, useQueryValue, type DeskLink } from "@/components/commercial-desk/nav-state";
@@ -129,7 +130,9 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
       {write && state.phase === "ready" ? <button type="button" className="cd-btn is-primary" onClick={() => { setNotice(null); setCreating(true); }}><Icon name="plus" size={18} />{p.newPartner}</button> : null}
     </PageHead>
   );
-  const band = serverMode ? null : <p className="cd-band cd-band--quiet" role="note"><Icon name="flag" size={16} /><span>{p.prototype}</span></p>;
+  // the one prototype plaque of the kit (audit 11.12: one look on every screen) with this section's own words — where the changes are kept
+  const mark = useKitV2Text().prototype.mark;
+  const band = serverMode ? null : <p className="cd-proto cd-proto--band" role="note"><Icon name="flag" size={16} /><span><b>{mark}</b> {p.prototype}</span></p>;
 
   if (state.phase === "loading") return <>{head}{band}<Panel><p className="cd-muted">{p.loading}</p></Panel></>;
   if (state.phase === "forbidden") return <>{head}<p className="cd-notice"><Icon name="lock" size={16} /><span>{p.noRead}</span></p></>;
@@ -192,9 +195,6 @@ export function Partners({ ctx, marketing }: { ctx: Ctx; marketing: boolean }) {
             <>
               <FunnelChart title={p.r2.funnelTitle} subtitle={p.r2.funnelSub} stages={funnelStages(p, all)} format={(value) => n.number(value)} status={all.qualified.status}
                 onOpen={(stage) => goTab("referrals", { attribution: stage.id === "brought" ? null : stage.id === "contracts" ? "contracts" : "accepted" }, true)} />
-              <BarList title={p.r2.byPartner} subtitle={p.r2.byPartnerSub} kind="count" format={(value) => n.number(value)}
-                rows={data.partners.map((item): BarRow => ({ id: item.id, label: item.company, sublabel: p.coop[item.status], value: data.referrals.filter((referral) => referral.partnerId === item.id).length }))}
-                onOpen={(row) => showPartner(row.id)} />
             </>
           ) : null}
           <PartnersTable ctx={ctx} data={data} onOpen={showPartner} />
@@ -239,13 +239,16 @@ function PartnersTable({ ctx, data, onOpen }: { ctx: Ctx; data: PartnersData; on
   const review = (partner: Partner) => (data.supplied.clients && partner.clients ? partner.clients.pending + partner.clients.disputed : null);
   const contracts = (partner: Partner) => (data.supplied.stage ? own(partner).filter((referral) => referral.attribution === "accepted" && signed(referral)).length : null);
   const filtered = Boolean(status || owner || query);
+  const most = Math.max(1, ...data.partners.map((partner) => own(partner).length));
   const columns: DataColumn<Partner>[] = [
     { key: "company", label: p.cols.company, primary: true, width: "13rem", sortValue: (partner) => partner.company,
       render: (partner) => <><b className="cd-cx-one" title={partner.company}>{partner.company}</b>{partner.representative ? <span className="cd-cx-sub">{partner.representative}</span> : null}</> },
     { key: "status", label: p.cols.status, render: (partner) => <CoopChip status={partner.status} />, sortValue: (partner) => COOP_STATUSES.indexOf(partner.status) },
     { key: "owner", label: p.cols.owner, render: (partner) => <span className="cd-cx-one is-short" title={fmt.staffName(ctx.state, partner.ownerId)}>{fmt.staffName(ctx.state, partner.ownerId)}</span>, sortValue: (partner) => fmt.staffName(ctx.state, partner.ownerId) },
     { key: "properties", label: p.cols.properties, wideOnly: true, render: (partner) => (partner.properties.length ? <span className="cd-cx-one is-short" title={partner.properties.map(propertyName).join(", ")}>{partner.properties.map(propertyName).join(", ")}</span> : <span className="cd-muted">{p.noProperties}</span>) },
-    { key: "brought", label: p.cols.brought, num: true, render: (partner) => n.number(own(partner).length), sortValue: (partner) => own(partner).length },
+    // «Приведено» carries its bar (audit 11.12 §2.12: one place instead of a second chart of the same figures) — the most brought = the full bar
+    { key: "brought", label: p.cols.brought, num: true, sortValue: (partner) => own(partner).length,
+      render: (partner) => <span className="cd-pt-brought"><span className="cd-pt-brought__bar" aria-hidden="true"><span style={{ width: `${(own(partner).length / most) * 100}%` }} /></span><b>{n.number(own(partner).length)}</b></span> },
     { key: "review", label: p.cols.review, num: true, render: (partner) => { const value = review(partner); return value === null ? <span className="cd-muted">{p.countNone}</span> : n.number(value); }, sortValue: review },
     { key: "contracts", label: p.cols.contracts, num: true, render: (partner) => { const value = contracts(partner); return value === null ? <span className="cd-muted">{p.stageNone}</span> : n.number(value); }, sortValue: contracts },
     { key: "last", label: p.cols.lastContact, render: (partner) => { const last = lastContactOf(data, partner.id); return last ? fmt.stamp(ctx.state, last) : <span className="cd-muted">{p.never}</span>; }, sortValue: (partner) => lastContactOf(data, partner.id) || null },

@@ -128,14 +128,15 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
       render: (row) => <><b className="cd-cx-one" title={row.title}>{row.title}</b>{row.view.company && row.view.person ? <span className="cd-cx-sub">{row.view.person}</span> : null}</>,
     },
     { key: "place", label: c.cols.place, sortValue: (row) => placeOf(row.view), render: (row) => <span className="cd-cx-one" title={placeOf(row.view)}>{placeOf(row.view)}</span> },
-    { key: "signed", label: c.cols.signedTerm, sortValue: (row) => row.view.closedAt, render: (row) => <><span className="cd-mono">{signed(row.view.closedAt)}</span><span className="cd-cx-sub">{row.term ? c.months(fmt.number(row.term)) : c.notSet}</span></> },
+    { key: "signed", label: c.cols.signedTerm, sortValue: (row) => row.view.closedAt, render: (row) => <><span className="cd-mono">{signed(row.view.closedAt)}</span><span className={row.term ? "cd-cx-sub" : "cd-cx-sub cd-ct-none"}>{row.term ? c.months(fmt.number(row.term)) : c.notSet}</span></> },
     {
       key: "monthly", label: c.cols.monthly, num: true, sortValue: (row) => (row.monthly && currencies.length === 1 ? row.monthly.minor : null),
-      render: (row) => (row.monthly ? <><b className="cd-mono">{money(row.monthly)}</b>{row.vat ? <><br /><span className="cd-muted">{c.vat[row.vat] ?? row.vat}</span></> : null}</> : <span className="cd-muted">{c.notSet}</span>),
+      // the VAT basis is its own quiet tag under the amount — never read as part of the figure (audit 11.12 §2.14)
+      render: (row) => (row.monthly ? <><b className="cd-mono">{money(row.monthly)}</b>{row.vat ? <span className="cd-ct-vat">{c.vat[row.vat] ?? row.vat}</span> : null}</> : <span className="cd-ct-none">{c.notSet}</span>),
     },
     ...(finRead ? [{
       key: "year", label: c.cols.year, num: true, wideOnly: true, sortValue: (row: Row) => (row.year && years.length === 1 ? row.year.minor : null),
-      render: (row: Row) => (row.year ? <span className="cd-mono">{money(row.year)}</span> : <span className="cd-muted">{c.notRecorded}</span>),
+      render: (row: Row) => (row.year ? <span className="cd-mono">{money(row.year)}</span> : <span className="cd-ct-none">{c.notRecorded}</span>),
     }] : []),
     // the employee and, under the name, where the tenant came from: one column, both facts in view at 1440
     { key: "owner", label: c.cols.ownerSource, wideOnly: true, render: (row) => <><span className="cd-cx-one is-short" title={fmt.staffName(state, row.view.ownerId)}>{fmt.staffName(state, row.view.ownerId)}</span><span className="cd-cx-sub" title={`${sourceLabel(row.view.source, lang)} · ${acquisition(row.view.source)}`}>{sourceLabel(row.view.source, lang)} · {acquisition(row.view.source)}</span></> },
@@ -167,9 +168,15 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
         {currencies.map((sum) => {
           const count = shown.filter((row) => row.monthly?.currency === sum.currency).length;
           const year = finRead ? years.find((item) => item.currency === sum.currency) : undefined;
+          // the currency once — as the unit of the figure (never «3 671,25 EUR» under «· EUR»); the VAT basis of the sum in the note: one
+          // basis named, a mix said as a mix (the sum is the record's, never re-based here)
+          const bases = [...new Set(shown.filter((row) => row.monthly?.currency === sum.currency).map((row) => row.vat ?? ""))];
+          const basis = bases.length > 1 ? c.kpiNote.vatMixed : bases[0] ? c.vat[bases[0]] ?? bases[0] : c.kpiNote.vatNone;
+          const text = k.money(sum.minor, sum.currency);
+          const tail = `\u00a0${sum.currency}`;
           return (
-            <KpiCard key={sum.currency} icon="wallet" label={c.kpi.monthly(sum.currency)} value={k.money(sum.minor, sum.currency)} raw={sum.minor}
-              note={[c.kpiNote.monthly(k.number(count)), year ? c.kpiNote.year(k.money(year.minor, year.currency)) : null].filter(Boolean).join(" · ")}
+            <KpiCard key={sum.currency} icon="wallet" label={c.kpi.monthly} value={text.endsWith(tail) ? text.slice(0, -tail.length) : text} unit={sum.currency} raw={sum.minor}
+              note={[basis, c.kpiNote.monthly(k.number(count)), year ? c.kpiNote.year(k.money(year.minor, year.currency)) : null].filter(Boolean).join(" · ")}
               onOpen={() => showDrill(`contracts-${sum.currency}`)} />
           );
         })}

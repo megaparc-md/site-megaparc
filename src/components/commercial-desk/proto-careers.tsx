@@ -115,6 +115,11 @@ export function VacanciesPrototype({ ctx }: { ctx: Ctx }) {
   const update = (next: Vacancy) => setItems((list) => (list.some((item) => item.id === next.id) ? list.map((item) => (item.id === next.id ? next : item)) : [...list, next]));
   const close = () => { setCreating(null); setAddress({ query: { vacancy: null } }); };
 
+  const states: { key: string; icon: "ban" | "hourglass" | "note"; label: string; note: string; count: number; open: () => void }[] = [
+    { key: "closed", icon: "ban", label: v.kpi.closed, note: v.kpiNote.closed, count: counts.closed, open: () => setAddress({ query: { vstatus: "closed", approval: null } }) },
+    { key: "review", icon: "hourglass", label: v.kpi.review, note: v.kpiNote.review, count: counts.review, open: () => setAddress({ query: { vstatus: null, approval: "review" } }) },
+    { key: "drafts", icon: "note", label: v.kpi.drafts, note: v.kpiNote.drafts, count: counts.drafts, open: () => setAddress({ query: { vstatus: null, approval: "draft" } }) },
+  ];
   return (
     <>
       <PageHead eyebrow={v.eyebrow} title={v.title} lead={v.lead}>
@@ -125,12 +130,17 @@ export function VacanciesPrototype({ ctx }: { ctx: Ctx }) {
         ) : null}
       </PageHead>
       <PrototypeMark variant="band" />
-      <div className="cd-kgrid">
+      {/* the open vacancies always a figure; the other states a figure only when they hold something — the zeros fold into one quiet line
+          of the same doors (audit 11.12: a zero takes no tile) */}
+      <div className="cd-kgrid cd-vac__kpis">
         <KpiCard icon="checkCircle" label={v.kpi.open} value={n.number(counts.open)} raw={counts.open} note={v.kpiNote.open} onOpen={() => setAddress({ query: { vstatus: "open", approval: null } })} />
-        <KpiCard icon="ban" label={v.kpi.closed} value={n.number(counts.closed)} raw={counts.closed} note={v.kpiNote.closed} onOpen={() => setAddress({ query: { vstatus: "closed", approval: null } })} />
-        <KpiCard icon="hourglass" label={v.kpi.review} value={n.number(counts.review)} raw={counts.review} note={v.kpiNote.review} onOpen={() => setAddress({ query: { vstatus: null, approval: "review" } })} />
-        <KpiCard icon="note" label={v.kpi.drafts} value={n.number(counts.drafts)} raw={counts.drafts} note={v.kpiNote.drafts} onOpen={() => setAddress({ query: { vstatus: null, approval: "draft" } })} />
+        {states.filter((item) => item.count > 0).map((item) => <KpiCard key={item.key} icon={item.icon} label={item.label} value={n.number(item.count)} raw={item.count} note={item.note} onOpen={item.open} />)}
       </div>
+      {states.some((item) => item.count === 0) ? (
+        <p className="cd-vac__zeros">{v.zeros}{states.filter((item) => item.count === 0).map((item) => (
+          <button key={item.key} type="button" className="cd-btn is-tertiary is-sm" onClick={item.open}>{item.label} — {n.number(0)}</button>
+        ))}</p>
+      ) : null}
       <div className="cd-toolbar" role="group" aria-label={v.filters.label}>
         <span className="cd-segment" role="group" aria-label={v.filters.status}>
           {(["all", "open", "closed"] as const).map((key) => <button key={key} type="button" className="cd-segment__item" aria-pressed={status === key} onClick={() => setStatus(key)}>{v.filters[key]}</button>)}

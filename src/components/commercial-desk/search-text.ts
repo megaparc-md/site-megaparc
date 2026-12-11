@@ -9,26 +9,33 @@ import { useDeskLang } from "@/components/commercial-desk/i18n";
 const ru = {
   title: "Активный поиск",
   lead: "Компании, которые сотрудники нашли сами: кого ищем, по каким спискам, для каких объектов, кто нашёл и что дальше. Это вид над воронкой — те же возможности, без отдельной базы.",
-  add: "Новый потенциальный арендатор",
+  add: "Добавить найденную компанию",
   kpi: {
     found: "Найдено сотрудниками", foundNote: "все найденные компании",
-    live: "В работе", liveNote: "переговоры идут сейчас",
-    overdue: "Просрочено", overdueNote: "следующее действие просрочено",
+    live: "В работе", liveNote: "открытые и отложенные",
+    overdue: "Просрочено в\u00a0поиске", overdueNote: "следующее действие не выполнено в\u00a0срок",
     reached: "Просмотр и дальше", reachedNote: "просмотр, предложение, переговоры",
-    won: "Договоры", wonNote: "подписаны",
+    won: "Договоры из\u00a0поиска", wonNote: "подписаны · за\u00a0всё время",
   },
   filters: {
     label: "Фильтры активного поиска", initiator: "Кто нашёл", owner: "Ответственный", segment: "Сегмент", object: "Объект", list: "Список",
     all: "Все", reset: "Сбросить", shown: (n: number, of: number) => `Показано ${n} из ${of}`,
   },
   panels: {
-    segments: "Целевые сегменты", segmentsLead: "Кого ищем: сегменты бизнеса найденных компаний.",
-    lists: "Списки компаний", listsLead: "Откуда кандидат: список, указанный при регистрации. Отдельная метка-список на карточке появится на сервере.",
-    objects: "Приоритетные объекты", objectsLead: "Для каких объектов ищем арендаторов.",
-    finders: "Кто нашёл", findersLead: "Сотрудники, которые сами нашли кандидатов.",
     noSegment: "Без сегмента", noList: "Без списка",
     line: (found: number, live: number, won: number) => `найдено ${found} · в работе ${live} · договоры ${won}`,
     pick: "Показать только эти компании", picked: "Фильтр включён — нажмите ещё раз, чтобы снять",
+  },
+  slices: {
+    title: "Где поиск даёт результат", label: "Разрез", segment: "Сегменты", list: "Списки", object: "Объекты", initiator: "Кто нашёл",
+    lead: {
+      segment: "Сегменты бизнеса найденных компаний. Строка включает фильтр.",
+      list: "Список, указанный при регистрации компании. Строка включает фильтр.",
+      object: "Для каких объектов ищем арендаторов. Строка включает фильтр.",
+      initiator: "Сотрудники, которые сами нашли компании. Строка включает фильтр.",
+    },
+    legend: { won: "договор подписан", live: "в\u00a0работе", closed: "закрыто без\u00a0договора" },
+    nums: (live: string, won: string) => `в\u00a0работе ${live} · договоры ${won}`,
   },
   table: {
     caption: "Найденные компании", company: "Компания", object: "Объект", finder: "Кто нашёл", owner: "Ответственный", stage: "Этап",
@@ -36,33 +43,40 @@ const ru = {
     overdue: "просрочено",
   },
   empty: "Сотрудники ещё не регистрировали найденных компаний.",
-  emptyLead: "Найденная компания попадает сюда после кнопки «Новый потенциальный арендатор»: ответственный, первое действие и срок обязательны.",
+  emptyLead: "Компания попадает сюда после кнопки «Добавить найденную компанию»: ответственный, первое действие и срок обязательны.",
 };
 export type SearchText = typeof ru;
 
 const ro: SearchText = {
   title: "Căutare activă",
   lead: "Companiile găsite chiar de angajați: pe cine căutăm, din ce liste, pentru ce proprietăți, cine le-a găsit și ce urmează. Este o vizualizare peste pâlnie — aceleași oportunități, fără o bază separată.",
-  add: "Potențial chiriaș nou",
+  add: "Adăugați o companie găsită",
   kpi: {
     found: "Găsite de angajați", foundNote: "toate companiile găsite",
-    live: "În lucru", liveNote: "negocieri în desfășurare",
-    overdue: "Întârziate", overdueNote: "următoarea acțiune a întârziat",
+    live: "În lucru", liveNote: "deschise și amânate",
+    overdue: "Întârziate în\u00a0căutare", overdueNote: "următoarea acțiune nu a fost făcută la\u00a0termen",
     reached: "Vizionare și mai departe", reachedNote: "vizionare, ofertă, negocieri",
-    won: "Contracte", wonNote: "semnate",
+    won: "Contracte din\u00a0căutare", wonNote: "semnate · în\u00a0total",
   },
   filters: {
     label: "Filtrele căutării active", initiator: "Cine a găsit", owner: "Responsabil", segment: "Segment", object: "Proprietate", list: "Listă",
     all: "Toate", reset: "Resetați", shown: (n, of) => `Afișate ${n} din ${of}`,
   },
   panels: {
-    segments: "Segmente țintă", segmentsLead: "Pe cine căutăm: segmentele de afaceri ale companiilor găsite.",
-    lists: "Liste de companii", listsLead: "De unde vine candidatul: lista indicată la înregistrare. O etichetă-listă separată pe fișă va apărea pe server.",
-    objects: "Proprietăți prioritare", objectsLead: "Pentru ce proprietăți căutăm chiriași.",
-    finders: "Cine a găsit", findersLead: "Angajații care au găsit singuri candidați.",
     noSegment: "Fără segment", noList: "Fără listă",
     line: (found, live, won) => `găsite ${found} · în lucru ${live} · contracte ${won}`,
     pick: "Afișați doar aceste companii", picked: "Filtrul este activ — apăsați din nou pentru a-l elimina",
+  },
+  slices: {
+    title: "Unde dă rezultate căutarea", label: "Secțiune", segment: "Segmente", list: "Liste", object: "Proprietăți", initiator: "Cine a găsit",
+    lead: {
+      segment: "Segmentele de afaceri ale companiilor găsite. Rândul activează filtrul.",
+      list: "Lista indicată la înregistrarea companiei. Rândul activează filtrul.",
+      object: "Pentru ce proprietăți căutăm chiriași. Rândul activează filtrul.",
+      initiator: "Angajații care au găsit singuri companii. Rândul activează filtrul.",
+    },
+    legend: { won: "contract semnat", live: "în\u00a0lucru", closed: "închis fără\u00a0contract" },
+    nums: (live, won) => `în\u00a0lucru ${live} · contracte ${won}`,
   },
   table: {
     caption: "Companii găsite", company: "Companie", object: "Proprietate", finder: "Cine a găsit", owner: "Responsabil", stage: "Etapa",
@@ -70,7 +84,7 @@ const ro: SearchText = {
     overdue: "întârziat",
   },
   empty: "Angajații nu au înregistrat încă nicio companie găsită.",
-  emptyLead: "O companie găsită ajunge aici după butonul «Potențial chiriaș nou»: responsabilul, prima acțiune și termenul sunt obligatorii.",
+  emptyLead: "Compania ajunge aici după butonul «Adăugați o companie găsită»: responsabilul, prima acțiune și termenul sunt obligatorii.",
 };
 
 export const useSearchText = (): SearchText => (useDeskLang() === "ru" ? ru : ro);

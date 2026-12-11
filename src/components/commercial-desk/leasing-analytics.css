@@ -33,14 +33,9 @@
 
 /* «Главная» — the §7 / §8 tiles (leasing-analytics-tiles.tsx) */
 .cd-la-tiles__grid { display: grid; gap: 1.25rem; min-width: 0; }
-.cd-la-tiles__team, .cd-la-tiles__sources { display: grid; align-content: start; gap: .6rem; min-width: 0; }
-.cd-la-tiles__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: 0; font-size: 1rem; font-weight: 700; }
-.cd-la-tiles__team > .cd-btn { justify-self: start; }
-/* two columns only when the panel itself is wide (≈ 1 920 px screens): at 1 440 the team table had 600 px for six columns and scrolled (pass8) */
-.cd-la-tiles { container: cd-la-tiles / inline-size; }
-@container cd-la-tiles (min-width: 80rem) {
-  .cd-la-tiles__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
-}
+.cd-la-tiles__sources { display: grid; align-content: start; gap: .6rem; min-width: 0; }
+/* the team table left «Главная» (PRODUCT EXCELLENCE 11.12, 6f): it repeated «Аналитика» and the block «Команда» below — one column, the channels */
 /* PREMIUM PRODUCT DESIGN pass (OWNER 11.12, 6f): the figures of a KPI row stand on one line — a two-line label no longer pushes its figure
    down beside a one-line neighbour («Аналитика» and «Search & Market Intelligence») */
 .cd-main.is-analytics .cd-la__kpis .cd-kcard__label, .cd-main.is-analytics .cd-intel .cd-kcard__label { min-height: 2lh; }
+.cd-la-tiles__note { display: block; margin-top: .2rem; }

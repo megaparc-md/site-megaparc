@@ -27,16 +27,17 @@ const RU = {
   overview: {
     figures: {
       searchDemand: "Поисковый спрос", visibility: "Видимость MEGAPARC", organic: "Органический трафик",
-      enquiries: "Целевые обращения", qualified: "Квалифицированные возможности", contracts: "Договоры",
+      enquiries: "Обращения", qualified: "Квалифицированные возможности", contracts: "Договоры",
     } satisfies Record<OverviewKey, string>,
     notes: {
       searchDemand: "Запросы ядра RO / RU / EN — интерес, не спрос на аренду", visibility: "Доля показов по ядру",
-      organic: "Сеансы из поиска на сайте", enquiries: "Обращения в Desk из поиска и сайта", qualified: "Возможности после квалификации", contracts: "Подписанные договоры",
+      organic: "Сеансы из поиска на сайте", enquiries: "Все обращения в Desk — та же цифра, что на «Главной» и в «Аналитике»", qualified: "Возможности после квалификации", contracts: "Подписанные договоры",
     } satisfies Record<OverviewKey, string>,
     money: "Аренда: прогноз, договоры, доход",
     moneyLead: "Три разные суммы — никогда не складываются и не подменяют друг друга.",
     potential: "Потенциальная аренда в месяц", potentialNote: "По открытым предложениям — не доход",
-    contracted: "Договорная аренда в месяц", contractedNote: "По подписанным договорам — ещё не полученный доход",
+    contracted: "Договорная аренда в месяц", contractedNote: "Договоры, подписанные за период, — ещё не полученный доход",
+    periodOf: (days: number) => `за ${days} дней`,
     received: "Полученный доход", receivedNote: "Ведётся в «Бюджеты и расходы» вручную — в прототипе не показывается",
     dynamics: "Динамика поискового интереса", dynamicsSub: "По неделям, 12 недель · пунктир — те же недели год назад",
     current: "Текущий период", previous: "Год назад",
@@ -143,16 +144,17 @@ const RO: typeof RU = {
   overview: {
     figures: {
       searchDemand: "Cererea de căutare", visibility: "Vizibilitatea MEGAPARC", organic: "Trafic organic",
-      enquiries: "Solicitări țintă", qualified: "Oportunități calificate", contracts: "Contracte",
+      enquiries: "Solicitări", qualified: "Oportunități calificate", contracts: "Contracte",
     },
     notes: {
       searchDemand: "Căutările nucleului RO / RU / EN — interes, nu cerere de închiriere", visibility: "Cota de afișări pe nucleu",
-      organic: "Sesiuni din căutare pe site", enquiries: "Solicitări în Desk din căutare și site", qualified: "Oportunități după calificare", contracts: "Contracte semnate",
+      organic: "Sesiuni din căutare pe site", enquiries: "Toate solicitările din Desk — aceeași cifră ca în celelalte secțiuni", qualified: "Oportunități după calificare", contracts: "Contracte semnate",
     },
     money: "Chiria: prognoză, contracte, venit",
     moneyLead: "Trei sume diferite — nu se adună și nu se înlocuiesc una pe alta.",
     potential: "Chiria potențială lunară", potentialNote: "Din ofertele deschise — nu este venit",
-    contracted: "Chiria contractată lunară", contractedNote: "Din contractele semnate — venit încă neîncasat",
+    contracted: "Chiria contractată lunară", contractedNote: "Contractele semnate în perioadă — venit încă neîncasat",
+    periodOf: (days: number) => (days >= 20 ? `ultimele ${days} de zile` : `ultimele ${days} zile`),
     received: "Venit încasat", receivedNote: "Se ține manual în «Bugete și cheltuieli» — nu apare în prototip",
     dynamics: "Dinamica interesului de căutare", dynamicsSub: "Pe săptămâni, 12 săptămâni · punctat — aceleași săptămâni acum un an",
     current: "Perioada curentă", previous: "Acum un an",

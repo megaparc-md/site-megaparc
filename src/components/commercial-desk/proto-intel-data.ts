@@ -26,22 +26,19 @@ export const periodScale = (p: Period): number => p / 30;
 
 /* ── overview ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 export type OverviewKey = "searchDemand" | "visibility" | "organic" | "enquiries" | "qualified" | "contracts";
-export type OverviewFigure = { key: OverviewKey; value: number; previous: number; unit?: "pct"; trust: Trust; source: SourceKey };
+/** the search and site figures are this prototype's estimates; the CRM rows have no figure here — the tab reads them from the Desk record
+ *  (commercialAnalytics, the same function as «Главная» and «Аналитика»: one concept, one number — RM audit 11.12) */
+export type OverviewFigure = { key: OverviewKey; value?: number; previous?: number; unit?: "pct"; trust: Trust; source: SourceKey };
 export const overview: OverviewFigure[] = [
   { key: "searchDemand", value: 4860, previous: 4310, trust: "estimate", source: "keywordPlanner" },
   { key: "visibility", value: 6.4, previous: 5.1, unit: "pct", trust: "estimate", source: "searchConsole" },
   { key: "organic", value: 1240, previous: 1105, trust: "fact", source: "ga4" },
-  { key: "enquiries", value: 38, previous: 31, trust: "fact", source: "crm" },
-  { key: "qualified", value: 13, previous: 11, trust: "fact", source: "crm" },
-  { key: "contracts", value: 3, previous: 1, trust: "fact", source: "crm" },
+  { key: "enquiries", trust: "fact", source: "crm" },
+  { key: "qualified", trust: "fact", source: "crm" },
+  { key: "contracts", trust: "fact", source: "crm" },
 ];
-/** money in EUR minor units — the potential rent (a forecast from the open offers), the contracted rent (signed leases), the received income */
-export const rent = {
-  potentialMinor: 1170405, potentialTrust: "forecast" as Trust,
-  contractedMinor: 768725, contractedTrust: "fact" as Trust,
-  /** received income lives in «Бюджеты и расходы» (manual) — not in this prototype */
-  receivedMinor: null as number | null,
-};
+/* the potential and the contracted rent are read from the Desk record by the tab (never a constant here: 7 687,25 € is the published monthly
+   rent of Moscova 20, never «договорная аренда»); the received income lives in «Бюджеты и расходы» */
 /** the weekly search interest of the semantic core (12 weeks) and the same weeks a year earlier — an external estimate */
 export const weekly: { current: number[]; previous: number[] } = {
   current: [980, 1010, 1060, 1040, 1110, 1150, 1120, 1180, 1230, 1210, 1260, 1290],

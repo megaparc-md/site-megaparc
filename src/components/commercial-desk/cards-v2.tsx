@@ -167,8 +167,10 @@ export function DataStatusLabel({ status, always, compact, stamp }: { status: Da
 /**
  * The kinds of a value, the same in every section: a confirmed fact · a contractual value · a forecast · a plan · an external estimate ·
  * no data. Orthogonal to the data status above (which says whether a figure is there and fresh): the kind says what the figure is.
- * Each kind has a word and a mark of its own shape (● fact · ■ contract · ◐ forecast · □ plan · ◇ external · – none) and a border
- * (solid = real, dashed = not yet real, dotted = someone else's) — never colour alone. «Нет данных» is never drawn as 0 or «—».
+ * Each kind has a word and a mark of its own shape (● fact · ■ contract · ◐ forecast · ◎ plan · globe external · – none) — never colour
+ * alone. The figure itself follows the independent audit of 11.12.2026 (P0-1): a fact and a contract in #222222; a forecast and an
+ * external estimate in graphite with «≈»; a plan in graphite; no data as «— нет данных», never 0 and never the weight of a value.
+ * A fact needs no mark where it stands among figures (KpiCard, KpiStrip): the other kinds are marked.
  */
 export const VALUE_KINDS = ["fact", "contract", "forecast", "plan", "external", "none"] as const;
 export type ValueKind = (typeof VALUE_KINDS)[number];
@@ -182,7 +184,7 @@ export function ValueKindTag({ kind, compact }: { kind: ValueKind; compact?: boo
   const k = useKitText();
   return (
     <span className={`cd-vkind is-${kind}${compact ? " is-compact" : ""}`} title={k.kind.note[kind]}>
-      <i className="cd-vkind__mark" aria-hidden="true" />
+      {kind === "external" ? <Icon name="globe" size={12} className="cd-vkind__mark" /> : <i className="cd-vkind__mark" aria-hidden="true" />}
       <span className={compact ? "cd-visually-hidden" : "cd-vkind__word"}>{k.kind.word[kind]}</span>
     </span>
   );
@@ -194,16 +196,20 @@ export function ValueKindTag({ kind, compact }: { kind: ValueKind; compact?: boo
  * @example <KindValue value={n.money(rent, "EUR")} kind="contract" />
  */
 export function KindValue({ value, kind, unit, compact }: { value: ReactNode | null | undefined; kind: ValueKind; unit?: string; compact?: boolean }) {
+  const k = useKitText();
   const absent = value === null || value === undefined || value === "" || kind === "none";
-  if (absent) return <span className="cd-kvalue is-none"><ValueKindTag kind="none" /></span>;
+  if (absent) return <span className="cd-kvalue is-none" title={k.kind.note.none}><span className="cd-kvalue__dash" aria-hidden="true">—</span><span>{k.kind.word.none}</span></span>;
   return (
     <span className={`cd-kvalue is-${kind}`}>
-      <b className="cd-kvalue__figure">{value}</b>
+      <b className="cd-kvalue__figure">{approximate(kind) ? <span className="cd-approx" aria-hidden="true">≈</span> : null}{value}</b>
       {unit ? <span className="cd-kvalue__unit">{unit}</span> : null}
       <ValueKindTag kind={kind} compact={compact} />
     </span>
   );
 }
+
+/** a forecast and an external estimate are approximate: «≈» before the figure (the word of the kind says it to screen readers) */
+const approximate = (kind: ValueKind | undefined) => kind === "forecast" || kind === "external";
 
 /** ValueKindLegend — the marks a block uses, once, above a table with compact tags */
 export function ValueKindLegend({ kinds = VALUE_KINDS }: { kinds?: readonly ValueKind[] }) {
@@ -246,7 +252,8 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
   const w = statusWords(k, s, stamp ?? n.stamp);
   const drawn = !loading && shown !== null;
   // the figure's length in characters (and the unit's room beside it) — the CSS fits a long figure to the card instead of breaking it
-  const fit = typeof shown === "string" || typeof shown === "number" ? { chars: Math.max(String(shown).length, 1), unit: unit ? `${(unit.length * .55 + .3).toFixed(2)}rem` : "0rem" } : null;
+  const approx = approximate(kind);
+  const fit = typeof shown === "string" || typeof shown === "number" ? { chars: Math.max(String(shown).length + (approx ? 2 : 0), 1), unit: unit ? `${(unit.length * .55 + .3).toFixed(2)}rem` : "0rem" } : null;
   const body = (
     <>
       <span className="cd-kcard__top">
@@ -258,22 +265,94 @@ export function KpiCard({ label, icon, value, unit, raw, status, note, delta, lo
         <span className="cd-kcard__skeleton"><span className="cd-visually-hidden">{k.status.no_data}</span></span>
       ) : drawn ? (
         <span className="cd-kcard__figure">
-          <b className={`cd-kcard__value${fit ? " is-fit" : ""}`} style={fit ? ({ "--cd-fit": fit.chars, "--cd-fit-unit": fit.unit } as CSSProperties) : undefined}>{shown}</b>
+          <b className={`cd-kcard__value${fit ? " is-fit" : ""}`} style={fit ? ({ "--cd-fit": fit.chars, "--cd-fit-unit": fit.unit } as CSSProperties) : undefined}>{approx ? <span className="cd-approx" aria-hidden="true">≈</span> : null}{shown}</b>
           {unit ? <span className="cd-kcard__unit">{unit}</span> : null}
         </span>
       ) : (
         <span className="cd-kcard__absent"><Icon name={w.icon} size={16} /><span>{w.word}</span></span>
       )}
-      {drawn ? <DataStatusLabel status={s} stamp={stamp} /> : !loading && w.detail ? <span className="cd-kcard__note">{w.detail}</span> : null}
-      {drawn && kind && kind !== "none" ? <ValueKindTag kind={kind} /> : null}
+      {/* a drawn 0 is a confirmed zero by the kit's rule — no «0 — подтверждено» beside it (audit P1-10) */}
+      {drawn && s.status !== "zero" ? <DataStatusLabel status={s} stamp={stamp} /> : !loading && !drawn && w.detail ? <span className="cd-kcard__note">{w.detail}</span> : null}
+      {drawn && kind && kind !== "none" && kind !== "fact" ? <ValueKindTag kind={kind} /> : null}
       {note ? <span className="cd-kcard__note">{note}</span> : null}
       {delta && drawn ? <span className={`cd-kcard__delta is-${delta.tone}`}><Icon name={delta.tone === "attention" ? "alert" : delta.tone === "flat" ? "dot" : "arrowRight"} size={14} className={`cd-kcard__trend is-${delta.tone}`} /><span>{delta.text}</span></span> : null}
     </>
   );
-  const className = `cd-kcard is-${loading ? "loading" : drawn ? w.kind : w.kind === "off" ? "off" : "no_data"}${tone && drawn ? ` is-${tone}` : ""}`;
+  const className = `cd-kcard is-${loading ? "loading" : drawn ? w.kind : w.kind === "off" ? "off" : "no_data"}${tone && drawn ? ` is-${tone}` : ""}${kind && drawn ? ` is-kind-${kind}` : ""}`;
   return onOpen
     ? <button type="button" className={className} onClick={onOpen} aria-busy={loading || undefined}>{body}</button>
     : <div className={className} aria-busy={loading || undefined}>{body}</div>;
+}
+
+/* ------------------------------------------------------------------ */
+/* KpiStrip · ZeroLine — the figures without cards (audit P0-2)        */
+/* ------------------------------------------------------------------ */
+export type KpiStripItem = {
+  key?: string; label: string; value: ReactNode | null; unit?: string; raw?: number | null; status?: DataStatusView | null;
+  kind?: ValueKind; note?: ReactNode; delta?: KpiDelta | null; onOpen?: () => void;
+};
+
+/**
+ * KpiStrip — the key figures of a page in ONE band, without cards: 3–5 numbers at 40 px divided by hairlines, each with its label, its
+ * note (period, how it is counted) and its kind (a fact unmarked; forecast / external with «≈» in graphite). A figure without a value says
+ * so in words («— Нет данных»), never 0. A cell with `onOpen` is the button to its details — the whole cell, no arrow.
+ * Use it for the figures a page is about; KpiCard stays for the signals that need an action (and only above zero).
+ * @example <KpiStrip label="Сводка" items={[{ label: "Свободно сейчас", value: "625,7", unit: "м²", kind: "fact" }, { label: "Потенциал в месяц", value: "11 704", unit: "EUR", kind: "forecast" }]} />
+ */
+export function KpiStrip({ items, label, stamp }: { items: KpiStripItem[]; label?: string; stamp?: (ms: number) => string }) {
+  const k = useKitText();
+  const n = useKitNumbers();
+  return (
+    <section className="cd-kstrip" aria-label={label} style={{ "--cd-kstrip-n": Math.max(items.length, 1) } as CSSProperties}>
+      {items.map((item, i) => {
+        const { status: s, shown } = resolveFigure(item.value, item.status, item.raw);
+        const w = statusWords(k, s, stamp ?? n.stamp);
+        // a long figure is fitted to its cell (never broken between digits): its length in characters and the room of the unit
+        const fit = typeof shown === "string" || typeof shown === "number" ? { "--cd-fit": Math.max(String(shown).length + (approximate(item.kind) ? 2 : 0), 1), "--cd-fit-unit": item.unit ? `${(item.unit.length * .55 + .5).toFixed(2)}rem` : "0rem" } as CSSProperties : undefined;
+        const body = (
+          <>
+            <span className="cd-kstrip__label">{item.label}</span>
+            {shown !== null ? (
+              <span className="cd-kstrip__figure">
+                <b className={`cd-kstrip__value${fit ? " is-fit" : ""}`} style={fit}>{approximate(item.kind) ? <span className="cd-approx" aria-hidden="true">≈</span> : null}{shown}</b>
+                {item.unit ? <span className="cd-kstrip__unit">{item.unit}</span> : null}
+              </span>
+            ) : (
+              <span className="cd-kstrip__absent"><span aria-hidden="true">—</span><span>{w.word}</span></span>
+            )}
+            {shown !== null && item.kind && item.kind !== "fact" && item.kind !== "none" ? <ValueKindTag kind={item.kind} /> : null}
+            {item.note ? <span className="cd-kstrip__note">{item.note}</span> : null}
+            {item.delta && shown !== null ? <span className={`cd-kstrip__delta is-${item.delta.tone}`}>{item.delta.text}</span> : null}
+          </>
+        );
+        const className = `cd-kstrip__cell${item.kind ? ` is-${item.kind}` : ""}${shown === null ? " is-absent" : ""}`;
+        return item.onOpen
+          ? <button key={item.key ?? i} type="button" className={className} onClick={item.onOpen}>{body}</button>
+          : <div key={item.key ?? i} className={className}>{body}</div>;
+      })}
+    </section>
+  );
+}
+
+/**
+ * ZeroLine — the signals that stand at zero, folded into one quiet line («В порядке: Просрочено 0 · Без ответа 0») instead of a row of
+ * «0» tiles. Each item may open its list.
+ */
+export function ZeroLine({ title, items }: { title?: string; items: { key?: string; label: string; onOpen?: () => void }[] }) {
+  const k = useKitText();
+  if (!items.length) return null;
+  return (
+    <p className="cd-zeros">
+      <Icon name="checkCircle" size={16} />
+      <span className="cd-zeros__title">{title ?? k.zeros.title}</span>
+      {items.map((item, i) => (
+        <span key={item.key ?? i} className="cd-zeros__item">
+          {item.onOpen ? <button type="button" className="cd-zeros__link" onClick={item.onOpen}>{item.label}</button> : <span>{item.label}</span>}
+          <b>0</b>
+        </span>
+      ))}
+    </p>
+  );
 }
 
 /* ------------------------------------------------------------------ */

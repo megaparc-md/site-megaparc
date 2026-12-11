@@ -110,3 +110,6 @@ button.cd-pf__hit { cursor: pointer; }
 .cd-dumb__dot.is-before { background: var(--cd-white); border: 2px solid var(--cd-chart-compare); }
 
 @media (prefers-reduced-motion: reduce) { .cd-var__row, .cd-struct__row { transition: none; } }
+
+/* FunnelChart on a logarithmic scale (a range of 100× and more): the frame says so in words */
+.cd-chart__lognote { margin: 0; font-size: .75rem; line-height: 1.4; color: var(--cd-ink-3); }

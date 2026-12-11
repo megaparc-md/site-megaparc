@@ -27,6 +27,8 @@ const RU = {
     },
     legend: "Вид значения",
   },
+  /** the signals at zero, folded into one line (ZeroLine) */
+  zeros: { title: "В порядке:" },
   /** the reason codes of the server modules (snake_case); a qualifier marks a real but incomplete value */
   reason: {
     not_connected: "Источник не подключён",
@@ -114,6 +116,7 @@ const RO: KitText = {
     },
     legend: "Tipul valorii",
   },
+  zeros: { title: "Fără abateri:" },
   reason: {
     not_connected: "Sursa nu este conectată",
     not_available: "Platforma nu oferă acest indicator",
@@ -197,6 +200,7 @@ const EN: KitText = {
     },
     legend: "Kind of value",
   },
+  zeros: { title: "All clear:" },
   reason: {
     not_connected: "The source is not connected",
     not_available: "The platform does not provide this figure",
