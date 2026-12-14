@@ -110,3 +110,8 @@
 .cd .cd-kpi__label { font-size: .875rem; font-weight: 600; color: var(--cd-ink-2, #444); }
 .cd .cd-kpi__value { font-size: 2.25rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 0; }
 @media (max-width: 47.99rem) { .cd .cd-kpi { min-height: 0; } }
+/* intel registers fit a desktop panel: headers wrap, cells a little tighter (the last column no longer hides behind a scroll at 1440) */
+@media (min-width: 64rem) {
+  .cd-intel .cd-table th, .cd-intel .cd-table td { padding-inline: .5rem; }
+  .cd-intel .cd-table thead th { white-space: normal; }
+}

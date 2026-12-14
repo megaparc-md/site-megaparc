@@ -461,12 +461,23 @@ function SeoTab({ filters }: { filters: Filters }) {
           return <span key={key} className="cd-intel-src__item">{t.sources.names[key]}{state ? <SourceStateTag state={state} /> : null}</span>;
         })}
       </p>
-      <KpiStrip label={t.seo.indexing} items={[
-        { key: "indexed", label: t.seo.indexed, value: n.number(indexing.indexed), raw: indexing.indexed },
-        { key: "discovered", label: t.seo.discovered, value: n.number(indexing.discovered), raw: indexing.discovered },
-        { key: "excluded", label: t.seo.excluded, value: n.number(indexing.excluded), raw: indexing.excluded },
-        { key: "errors", label: t.seo.errors, value: n.number(indexing.errors), raw: indexing.errors, note: indexing.errors ? t.seo.errorsNote : undefined },
-      ]} />
+      {/* NEXT LEVEL (6f): the index as one coverage block — indexed of discovered at figure size with its bar, the excluded and the errors as
+          quiet rows beside it — instead of four equal figures; the same four values */}
+      <section className="cd-intel-cover" aria-label={t.seo.indexing}>
+        <div className="cd-intel-cover__main">
+          <p className="cd-intel-cover__label">{t.seo.coverage}</p>
+          <p className="cd-intel-cover__figure"><b>{n.number(indexing.indexed)}</b><span>{t.seo.ofDiscovered(n.number(indexing.discovered))}</span></p>
+          {indexing.discovered > 0 ? (
+            <span className="cd-intel-cover__bar" role="img" aria-label={`${t.seo.indexed}: ${n.number(indexing.indexed)} / ${n.number(indexing.discovered)}`}>
+              <i style={{ width: `${Math.min(100, (indexing.indexed / indexing.discovered) * 100)}%` }} />
+            </span>
+          ) : null}
+        </div>
+        <dl className="cd-intel-cover__rest">
+          <div><dt>{t.seo.excluded}</dt><dd>{n.number(indexing.excluded)}</dd></div>
+          <div className={indexing.errors ? "is-error" : undefined}><dt>{t.seo.errors}</dt><dd>{n.number(indexing.errors)}</dd>{indexing.errors ? <span>{t.seo.errorsNote}</span> : null}</div>
+        </dl>
+      </section>
       <div className="cd-intel-pos">
         <Panel title={t.seo.issues} count={issues.length}>
           <ol className="cd-intel-issues">
@@ -526,7 +537,17 @@ function SourcesTab() {
   const open = openKey ? sources.find((s) => s.key === openKey) ?? null : null;
   return (
     <>
-      <KpiStrip label={t.sources.summary} items={counts.map((c) => ({ key: c.state, label: w.state[c.state], value: n.number(c.count), raw: c.count }))} />
+      {/* NEXT LEVEL (6f): the readiness of the sources as ONE bar of all of them split by state (working teal · manual slate · awaiting access
+          ochre · unchecked / not connected silver) with the counts in its legend — one glance instead of five equal tiles; the same counts */}
+      <section className="cd-intel-ready" aria-label={t.sources.summary}>
+        <p className="cd-intel-ready__title">{t.sources.summary}<b>{n.number(sources.length)}</b></p>
+        <div className="cd-intel-ready__bar" role="img" aria-label={counts.map((c) => `${w.state[c.state]}: ${n.number(c.count)}`).join(", ")}>
+          {counts.map((c) => <i key={c.state} className={`is-${c.state}`} style={{ flexGrow: c.count }} title={`${w.state[c.state]}: ${n.number(c.count)}`} />)}
+        </div>
+        <ul className="cd-intel-ready__keys">
+          {counts.map((c) => <li key={c.state}><i className={`is-${c.state}`} aria-hidden="true" /><span>{w.state[c.state]}</span><b>{n.number(c.count)}</b></li>)}
+        </ul>
+      </section>
       <Panel title={t.sources.title} count={sources.length}>
         <p className="cd-muted cd-intel__lead">{t.sources.lead}</p>
         <DataTable caption={t.sources.title} columns={columns} rows={sources} rowKey={(s) => s.key} onOpen={(s) => drill.show(`s:${s.key}`)} defaultSort={{ key: "state", dir: "asc" }} />

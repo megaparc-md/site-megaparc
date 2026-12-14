@@ -127,3 +127,37 @@
 .cd-intel-issues__name { min-width: 0; font-weight: 600; color: var(--cd-ink); }
 .cd-intel-issues__pages { font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--cd-ink-2); white-space: nowrap; }
 @media (max-width: 559px) { .cd-intel-issues li { grid-template-columns: minmax(0, 1fr) auto; } .cd-intel-issues__name { grid-column: 1 / -1; grid-row: 2; } }
+
+/* «Источники данных» · readiness (6f · NEXT LEVEL): one bar of all the sources split by state, the counts in the legend */
+.cd-intel-ready { display: grid; gap: .65rem; padding: 1.1rem 1.25rem 1rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-xl, 12px); background: var(--cd-white); }
+.cd-intel-ready__title { display: flex; align-items: baseline; gap: .6rem; margin: 0; font-size: 1.125rem; font-weight: 700; color: var(--cd-ink); }
+.cd-intel-ready__title b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.cd-intel-ready__bar { display: flex; gap: 2px; height: 1rem; overflow: hidden; border-radius: 6px; }
+.cd-intel-ready__bar i { display: block; flex-basis: 0; min-width: 6px; }
+.cd-intel-ready__keys { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin: 0; padding: 0; list-style: none; font-size: .875rem; color: var(--cd-ink-2); }
+.cd-intel-ready__keys li { display: flex; align-items: center; gap: .45rem; }
+.cd-intel-ready__keys i { flex: none; width: .7rem; height: .7rem; border-radius: 2px; }
+.cd-intel-ready__keys b { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-intel-ready .is-working { background: var(--cd-fn-pos, #2e7d6b); }
+.cd-intel-ready .is-manual { background: var(--cd-fn-info, #3e5c76); }
+.cd-intel-ready .is-prepared { background: var(--cd-fn-warn, #c08a2e); }
+.cd-intel-ready .is-unchecked { background: var(--cd-fn-silver, #8f9593); }
+.cd-intel-ready .is-off { background: repeating-linear-gradient(135deg, var(--cd-fn-silver, #8f9593) 0 2px, var(--cd-white, #fff) 2px 5px); box-shadow: inset 0 0 0 1px var(--cd-fn-silver, #8f9593); }
+
+/* «SEO и AI Search» · the index as one coverage block (6f · NEXT LEVEL): indexed of discovered at figure size with its bar, the rest beside */
+.cd-intel-cover { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; padding: 1.1rem 1.25rem; border: 1px solid var(--cd-line); border-radius: var(--cd-radius-xl, 12px); background: var(--cd-white); }
+.cd-intel-cover__main { display: grid; gap: .4rem; min-width: 0; }
+.cd-intel-cover__label { margin: 0; font-size: .875rem; font-weight: 600; color: var(--cd-ink-2); }
+.cd-intel-cover__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; margin: 0; }
+.cd-intel-cover__figure b { font-size: 2.5rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-intel-cover__figure span { font-size: 1rem; color: var(--cd-ink-2); }
+.cd-intel-cover__bar { display: block; height: .6rem; overflow: hidden; border-radius: 4px; background: var(--cd-fn-silver-50, #f1f2f1); }
+.cd-intel-cover__bar i { display: block; height: 100%; border-radius: 4px; background: var(--cd-fn-pos, #2e7d6b); }
+.cd-intel-cover__rest { display: grid; gap: .5rem; margin: 0; }
+.cd-intel-cover__rest > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .75rem; padding: .45rem 0; border-top: 1px solid var(--cd-line); }
+.cd-intel-cover__rest > div:first-child { border-top: 0; }
+.cd-intel-cover__rest dt { font-size: .875rem; color: var(--cd-ink-2); }
+.cd-intel-cover__rest dd { margin: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cd-ink); }
+.cd-intel-cover__rest > div > span { grid-column: 1 / -1; font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-intel-cover__rest > .is-error dd { color: var(--cd-fn-neg-ink, #a30102); }
+@media (max-width: 47.99rem) { .cd-intel-cover { grid-template-columns: minmax(0, 1fr); } }
