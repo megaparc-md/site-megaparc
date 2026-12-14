@@ -16,6 +16,7 @@ import { useQueryParam, useQueryValue, type DeskLink } from "@/components/commer
 import { serverIdOf } from "@/components/visit-planner/actions";
 import { setAddress } from "@/components/visit-planner/use-store";
 import { sourceLabel } from "@/lib/visits/sources";
+import { toZoned } from "@/lib/visits/engine";
 
 /**
  * COMMERCIAL DESK — «Активный поиск» (OWNER «FINAL BUSINESS ARCHITECTURE», 10.12.2026; RM mapping §2 B): a PROTOTYPE view over the funnel's
@@ -38,6 +39,11 @@ const BOARD: Record<KpiKey, Record<string, string>> = { found: { origin: "outbou
 
 /** the slices of the own search (OWNER «PRODUCT EXCELLENCE», 11.12 audit §2.9): one panel with a switch instead of four equal lists */
 const SLICES = ["segment", "list", "object", "initiator"] as const;
+/** NEXT LEVEL 11.12: the own search opens on its agenda (the next touches by date) beside «Где ищем»; the table is the second view */
+const VIEWS = ["agenda", "table"] as const;
+const BUCKETS = ["late", "today", "week", "later", "none"] as const;
+type Bucket = (typeof BUCKETS)[number];
+const WEEK = 7 * 86_400_000;
 type Slice = (typeof SLICES)[number];
 type Group = { key: string; label: string; found: number; live: number; won: number };
 function groupsOf(rows: FunnelView[], keyOf: (row: FunnelView) => string, labelOf: (key: string) => string): Group[] {
@@ -65,6 +71,7 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [sort, setSort] = useState<DataSort | null>({ key: "due", dir: "asc" });
+  const [view, setView] = useQueryParam("view", VIEWS, "agenda");
   const values = {
     initiator: useQueryValue("initiator") ?? "", owner: useQueryValue("owner") ?? "", segment: useQueryValue("segment") ?? "",
     object: useQueryValue("object") ?? "", list: useQueryValue("list") ?? "",
@@ -191,11 +198,26 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
               {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={resetFilters}>{S.filters.reset}</button> : null}
             </div>
           </div>
-          {filtered ? <p className="cd-muted" role="status">{S.filters.shown(rows.length, all.length)}</p> : null}
-          <Panel title={S.table.caption} count={rows.length}>
-            <DataTable caption={S.table.caption} columns={columns} rows={rows} rowKey={(row) => row.id} sort={sort} onSort={setSort} onOpen={(row) => setOpenId(row.id)} empty={<p className="cd-muted">{S.table.empty}</p>} rowTone={(row) => (row.overdue ? "attention" : undefined)} />
-          </Panel>
-          {slicePanel}
+          <div className="cd-hunt__bar">
+            {filtered ? <p className="cd-muted" role="status">{S.filters.shown(rows.length, all.length)}</p> : <span />}
+            <span className="cd-segment" role="group" aria-label={S.agenda.views}>
+              <button type="button" className="cd-segment__item" aria-pressed={view === "agenda"} onClick={() => setView("agenda")}><Icon name="calendar" size={15} />{S.agenda.agenda}</button>
+              <button type="button" className="cd-segment__item" aria-pressed={view === "table"} onClick={() => setView("table")}><Icon name="menu" size={15} />{S.agenda.table}</button>
+            </span>
+          </div>
+          {view === "agenda" ? (
+            <div className="cd-hunt">
+              <SearchAgenda ctx={ctx} rows={rows} staffName={staffName} onOpen={setOpenId} onTable={() => setView("table")} />
+              {slicePanel}
+            </div>
+          ) : (
+            <>
+              <Panel title={S.table.caption} count={rows.length}>
+                <DataTable caption={S.table.caption} columns={columns} rows={rows} rowKey={(row) => row.id} sort={sort} onSort={setSort} onOpen={(row) => setOpenId(row.id)} empty={<p className="cd-muted">{S.table.empty}</p>} rowTone={(row) => (row.overdue ? "attention" : undefined)} />
+              </Panel>
+              {slicePanel}
+            </>
+          )}
         </>
       ) : <EmptyState icon="search" title={S.empty} text={S.emptyLead} action={addButton} />}
       {openKpi ? (
@@ -206,5 +228,57 @@ export function ActiveSearchPrototype({ ctx }: { ctx: Ctx }) {
       {open ? <OpportunityDrawer key={open.id} ctx={ctx} view={open} onClose={() => setOpenId(null)} /> : null}
       {adding ? <ProspectDrawer ctx={ctx} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); setOpenId(id); }} /> : null}
     </>
+  );
+}
+
+/** the agenda of the own search: the companies in work by the date of their next step (overdue · today · 7 days · later · no step) */
+function SearchAgenda({ ctx, rows, staffName, onOpen, onTable }: {
+  ctx: Ctx; rows: FunnelView[]; staffName: (id: string | null) => string; onOpen: (id: string) => void; onTable: () => void;
+}) {
+  const S = useSearchText();
+  const n = useKitNumbers();
+  const said = useSaid();
+  const due = useDue(ctx);
+  const zone = ctx.state.config.timezone;
+  const today = toZoned(ctx.now, zone).date;
+  const live = rows.filter(isLive);
+  const closed = rows.length - live.length;
+  const bucketOf = (row: FunnelView): Bucket => {
+    if (!row.nextAction || row.nextDue === null) return "none";
+    if (row.overdue || row.nextDue < ctx.now) return "late";
+    if (toZoned(row.nextDue, zone).date === today) return "today";
+    return row.nextDue - ctx.now <= WEEK ? "week" : "later";
+  };
+  const groups = BUCKETS.map((key) => ({ key, rows: live.filter((row) => bucketOf(row) === key).sort((x, y) => (x.nextDue ?? Infinity) - (y.nextDue ?? Infinity)) })).filter((group) => group.rows.length);
+  return (
+    <section className="cd-hunt__agenda" aria-label={S.agenda.title}>
+      <header className="cd-hunt__head">
+        <h2>{S.agenda.title} <span>{n.number(live.length)}</span></h2>
+        <p>{S.agenda.lead}</p>
+      </header>
+      {groups.length ? groups.map((group) => (
+        <div key={group.key} className={`cd-hunt__bucket is-${group.key}`}>
+          <h3>{S.agenda.buckets[group.key]} <span>{n.number(group.rows.length)}</span></h3>
+          <ul>
+            {group.rows.map((row) => (
+              <li key={row.id}>
+                <button type="button" className="cd-hunt__item" onClick={() => onOpen(row.id)}>
+                  <span className="cd-hunt__who">
+                    <b>{row.company || row.person || "—"}</b>
+                    <span>{[placeOf(row), row.segment].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="cd-hunt__stage"><LaneChip lane={row.lane} /><small>{S.agenda.finder}: {staffName(row.initiatorId)}</small></span>
+                  <span className="cd-hunt__next">
+                    {row.nextAction ? <b>{said(row.nextAction)}</b> : <span className="cd-muted">—</span>}
+                    {row.nextDue ? <small>{due(row.nextDue)}</small> : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )) : <p className="cd-muted">{S.agenda.none}</p>}
+      {closed ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={onTable}>{S.agenda.closed(n.number(closed))}</button> : null}
+    </section>
   );
 }

@@ -547,13 +547,26 @@ function Risks({ data, view, fig, mark }: Common) {
     <section className={`cd-exec-panel cd-exec-risks${hot.length ? "" : " is-calm"}`} aria-label={x.risks.title}>
       <Head title={x.risks.title} lead={hot.length ? x.risks.lead : undefined} mark={mark} />
       {hot.length ? (
-        <div className="cd-kgrid cd-exec__cards" data-count={hot.length}>
-          {hot.map((item) => {
+        // NEXT LEVEL (6f, 11.12): an exceeded threshold is a compact row of a list (icon · what · why · the figure · the way to the list),
+        // ordered by size — no longer a large tile; the figure stays the figure of the record and the row opens the same list
+        <ul className="cd-exec-risks__list" data-count={hot.length}>
+          {[...hot].sort((a, b) => (b.f?.value ?? 0) - (a.f?.value ?? 0)).map((item) => {
             const f = item.f as Fig;
-            return <KpiCard key={item.key} label={item.label} icon={item.icon} value={typeof f.value === "number" ? n.number(f.value) : null} raw={f.value} status={f.status}
-              note={item.note} loading={view.loading} onOpen={go(f.link)} tone={typeof f.value === "number" && f.value > 0 ? "attention" : undefined} />;
+            const open = go(f.link);
+            const body = (
+              <>
+                <span className="cd-exec-risks__icon" aria-hidden><Icon name={item.icon} size={18} /></span>
+                <span className="cd-exec-risks__what">
+                  <span className="cd-exec-risks__label">{item.label}</span>
+                  {item.note ? <span className="cd-exec-risks__note">{item.note}</span> : null}
+                </span>
+                {view.loading ? <span className="cd-exec-fig__skeleton is-sm" /> : <b className="cd-exec-risks__value">{typeof f.value === "number" ? n.number(f.value) : null}</b>}
+                {open ? <Icon name="arrowRight" size={16} className="cd-exec-risks__go" /> : null}
+              </>
+            );
+            return <li key={item.key}>{open ? <button type="button" className="cd-exec-risks__row" onClick={open}>{body}</button> : <div className="cd-exec-risks__row">{body}</div>}</li>;
           })}
-        </div>
+        </ul>
       ) : <p className="cd-exec-risks__calm"><Icon name="checkCircle" size={18} />{x.risks.calm}</p>}
       {zero.length ? <ZeroLine items={zero.map((item) => ({ key: item.key, label: item.label, onOpen: go(item.f?.link) }))} /> : null}
       {unknown.length ? (

@@ -99,6 +99,8 @@ const FILTER_KEYS = ["segment", "source", "object", "stage", "owner"] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
 const SORT_KEYS = ["client", "object", "stage", "next", "potential"] as const;
 const SORTS = ["none", ...SORT_KEYS.flatMap((key) => [`${key}-asc`, `${key}-desc`] as const)] as const;
+/** the cards of «Требуют внимания сегодня» (the rest: «Все просроченные» = the overdue filter of the table) */
+const FOCUS_LIMIT = 4;
 const LEGACY_STAGES: DealStage[] = ["new", "visit_planned", "visited", "offer_sent", "negotiation", "won", "lost"];
 
 export function Clients({ ctx }: { ctx: Ctx }) {
@@ -208,6 +210,10 @@ export function Clients({ ctx }: { ctx: Ctx }) {
       onOpen: () => openCard(row.id),
     }]);
   const pickedItems = picked ? quickItems(picked) : [];
+  // the focus: overdue first, then today's next steps, by the due time; the stage counts over all the clients (the navigator sets the filter)
+  const focus = rows.filter((row) => row.next && (row.overdue || toZoned(row.next.due, tz).date === today)).sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.next?.due ?? 0) - (b.next?.due ?? 0));
+  const late = rows.filter((row) => row.overdue).length;
+  const stageCounts = options.stage.map((item) => ({ ...item, count: rows.filter((row) => stageOf(row) === item.value).length })).filter((item) => item.count);
   const limits = deskStore.get().state?.limits;
   const more = serverMode && !text && (limits?.clients?.total ?? 0) > state.clients.length && deskPages.more("clients");
   const [loading, setLoading] = useState(false);
@@ -240,6 +246,35 @@ export function Clients({ ctx }: { ctx: Ctx }) {
           {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={reset}>{F.filters.reset}</button> : null}
         </div>
       </div>
+      {/* NEXT LEVEL 11.12: the working day first — the clients whose next step is overdue or due today, as cards; then the stages as
+          one navigator with counts (it sets the same «stage» filter as the toolbar); then the register */}
+      <section className="cd-cl-focus" aria-label={x.focus.title}>
+        <header className="cd-cl-focus__head">
+          <h2>{x.focus.title} <span>{k.number(focus.length)}</span></h2>
+          <p>{x.focus.lead}</p>
+          {late > FOCUS_LIMIT || (late && focus.length > FOCUS_LIMIT) ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={() => setOverdue("yes")}>{x.focus.more(k.number(late))}</button> : null}
+        </header>
+        {focus.length ? (
+          <ul className="cd-cl-focus__list">
+            {focus.slice(0, FOCUS_LIMIT).map((row) => (
+              <li key={row.id}>
+                <button type="button" className={`cd-cl-card${row.overdue ? " is-late" : " is-today"}`} onClick={() => showQuick(row.id)}>
+                  <span className="cd-cl-card__name">{row.title}</span>
+                  <span className="cd-cl-card__meta">{[row.objects.map(propertyName).join(" · "), row.client.ownerId ? fmt.staffName(state, row.client.ownerId) : null].filter(Boolean).join(" · ")}</span>
+                  {row.next ? <span className="cd-cl-card__next"><b>{said(row.next.text)}</b><small>{row.overdue ? `${x.focus.late} · ` : ""}{due(row.next.due)}</small></span> : null}
+                  {row.potential.length ? <span className="cd-cl-card__money">{row.potential.map((sum) => k.money(sum.minor, sum.currency)).join(" · ")}</span> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="cd-cl-focus__none"><Icon name="checkCircle" size={16} />{x.focus.none}</p>}
+      </section>
+      <nav className="cd-cl-stages" aria-label={x.stages.label}>
+        <button type="button" aria-pressed={!stage} onClick={() => setFilter("stage", "")}><b>{k.number(rows.length)}</b><span>{x.stages.all}</span></button>
+        {stageCounts.map((item) => (
+          <button key={item.value} type="button" aria-pressed={stage === item.value} className={`is-${item.value}`} onClick={() => setFilter("stage", stage === item.value ? "" : item.value)}><b>{k.number(item.count)}</b><span>{item.label}</span></button>
+        ))}
+      </nav>
       {filtered || text ? <p className="cd-muted" role="status">{x.filters.shown(shown.length, rows.length)}</p> : null}
       <Panel className="cd-panelbox--table">
         <DataTable<Row> caption={t.clients.title} columns={columns} rows={shown} rowKey={(row) => row.id} onOpen={(row) => showQuick(row.id)}

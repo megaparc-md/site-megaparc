@@ -7,6 +7,12 @@ import { useDeskLang } from "@/components/commercial-desk/i18n";
  * POLICY»: the Desk is Romanian by default and Russian). A client's own words (a company, a segment, a list) are never translated.
  */
 const ru = {
+  agenda: {
+    views: "Вид", agenda: "Повестка", table: "Таблица", title: "Следующие касания",
+    lead: "Компании в работе по сроку следующего шага — сначала просроченные. Нажмите на компанию, чтобы открыть возможность.",
+    buckets: { late: "Просрочено", today: "Сегодня", week: "Ближайшие 7 дней", later: "Позже", none: "Без следующего шага" } as Record<string, string>,
+    closed: (count: string) => `Закрытые: ${count} — в таблице`, finder: "Нашёл", none: "Компаний в работе нет.",
+  },
   title: "Активный поиск",
   lead: "Компании, которые сотрудники нашли сами: кого ищем, по каким спискам, для каких объектов, кто нашёл и что дальше. Это вид над воронкой — те же возможности, без отдельной базы.",
   add: "Добавить найденную компанию",
@@ -49,6 +55,12 @@ const ru = {
 export type SearchText = typeof ru;
 
 const ro: SearchText = {
+  agenda: {
+    views: "Vizualizare", agenda: "Agenda", table: "Tabel", title: "Următoarele contacte",
+    lead: "Companiile în lucru după termenul următorului pas — întâi cele întârziate. Apăsați pe o companie pentru a deschide oportunitatea.",
+    buckets: { late: "Întârziate", today: "Azi", week: "Următoarele 7 zile", later: "Mai târziu", none: "Fără pasul următor" } as Record<string, string>,
+    closed: (count: string) => `Închise: ${count} — în tabel`, finder: "A găsit", none: "Nicio companie în lucru.",
+  },
   title: "Căutare activă",
   lead: "Companiile găsite chiar de angajați: pe cine căutăm, din ce liste, pentru ce proprietăți, cine le-a găsit și ce urmează. Este o vizualizare peste pâlnie — aceleași oportunități, fără o bază separată.",
   add: "Adăugați o companie găsită",

@@ -311,3 +311,118 @@
   .cd-main.is-partners .cd-pb-results__step b { font-size: 1.25rem; }
   .cd-main.is-partners .cd-pb-tile { padding: 1rem; }
 }
+
+/* ------------------------------------------------------------------ */
+/* NEXT LEVEL 11.12 · «Договоры» as a document environment: sheets by the month of signing */
+/* ------------------------------------------------------------------ */
+.cd-main.is-contracts .cd-ct-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin: 1rem 0 1.25rem; }
+.cd-main.is-contracts .cd-ct-bar > p { margin: 0; flex: 1 1 24rem; }
+.cd-main.is-contracts .cd-ct-docs { display: grid; gap: 1.75rem; }
+.cd-main.is-contracts .cd-ct-month__title { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 700; color: var(--cd-ink); }
+.cd-main.is-contracts .cd-ct-month__title > span { font-size: .875rem; font-weight: 500; color: var(--cd-ink-3); }
+.cd-main.is-contracts .cd-ct-sheets { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.cd-main.is-contracts .cd-ct-sheet { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(12rem, 16rem) 1.25rem; align-items: center; gap: 1.25rem; width: 100%; padding: 1rem 1.25rem; text-align: left; font: inherit; color: var(--cd-ink); background: var(--cd-white); border: 1px solid var(--cd-line); border-left: 4px solid var(--cd-fn-pos, #2E7D6B); border-radius: var(--cd-radius-lg); cursor: pointer; transition: box-shadow .16s ease, border-color .16s ease; }
+.cd-main.is-contracts .cd-ct-sheet:hover { border-color: var(--cd-line-strong); border-left-color: var(--cd-fn-pos-ink, #1F5E50); box-shadow: 0 6px 18px rgba(25, 25, 25, .08); }
+.cd-main.is-contracts .cd-ct-sheet:focus-visible { outline: 2px solid var(--cd-fn-info, #3E5C76); outline-offset: 2px; }
+.cd-main.is-contracts .cd-ct-sheet > .cd-icon, .cd-main.is-contracts .cd-ct-sheet > svg { color: var(--cd-ink-4); }
+.cd-main.is-contracts .cd-ct-sheet__date { display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: 4.25rem; border-radius: var(--cd-radius); background: var(--cd-fn-pos-50, #E6F2EE); color: var(--cd-fn-pos-ink, #1F5E50); }
+.cd-main.is-contracts .cd-ct-sheet__date b { font-size: 1.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd-main.is-contracts .cd-ct-sheet__date small { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.cd-main.is-contracts .cd-ct-sheet__main { display: grid; gap: .25rem; min-width: 0; }
+.cd-main.is-contracts .cd-ct-sheet__client { font-size: 1.125rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cd-main.is-contracts .cd-ct-sheet__place { font-size: .9375rem; color: var(--cd-ink-2); }
+.cd-main.is-contracts .cd-ct-sheet__meta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .3rem; font-size: .875rem; color: var(--cd-ink); }
+.cd-main.is-contracts .cd-ct-sheet__meta small, .cd-main.is-contracts .cd-ct-sheet__money small { margin-right: .4rem; font-size: .75rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--cd-ink-3); }
+.cd-main.is-contracts .cd-ct-sheet__money { display: grid; justify-items: end; gap: .2rem; text-align: right; padding-left: 1.25rem; border-left: 1px solid var(--cd-line); }
+.cd-main.is-contracts .cd-ct-sheet__money > small { margin: 0; }
+.cd-main.is-contracts .cd-ct-sheet__money > b { font-size: 1.375rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-main.is-contracts .cd-ct-sheet__year { font-size: .875rem; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .cd-main.is-contracts .cd-ct-sheet { grid-template-columns: 3.75rem minmax(0, 1fr); gap: .75rem 1rem; padding: 1rem; }
+  .cd-main.is-contracts .cd-ct-sheet > svg { display: none; }
+  .cd-main.is-contracts .cd-ct-sheet__money { grid-column: 1 / -1; justify-items: start; text-align: left; padding: .75rem 0 0; border-left: 0; border-top: 1px solid var(--cd-line); }
+  .cd-main.is-contracts .cd-ct-sheet__date { align-self: start; min-height: 3.75rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/* NEXT LEVEL 11.12 · «Активный поиск»: the agenda of the next touches beside «Где ищем» */
+/* ------------------------------------------------------------------ */
+.cd-main.is-search .cd-hunt__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 1rem 0 1.25rem; }
+.cd-main.is-search .cd-hunt__bar > p { margin: 0; }
+.cd-main.is-search .cd-hunt { display: grid; gap: 1.5rem; align-items: start; }
+.cd-main.is-search .cd-hunt > .cd-slices { margin: 0; }
+.cd-main.is-search .cd-hunt__agenda { display: grid; gap: 1.25rem; padding: 1.25rem 1.5rem 1.5rem; background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); }
+.cd-main.is-search .cd-hunt__agenda > .cd-btn { justify-self: start; }
+.cd-main.is-search .cd-hunt__head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--cd-ink); }
+.cd-main.is-search .cd-hunt__head h2 > span, .cd-main.is-search .cd-hunt__bucket h3 > span { display: inline-block; min-width: 1.6rem; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: var(--cd-fn-plum-50, #EFEBED); color: var(--cd-fn-plum-ink, #3A2F35); font-size: .8125rem; text-align: center; vertical-align: .15em; }
+.cd-main.is-search .cd-hunt__head p { margin: .25rem 0 0; font-size: .875rem; color: var(--cd-ink-3); }
+.cd-main.is-search .cd-hunt__bucket h3 { margin: 0 0 .5rem; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--cd-ink-2); }
+.cd-main.is-search .cd-hunt__bucket.is-late h3 { color: var(--cd-fn-neg-ink, #A30102); }
+.cd-main.is-search .cd-hunt__bucket.is-late h3 > span { background: var(--cd-fn-neg-50, #FBEAEA); color: var(--cd-fn-neg-ink, #A30102); }
+.cd-main.is-search .cd-hunt__bucket.is-today h3 { color: var(--cd-fn-warn-ink, #8A5F14); }
+.cd-main.is-search .cd-hunt__bucket.is-today h3 > span { background: var(--cd-fn-warn-50, #FBF2E2); color: var(--cd-fn-warn-ink, #8A5F14); }
+.cd-main.is-search .cd-hunt__bucket ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.cd-main.is-search .cd-hunt__item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem); align-items: center; gap: .5rem 1.5rem; width: 100%; padding: .8rem 1rem; text-align: left; font: inherit; color: var(--cd-ink); background: var(--cd-surface-warm, #F7F6F4); border: 1px solid transparent; border-left: 3px solid var(--cd-fn-silver, #8F9593); border-radius: var(--cd-radius); cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+.cd-main.is-search .cd-hunt__item:hover { background: var(--cd-white); border-color: var(--cd-line-strong); }
+.cd-main.is-search .cd-hunt__item:focus-visible { outline: 2px solid var(--cd-fn-info, #3E5C76); outline-offset: 2px; }
+.cd-main.is-search .is-late .cd-hunt__item { border-left-color: var(--cd-fn-neg, #CB0102); }
+.cd-main.is-search .is-today .cd-hunt__item { border-left-color: var(--cd-fn-warn, #C08A2E); }
+.cd-main.is-search .is-week .cd-hunt__item { border-left-color: var(--cd-fn-info, #3E5C76); }
+.cd-main.is-search .cd-hunt__who { display: grid; gap: .15rem; min-width: 0; }
+.cd-main.is-search .cd-hunt__who b { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cd-main.is-search .cd-hunt__who span { font-size: .875rem; color: var(--cd-ink-2); }
+.cd-main.is-search .cd-hunt__who { grid-column: 1; grid-row: 1; }
+.cd-main.is-search .cd-hunt__stage { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; min-width: 0; }
+.cd-main.is-search .cd-hunt__stage .cd-chip { max-width: 100%; }
+.cd-main.is-search .cd-hunt__stage small { font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-main.is-search .cd-hunt__next { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: .15rem; min-width: 0; padding-left: 1.25rem; border-left: 1px solid var(--cd-line); font-size: .9375rem; }
+.cd-main.is-search .cd-hunt__next b { font-weight: 600; overflow-wrap: anywhere; }
+.cd-main.is-search .cd-hunt__next small { font-size: .8125rem; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
+.cd-main.is-search .is-late .cd-hunt__next small { color: var(--cd-fn-neg-ink, #A30102); font-weight: 600; }
+.cd-main.is-search .is-today .cd-hunt__next small { color: var(--cd-fn-warn-ink, #8A5F14); font-weight: 600; }
+@media (max-width: 767px) {
+  .cd-main.is-search .cd-hunt__agenda { padding: 1rem; }
+  .cd-main.is-search .cd-hunt__item { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .cd-main.is-search .cd-hunt__next { grid-column: 1; grid-row: 3; padding: .5rem 0 0; border-left: 0; border-top: 1px solid var(--cd-line); }
+}
+.cd-main.is-search .cd-hunt__bucket.is-late :is(.cd-hunt__who span, .cd-hunt__stage small) { font-weight: 400; color: var(--cd-ink-2); }
+
+/* ------------------------------------------------------------------ */
+/* NEXT LEVEL 11.12 · «Клиенты»: «Требуют внимания сегодня» as cards · the stage navigator · the register */
+/* ------------------------------------------------------------------ */
+.cd-main.is-clients .cd-cl-focus { margin: 1.25rem 0 0; padding: 1.25rem 1.5rem 1.5rem; background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: var(--cd-radius-lg); }
+.cd-main.is-clients .cd-cl-focus__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem 1rem; margin-bottom: 1rem; }
+.cd-main.is-clients .cd-cl-focus__head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--cd-ink); }
+.cd-main.is-clients .cd-cl-focus__head h2 > span { display: inline-block; min-width: 1.6rem; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: var(--cd-fn-neg-50, #FBEAEA); color: var(--cd-fn-neg-ink, #A30102); font-size: .8125rem; text-align: center; vertical-align: .15em; }
+.cd-main.is-clients .cd-cl-focus__head p { grid-column: 1; margin: 0; font-size: .875rem; color: var(--cd-ink-3); }
+.cd-main.is-clients .cd-cl-focus__head .cd-btn { grid-column: 2; grid-row: 1 / span 2; }
+.cd-main.is-clients .cd-cl-focus__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.cd-main.is-clients .cd-cl-focus__list > li { display: flex; min-width: 0; }
+.cd-main.is-clients .cd-cl-card { display: flex; flex-direction: column; gap: .4rem; width: 100%; min-width: 0; padding: .9rem 1rem 1rem; text-align: left; font: inherit; color: var(--cd-ink); background: var(--cd-surface-warm, #F7F6F4); border: 1px solid transparent; border-top: 3px solid var(--cd-fn-warn, #C08A2E); border-radius: var(--cd-radius); cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+.cd-main.is-clients .cd-cl-card.is-late { border-top-color: var(--cd-fn-neg, #CB0102); }
+.cd-main.is-clients .cd-cl-card:hover { background: var(--cd-white); border-color: var(--cd-line-strong); }
+.cd-main.is-clients .cd-cl-card:focus-visible { outline: 2px solid var(--cd-fn-info, #3E5C76); outline-offset: 2px; }
+.cd-main.is-clients .cd-cl-card__name { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cd-main.is-clients .cd-cl-card__meta { font-size: .8125rem; color: var(--cd-ink-3); }
+.cd-main.is-clients .cd-cl-card__next { display: grid; gap: .1rem; margin-top: auto; padding-top: .5rem; border-top: 1px solid var(--cd-line); font-size: .875rem; }
+.cd-main.is-clients .cd-cl-card__next b { font-weight: 600; overflow-wrap: anywhere; }
+.cd-main.is-clients .cd-cl-card__next small { font-size: .8125rem; font-weight: 600; color: var(--cd-fn-warn-ink, #8A5F14); font-variant-numeric: tabular-nums; }
+.cd-main.is-clients .cd-cl-card.is-late .cd-cl-card__next small { color: var(--cd-fn-neg-ink, #A30102); }
+.cd-main.is-clients .cd-cl-card__money { font-size: .9375rem; font-weight: 700; color: var(--cd-ink-2); font-variant-numeric: tabular-nums; }
+.cd-main.is-clients .cd-cl-focus__none { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .9375rem; color: var(--cd-fn-pos-ink, #1F5E50); }
+.cd-main.is-clients .cd-cl-stages { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0; }
+.cd-main.is-clients .cd-cl-stages button { display: grid; flex: 0 0 auto; justify-items: start; gap: .05rem; min-width: 7.5rem; padding: .55rem .9rem .6rem; font: inherit; text-align: left; color: var(--cd-ink); background: var(--cd-white); border: 1px solid var(--cd-line); border-radius: var(--cd-radius); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+.cd-main.is-clients .cd-cl-stages button:hover { border-color: var(--cd-line-strong); }
+.cd-main.is-clients .cd-cl-stages button[aria-pressed="true"] { background: var(--cd-fn-plum, #4D3F46); border-color: var(--cd-fn-plum, #4D3F46); color: #fff; }
+.cd-main.is-clients .cd-cl-stages button[aria-pressed="true"] span { color: rgba(255, 255, 255, .86); }
+.cd-main.is-clients .cd-cl-stages b { font-size: 1.25rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cd-main.is-clients .cd-cl-stages span { font-size: .8125rem; font-weight: 600; color: var(--cd-ink-2); white-space: nowrap; }
+.cd-main.is-clients .cd-cl-stages .is-contract_signed b { color: var(--cd-fn-pos-ink, #1F5E50); }
+.cd-main.is-clients .cd-cl-stages .is-contract_signed[aria-pressed="true"] b { color: #fff; }
+@media (max-width: 767px) {
+  .cd-main.is-clients .cd-cl-focus { padding: 1rem; }
+  .cd-main.is-clients .cd-cl-focus__head { grid-template-columns: minmax(0, 1fr); }
+  .cd-main.is-clients .cd-cl-focus__head .cd-btn { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+/* the 15 px working text (desk-palette): at 1 400–1 535 px the client table needs the owner column aside too (it stays in the quick view and the cards) */
+@media (min-width: 1400px) and (max-width: 1535px) { .cd-main.is-clients .cd-dt .is-wide { display: none; } }

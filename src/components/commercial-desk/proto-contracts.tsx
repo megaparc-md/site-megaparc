@@ -42,6 +42,8 @@ const DAY = 86_400_000;
 const PERIODS = ["all", "7", "30", "90", "365"] as const;
 type Period = (typeof PERIODS)[number];
 const SORT_KEYS = ["client", "signed", "term", "monthly", "year"] as const;
+/** NEXT LEVEL 11.12: the contracts as documents (by the month of signing) or as the table — the same rows, the same drill-downs */
+const VIEWS = ["docs", "table"] as const;
 const SORTS = ["none", ...SORT_KEYS.flatMap((key) => [`${key}-asc`, `${key}-desc`] as const)] as const;
 
 type Money = { minor: number; currency: string };
@@ -74,6 +76,7 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
   const finRead = ctx.may("fin.read");
   const [period, setPeriod] = useQueryParam<Period>("days", PERIODS, "all");
   const [sortKey, setSortKey] = useQueryParam("sort", SORTS, "none");
+  const [view, setView] = useQueryParam("view", VIEWS, "docs");
   const object = useQueryValue("object") ?? "", staff = useQueryValue("staff") ?? "", source = useQueryValue("source") ?? "";
   const drill = useQueryValue("drill") ?? "";
   const [dealId, setDealId] = useState<string | null>(null);
@@ -212,12 +215,20 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
         </label>
         {filtered ? <button type="button" className="cd-btn is-tertiary is-sm" onClick={reset}>{c.filters.reset}</button> : null}
       </div>
-      <p className="cd-muted" role="status">{filtered ? `${c.shown(shown.length, inPeriod.length)} · ` : ""}{c.demo}</p>
-      <Panel title={c.panel} count={shown.length} className="cd-panelbox--table">
+      <div className="cd-ct-bar">
+        <p className="cd-muted" role="status">{filtered ? `${c.shown(shown.length, inPeriod.length)} · ` : ""}{c.demo}</p>
+        <div className="cd-segment" role="group" aria-label={c.views.label}>
+          <button type="button" className="cd-segment__item" aria-pressed={view === "docs"} onClick={() => setView("docs")}><Icon name="note" size={15} />{c.views.docs}</button>
+          <button type="button" className="cd-segment__item" aria-pressed={view === "table"} onClick={() => setView("table")}><Icon name="menu" size={15} />{c.views.table}</button>
+        </div>
+      </div>
+      {view === "docs" && shown.length ? (
+        <ContractSheets ctx={ctx} rows={shown} finRead={finRead} money={money} acquisition={acquisition} onOpen={(id) => showDrill(`contract-${id}`)} />
+      ) : <Panel title={c.panel} count={shown.length} className="cd-panelbox--table">
         <DataTable<Row> caption={c.panel} columns={columns} rows={shown} rowKey={(row) => row.view.id} onOpen={(row) => showDrill(`contract-${row.view.id}`)}
           sort={sort} onSort={(next) => setSortKey(`${next.key}-${next.dir}` as (typeof SORTS)[number])}
           empty={<EmptyState icon="note" title={filtered ? c.empty : c.none} action={filtered ? <button type="button" className="cd-btn is-secondary is-sm" onClick={reset}>{c.filters.reset}</button> : undefined} />} />
-      </Panel>
+      </Panel>}
       {listOf ? (
         <DrillPanel title={drill === "contracts-all" ? c.drill.allTitle : c.drill.currencyTitle(drill.slice("contracts-".length))} kicker={c.periods[period]} count={listOf.length} onClose={hideDrill}>
           <DrillList label={c.drill.list} items={listOf.map(listItem)} />
@@ -226,6 +237,63 @@ export function ContractsPrototype({ ctx }: { ctx: Ctx }) {
       {picked ? <ContractDrill ctx={ctx} row={picked} finRead={finRead} signed={signed} money={money} acquisition={acquisition} onClose={hideDrill} onOpenDeal={openDeal} /> : null}
       {deal ? <OpportunityDrawer key={deal.id} ctx={ctx} view={deal} onClose={() => setDealId(null)} /> : null}
     </>
+  );
+}
+
+/** the signed contracts as documents: grouped by the month of signing (the newest first), each a sheet — the date, the tenant, the place,
+ *  the term, the monthly rent with its VAT basis, the 12-month sum (fin.read only), who leads it and where the tenant came from */
+function ContractSheets({ ctx, rows, finRead, money, acquisition, onOpen }: {
+  ctx: Ctx; rows: Row[]; finRead: boolean; money: (sum: Money | null) => string | null; acquisition: (raw: string) => string; onOpen: (id: string) => void;
+}) {
+  const c = useContractsText();
+  const fmt = useFmt();
+  const lang = useDeskLang();
+  const zone = ctx.state.config.timezone;
+  const locale = lang === "ru" ? "ru-RU" : "ro-RO";
+  const sorted = [...rows].sort((x, y) => (y.view.closedAt ?? 0) - (x.view.closedAt ?? 0));
+  const months = new Map<string, Row[]>();
+  for (const row of sorted) { const key = toZoned(row.view.closedAt as number, zone).date.slice(0, 7); months.set(key, [...(months.get(key) ?? []), row]); }
+  const monthName = (key: string) => {
+    const text = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1)).replace(/\s*г\.$/, "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  const dayOf = (ms: number) => toZoned(ms, zone).date.slice(8, 10);
+  const monShort = (ms: number) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: zone }).format(ms).replace(/\.$/, "");
+  return (
+    <div className="cd-ct-docs">
+      {[...months].map(([key, list]) => (
+        <section key={key} className="cd-ct-month" aria-label={monthName(key)}>
+          <h2 className="cd-ct-month__title">{monthName(key)} <span>{c.doc.count(fmt.number(list.length))}</span></h2>
+          <ul className="cd-ct-sheets">
+            {list.map((row) => (
+              <li key={row.view.id}>
+                <button type="button" className="cd-ct-sheet" onClick={() => onOpen(row.view.id)} aria-label={`${row.title} · ${c.doc.open}`}>
+                  <span className="cd-ct-sheet__date" aria-label={`${c.doc.signed} ${fmt.dayNumeric(toZoned(row.view.closedAt as number, zone).date)}`}>
+                    <b>{dayOf(row.view.closedAt as number)}</b><small>{monShort(row.view.closedAt as number)}</small>
+                  </span>
+                  <span className="cd-ct-sheet__main">
+                    <b className="cd-ct-sheet__client">{row.title}</b>
+                    <span className="cd-ct-sheet__place">{placeOf(row.view)}{row.view.company && row.view.person ? ` · ${row.view.person}` : ""}</span>
+                    <span className="cd-ct-sheet__meta">
+                      <span><small>{c.doc.term}</small>{row.term ? c.months(fmt.number(row.term)) : <span className="cd-ct-none">{c.notSet}</span>}</span>
+                      <span><small>{c.doc.owner}</small>{fmt.staffName(ctx.state, row.view.ownerId)}</span>
+                      <span><small>{c.cols.source}</small>{sourceLabel(row.view.source, lang)} · {acquisition(row.view.source)}</span>
+                    </span>
+                  </span>
+                  <span className="cd-ct-sheet__money">
+                    <small>{c.doc.monthly}</small>
+                    {row.monthly ? <b>{money(row.monthly)}</b> : <span className="cd-ct-none">{c.notSet}</span>}
+                    {row.vat ? <span className="cd-ct-vat">{c.vat[row.vat] ?? row.vat}</span> : null}
+                    {finRead ? <span className="cd-ct-sheet__year"><small>{c.doc.year}</small> {row.year ? money(row.year) : <span className="cd-ct-none">{c.notRecorded}</span>}</span> : null}
+                  </span>
+                  <Icon name="chevronRight" size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

@@ -702,7 +702,7 @@ export function LostDealsInsights({ ctx, onMore }: { ctx: Ctx; onMore?: () => vo
   return (
     <section className="cd-ca__insights" aria-label={A.insights}>
       <header className="cd-ca__insights-head">
-        <div><p className="cd-eyebrow">Executive intelligence</p><h2>{A.insights}</h2></div>
+        <h2>{A.insights}</h2>
         <span>{A.period}: {A.periods[filters.days]}</span>
       </header>
       <div className="cd-insights">{insights.map((item, index) => (
