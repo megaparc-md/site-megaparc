@@ -102,3 +102,11 @@
 .cd-oppcard__due.is-overdue { color: var(--cd-fn-neg-ink); font-weight: 700; }
 .cd-oppcard__client { font-size: 1.0625rem; }
 .cd-oppcard__money { color: var(--cd-fn-plum-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ============================== the older Kpi row (offers and other sections) as a compact strip: label → figure, no tall tiles, no heavy bars ============================== */
+.cd .cd-kpis { border: 1px solid var(--cd-line, #e4e4e4); border-radius: 12px; background: #fff; overflow: hidden; }
+.cd .cd-kpi { min-height: 0; padding: .9rem 1.15rem 1rem; display: flex; flex-direction: column; gap: .35rem; background: transparent; }
+.cd .cd-kpi::after { display: none; }
+.cd .cd-kpi__label { font-size: .875rem; font-weight: 600; color: var(--cd-ink-2, #444); }
+.cd .cd-kpi__value { font-size: 2.25rem; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 0; }
+@media (max-width: 47.99rem) { .cd .cd-kpi { min-height: 0; } }
