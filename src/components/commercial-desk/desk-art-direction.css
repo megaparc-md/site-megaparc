@@ -340,6 +340,28 @@
   .cd-exec-pos__group:last-child { padding-bottom: 0; border-bottom: 0; }
   .cd-exec-pos .cd-exec-fig__value { font-size: 1.875rem; }
 }
+/* phone (OWNER via RM, 14.12: «первый экран показывает положение компании, а не одну цифру»): the free space keeps its hero size, the money and
+   the demand become a compact statement — label left, figure right, its note and marks under the row — so the whole position fits the
+   first screen; the same figures, notes and links */
+@media (max-width: 47.99rem) {
+  .cd-home .cd-exec-pos { gap: .75rem; padding: 1rem .9rem .85rem; }
+  .cd-home .cd-exec-pos__title { font-size: 1.25rem; }
+  .cd-home .cd-exec-pos__group, .cd-home .cd-exec-pos__group.is-money { gap: .15rem; padding-bottom: .65rem; }
+  .cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__value { font-size: 2.75rem; }
+  .cd-home .cd-exec-pos .cd-exec-fig.is-accent .cd-exec-fig__unit { font-size: 1.125rem; }
+  .cd-home .cd-exec-pos__stock { gap: .4rem; margin-top: 0; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .75rem; row-gap: .15rem; padding-block: .4rem; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__label { grid-column: 1; grid-row: 1; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__label .cd-exec-fig__go { display: none; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__figure, .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__absent,
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__skeleton { grid-column: 2; grid-row: 1; justify-self: end; min-height: 0; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig > :not(.cd-exec-fig__label):not(.cd-exec-fig__figure):not(.cd-exec-fig__absent):not(.cd-exec-fig__skeleton) { grid-column: 1 / -1; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__value { font-size: 1.625rem; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__figure.is-money .cd-exec-fig__value { font-size: 1.375rem; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__unit { font-size: .875rem; }
+  .cd-home .cd-exec-pos__group:not(.is-space) .cd-exec-fig__note { font-size: .8125rem; }
+  .cd-home .cd-exec-pos__source { padding-top: .5rem; }
+}
 /* the page: the channels A–D and marketing share a row; a lone panel takes the row */
 .cd-main.is-today .cd-exec__row--tail:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 
@@ -436,3 +458,14 @@ button.cd-exec-risks__row:focus-visible { outline: 2px solid var(--cd-ink); outl
    the glyph carries the direction by itself (RM audit «▲/▼, не цветом»). The red ▲ above (Codex) read as an alarm. */
 .cd .cd-intel-growth.is-up > span { color: var(--cd-fn-pos, #2e7d6b); }
 .cd .cd-intel-growth.is-down > span { color: var(--cd-fn-neg-ink, #a30102); }
+/* «Конкуренты» · «MEGAPARC на фоне рынка» (6f · NEXT LEVEL): out of the black panel — a light panel, the strengths on the «on track» tint with
+   a teal edge, the weaknesses on the «attention» tint with an ochre edge; the + / − marks keep the meaning without colour */
+.cd .cd-intel-vs { background: var(--cd-white, #fff); color: var(--cd-ink); }
+.cd .cd-intel-vs .cd-panelbox__head { border-bottom-color: var(--cd-line); }
+.cd .cd-intel-vs :is(.cd-panelbox__title, .cd-intel__lead, .cd-intel-vs__cols h3, .cd-intel-vs__cols li) { color: var(--cd-ink); }
+.cd .cd-intel-vs__cols > section { padding: .85rem 1rem .5rem; border: 1px solid var(--cd-line); border-top: 3px solid var(--cd-fn-pos, #2e7d6b); border-radius: 8px; background: var(--cd-fn-pos-50, #e8f3f0); }
+.cd .cd-intel-vs__cols > section + section { border-top-color: var(--cd-fn-warn, #c08a2e); background: var(--cd-fn-warn-50, #fbf2e2); }
+.cd .cd-intel-vs__cols h3 > span { border-color: var(--cd-fn-pos-ink, #1f5e50); color: var(--cd-fn-pos-ink, #1f5e50); }
+.cd .cd-intel-vs__cols > section + section h3 > span { border-color: var(--cd-fn-warn-ink, #8a5f14); color: var(--cd-fn-warn-ink, #8a5f14); }
+.cd .cd-intel-vs__cols ul, .cd .cd-intel-vs__cols li { border-color: rgba(34, 34, 34, .12); }
+.cd .cd-intel-vs__cols li:last-child { border-bottom: 0; }
