@@ -14,7 +14,7 @@ import { Icon, type IconName } from "@/components/commercial-desk/icons";
 import { propertyLabel, propertyName, useFmt } from "@/components/commercial-desk/labels";
 import { LostDealsInsights, LostDealsIntelligence, opportunitiesReady } from "@/components/commercial-desk/opportunities";
 import type { DeskProperty } from "@/components/commercial-desk/properties";
-import { FunnelChart } from "@/components/commercial-desk/charts";
+import { ColumnChart } from "@/components/commercial-desk/charts";
 import { DataTable } from "@/components/commercial-desk/kit-v2";
 import { Avatar, PageHead, Panel, SourceTag } from "@/components/commercial-desk/ui";
 import { clock } from "@/components/visit-planner/actions";
@@ -249,15 +249,11 @@ export function CommercialAnalytics({ ctx, properties }: { ctx: Ctx; properties:
           {off ? <p className="cd-muted cd-muted--note cd-ca__off">{a.compare.off}</p> : null}
 
           <LeasingAnalyticsSection ctx={ctx} days={days} slice={slice} from={t.nav.analytics} slots={{
-            flow: <FunnelChart title={a.funnel.title} subtitle={a.funnel.note} format={count}
-              stages={funnel.map(([label, value], index) => ({ id: String(index), label, value, onOpen: () => linkTo(funnelLinks[index], { from: t.nav.analytics }) }))} />,
-            viewings: <Panel title={a.viewings.title}>
-              <dl className="cd-ca__pairs">
-                {([["planned", c.planned], ["held", c.held], ["cancelled", c.cancelled], ["noShow", c.noShow]] as const).map(([key, value]) => (
-                  <div key={key}><dt>{a.viewings[key]}</dt><dd className={value ? undefined : "is-zero"}>{value ? fmt.number(value) : "—"}</dd></div>
-                ))}
-              </dl>
-            </Panel>,
+            flow: <ColumnChart title={a.funnel.title} subtitle={a.funnel.note} format={count}
+              rows={funnel.map(([label, value], index) => ({ id: String(index), label, value, onOpen: () => linkTo(funnelLinks[index], { from: t.nav.analytics }) }))} />,
+            // NEXT LEVEL (6f): the viewings of the period are four independent counts — columns on one scale instead of four grey boxes
+            viewings: <ColumnChart title={a.viewings.title} format={count}
+              rows={([["planned", c.planned], ["held", c.held], ["cancelled", c.cancelled], ["noShow", c.noShow]] as const).map(([key, value]) => ({ id: key, label: a.viewings[key], value }))} />,
             now: remote.data ? <NowPanel report={remote.data} /> : null,
             properties: table(a.properties, a.cols.property, data.byProperty, (id) => propertyName(id)), propertiesTitle: a.properties,
             staff: staffHidden ? null : table(a.staff, a.cols.person, data.byStaff, (id) => <span className="cd-person"><Avatar name={fmt.staffName(state, id)} size="sm" />{fmt.staffName(state, id)}</span>), staffTitle: a.staff,

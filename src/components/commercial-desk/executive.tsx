@@ -10,7 +10,7 @@ import { DataStatusLabel, ExecutionBar, KpiCard, resolveFigure, statusWords, use
 import { useKitText } from "@/components/commercial-desk/kit-text";
 import { useQueryParam, type DeskLink } from "@/components/commercial-desk/nav-state";
 import { DrillList, DrillPanel, linkTo, useDrill, type DrillItem } from "@/components/commercial-desk/drill";
-import { BarList, FunnelChart, Sparkline, TimeSeriesChart, type BarRow, type FunnelStage, type TimePoint } from "@/components/commercial-desk/charts";
+import { BarList, ColumnChart, Sparkline, TimeSeriesChart, type BarRow, type ColumnRow, type TimePoint } from "@/components/commercial-desk/charts";
 import { ObjectCard } from "@/components/commercial-desk/object-card";
 import { objectFrames } from "@/components/commercial-desk/object-frames";
 import { Chip, StatusChip } from "@/components/commercial-desk/ui";
@@ -654,7 +654,7 @@ function Funnel({ data, view, fig, mark, days }: Common & { days: number }) {
   // the stages are separate server figures (a snapshot, events of the period, open counts): never a conversion between them — steps off
   // the steps are events of the period; «Переговоры» is the count open NOW (active_negotiations): PRODUCT EXCELLENCE (6f, 11.12) — it leaves the
   // row of period steps and stands under a line inside the frame, so «за 30 дней» and «сейчас» never read as one sequence
-  const list: FunnelStage[] = stages.flatMap((stage) => {
+  const list: ColumnRow[] = stages.flatMap((stage) => {
     if (stage.key === "negotiations") return [];
     const f = fig(stage.kpi);
     return f ? [{ id: stage.key, label: x.funnel.stages[stage.key], value: known(f), onOpen: go(f.link) }] : [];
@@ -678,7 +678,8 @@ function Funnel({ data, view, fig, mark, days }: Common & { days: number }) {
   }
   return (
     <div className="cd-exec-chart">
-      <FunnelChart title={x.funnel.title} subtitle={x.funnel.leadPeriod(days)} stages={list} format={(value) => n.number(value)} action={mark} steps={false} status={data ? null : view.fallback} after={now} />
+      {/* NEXT LEVEL (6f, 11.12): the period's figures are independent events — columns on one scale, not a funnel (no step, no conversion) */}
+      <ColumnChart title={x.funnel.title} subtitle={x.funnel.leadPeriod(days)} rows={list} format={(value) => n.number(value)} action={mark} status={data ? null : view.fallback} after={now} />
     </div>
   );
 }

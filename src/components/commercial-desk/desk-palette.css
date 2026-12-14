@@ -86,3 +86,19 @@
 .cd .cd-exec__fact { background: var(--cd-series-2); }
 .cd .cd-exec__committed { background: repeating-linear-gradient(135deg, var(--cd-fn-info) 0 3px, var(--cd-fn-info-50) 3px 6px); }
 .cd .cd-exec.is-over .cd-exec__fact { background: var(--cd-fn-neg); }
+
+/* ============================== ОБРАЩЕНИЯ — no dead column while no dialogue is open (RM for 22, OWNER «NEXT LEVEL») ============================== */
+.cd-inbox > .cd-inbox__conv.cd-inbox__none { grid-column: 2 / -1; background: var(--cd-surface-warm); }
+.cd-inbox__none ul, .cd-inbox__none ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: .6rem; width: min(100%, 52rem); }
+
+/* ============================== ПЕРЕГОВОРЫ — the board reads its stages and its deadlines (RM for 22, OWNER «NEXT LEVEL») ============================== */
+.cd-kcol { border-top: 3px solid var(--cd-fn-silver); }
+.cd-kcol.is-tone-3, .cd-kcol.is-tone-4 { border-top-color: var(--cd-fn-info); }
+.cd-kcol.is-tone-5 { border-top-color: var(--cd-fn-plum); }
+.cd-kcol.is-tone-6 { border-top-color: var(--cd-fn-warn); }
+.cd-kcol.is-tone-7 { border-top-color: var(--cd-fn-pos); }
+.cd-oppcard__due.is-today { color: var(--cd-fn-warn-ink); font-weight: 650; }
+.cd-oppcard__due.is-today .cd-icon, .cd-oppcard__due.is-today svg { color: var(--cd-fn-warn); }
+.cd-oppcard__due.is-overdue { color: var(--cd-fn-neg-ink); font-weight: 700; }
+.cd-oppcard__client { font-size: 1.0625rem; }
+.cd-oppcard__money { color: var(--cd-fn-plum-ink); font-weight: 700; font-variant-numeric: tabular-nums; }

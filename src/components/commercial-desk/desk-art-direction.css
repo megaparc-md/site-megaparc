@@ -432,3 +432,7 @@ button.cd-exec-risks__row:focus-visible { outline: 2px solid var(--cd-ink); outl
 .cd .cd-ca__insights-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: .85rem; }
 .cd .cd-ca__insights-foot .cd-muted { color: var(--cd-ink-3); }
 @media (max-width: 47.99rem) { .cd .cd-ca__insights { margin-inline: 0; padding: 1rem; } }
+/* intel (6f · NEXT LEVEL): a rise of demand is good news — the ▲ glyph in the «on track» teal, a fall ▼ in the red ink; the figure stays ink and
+   the glyph carries the direction by itself (RM audit «▲/▼, не цветом»). The red ▲ above (Codex) read as an alarm. */
+.cd .cd-intel-growth.is-up > span { color: var(--cd-fn-pos, #2e7d6b); }
+.cd .cd-intel-growth.is-down > span { color: var(--cd-fn-neg-ink, #a30102); }

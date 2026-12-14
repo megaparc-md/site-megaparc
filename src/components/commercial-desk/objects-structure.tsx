@@ -50,7 +50,7 @@ export function PortfolioStructure({ properties, onOpen }: { properties: DeskPro
       <StructureBars
         title={s.title}
         subtitle={all && total > 0 ? s.lead(n.pct(Math.round((sum("occupied") / total) * 1000) / 10), m2(sum("offered"))) : s.leadNone}
-        segments={[{ id: "occupied", label: s.occupied }, { id: "offered", label: s.offered }, { id: "vacant", label: s.vacant }]}
+        segments={[{ id: "occupied", label: s.occupied }, { id: "offered", label: s.offered, tone: "pos" }, { id: "vacant", label: s.vacant, tone: "rest" }]}
         rows={rows}
         format={m2} />
       {asOf ? <p className="cd-objs-structure__source">{s.source(fmt.dayNumeric(asOf))}</p> : null}

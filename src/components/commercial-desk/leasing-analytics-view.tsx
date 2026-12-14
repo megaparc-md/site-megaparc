@@ -295,8 +295,13 @@ export function LeasingAnalyticsSection({ ctx, days, slice, from, slots }: { ctx
           <BarList title={x.employees.onTimeChart} subtitle={asOf} rows={onTimeRows} kind="share" format={(v) => n.pct(v)} stamp={stamp} onOpen={open} />
         </Block>
       </div>
-      {slots?.viewings ? <div className="cd-la__reference">{slots.viewings}</div> : null}
-      {slots?.now ? <div className="cd-la__reference">{slots.now}</div> : null}
+      {/* NEXT LEVEL (6f): the viewings (four columns) and «сейчас» share a row — a lone one takes half of it, never a full-width strip */}
+      {slots?.viewings || slots?.now ? (
+        <div className="cd-la__pair">
+          {slots?.viewings ? <div className="cd-la__reference">{slots.viewings}</div> : null}
+          {slots?.now ? <div className="cd-la__reference">{slots.now}</div> : null}
+        </div>
+      ) : null}
       {slots?.properties ? <details className="cd-disclosure cd-la__more"><summary>{x.toc.more} · {slots.propertiesTitle}</summary>{slots.properties}</details> : null}
 
       <Block id="cd-la-dynamics" title={x.dynamics.title} kind={x.kinds.events} lead={x.dynamics.lead} wide>

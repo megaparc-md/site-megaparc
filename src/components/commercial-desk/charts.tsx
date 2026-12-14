@@ -161,7 +161,10 @@ export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line"
   const band = count ? plotW / count : 0;
   const xAt = (i: number) => padL + band * i + band / 2;
   const yAt = (value: number) => padT + plotH - (value / scale.top) * plotH;
-  const every = Math.max(1, Math.ceil((count * 54) / Math.max(1, plotW)));
+  // a label every N buckets, N from the longest label actually drawn (≈ 6,6 px a character at 12 px + a gap) — month labels («нояб. 2026 г.»)
+  // are wider than day ones; counted back from the latest bucket, so the newest date always shows and no two labels touch
+  const labelW = Math.max(40, ...points.map((p) => dateLabel.axis(p.t).length * 6.6 + 14));
+  const every = Math.max(1, Math.ceil((count * labelW) / Math.max(1, plotW)));
 
   const linePath = (item: TimeSeries) => {
     let d = "";
@@ -245,7 +248,7 @@ export function TimeSeriesChart({ title, subtitle, series, bucket, kind = "line"
                   <text className="cd-ts__tick" x={padL - 8} y={yAt(tick)} dy="0.32em" textAnchor="end">{tickLabels[i]}</text>
                 </g>
               ))}
-              {points.map((p, i) => (i % every === 0 || i === count - 1 ? (
+              {points.map((p, i) => ((count - 1 - i) % every === 0 ? (
                 <text key={p.t} className="cd-ts__tick is-x" x={xAt(i)} y={height - 8} textAnchor={i === 0 && band < 40 ? "start" : i === count - 1 && band < 40 ? "end" : "middle"}>{dateLabel.axis(p.t)}</text>
               ) : null))}
               {kind === "columns" ? (
@@ -689,7 +692,9 @@ export function VarianceBars({ title, subtitle, rows, format, labels, sort = "va
 
 /* ================================ 7 · structure (100 % stacked) ================================ */
 
-export type StructureSegment = { id: string; label: string };
+/** tone: a part with a fixed meaning keeps its colour on every page — «pos» the functional «on track» teal (e.g. space offered now), «rest» the
+ *  quiet silver (e.g. not occupied and not offered); without a tone a part takes the series colour of its place */
+export type StructureSegment = { id: string; label: string; tone?: "pos" | "rest" };
 export type StructureRow = { id: string; label: string; sublabel?: string; values: Record<string, number | null>; onOpen?: () => void };
 
 /** whole per cents that add up to exactly 100 (the largest remainders get the rounding), of the known parts only */
@@ -731,7 +736,7 @@ export function StructureBars({ title, subtitle, segments, rows, format, status,
   );
   return (
     <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}
-      legend={<>{parts.map((segment, i) => <span key={segment.id} className="cd-chart__key"><i className={`cd-chart__swatch is-box is-s${i + 1}`} aria-hidden="true" />{segment.label}</span>)}</>}>
+      legend={<>{parts.map((segment, i) => <span key={segment.id} className="cd-chart__key"><i className={`cd-chart__swatch is-box is-s${i + 1}${segment.tone ? ` is-tone-${segment.tone}` : ""}`} aria-hidden="true" />{segment.label}</span>)}</>}>
       <ul className="cd-struct">
         {rows.map((row) => {
           const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
@@ -745,7 +750,7 @@ export function StructureBars({ title, subtitle, segments, rows, format, status,
               <span className="cd-struct__head"><span className="cd-bars__name">{row.label}</span>{row.sublabel ? <span className="cd-bars__sub">{row.sublabel}</span> : null}<b className={`cd-struct__total${none ? " is-none" : ""}`}>{none ? w.noValue : format(sum)}</b>{open ? <Icon name="arrowRight" size={14} className="cd-bars__go" /> : null}</span>
               <span className={`cd-struct__bar${none ? " is-none" : ""}`}>
                 {none ? <span className="cd-struct__empty">{t.none}</span> : values.map((value, i) => (value && value > 0 ? (
-                  <span key={parts[i].id} className={`cd-struct__seg is-s${i + 1}`} style={{ flexGrow: value }} title={`${parts[i].label}: ${format(value)} · ${shares[i]} %`}>
+                  <span key={parts[i].id} className={`cd-struct__seg is-s${i + 1}${parts[i].tone ? ` is-tone-${parts[i].tone}` : ""}`} style={{ flexGrow: value }} title={`${parts[i].label}: ${format(value)} · ${shares[i]} %`}>
                     {(shares[i] ?? 0) >= 12 ? <span className="cd-struct__pct">{shares[i]} %</span> : null}
                   </span>
                 ) : null))}
@@ -897,5 +902,56 @@ export function Sparkline({ points, label, height = 28 }: { points: { t: number;
           style={p.value === null || p.value === 0 || max === 0 ? undefined : { height: `${Math.max(12, (p.value / max) * 100)}%` }} />
       ))}
     </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* §11 ColumnChart                                                     */
+/* ------------------------------------------------------------------ */
+export type ColumnRow = { id: string; label: string; value: number | null; onOpen?: () => void };
+
+/**
+ * ColumnChart — independent figures of one period side by side (NEXT LEVEL, OWNER 11.12: «события периода — не воронка»): one column a
+ * figure on one linear scale from zero, the value on top of its column, the label under it; no step, no conversion, no order implied beyond
+ * the given one. An unknown figure keeps its place with the word for «нет данных» (never a zero column); a zero is a base tick. Each column
+ * opens its list. On a phone the columns turn into rows (the same scale, horizontal). A table view always.
+ * @example <ColumnChart title="События периода" rows={[{ id: "enquiries", label: "Обращения", value: 17 }]} format={(v) => n.number(v)} />
+ */
+export function ColumnChart({ title, subtitle, rows, format, status, stamp, onOpen, action, after }: {
+  title: string; subtitle?: ReactNode; rows: ColumnRow[]; format: (value: number) => string; status?: DataStatusView | null;
+  stamp?: (ms: number) => string; onOpen?: (row: ColumnRow) => void; action?: ReactNode;
+  /** a line under the columns inside the frame (e.g. a figure that is «now», not an event of the period) */
+  after?: ReactNode;
+}) {
+  const w = useKitR2Text().chart;
+  const top = Math.max(0, ...rows.map((row) => row.value ?? 0));
+  const table = (
+    <table className="cd-table">
+      <thead><tr><th scope="col">{title}</th><th scope="col" className="is-num">{w.count}</th></tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.id}><th scope="row">{row.label}</th><td className="is-num">{row.value === null ? w.noValue : format(row.value)}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <ChartFrame title={title} subtitle={subtitle} status={status} stamp={stamp} action={action} table={table}>
+      <ol className="cd-cols" style={{ ["--n" as string]: rows.length }}>
+        {rows.map((row) => {
+          const open = row.onOpen ?? (onOpen ? () => onOpen(row) : undefined);
+          const v = row.value === null || top === 0 ? 0 : (row.value / top) * 100;
+          const body = (
+            <>
+              <span className="cd-cols__value">{row.value === null ? <span className="cd-cols__none">{w.noValue}</span> : <b>{format(row.value)}</b>}</span>
+              <span className="cd-cols__plot"><span className={`cd-cols__bar${row.value === 0 ? " is-zero" : row.value === null ? " is-none" : ""}`} /></span>
+              <span className="cd-cols__label">{row.label}{open ? <Icon name="arrowRight" size={14} className="cd-cols__go" /> : null}</span>
+            </>
+          );
+          return (
+            <li key={row.id} className="cd-cols__item" style={{ ["--v" as string]: Math.max(row.value ? 2 : 0, v) }}>
+              {open ? <button type="button" className="cd-cols__col is-open" onClick={open}>{body}</button> : <div className="cd-cols__col">{body}</div>}
+            </li>
+          );
+        })}
+      </ol>
+      {after}
+    </ChartFrame>
   );
 }
